@@ -5,7 +5,7 @@ import type { GameVersion } from '../src/data/versions.ts';
 import { missingVersionNote } from '../src/data/versions.ts';
 import { cleanName, NAME_MAX, stripHidden } from '../src/engine/build.ts';
 import { checkBuild } from '../src/engine/validate.ts';
-import { readable, readablePower } from '../src/io/importProblem.ts';
+import { readable, readablePower } from '../src/io/importproblem.ts';
 import { decodeShare, encodeShare } from '../src/io/share.ts';
 import { loadData, pid, sid } from './helpers/data.ts';
 

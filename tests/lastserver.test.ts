@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SERVER } from '../src/data/servers.ts';
-import { LAST_SERVER_KEY, lastServer, rememberServer } from '../src/state/lastServer.ts';
+import { LAST_SERVER_KEY, lastServer, rememberServer } from '../src/state/lastserver.ts';
 
 /** @return A Storage stand-in backed by a map. */
 function memory(init: Record<string, string> = {}) {

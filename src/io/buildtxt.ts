@@ -34,7 +34,7 @@ import {
 } from '../engine/build.ts';
 import { BuildRules, respecOnlyNote } from '../engine/rules.ts';
 import { leveledSlotShortfall, lowestFreeLevels } from '../engine/schedule.ts';
-import { ImportProblem, READABLE, readable, readablePower, tooLong } from './importProblem.ts';
+import { ImportProblem, READABLE, readable, readablePower, tooLong } from './importproblem.ts';
 import { IMPORT_LIMITS } from './limits.ts';
 
 /** One enhancement line of a build.txt. */

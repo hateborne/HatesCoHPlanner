@@ -6,7 +6,7 @@ import { importTarget, madeOnLabel, patchLabel, patchOrder, type GameVersions } 
 import { fitToPatch } from '../src/engine/migrate.ts';
 import { BuildRules } from '../src/engine/rules.ts';
 import { exportMbd, importMbd, type Mbd } from '../src/io/mids.ts';
-import { midsDbPatch, midsMadeOn, PLANNER_APP } from '../src/io/midsPatches.ts';
+import { midsDbPatch, midsMadeOn, PLANNER_APP } from '../src/io/midspatches.ts';
 import { APP_VERSION } from '../src/version.ts';
 import { loadData, loadMidsMapFile, loadVersionIndex, pid } from './helpers/data.ts';
 

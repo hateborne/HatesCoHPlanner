@@ -356,7 +356,7 @@ fight.
   75%, so one point of ToHit raises the final chance as much as 4/3 of a point of accuracy.
 - A power's recharge time is its base time over 1 + its recharge strength, and a power's strength
   starts from the character's (character_mods.c), so the build's global recharge adds to the
-  slotted enhancement (`slottedNumbers` in `src/engine/finder/powerNumbers.ts`).
+  slotted enhancement (`slottedNumbers` in `src/engine/finder/powernumbers.ts`).
 
 ## Knockback protection (set finder)
 

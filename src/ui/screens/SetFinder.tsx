@@ -36,7 +36,7 @@ import {
   startPickingPowers,
   stopPickingPowers,
   useFinderOpen,
-} from '../../state/finderOpen.ts';
+} from '../../state/finderopen.ts';
 import { useStore } from '../../state/store.ts';
 import { CheckBar } from '../components/CheckBar.tsx';
 import { FlatFrame, InfoButton, MenuFrame, SetTitle } from '../components/Chrome.tsx';

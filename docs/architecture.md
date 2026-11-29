@@ -53,7 +53,7 @@ src/
       diff.ts                buildDiff: exact gains and losses from two full totals
       dealt.ts               the damage types a build's own powers deal (damageTypesDealt)
       procs.ts               a damage proc's chance, rate and damage a minute (procChance, procFigures)
-      powerNumbers.ts        a power's own numbers with a slotting (slottedNumbers)
+      powernumbers.ts        a power's own numbers with a slotting (slottedNumbers)
       bonusVec.ts, eligible.ts   bonus lines kept per search; the sets each power takes
       labels.ts, view.ts     words (stat names, amounts, warnings) and lists for the screens (the
                              bonuses to ask for, set types, results grouped by set)
@@ -65,22 +65,22 @@ src/
   io/
     share.ts                 #b= share links (bit-packed, deflated, base64url)
     mids.ts                  Mids .mbd and share codes (|MBD; and legacy |MxDz;)
-    midsPatches.ts           which patch a Mids build was made on (Mids database version table)
+    midspatches.ts           which patch a Mids build was made on (Mids database version table)
     buildtxt.ts              Homecoming's /build_save file (build.txt) import
-    importProblem.ts         import failures in plain words (ImportProblem), file reading
+    importproblem.ts         import failures in plain words (ImportProblem), file reading
     library.ts               builds saved in the browser (IndexedDB)
     binary.ts                byte reader / writer helpers, size-capped decompression
     limits.ts                IMPORT_LIMITS: every limit an import keeps to, by format
-    fileName.ts              safe names for downloaded files
+    filename.ts              safe names for downloaded files
     shopping.ts              the set finder's shopping list as the browser keeps it (localStorage)
   state/store.ts             zustand store: data, current build, level-up flow, dialogs
   state/finder.ts            the set finder's store: statistics, search, results, kept swaps,
                              the shopping list
-  state/finderOpen.ts        whether its pane is open (apart, so the engine loads on demand)
+  state/finderopen.ts        whether its pane is open (apart, so the engine loads on demand)
   state/combat.ts            the totals' Out of Combat switch (in memory only: off on every visit)
-  state/lastServer.ts        the server last shown in this browser (the server list starts on it)
-  state/lastUsed.ts          when this browser last used the planner (the 4-hour return)
-  state/tabTitle.ts          the browser tab's title, which follows the build's name
+  state/lastserver.ts        the server last shown in this browser (the server list starts on it)
+  state/lastused.ts          when this browser last used the planner (the 4-hour return)
+  state/tabtitle.ts          the browser tab's title, which follows the build's name
   ui/
     screens/                 Setup (New Build), ChooseNewPower, ChoosePoolSet,
                              AddEnhancementSlot, Overview, EnhancementPicker, BuildMenu,
@@ -93,7 +93,7 @@ src/
     hover.ts                 hover / tooltip state (kept out of the screens on purpose)
     floating.ts              where hover tooltips go (pure placement maths)
     press.ts                 press-and-hold on touch screens, Enter / Space / Delete for keyboards
-    stageLayout.ts           which layout a window gets and its stage size (pure)
+    stagelayout.ts           which layout a window gets and its stage size (pure)
     flags.ts                 SET_FINDER: whether the unfinished set finder's button shows
     escape.ts                Escape-key stack (useEscape)
     sound.ts                 game UI sounds and menu music (both off until switched on; see below)
@@ -269,7 +269,7 @@ link made on GitHub Pages still opens: its 404 page sends `/HatesCoHPlanner/<pat
 what they did (`docs/hosting.md`). On load, a share link opens on the server its address names (none:
 Homecoming; one the site doesn't carry: refused, `NamedServer.unknown`); a remembered build opens
 unless the address names another server. After a long break (`RETURN_AFTER`, 4 hours without a
-click, tap, key or wheel in any tab: `hcp.lastUsed`, `src/state/lastUsed.ts`; only a recorded time
+click, tap, key or wheel in any tab: `hcp.lastUsed`, `src/state/lastused.ts`; only a recorded time
 counts, so none on record, a damaged one or blocked storage opens the build as before) the player's
 own build doesn't reopen unannounced: the remembered build, or a link holding
 its share code (a reloaded tab's address), opens the server list with a Continue button for it
@@ -285,7 +285,7 @@ refused for what it holds (damaged, a build `checkBuild` refuses) opens New Buil
 (the default for a damaged code, as every link at the site root did before servers) and says why;
 failing that, once `SERVERS` holds more than one, a visit asks in the server list dialog
 (`askServer`). The server this browser last showed
-(`hcp.server`, `src/state/lastServer.ts`), else the default, starts highlighted, so Enter, Space or OK
+(`hcp.server`, `src/state/lastserver.ts`), else the default, starts highlighted, so Enter, Space or OK
 takes it, and its data starts loading while the list is open; hovering a tile doesn't move the
 highlight. Otherwise New Build opens on the only server. The address is then rewritten in place to the build's
 server (with no build, the server shown). The server logo (`ServerLogo`, in the desktop bottom bar
@@ -361,7 +361,7 @@ data doesn't decide them; its staff-only sets (Organic Armor) stay off New Build
 passes their powers' BuyRequires (`startingSets`).
 
 **Imports and patches.** A Mids build records only its Mids database version, so
-`midsMadeOn()` (`src/io/midsPatches.ts`) looks it up in the owner-confirmed table. An unlisted
+`midsMadeOn()` (`src/io/midspatches.ts`) looks it up in the owner-confirmed table. An unlisted
 version is placed by number: between two listed versions it belongs to the nearest one below it,
 one older than every listed version was made before the oldest listed patch, and one newer than
 every listed version is unknown and opens on the default version (it may be any later patch, so
@@ -442,7 +442,7 @@ page opened in a new tab (the Support dialog's charities, the wiki page a dialog
 None takes its target from a link, a build or a file.
 
 **Import failures** are told to the user in the dialog (`tell`), never as raw error text
-(`src/io/importProblem.ts`). Something wrong with what they gave the planner (a code cut short, a
+(`src/io/importproblem.ts`). Something wrong with what they gave the planner (a code cut short, a
 damaged file, a build for another server) is thrown as an `ImportProblem`: what is wrong and what
 they can do about it, in plain words. Anything else (game data that won't load, a bug) gets one
 calm generic message, with the details in the browser console. What an import couldn't bring over
@@ -455,7 +455,7 @@ Decompression stops at a ceiling (`inflated` for share links and `|MxDz;` codes,
 build-file size, `text`, for `|MBD;` Brotli data), counts past any real
 build's are refused (picks, slots, granted powers, Mids power entries and sets; a `/build_save`
 file's powers, slots and the lines its reader can't place), pasted text and files over 2 MB are
-refused, and a `.mbd` whose fields have the wrong types is reported as damaged (`isMbd`). Downloaded file names are cleaned (`src/io/fileName.ts`). `tests/importlimits.test.ts`
+refused, and a `.mbd` whose fields have the wrong types is reported as damaged (`isMbd`). Downloaded file names are cleaned (`src/io/filename.ts`). `tests/importlimits.test.ts`
 covers these; new import code keeps to them. The published page also carries a
 Content-Security-Policy (`vite.config.ts`, built pages only): everything is loaded from the site
 itself, so a new outside resource needs the policy changed with it.
@@ -625,7 +625,7 @@ still being built: its button shows only where `SET_FINDER` is true (`src/ui/fla
 server, or a build made with `HCP_SET_FINDER=1`), so a deploy does not show it.
 
 - **Opening.** An icon button right of the overview's origin and archetype label, and a row in the
-  phone menu, both for Homecoming builds only. They set `finderOpen.ts`'s flag; `App.tsx`
+  phone menu, both for Homecoming builds only. They set `finderopen.ts`'s flag; `App.tsx`
   (`FinderPane`) then downloads the pane and the finder's engine as their own chunk, so neither
   is in the page's first download. A failed download closes the pane with a notice and the next
   opening tries again. Leaving the overview closes the pane (`App.tsx`), so it never comes back
@@ -651,7 +651,7 @@ server, or a build made with `HCP_SET_FINDER=1`), so a deploy does not show it.
 - **Priorities.** Three rows of native selects. A goal another row holds is still offered, tinted
   and named with its row ("Defense (priority 2)"): picking it moves it.
 - **Powers to consider.** "Select powers..." at the top of the Set type box puts the pane out of
-  the way (`finderOpen.ts`: `picking`, `picked`; the pane stays mounted, so a search is not
+  the way (`finderopen.ts`: `picking`, `picked`; the pane stays mounted, so a search is not
   lost) and shows "Select Powers to Consider" in a box drawn like the slot screen's Slots
   Available (red until a power is picked, then green) with Done beside it: over the Origin /
   Alignment and Continue Leveling buttons on desktop, in the place of New Build and Save / Share
@@ -762,7 +762,7 @@ server, or a build made with `HCP_SET_FINDER=1`), so a deploy does not show it.
     notice, and the download is tried again at the next slot. An enhancement in no set (a common
     IO, an SO) has no list and keeps the browser's own copy. Nothing is heard under the
     enhancement picker or while the finder's powers are picked.
-  - Both hear the keys through `listenCopy` (`src/ui/copyEnh.ts`): the page's `copy` event is
+  - Both hear the keys through `listenCopy` (`src/ui/copyenh.ts`): the page's `copy` event is
     answered with the text itself, which asks no clipboard permission; a browser that sends no
     `copy` event with nothing selected still sends the key press, and the text is then written
     to the clipboard directly. Selected text, and a text box in use, are the browser's to copy.
@@ -784,7 +784,7 @@ ruling.
 It is persisted per browser tab (sessionStorage, with a localStorage fallback for new tabs). It
 is mirrored into the address bar as `#b=<share code>` with `history.replaceState`, so a reload or
 a copied address brings back exactly that build. The tab title names a named build
-("HCP: <name>", `src/state/tabTitle.ts`), so a bookmark carries the name too.
+("HCP: <name>", `src/state/tabtitle.ts`), so a bookmark carries the name too.
 
 **Store and screens.** `src/state/store.ts` (zustand) holds the game data, the build and the
 level-up flow. The flow is a wizard from level 1 to 50, or one level reopened from the overview
@@ -878,7 +878,7 @@ has no such column, nor one whose enhancements change no number.
 
 - Desktop is 2000x1125, for landscape windows at least 768px wide.
 - Narrower or portrait windows (phones, upright tablets) get a one-panel-at-a-time phone layout.
-  Its stage is 667 wide and shaped like the window, at least 1067 tall (`src/ui/stageLayout.ts`):
+  Its stage is 667 wide and shaped like the window, at least 1067 tall (`src/ui/stagelayout.ts`):
   1.5x the size of the original 1000-wide phone canvas, so the game's bars are about 33px on a
   phone. Phone screens lay out from
   `src/ui/components/Phone.tsx` (`phoneGeom`, `phonePanel`, `phoneDesc`, `PhoneTabs`). Tabs are

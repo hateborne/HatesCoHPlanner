@@ -1,6 +1,6 @@
 /**
  * The set finder's state: the search being built, what the last search found, the swaps kept so
- * far and the shopping list (whether its pane is open is in finderOpen.ts). Nothing here is put
+ * far and the shopping list (whether its pane is open is in finderopen.ts). Nothing here is put
  * in a link, and only the shopping list is saved (io/shopping.ts): closing the tab forgets the
  * rest, and the build the planner holds only changes when the player applies the kept swaps.
  */
@@ -16,7 +16,7 @@ import { swapItems, type ShopItem } from '../engine/finder/shopping.ts';
 import { nextSort, type FinderSort } from '../engine/finder/view.ts';
 import { shareLink } from '../io/share.ts';
 import { MAX_SHOP_ITEMS, readShopping, SHOPPING_KEY, writeShopping } from '../io/shopping.ts';
-import { closeSetFinder, useFinderOpen } from './finderOpen.ts';
+import { closeSetFinder, useFinderOpen } from './finderopen.ts';
 import { useStore } from './store.ts';
 
 // how long one slice of a search may run before the page gets its turn again (ms)

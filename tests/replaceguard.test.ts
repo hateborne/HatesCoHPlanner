@@ -16,7 +16,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GameData } from '../src/data/gamedata.ts';
 import { hasWork, newBuild, type Build } from '../src/engine/build.ts';
 import { encodeShare } from '../src/io/share.ts';
-import { LAST_USED_KEY, RETURN_AFTER } from '../src/state/lastUsed.ts';
+import { LAST_USED_KEY, RETURN_AFTER } from '../src/state/lastused.ts';
 import { loadData, pid, sid } from './helpers/data.ts';
 
 const BASE = import.meta.env.BASE_URL; // the site base the store builds its addresses on ("/" under vitest)

@@ -21,7 +21,7 @@ import { GameText, useFontsReady } from './GameText.tsx';
 import { PHONE_NEXT_SCALE, PHONE_NEXT_X, phoneDesc, phoneGeom } from './Phone.tsx';
 import { Sprite } from './Sprite.tsx';
 import { smf } from '../smf.tsx';
-import { wrapTitle } from '../titleLines.ts';
+import { wrapTitle } from '../titlelines.ts';
 import { useStage } from './Stage.tsx';
 
 const TITLE_SCALE = 1.5;

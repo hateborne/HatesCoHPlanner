@@ -3,7 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { DEFAULT_SERVER, defaultServer, serverById, serverOf, SERVERS, type GameServer } from '../../data/servers.ts';
 import { hasWork, skinOf } from '../../engine/build.ts';
 import { saveFirstText } from '../../io/library.ts';
-import { lastServer } from '../../state/lastServer.ts';
+import { lastServer } from '../../state/lastserver.ts';
 import { CONTINUE_BUILD, useStore, type ResumeLabel } from '../../state/store.ts';
 import { useEscape } from '../escape.ts';
 import { pressKeys } from '../press.ts';

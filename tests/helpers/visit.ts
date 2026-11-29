@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, vi } from 'vitest';
 import type { Build } from '../../src/engine/build.ts';
-import { LAST_SERVER_KEY } from '../../src/state/lastServer.ts';
-import { LAST_USED_KEY } from '../../src/state/lastUsed.ts';
+import { LAST_SERVER_KEY } from '../../src/state/lastserver.ts';
+import { LAST_USED_KEY } from '../../src/state/lastused.ts';
 
 // the site base the store builds its addresses on ("/" under vitest)
 const BASE = import.meta.env.BASE_URL;

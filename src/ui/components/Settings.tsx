@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { DEFAULT_SERVER } from '../../data/servers.ts';
-import { openSetFinder, useFinderOpen } from '../../state/finderOpen.ts';
+import { openSetFinder, useFinderOpen } from '../../state/finderopen.ts';
 import { continueTarget, respecUnfinished, stepsOf, TIP_MODES, useStore, type TipMode } from '../../state/store.ts';
 import { useEscape } from '../escape.ts';
 import { SET_FINDER } from '../flags.ts';

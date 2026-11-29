@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DESKTOP, PHONE_MAX_W, PHONE_MIN_H, PHONE_W, stageLayout } from '../src/ui/stageLayout.ts';
+import { DESKTOP, PHONE_MAX_W, PHONE_MIN_H, PHONE_W, stageLayout } from '../src/ui/stagelayout.ts';
 
 describe('stageLayout: which layout a window gets', () => {
   it('gives landscape desktop windows the 2000x1125 game screen', () => {
