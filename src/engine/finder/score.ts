@@ -53,7 +53,9 @@ export interface NeedMove {
 /** A change to one power's slots, scored. */
 export interface Scored {
   score: number; // in typical bonuses; higher is better
-  asked: number; // the part of the score from what the search names: its priorities and bonuses (no BASELINE, no mark-downs)
+  // the part of the score from what the search names: its priorities and bonuses (no BASELINE, no
+  // mark-downs)
+  asked: number;
   lines: Vec; // the totals lines' changes, before caps
   wasted: BonusRef[]; // bonuses lost to the rule of five
   counted: Map<number, number>; // bonus power id -> change in the copies of it that count
@@ -65,7 +67,8 @@ export interface Scored {
 /** Scores changes to the powers of one build for one search. */
 export class Scorer {
   private readonly roles = new Map<number, PowerRoles>(); // power id -> its roles
-  private readonly counts: Record<Role, number> = { st: 0, aoe: 0, heal: 0, ctrl: 0, other: 0 }; // the build's powers per role
+  // the build's powers per role
+  private readonly counts: Record<Role, number> = { st: 0, aoe: 0, heal: 0, ctrl: 0, other: 0 };
   private readonly shares = new Map<string, number>(); // entry key and role -> the power's share of the role's output
   private readonly acc: number; // attribute offset of Accuracy
   private readonly rech: number; // attribute offset of RechargeTime

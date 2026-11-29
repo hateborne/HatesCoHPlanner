@@ -115,7 +115,9 @@ interface Props {
   gd: GameData;
   skin: Skin;
   entry: BuildEntry;
-  entries: BuildEntry[]; // the build's entries (BuildRules.entries()): a set's bonuses are counted across them (rule of five)
+  // the build's entries (BuildRules.entries()): a set's bonuses are counted across them (rule of
+  // five)
+  entries: BuildEntry[];
   bonusLevel: number; // 0-based level the totals count set bonuses at
   slot: number;
   originIndex: number;

@@ -108,7 +108,9 @@ interface PanelGeom {
   boxW: number; // inner set frame width
   start: number; // primY before the first set
   row: number; // POWER_SPEC_HT
-  setGap?: number; // phones: how far a set after another starts below the row after its last power (none: a whole row, the game's)
+  // phones: how far a set after another starts below the row after its last power (none: a whole
+  // row, the game's)
+  setGap?: number;
   tail: number; // content height past the last primY (makes max scroll = doc - view)
   unit: number; // virtual-y to stage px for the in-row offsets
 }

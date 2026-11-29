@@ -139,7 +139,9 @@ interface Store {
   view: View;
   build?: Build;
   level?: LevelCtx;
-  muted: boolean; // the Sound switch, off is muted (this tab's; new tabs start from the last change in any tab; off until switched on)
+  // the Sound switch, off is muted (this tab's; new tabs start from the last change in any tab; off
+  // until switched on)
+  muted: boolean;
   musicOn: boolean; // the login-screen music switch (this tab's, like muted; off until switched on)
   setupAlign: Alignment; // the alignment picked on the setup screen (its skin and backdrop)
   tips: TipMode; // hover tooltip setting (the browser's: open tabs follow a change in any tab)
@@ -164,8 +166,11 @@ interface Store {
     choices?: DialogChoice[];
     alert?: boolean; // a message with one OK button (tell)
     link?: DialogLink; // a phrase in the text that opens a page
-    waitUntil?: number; // a countdown message: it can't be closed before this time (performance.now() ms, which a clock change can't move)
-    resolve: (answer: boolean | 'alt', picked?: string[], replaced?: boolean) => void; // replaced: by a newer dialog, unanswered
+    // a countdown message: it can't be closed before this time (performance.now() ms, which a clock
+    // change can't move)
+    waitUntil?: number;
+    // replaced: by a newer dialog, unanswered
+    resolve: (answer: boolean | 'alt', picked?: string[], replaced?: boolean) => void;
   } | null;
   /** Ask a yes / no question in the planner's dialog (with an optional list under it); resolves true on Proceed. */
   askConfirm(q: {
@@ -257,9 +262,13 @@ interface Store {
   setMusicOn(on: boolean): void;
   menuOpen: boolean;
   setMenu(open: boolean): void;
-  advancedRespec: boolean; // Advanced Respec (browser setting): a Respec build's power picks advance on a click, and swaps ask nothing
+  // Advanced Respec (browser setting): a Respec build's power picks advance on a click, and swaps
+  // ask nothing
+  advancedRespec: boolean;
   setAdvancedRespec(on: boolean): void;
-  enhAtCap: boolean; // Max Slot/Build Level (browser setting): pieces go in at the highest level the build can use, and rise with it
+  // Max Slot/Build Level (browser setting): pieces go in at the highest level the build can use,
+  // and rise with it
+  enhAtCap: boolean;
   setEnhAtCap(on: boolean): void;
   /**
    * Open a build from outside (link, saved, import) with its own game version's data.

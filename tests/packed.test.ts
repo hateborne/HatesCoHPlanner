@@ -306,7 +306,8 @@ describe('loading a game version through its copies', () => {
     expect(packed.asked).toEqual(FOUR.map((f) => `/x/data/i28p4/${f}.br`).sort()); // the copies alone
 
     const broken = await load((file) => new Response(pack(file).subarray(0, 1000)), /*tryCopies=*/ true);
-    expect(broken.asked).toEqual(FOUR.flatMap((f) => [`/x/data/i28p4/${f}`, `/x/data/i28p4/${f}.br`]).sort()); // each copy, then its file
+    // each copy, then its file
+    expect(broken.asked).toEqual(FOUR.flatMap((f) => [`/x/data/i28p4/${f}`, `/x/data/i28p4/${f}.br`]).sort());
 
     const missing = await load(null, /*tryCopies=*/ true);
     expect(missing.asked).toEqual(broken.asked);

@@ -11,16 +11,24 @@ import type { BuildEntry } from '../engine/rules.ts';
  * level orb, the tooltip), never the whole screen.
  */
 export interface HoverState {
-  desc: { p?: Power; s?: Powerset; at?: DOMRect } | null; // power / set under the pointer (the green description boxes) and its bar (window px)
-  tip: { entry: BuildEntry; x: number; y: number; at?: DOMRect } | null; // power bar under the pointer (tooltip), and the bar itself (window px)
+  // power / set under the pointer (the green description boxes) and its bar (window px)
+  desc: { p?: Power; s?: Powerset; at?: DOMRect } | null;
+  // power bar under the pointer (tooltip), and the bar itself (window px)
+  tip: { entry: BuildEntry; x: number; y: number; at?: DOMRect } | null;
   ringTip: { entry: BuildEntry; slot: number; x: number; y: number } | null; // filled slot ring under the pointer
   blink: number | null; // 0-based level whose orb blinks (the hovered pick or slot was taken then)
   orb: number | null; // 0-based level of the hovered orb (lights that level's pick / slots)
   press: PressTip | null; // phones: what a long press is showing (they have no hover)
   swap: string | null; // set finder: the result row under the pointer (its id), whose gains and losses show
-  petPower: { card: PetCard; power: Power; x: number; y: number; at?: DOMRect } | null; // pet pane: the pet power under the pointer (its power info shows), the point (stage px) and its name (window px)
-  setTip: { set: BoostSet; lines: SetBonusLine[]; x: number; y: number } | null; // enhancement picker: the set name under the pointer, its bonuses as they stand for the power (setBonusLines), the point (stage px)
-  shop: { boost: number; level: number | null } | null; // set finder's shopping list: the enhancement under the pointer (its id, its 0-based level), which the copy keys copy the search for
+  // pet pane: the pet power under the pointer (its power info shows), the point (stage px) and its
+  // name (window px)
+  petPower: { card: PetCard; power: Power; x: number; y: number; at?: DOMRect } | null;
+  // enhancement picker: the set name under the pointer, its bonuses as they stand for the power
+  // (setBonusLines), the point (stage px)
+  setTip: { set: BoostSet; lines: SetBonusLine[]; x: number; y: number } | null;
+  // set finder's shopping list: the enhancement under the pointer (its id, its 0-based level),
+  // which the copy keys copy the search for
+  shop: { boost: number; level: number | null } | null;
 }
 
 /**

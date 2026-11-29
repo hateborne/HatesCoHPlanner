@@ -28,8 +28,11 @@ export interface FinderStore {
   loading: boolean; // the statistics are on their way
   problem: string | null; // why the finder can't work on this build, in plain words
   query: FinderQuery; // the search as the form holds it
-  searched: FinderQuery | null; // the search the list shown was made with (another object than `query`: the form changed since)
-  searchedKept: RankedSwap[] | null; // the kept swaps the list shown was ranked on top of (another array than `kept`: the ranking after a change was given up or failed)
+  // the search the list shown was made with (another object than `query`: the form changed since)
+  searched: FinderQuery | null;
+  // the kept swaps the list shown was ranked on top of (another array than `kept`: the ranking
+  // after a change was given up or failed)
+  searchedKept: RankedSwap[] | null;
   result: FinderResult | null; // what the last search found
   progress: number | null; // 0..1 while a search runs
   kept: RankedSwap[]; // the swaps kept so far, one per power
@@ -37,15 +40,21 @@ export interface FinderStore {
   sort: FinderSort; // the order the lists show in
   link: string | null; // a share link to the build with the kept swaps in, for "open as new build"
   note: string | null; // something that went wrong with the last step, in plain words
-  recipes: RecipeData | null; // the recipes of the build's game version, once downloaded (null: not yet, or it has none)
+  // the recipes of the build's game version, once downloaded (null: not yet, or it has none)
+  recipes: RecipeData | null;
   recipesFor: string | null; // the game version `recipes` was asked for
   recipesLoading: boolean; // the recipes are on their way
   recipesMissing: boolean; // the site has no recipes for that game version (not a failed download)
-  recipesFailed: string | null; // the game version whose recipes did not download (asked for again when the list next opens)
-  unsavedFor: string | null; // the server whose list the browser refused to store: `shop` is its only copy, for as long as the tab lives
+  // the game version whose recipes did not download (asked for again when the list next opens)
+  recipesFailed: string | null;
+  // the server whose list the browser refused to store: `shop` is its only copy, for as long as the
+  // tab lives
+  unsavedFor: string | null;
   shop: ShopItem[]; // the shopping list the browser keeps: the pieces of swaps already applied
   shopFor: string | null; // the server whose list `shop` is (enhancement ids are a server's own)
-  shopOwned: Record<string, boolean[]>; // which pieces of each kept swap (by swap id) the player has; never saved: they join `shop` when the swap is applied
+  // which pieces of each kept swap (by swap id) the player has; never saved: they join `shop` when
+  // the swap is applied
+  shopOwned: Record<string, boolean[]>;
   settled: string[]; // ids of kept swaps whose pieces are on `shop` already ("Open as new build" was used)
   /**
    * Get ready for the build the pane opened on: download the statistics the first time, and say why

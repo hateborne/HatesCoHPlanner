@@ -529,7 +529,8 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
   const sched = gd.core.schedule.power;
   const b: Build = {
     v: 1,
-    ...(gd.server !== DEFAULT_SERVER ? { server: gd.server } : {}), // mapped onto this server's data, so it is its build
+    // mapped onto this server's data, so it is its build
+    ...(gd.server !== DEFAULT_SERVER ? { server: gd.server } : {}),
     dataVersion: gd.core.manifest.dataVersion,
     name: m.Name ?? '',
     at: at.id,
@@ -1249,7 +1250,8 @@ async function mxdzToMbd(
   };
   const entries: MbdPower[] = [];
   const knownPids = new Set<number>(); // powers the chunk itself identified
-  const lost: { entry: MbdPower; text: string }[] = []; // unidentified powers; text is '' when they'd be left out quietly
+  // unidentified powers; text is '' when they'd be left out quietly
+  const lost: { entry: MbdPower; text: string }[] = [];
   for (let i = 0; i <= nPowers; i++) {
     let powerName = '';
     let level = -1;

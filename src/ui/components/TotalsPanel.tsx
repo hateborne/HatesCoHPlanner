@@ -9,7 +9,8 @@ import { TitleText } from './GameText.tsx';
 import { PetRow } from './PetCard.tsx';
 
 const pct = (v: number) => `${(v * 100).toFixed(2)}%`;
-const DEF_ORDER = [3, 4, 5, 6, 7, 8, 9, 10, 1, 0, 2]; // Smash, Lethal, Fire, Cold, Energy, Neg, Psi, Toxic, Melee, Ranged, AoE
+// Smash, Lethal, Fire, Cold, Energy, Neg, Psi, Toxic, Melee, Ranged, AoE
+const DEF_ORDER = [3, 4, 5, 6, 7, 8, 9, 10, 1, 0, 2];
 const RES_ORDER = [0, 1, 2, 3, 4, 5, 6, 9]; // Smash, Lethal, Fire, Cold, Energy, Neg, Psi, Toxic
 export const MPH = 21 * 0.681818; // a speed of 1.0 (21 ft/s) in mph
 
@@ -71,7 +72,9 @@ interface RowProps {
   detail?: ReactNode; // expanded content in place of the source list
   cap?: boolean;
   noMark?: boolean; // no +/- column: a list where nothing expands (the enhancement picker)
-  wrapRight?: boolean; // a value too long for its line wraps against the right edge (the set finder's "cap (actual)" figures)
+  // a value too long for its line wraps against the right edge (the set finder's "cap (actual)"
+  // figures)
+  wrapRight?: boolean;
 }
 
 /**

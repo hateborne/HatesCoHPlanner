@@ -49,7 +49,8 @@ export const DEFAULT_LIMIT = 50;
 /** A swap with its rank. */
 export interface RankedSwap extends Swap {
   score: number; // in typical bonuses; higher is better
-  lines: [string, number][]; // what it changes in the totals lines, before caps (the quick figures, not the full totals)
+  // what it changes in the totals lines, before caps (the quick figures, not the full totals)
+  lines: [string, number][];
   warnings: Warning[]; // what it costs that the player should see
   displaced: number[]; // ids of the enhancements it takes out
 }

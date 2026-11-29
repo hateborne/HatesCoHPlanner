@@ -211,7 +211,8 @@ export function readBuildTxt(gd: GameData, text: string): TxtImport {
   const sched = gd.core.schedule.power;
   const b: Build = {
     v: 1,
-    ...(gd.server !== DEFAULT_SERVER ? { server: gd.server } : {}), // read against this server's data, so it is its build
+    // read against this server's data, so it is its build
+    ...(gd.server !== DEFAULT_SERVER ? { server: gd.server } : {}),
     dataVersion: gd.core.manifest.dataVersion,
     name: txt.name,
     at: at.id,

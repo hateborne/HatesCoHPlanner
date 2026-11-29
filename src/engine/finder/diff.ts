@@ -15,7 +15,9 @@ import { isDamageProc, procFigures } from './procs.ts';
 
 /** One figure before and after. */
 export interface DiffRow {
-  key: string; // a totals line key ('rech', 'def.03', 'hp'), a power figure ('damage', 'recharge'), or a proc ('proc:<boost>:<type>')
+  // a totals line key ('rech', 'def.03', 'hp'), a power figure ('damage', 'recharge'), or a proc
+  // ('proc:<boost>:<type>')
+  key: string;
   label: string; // the totals' own label for the line, or the figure's name
   before: number; // the figure in the build as it is, held at its cap
   after: number; // the figure with the other enhancements, held at its cap

@@ -42,7 +42,9 @@ export interface ShopRow {
   rarity: number; // 1 common, 2 uncommon, 3 rare, 4 very rare (0: none known)
   level?: number; // recipes: the recipe's level as the game shows it
   boost?: Power; // recipes and enhancements: the enhancement, for its icon
-  at?: number | null; // enhancements to buy: the 0-based level the (first such) piece is slotted at, null for one with no level
+  // enhancements to buy: the 0-based level the (first such) piece is slotted at, null for one with
+  // no level
+  at?: number | null;
   icon?: string; // salvage: its icon's name
 }
 

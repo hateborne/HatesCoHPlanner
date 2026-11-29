@@ -26,7 +26,9 @@ interface CheckBarProps {
   clickSounds?: string[]; // played on a click (default: the level-up screens' powerselect2)
   hoverSounds?: boolean; // the character creator's N_MouseEnter / N_MouseExit (drawHybridBar)
   onClick?: () => void;
-  fixable?: boolean; // planner extra: an 'unselectable' bar that still takes a click, to fix it (the overview's rule breaks)
+  // planner extra: an 'unselectable' bar that still takes a click, to fix it (the overview's rule
+  // breaks)
+  fixable?: boolean;
   onRightClick?: () => void; // planner extra: right-click undoes (e.g. removes a slot placed at this level)
   onLongPress?: (pt: { x: number; y: number }) => void; // phones: press and hold (window px), in place of hovering
   onHover?: (on: boolean, at?: DOMRect) => void; // at: the bar's outline (window px) when the pointer enters

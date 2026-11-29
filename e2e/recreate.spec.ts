@@ -49,7 +49,8 @@ test.describe('forum builds, recreated with a respec', () => {
       const vgd = loadData(target.dataVersion); // the build is checked on its own patch's data
       const rules = new BuildRules(vgd, target);
       expect(target.picks.filter(Boolean)).toHaveLength(24);
-      expect(rules.entries().reduce((n, e) => n + Math.max(0, e.slots.length - 1), 0)).toBe(67); // every slot a character earns
+      // every slot a character earns
+      expect(rules.entries().reduce((n, e) => n + Math.max(0, e.slots.length - 1), 0)).toBe(67);
       expect(rules.entries().flatMap((e) => e.slots.filter((s) => s.enh))).toHaveLength(enhancements);
       expect(rules.issues()).toEqual([]);
 

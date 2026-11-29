@@ -258,16 +258,20 @@ describe('Hero Plan text above a legacy Mids chunk', () => {
     const t0 = Date.now();
     expect((await withHead('Level 1: Nothing -- x\n'.repeat(80_000))).warnings).toEqual(lost);
     expect(Date.now() - t0).toBeLessThan(5000);
-    expect((await withHead(`Level 1: ${'Flares '.repeat(50)} -- x\n`)).warnings).toEqual(lost); // a name over 80 characters
-    expect((await withHead(`Level 1: Flares${' '.repeat(5000)}-- x\n`)).warnings).toEqual(lost); // a line over 400 characters
+    // a name over 80 characters
+    expect((await withHead(`Level 1: ${'Flares '.repeat(50)} -- x\n`)).warnings).toEqual(lost);
+    // a line over 400 characters
+    expect((await withHead(`Level 1: Flares${' '.repeat(5000)}-- x\n`)).warnings).toEqual(lost);
     expect((await withHead('Level 0: Flares -- x\nLevel 51: Flares -- x\nLevel 100: Flares\n')).warnings).toEqual(lost);
     // the real line comes after the 200 lines the importer reads
     expect((await withHead(`${'Level 1: Nothing -- x\n'.repeat(200)}Level 1: Flares -- x\n`)).warnings).toEqual(lost);
   });
 
   it('strips hidden characters, and a name matching nothing changes nothing', async () => {
-    expect((await withHead('Level 1: Fla\u202Ere\u200Bs -- x\n')).warnings).toEqual([]); // stripped, so it reads as "Flares"
-    expect((await withHead('Level 1: \u202Esralf\u202C -- x\n')).warnings).toEqual(lost); // reversed text is not "Flares"
+    // stripped, so it reads as "Flares"
+    expect((await withHead('Level 1: Fla\u202Ere\u200Bs -- x\n')).warnings).toEqual([]);
+    // reversed text is not "Flares"
+    expect((await withHead('Level 1: \u202Esralf\u202C -- x\n')).warnings).toEqual(lost);
     expect((await withHead('Level 1: Nothing At All\u0000\u0007 -- x\n')).warnings).toEqual(lost);
     expect((await withHead('<script>alert(1)</script>\nLevel 1: Blaster_Ranged.Fire_Blast.Flares\n')).warnings).toEqual(
       lost,

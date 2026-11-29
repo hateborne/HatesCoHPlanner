@@ -118,8 +118,10 @@ describe('build.txt (/build_save)', () => {
       boosters: 2,
     });
     expect(flares[1]).toEqual({ boost: pid(gd, 'Boosts.Crafted_Far_Strike_B.Crafted_Far_Strike_B'), ioLevel: 11 });
-    expect(flares[2]).toEqual({ boost: pid(gd, 'Boosts.Attuned_Far_Strike_C.Attuned_Far_Strike_C') }); // attuned: follows the character
-    expect(b.picks[1]!.slots[0]!.enh).toEqual({ boost: pid(gd, 'Boosts.Science_Damage.Science_Damage'), rel: 1 }); // an SO one level above the character
+    // attuned: follows the character
+    expect(flares[2]).toEqual({ boost: pid(gd, 'Boosts.Attuned_Far_Strike_C.Attuned_Far_Strike_C') });
+    // an SO one level above the character
+    expect(b.picks[1]!.slots[0]!.enh).toEqual({ boost: pid(gd, 'Boosts.Science_Damage.Science_Damage'), rel: 1 });
     const stamina = b.granted[pid(gd, 'Inherent.Fitness.Stamina')]!;
     expect(stamina.slots).toHaveLength(2);
     expect(stamina.slots[0]!.enh?.boost).toBe(pid(gd, 'Boosts.Crafted_Recovery.Crafted_Recovery'));

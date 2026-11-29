@@ -52,7 +52,9 @@ export interface PetAttack {
 export interface PetPowerLines {
   power: Power; // the power itself (its power info, its switch)
   name: string;
-  lines: InfoEffect[]; // what it does to others and to the pet, except the pet's own resistance, defense and regeneration
+  // what it does to others and to the pet, except the pet's own resistance, defense and
+  // regeneration
+  lines: InfoEffect[];
   when?: string; // the condition it needs, as PetAttack.when
 }
 

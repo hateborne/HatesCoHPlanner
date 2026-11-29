@@ -91,7 +91,9 @@ export interface Weights {
   channel: Map<Channel, number>; // channel -> worth of one unit gained
   channelLoss: Map<Channel, number>; // channel -> worth of one unit lost
   channelUnit: Record<Channel, number>; // channel -> enhancement strength that makes one unit
-  asked: Map<string, number>; // stat key -> the part of its worth the search itself names (its priorities and bonuses), without BASELINE
+  // stat key -> the part of its worth the search itself names (its priorities and bonuses), without
+  // BASELINE
+  asked: Map<string, number>;
   askedChannel: Map<Channel, number>; // channel -> the part of its worth the search's priorities name
 }
 
