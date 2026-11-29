@@ -13,6 +13,7 @@ core.json manifest.source): any other client is refused, as only that one descri
 pets. The version folder, versions.json, the ids file, the reports and the assets are left alone.
 pipeline.run writes the same file along with the rest of a version.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -28,8 +29,12 @@ from pipeline.decode import live  # noqa: E402
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--server", choices=sorted(config.SERVERS), default=config.HOMECOMING.id,
-                    help="game server whose client to read (default homecoming)")
+    ap.add_argument(
+        "--server",
+        choices=sorted(config.SERVERS),
+        default=config.HOMECOMING.id,
+        help="game server whose client to read (default homecoming)",
+    )
     ap.add_argument("--game-version", help="the published version id (default: the server's default)")
     ap.add_argument("--force", action="store_true", help="ignore the decode cache")
     args = ap.parse_args()
@@ -57,11 +62,16 @@ def main() -> int:
         print(f"error: {rel} is an approximate version: pipeline.overlay copies its base's pet file")
         return 2
     config.preflight()
-    source = {"exe": live.sha1(config.EXE), "bin.pigg": live.sha1(config.BIN_PIGG),
-              "bin_powers.pigg": live.sha1(config.POWERS_PIGG)}
+    source = {
+        "exe": live.sha1(config.EXE),
+        "bin.pigg": live.sha1(config.BIN_PIGG),
+        "bin_powers.pigg": live.sha1(config.POWERS_PIGG),
+    }
     if made.get("source") != source:
-        print(f"error: {rel} was made from a different client (exe or pigg hashes differ); point the "
-              f"{config.SERVER.env} setting at a copy of the client it was made from. Nothing was written.")
+        print(
+            f"error: {rel} was made from a different client (exe or pigg hashes differ); point the "
+            f"{config.SERVER.env} setting at a copy of the client it was made from. Nothing was written."
+        )
         return 2
 
     data = live.load(force=args.force)
@@ -73,17 +83,21 @@ def main() -> int:
     ex.use_pvp_test(made.get("pvpTest", 1))  # the PvP-only test the version was made with
     powers = json.loads((config.DATA_OUT / version / "powers.json").read_text(encoding="utf-8"))
     if not ex.reproduces(powers):
-        print(f"error: {rel}'s effect groups differ from what its PvP-only test makes now (the "
-              "pipeline changed since it was made?); nothing was written")
+        print(
+            f"error: {rel}'s effect groups differ from what its PvP-only test makes now (the "
+            "pipeline changed since it was made?); nothing was written"
+        )
         return 2
-    ex.build()                   # what the version exports; its ids are never saved here
+    ex.build()  # what the version exports; its ids are never saved here
     summary = export.write_pets(ex.build_pets(), version)
     for w in export.pet_warnings(summary):
         print(w)
-    print(f"wrote {export.data_rel(config.PETS_FOLDER, version + '.json')}: {summary['creators']} powers "
-          f"create {summary['pets']} pseudo-pets ({summary['pet_powers']} pet powers, "
-          f"{summary['powers'] - summary['pet_powers']} more carried for what powers execute, {summary['bytes']} "
-          f"bytes); EntCreate mods left out: {summary['skipped'] or 'none'}")
+    print(
+        f"wrote {export.data_rel(config.PETS_FOLDER, version + '.json')}: {summary['creators']} powers "
+        f"create {summary['pets']} pseudo-pets ({summary['pet_powers']} pet powers, "
+        f"{summary['powers'] - summary['pet_powers']} more carried for what powers execute, {summary['bytes']} "
+        f"bytes); EntCreate mods left out: {summary['skipped'] or 'none'}"
+    )
     return 0
 
 

@@ -3,6 +3,7 @@
 No network and no client install: manifests are written here, and the installed client's hashes and
 the published version are given to the checks directly.
 """
+
 from __future__ import annotations
 
 import json
@@ -19,19 +20,31 @@ BIN_SHA, EXE_SHA = "c" * 40, "d" * 40
 
 def manifest(bin_release: str = "9.6", bin_md5: str = BIN_MD5, exe_md5: str = EXE_MD5) -> bytes:
     """@return A launcher manifest naming Thunderspy's bin pigg and exe (the live one's shape)."""
-    return (f'<?xml version=\'1.0\' encoding=\'utf-8\'?>\n<manifest><label>City of Heroes</label><filelist>'
-            f'<file name="tspy/bin.pigg" md5="{bin_md5}" size="1">'
-            f'<url>https://dists.example.org/{bin_release}/tspy/bin.pigg</url></file>'
-            f'<file name="Thunderspy.exe" md5="{exe_md5}" size="1">'
-            f'<url>https://dists.example.org/10.1/Thunderspy.exe</url></file>'
-            f'</filelist></manifest>').encode()
+    return (
+        f"<?xml version='1.0' encoding='utf-8'?>\n<manifest><label>City of Heroes</label><filelist>"
+        f'<file name="tspy/bin.pigg" md5="{bin_md5}" size="1">'
+        f"<url>https://dists.example.org/{bin_release}/tspy/bin.pigg</url></file>"
+        f'<file name="Thunderspy.exe" md5="{exe_md5}" size="1">'
+        f"<url>https://dists.example.org/10.1/Thunderspy.exe</url></file>"
+        f"</filelist></manifest>"
+    ).encode()
 
 
-ENTRY = {"manifest": "https://example.org/live.xml", "binRelease": "9.6", "binMd5": BIN_MD5,
-         "gameVersion": "ts9-6", "gameLabel": "Release 9.6"}
+ENTRY = {
+    "manifest": "https://example.org/live.xml",
+    "binRelease": "9.6",
+    "binMd5": BIN_MD5,
+    "gameVersion": "ts9-6",
+    "gameLabel": "Release 9.6",
+}
 LOCAL = {"tspy/bin.pigg": (BIN_MD5, BIN_SHA), "Thunderspy.exe": (EXE_MD5, EXE_SHA)}
-PUB = W.Published("ts9-6", "Release 9.6", {"exe": EXE_SHA, "bin.pigg": BIN_SHA, "bin_powers.pigg": BIN_SHA},
-                  "homecoming/i28p4", frozenset({"ts9-6"}))
+PUB = W.Published(
+    "ts9-6",
+    "Release 9.6",
+    {"exe": EXE_SHA, "bin.pigg": BIN_SHA, "bin_powers.pigg": BIN_SHA},
+    "homecoming/i28p4",
+    frozenset({"ts9-6"}),
+)
 
 
 def levels(lines: list[tuple[str, str]]) -> list[str]:
@@ -44,13 +57,15 @@ class ManifestTest(unittest.TestCase):
 
     def test_reads_files_and_releases(self):
         live = W.parse_manifest(manifest())
-        self.assertEqual(live["tspy/bin.pigg"], W.LiveFile(BIN_MD5, "https://dists.example.org/9.6/tspy/bin.pigg", "9.6"))
+        self.assertEqual(
+            live["tspy/bin.pigg"], W.LiveFile(BIN_MD5, "https://dists.example.org/9.6/tspy/bin.pigg", "9.6")
+        )
         self.assertEqual(live["Thunderspy.exe"].release, "10.1")
 
     def test_refuses_malformed_or_risky_manifests(self):
         bad = {
             "doctype": b'<?xml version="1.0"?><!DOCTYPE m [<!ENTITY a "b">]><manifest/>',
-            "utf-16": '<manifest><!DOCTYPE m></manifest>'.encode("utf-16"),
+            "utf-16": "<manifest><!DOCTYPE m></manifest>".encode("utf-16"),
             "other encoding": b'<?xml version="1.0" encoding="latin-1"?><manifest/>',
             "not xml": b"<manifest><filelist>",
             "bad md5": manifest(bin_md5="zz"),
@@ -62,8 +77,12 @@ class ManifestTest(unittest.TestCase):
 
     def test_release_folder(self):
         self.assertEqual(W.release_of("https://h/10.1/Thunderspy.exe", "Thunderspy.exe"), "10.1")
-        for url in ("http://h/9.6/tspy/bin.pigg", "https://h/x/9.6/tspy/bin.pigg", "https://h/tspy/bin.pigg",
-                    "https://h/9.6/other/bin.pigg"):
+        for url in (
+            "http://h/9.6/tspy/bin.pigg",
+            "https://h/x/9.6/tspy/bin.pigg",
+            "https://h/tspy/bin.pigg",
+            "https://h/9.6/other/bin.pigg",
+        ):
             with self.subTest(url):
                 self.assertEqual(W.release_of(url, "tspy/bin.pigg"), "")
 
@@ -83,8 +102,11 @@ class AssessTest(unittest.TestCase):
         out = W.assess(TS, ENTRY, live, LOCAL, PUB)
         self.assertEqual(levels(out), ["todo", "todo", "ok"])  # the install is still 9.6, as published
         cmds = [t for lv, t in out if lv == W.CMD]
-        self.assertEqual(cmds[0], 'python -m pipeline.run --server thunderspy --game-version ts9-7 '
-                                  '--game-label "Release 9.7" --frames-from homecoming/i28p4 --make-default')
+        self.assertEqual(
+            cmds[0],
+            "python -m pipeline.run --server thunderspy --game-version ts9-7 "
+            '--game-label "Release 9.7" --frames-from homecoming/i28p4 --make-default',
+        )
         self.assertEqual(cmds[1], "python -m pipeline.watch --record")
 
     def test_a_file_replaced_in_the_same_release_needs_a_new_id(self):
@@ -128,11 +150,13 @@ class RecordTest(unittest.TestCase):
         for local in (None, LOCAL, updated):  # no install, an old install, an updated one not exported
             with self.subTest(local=local), self.assertRaises(W.WatchError):
                 W.record(TS, ENTRY, live, local, PUB)
-        pub = W.Published("ts9-7", "Release 9.7", {**PUB.source, "bin.pigg": "1" * 40}, PUB.frames_from,
-                          PUB.ids | {"ts9-7"})
+        pub = W.Published(
+            "ts9-7", "Release 9.7", {**PUB.source, "bin.pigg": "1" * 40}, PUB.frames_from, PUB.ids | {"ts9-7"}
+        )
         new = W.record(TS, ENTRY, live, updated, pub)
-        self.assertEqual(new, {**ENTRY, "binRelease": "9.7", "binMd5": "e" * 32, "gameVersion": "ts9-7",
-                               "gameLabel": "Release 9.7"})
+        self.assertEqual(
+            new, {**ENTRY, "binRelease": "9.7", "binMd5": "e" * 32, "gameVersion": "ts9-7", "gameLabel": "Release 9.7"}
+        )
         self.assertEqual(list(new), list(ENTRY))  # keys keep their order
         self.assertEqual(levels(W.assess(TS, new, live, updated, pub)), ["ok", "ok", "ok"])
 
@@ -154,11 +178,21 @@ class OutputTest(unittest.TestCase):
 
     def test_exit_status(self):
         watch_file = mock.Mock(read_text=mock.Mock(return_value=json.dumps({"thunderspy": ENTRY})))
-        with mock.patch.object(W, "PATCH_WATCH", watch_file), mock.patch.object(W, "installed", return_value=None),                 mock.patch.object(W, "published_default", return_value=PUB), mock.patch("builtins.print"):
+        with (
+            mock.patch.object(W, "PATCH_WATCH", watch_file),
+            mock.patch.object(W, "installed", return_value=None),
+            mock.patch.object(W, "published_default", return_value=PUB),
+            mock.patch("builtins.print"),
+        ):
             for live, status in ((manifest(), 0), (manifest("9.7"), 1), (W.WatchError("offline"), 2)):
-                with self.subTest(status=status), mock.patch.object(
-                        W, "fetch", **({"side_effect": live} if isinstance(live, Exception) else {"return_value": live})):
+                with (
+                    self.subTest(status=status),
+                    mock.patch.object(
+                        W, "fetch", **({"side_effect": live} if isinstance(live, Exception) else {"return_value": live})
+                    ),
+                ):
                     self.assertEqual(W.main(["--server", "thunderspy"]), status)
+
 
 if __name__ == "__main__":
     unittest.main()

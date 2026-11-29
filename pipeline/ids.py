@@ -5,6 +5,7 @@ the next free number, names that disappear from the game keep their reservation.
 has its own committed registry (config.IDS_FILE): pipeline/ids.json for Homecoming,
 pipeline/ids-<server>.json for another, so one server's ids never move another's.
 """
+
 from __future__ import annotations
 
 import json
@@ -32,14 +33,17 @@ class IdRegistry:
             # would never match) must stop the run before it hands out ids from it
             bad = check_ids.problems(data) if any(data.get(k) for k in KINDS) else []
             if bad:
-                raise SystemExit(f"error: {name} is damaged -- " + "; ".join(bad[:5])
-                                 + ". Restore it from version control.")
+                raise SystemExit(
+                    f"error: {name} is damaged -- " + "; ".join(bad[:5]) + ". Restore it from version control."
+                )
             for k in KINDS:
                 self.maps[k] = {n: int(i) for n, i in data.get(k, {}).items()}
         if not any(self.maps.values()) and data_exists():
-            raise SystemExit(f"error: {name} is missing or empty but the server's data folder already "
-                             "holds data -- refusing to renumber the stable IDs. Restore it from "
-                             "version control.")
+            raise SystemExit(
+                f"error: {name} is missing or empty but the server's data folder already "
+                "holds data -- refusing to renumber the stable IDs. Restore it from "
+                "version control."
+            )
         self.added = {k: 0 for k in KINDS}
 
     def get(self, kind: str, name: str) -> int:

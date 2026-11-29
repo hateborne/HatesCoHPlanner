@@ -14,6 +14,7 @@ Usage (from the repo root):
     python pipeline/check_ids.py                # the files are well formed
     python pipeline/check_ids.py origin/main    # ... and keep every id origin/main has
 """
+
 from __future__ import annotations
 
 import json
@@ -76,6 +77,7 @@ def changes(old: dict, new: dict) -> list[str]:
 def registries() -> list[tuple[Path, Path]]:
     """@return Every server's (ids file, data folder), Homecoming's first, as config.SERVERS names them."""
     from pipeline import config  # imported here: ids.py imports this module, and config is plain paths
+
     return [(HERE / s.ids, config.data_dir(s.id)) for s in config.SERVERS.values()]
 
 

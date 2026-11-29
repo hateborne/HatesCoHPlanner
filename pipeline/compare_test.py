@@ -5,6 +5,7 @@ Small synthetic data only: no client and no committed game data. Each false-diff
 per-level arrays of different lengths) has a test that the two sides compare equal, and the real
 differences have tests that they are found.
 """
+
 from __future__ import annotations
 
 import unittest
@@ -20,13 +21,25 @@ def named(*names: str) -> list:
 
 def core(attribs: dict, damage=("Smashing", "Lethal", "Fire"), modes=("A", "B", "C"), **extra) -> dict:
     """@return A minimal core.json with the given attributes (offset -> name)."""
-    c = {"attribs": {str(o): {"name": n, "aliases": [], "kind": "float"} for o, n in attribs.items()},
-         "attribNames": {"Damage": named(*damage), "Defense": [], "Elusivity": [],
-                         "Boost": named("Accuracy_Boost", "Damage_Boost"), "Group": [], "Mode": named(*modes)},
-         "archetypes": [], "categories": {}, "modTables": [], "origins": [],
-         "schedule": {"power": [0], "slot": [2], "pool": [3], "epic": [34], "freeSlots": [0]},
-         "dimReturns": [], "boostEffect": {"above": [1], "below": [1], "boosters": [1]},
-         "exemplar": {"Limits": [0.1], "Weights": [1], "PreClamp": [1], "PostClamp": [1]}}
+    c = {
+        "attribs": {str(o): {"name": n, "aliases": [], "kind": "float"} for o, n in attribs.items()},
+        "attribNames": {
+            "Damage": named(*damage),
+            "Defense": [],
+            "Elusivity": [],
+            "Boost": named("Accuracy_Boost", "Damage_Boost"),
+            "Group": [],
+            "Mode": named(*modes),
+        },
+        "archetypes": [],
+        "categories": {},
+        "modTables": [],
+        "origins": [],
+        "schedule": {"power": [0], "slot": [2], "pool": [3], "epic": [34], "freeSlots": [0]},
+        "dimReturns": [],
+        "boostEffect": {"above": [1], "below": [1], "boosters": [1]},
+        "exemplar": {"Limits": [0.1], "Weights": [1], "PreClamp": [1], "PostClamp": [1]},
+    }
     c.update(extra)
     return c
 
@@ -59,8 +72,16 @@ def pset(sid: int, name: str, p: list, av: list, **kw) -> dict:
 
 def at(name: str, pri: str, mod_map: dict | None = None, **tables) -> dict:
     """@return An archetype whose only category is its primary."""
-    a = {"id": 1, "n": name, "dn": name, "sh": "", "lh": "", "icon": "", "mod": mod_map or {},
-         "cats": {"pri": pri, "sec": "", "pool": "", "epic": "", "inherent": ""}}
+    a = {
+        "id": 1,
+        "n": name,
+        "dn": name,
+        "sh": "",
+        "lh": "",
+        "icon": "",
+        "mod": mod_map or {},
+        "cats": {"pri": pri, "sec": "", "pool": "", "epic": "", "inherent": ""},
+    }
     for t in ("base", "min", "max", "maxMax", "strMin", "strMax", "resMin", "resMax"):
         a[t] = tables.get(t, {})
     return a
@@ -83,8 +104,13 @@ class Names(unittest.TestCase):
 
     def test_damage_types_are_named_by_their_own_list(self):
         # Fire is DamageType02 on Homecoming (offset 8) and DamageType01 on the other (offset 4)
-        hc = side("HC", core({0: "DamageType00", 4: "DamageType01", 8: "DamageType02"},
-                             damage=("Smashing", "Lethal", "Fire", "Sonic")))
+        hc = side(
+            "HC",
+            core(
+                {0: "DamageType00", 4: "DamageType01", 8: "DamageType02"},
+                damage=("Smashing", "Lethal", "Fire", "Sonic"),
+            ),
+        )
         ts = side("TS", core({0: "DamageType00", 4: "DamageType01"}, damage=("Smashing", "Fire")))
         self.assertEqual(hc.attrib(8), "DamageType.Fire")
         self.assertEqual(ts.attrib(4), "DamageType.Fire")
@@ -141,9 +167,13 @@ class Effects(unittest.TestCase):
 
     def test_real_effect_differences_are_found(self):
         hc, ts = self.sides()
-        self.assertNotEqual(C.effect_lines(hc, [{"m": [mod([0], sc=2)]}]), C.effect_lines(ts, [{"m": [mod([0], sc=3)]}]))
+        self.assertNotEqual(
+            C.effect_lines(hc, [{"m": [mod([0], sc=2)]}]), C.effect_lines(ts, [{"m": [mod([0], sc=3)]}])
+        )
         self.assertNotEqual(C.effect_lines(hc, [{"m": [mod([0])]}]), C.effect_lines(ts, [{"ch": 0.5, "m": [mod([0])]}]))
-        self.assertNotEqual(C.effect_lines(hc, [{"m": [mod([0], dur=5)]}]), C.effect_lines(ts, [{"m": [mod([0], dur=6)]}]))
+        self.assertNotEqual(
+            C.effect_lines(hc, [{"m": [mod([0], dur=5)]}]), C.effect_lines(ts, [{"m": [mod([0], dur=6)]}])
+        )
 
 
 class Arrays(unittest.TestCase):
@@ -194,7 +224,9 @@ class Compare(unittest.TestCase):
     def test_power_fields(self):
         a = power(1, "Cat.Set.Rage", rech=240, end=20, acc=1)
         b = power(9, "Cat.Set.Rage", rech=180, end=5.2)
-        texts, _, fields = C.diff_power(*pair([a], [b], pset(1, "Cat.Set", [1], [0]), pset(1, "Cat.Set", [9], [0])), a, b)
+        texts, _, fields = C.diff_power(
+            *pair([a], [b], pset(1, "Cat.Set", [1], [0]), pset(1, "Cat.Set", [9], [0])), a, b
+        )
         self.assertIn("recharge 240 -> 180", texts)
         self.assertIn("endurance 20 -> 5.2", texts)
         self.assertEqual(sorted(fields), ["end", "rech"])  # accuracy 1 against the default 1 is equal
@@ -210,9 +242,14 @@ class Compare(unittest.TestCase):
     def test_equal_powers_across_ids_and_servers(self):
         a = power(1, "Cat.Set.P", rech=4, atk=[0, 4], eff=[{"m": [mod([0])]}], icon="x")
         b = power(77, "Cat.Set.P", rech=4, atk=[4, 0], eff=[{"m": [mod([0])]}], icon="thunderspy:x", dn="Other")
-        hc, ts = pair([a], [b], pset(1, "Cat.Set", [1], [0]), pset(5, "Cat.Set", [77], [0]),
-                      core({0: "A", 4: "B"}, categories={"Cat": [1]}, archetypes=[at("Class_X", "Cat")]),
-                      core({0: "A", 4: "B"}, categories={"Cat": [5]}, archetypes=[at("Class_X", "Cat")]))
+        hc, ts = pair(
+            [a],
+            [b],
+            pset(1, "Cat.Set", [1], [0]),
+            pset(5, "Cat.Set", [77], [0]),
+            core({0: "A", 4: "B"}, categories={"Cat": [1]}, archetypes=[at("Class_X", "Cat")]),
+            core({0: "A", 4: "B"}, categories={"Cat": [5]}, archetypes=[at("Class_X", "Cat")]),
+        )
         r = C.compare(hc, ts)
         self.assertEqual(r.counts["powers_compared"], 1)
         self.assertEqual(r.counts["powers_differ"], 0)
@@ -234,8 +271,12 @@ class Compare(unittest.TestCase):
         self.assertEqual(r.counts["sets_differ"], 1)
 
     def test_power_names_match_ignoring_case(self):
-        hcs, tss = pair([power(1, "Cat.Set.Tough_hide", rech=1)], [power(2, "Cat.Set.Tough_Hide", rech=2)],
-                        pset(1, "Cat.Set", [1], [0]), pset(1, "Cat.Set", [2], [0]))
+        hcs, tss = pair(
+            [power(1, "Cat.Set.Tough_hide", rech=1)],
+            [power(2, "Cat.Set.Tough_Hide", rech=2)],
+            pset(1, "Cat.Set", [1], [0]),
+            pset(1, "Cat.Set", [2], [0]),
+        )
         r = C.compare(hcs, tss)
         self.assertEqual(r.counts["powers_only_base"], 0)
         self.assertEqual(r.counts["powers_differ"], 1)
@@ -250,8 +291,11 @@ class Compare(unittest.TestCase):
 
     def test_game_rules(self):
         hcc = core({}, boostEffect={"above": [1, 1.05, 1.1, 1.15], "below": [1], "boosters": [1]})
-        tsc = core({}, boostEffect={"above": [1] * 50, "below": [1], "boosters": [1]},
-                   schedule={"power": [0], "slot": [2, 2], "pool": [0, 3], "epic": [34], "freeSlots": [0]})
+        tsc = core(
+            {},
+            boostEffect={"above": [1] * 50, "below": [1], "boosters": [1]},
+            schedule={"power": [0], "slot": [2, 2], "pool": [0, 3], "epic": [34], "freeSlots": [0]},
+        )
         r = C.compare(side("HC", hcc), side("TS", tsc))
         text = "\n".join("\n".join(ls) for _, ls in r.sections)
         self.assertIn("boostEffect.above (4 entries -> 50): HC [1, 1.05, 1.1, 1.15] -> TS [1 x50]", text)
@@ -264,10 +308,20 @@ class Compare(unittest.TestCase):
         # same first fifty levels, longer Homecoming table: no difference; one changed table: found
         hc_tables = [[0.5] * 105, [1.0] * 105, [2.0] * 105]
         ts_tables = [[0.5] * 50, [1.5] * 50]
-        hc_at = at("Class_X", "Cat", {"melee_a": 0, "melee_b": 1, "melee_c": 2},
-                   max={"DamageType00": [100] * 105, "Knock": 1}, base={"ToHit": 0.75})
-        ts_at = at("Class_X", "Cat", {"melee_a": 0, "melee_b": 1}, max={"DamageType00": [100] * 50, "Knockback": 1},
-                   base={"ToHit": 0.75})
+        hc_at = at(
+            "Class_X",
+            "Cat",
+            {"melee_a": 0, "melee_b": 1, "melee_c": 2},
+            max={"DamageType00": [100] * 105, "Knock": 1},
+            base={"ToHit": 0.75},
+        )
+        ts_at = at(
+            "Class_X",
+            "Cat",
+            {"melee_a": 0, "melee_b": 1},
+            max={"DamageType00": [100] * 50, "Knockback": 1},
+            base={"ToHit": 0.75},
+        )
         hc = side("HC", core({}, archetypes=[hc_at], modTables=hc_tables, categories={}))
         ts = side("TS", core({}, damage=("Fire",), archetypes=[ts_at], modTables=ts_tables, categories={}))
         hc.core["attribNames"]["Damage"] = named("Fire", "Sonic")
@@ -277,25 +331,45 @@ class Compare(unittest.TestCase):
         self.assertIn("- melee_c: only on HC (all 1 archetypes)", text)
         self.assertNotIn("melee_a:", text)
         self.assertNotIn("max.DamageType", text)  # equal over the first 50 levels
-        self.assertNotIn("max.Knock", text)       # the same attribute
+        self.assertNotIn("max.Knock", text)  # the same attribute
 
     def test_enhancement_sets_and_bonus_powers(self):
         bon_hc = power(100, "Set_Bonus.Global_Bonus.Aegis", rech=1)
         bon_ts = power(200, "Set_Bonus.Set_Bonus.Aegis", rech=1)
         pvp_ts = power(201, "Set_Bonus.PVP_Set_Bonus.Aegis", rech=2)
-        hc_set = {"id": 1, "n": "Thunder", "dn": "T", "grp": "Melee Damage", "conv": [], "minL": 10, "maxL": 25,
-                  "slots": [[5]], "elig": [1], "bon": [{"min": 2, "max": 3, "auto": [100]}]}
+        hc_set = {
+            "id": 1,
+            "n": "Thunder",
+            "dn": "T",
+            "grp": "Melee Damage",
+            "conv": [],
+            "minL": 10,
+            "maxL": 25,
+            "slots": [[5]],
+            "elig": [1],
+            "bon": [{"min": 2, "max": 3, "auto": [100]}],
+        }
         ts_set = dict(hc_set, id=9, slots=[[6]], elig=[], bon=[{"min": 2, "max": 4, "auto": [200]}])
-        hc = side("HC", core({}), [], [power(1, "A.B.C")],
-                  {"boosts": [power(5, "Boosts.X")], "bonusPowers": [bon_hc], "sets": [hc_set]})
-        ts = side("TS", core({}), [], [power(1, "A.B.C")],
-                  {"boosts": [power(6, "Boosts.X")], "bonusPowers": [bon_ts, pvp_ts], "sets": [ts_set]})
+        hc = side(
+            "HC",
+            core({}),
+            [],
+            [power(1, "A.B.C")],
+            {"boosts": [power(5, "Boosts.X")], "bonusPowers": [bon_hc], "sets": [hc_set]},
+        )
+        ts = side(
+            "TS",
+            core({}),
+            [],
+            [power(1, "A.B.C")],
+            {"boosts": [power(6, "Boosts.X")], "bonusPowers": [bon_ts, pvp_ts], "sets": [ts_set]},
+        )
         r = C.compare(hc, ts)
         text = "\n".join("\n".join(ls) for _, ls in r.sections)
         self.assertIn("eligible powers (shared powers only): 1 only on HC", text)
         self.assertIn("bonuses: 1 only on HC, 1 only on TS", text)
         self.assertNotIn("piece enhancements differ", text)  # the piece has the same name on both
-        self.assertEqual(r.counts["bonus_both"], 1)           # Aegis matched across the two categories
+        self.assertEqual(r.counts["bonus_both"], 1)  # Aegis matched across the two categories
         self.assertEqual(r.counts["bonus_differ"], 0)
         self.assertIn("Set bonus powers only on TS (1): Set_Bonus.PVP_Set_Bonus.Aegis", text)
 

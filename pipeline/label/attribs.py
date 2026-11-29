@@ -6,6 +6,7 @@
 * Offsets 468+ are the special attributes from the power-system StaticDefine that contains
   `kGrantPower` (kTranslucency 468 ... kExecutePower 512, kPowerRedirect 1468).
 """
+
 from __future__ import annotations
 
 import struct

@@ -3,6 +3,7 @@
 Exporter.build_henchmen keeps the pets with a power of their own (henchmen) that the planner's Pets
 and Minions cards show, with synthetic client data (pets_test's) so no client is needed.
 """
+
 from __future__ import annotations
 
 import json
@@ -33,20 +34,27 @@ def data():
     kick = params([0, 0, 1, 7], {3: "Pets.Henchman.Kick"}, n=4)
     summon = power(SUMMON, 0, [])
     tagged = group([], chance=0.5)
-    tagged.update({"Tag": ["Forces"], "Delay": 10.0,
-                   "Effect": [group([mod(ENT, Params=real, Delay=5.0)], chance=0.5)]})
-    summon["Effect"] = [group([mod(ENT, Params=real)]),
-                        group([mod(ENT, Params=real)], ["combatlevel", "source>", "5", ">"]),
-                        group([mod(ENT, Params=real, Duration=30.0)], chance=0.5),
-                        tagged]
+    tagged.update({"Tag": ["Forces"], "Delay": 10.0, "Effect": [group([mod(ENT, Params=real, Delay=5.0)], chance=0.5)]})
+    summon["Effect"] = [
+        group([mod(ENT, Params=real)]),
+        group([mod(ENT, Params=real)], ["combatlevel", "source>", "5", ">"]),
+        group([mod(ENT, Params=real, Duration=30.0)], chance=0.5),
+        tagged,
+    ]
     equip = power(EQUIP, 0, [])
     equip["Effect"] = [group([mod(481, Params=kick)], ["Pets_Henchman", "target.VillainName>"])]
-    d.powers += [summon, equip,
-                 # its second mod stacks once whoever casts it (a Protector Bot's Force Shield)
-                 power("Pets.Henchman.Kick", 0, [mod(16, Scale=0.5, Table="Ranged_Kick"),
-                                                 mod(16, Scale=0.1, Table="Ranged_Kick", CasterStackType=1)]),
-                 power("Pets.Henchman.Puddle", 0, [mod(ENT, Params=puddle)]),
-                 power("Pets.Henchman.Call_Friend", 0, [mod(ENT, Params=real, Duration=60.0)])]
+    d.powers += [
+        summon,
+        equip,
+        # its second mod stacks once whoever casts it (a Protector Bot's Force Shield)
+        power(
+            "Pets.Henchman.Kick",
+            0,
+            [mod(16, Scale=0.5, Table="Ranged_Kick"), mod(16, Scale=0.1, Table="Ranged_Kick", CasterStackType=1)],
+        ),
+        power("Pets.Henchman.Puddle", 0, [mod(ENT, Params=puddle)]),
+        power("Pets.Henchman.Call_Friend", 0, [mod(ENT, Params=real, Duration=60.0)]),
+    ]
     for p in d.powers:
         p.update({"EffectArea": 0, "Target": 1, "EntsAffected": [1]})
     henchman = next(s for s in d.powersets if s["Name"] == "Henchman")
@@ -61,13 +69,21 @@ def data():
     cls = d.villain_classes[0]
     cls["AttribBase"] = [{"Regeneration": [0.25] * 50, "Absorb": [0.0] * 50}]
     cls["AttribMin"] = [{"Regeneration": [0.0] * 50, "ToHit": [-1.0] * 50}]
-    cls["AttribMaxTable"] = [{"HitPoints": [100.0 + i for i in range(50)], "Endurance": [100.0] * 50, "ToHit": [5.0] * 50}]
+    cls["AttribMaxTable"] = [
+        {"HitPoints": [100.0 + i for i in range(50)], "Endurance": [100.0] * 50, "ToHit": [5.0] * 50}
+    ]
     cls["AttribMaxMaxTable"] = [{"HitPoints": [150.0] * 50}]
     cls["StrengthMaxTable"] = [{"DamageType00": [4.0] * 50, "Accuracy": [5.0] * 50, "RechargeTime": [5.0] * 50}]
     cls["ResistanceMaxTable"] = [{"DamageType00": [0.9] * 50, "DamageType01": [], "Held": [1.0] * 50}]
     cls["ModTable"].append({"Name": "Ranged_Kick", "Values": [-6.0] * 50})
-    d.enums.update({"power.EffectArea": {0: "kCharacter"}, "power.Target": {1: "kFoe"},
-                    "power.EntsAffected": {1: "kFoe"}, "mod.CasterStackType": {0: "kIndividual", 1: "kCollective"}})
+    d.enums.update(
+        {
+            "power.EffectArea": {0: "kCharacter"},
+            "power.Target": {1: "kFoe"},
+            "power.EntsAffected": {1: "kFoe"},
+            "mod.CasterStackType": {0: "kIndividual", 1: "kCollective"},
+        }
+    )
     return d
 
 
@@ -82,19 +98,30 @@ class BuildHenchmenTest(unittest.TestCase):
         # every EntCreate mod in the client's order: the second needs combat level 6, the third may
         # spawn and lasts 30 s; the fourth rolls its group's chance and its parent's, and spawns
         # after both groups' and its own delay
-        self.assertEqual(self.out["makes"][SUMMON], [
-            {"pet": "Pets_Henchman"},
-            {"pet": "Pets_Henchman", "req": [["combatlevel", "source>", "5", ">"]]},
-            {"pet": "Pets_Henchman", "ch": 0.5, "dur": 30},
-            {"pet": "Pets_Henchman", "ch": 0.25, "del": 15},
-        ])
+        self.assertEqual(
+            self.out["makes"][SUMMON],
+            [
+                {"pet": "Pets_Henchman"},
+                {"pet": "Pets_Henchman", "req": [["combatlevel", "source>", "5", ">"]]},
+                {"pet": "Pets_Henchman", "ch": 0.5, "dur": 30},
+                {"pet": "Pets_Henchman", "ch": 0.25, "del": 15},
+            ],
+        )
         # Burn's real pet is kept; its pseudo-pets (every power Auto) are the pets file's
         self.assertEqual(self.out["makes"][BURN], [{"pet": "Pets_Henchman"}])
 
     def test_names_runs_and_lists_each_pet(self):
-        self.assertEqual(self.out["pets"]["Pets_Henchman"], {
-            "dn": "Henchman", "vd": "Pets_Henchman", "grp": "MastermindPets", "cls": "Class_Minion_Pets",
-            "p": ["Pets.Henchman.Call_Friend", "Pets.Henchman.Puddle", "Pets.Henchman.Punch"], "def": 3})
+        self.assertEqual(
+            self.out["pets"]["Pets_Henchman"],
+            {
+                "dn": "Henchman",
+                "vd": "Pets_Henchman",
+                "grp": "MastermindPets",
+                "cls": "Class_Minion_Pets",
+                "p": ["Pets.Henchman.Call_Friend", "Pets.Henchman.Puddle", "Pets.Henchman.Punch"],
+                "def": 3,
+            },
+        )
 
     def test_a_pet_power_that_makes_a_real_pet(self):
         # its real pet is listed as a summon's (the card says what the power makes)

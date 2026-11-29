@@ -1,4 +1,5 @@
 """Tests for pipeline.forced_respec (python -m unittest pipeline.forced_respec_test; run by CI)."""
+
 from __future__ import annotations
 
 import unittest
@@ -30,9 +31,11 @@ SETS = {
 
 def warnings(spider_respecs: object, blaster_respecs: object = None) -> list[str]:
     """@return The warnings for the two classes with these LevelUpRespecs values."""
-    classes = [{"Name": "Class_Spider", "LevelUpRespecs": spider_respecs},
-               {"Name": "Class_Blaster", "LevelUpRespecs": blaster_respecs},
-               {"Name": "Class_Not_Exported", "LevelUpRespecs": [10]}]
+    classes = [
+        {"Name": "Class_Spider", "LevelUpRespecs": spider_respecs},
+        {"Name": "Class_Blaster", "LevelUpRespecs": blaster_respecs},
+        {"Name": "Class_Not_Exported", "LevelUpRespecs": [10]},
+    ]
     return forced_respec_warnings(classes, CLASS_CATS, CATS, SETS)
 
 

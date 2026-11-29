@@ -1,4 +1,5 @@
 """Tests for pipeline/check_ids.py (python -m unittest pipeline.check_ids_test; run by CI)."""
+
 from __future__ import annotations
 
 import contextlib
@@ -25,7 +26,15 @@ class IdsFileNames(unittest.TestCase):
     def test_takes_every_servers_ids_file_and_nothing_else(self) -> None:
         for name in ("ids.json", "ids-thunderspy.json", "ids-rebirth.json"):
             self.assertTrue(check_ids.is_ids_file(name), name)
-        for name in ("ids.py", "ids-.json", "ids.json.bak", "patch-watch.json", "check_ids.py", "report.md", "kids.json"):
+        for name in (
+            "ids.py",
+            "ids-.json",
+            "ids.json.bak",
+            "patch-watch.json",
+            "check_ids.py",
+            "report.md",
+            "kids.json",
+        ):
             self.assertFalse(check_ids.is_ids_file(name), name)
 
 
@@ -54,7 +63,11 @@ class AgainstBase(unittest.TestCase):
         self.pipeline.mkdir()
         (self.pipeline / "ids.json").write_text(_registry(**{"a.b.c": 1}), encoding="utf-8")
         (self.pipeline / "ids-other.json").write_text(_registry(**{"x.y.z": 1, "x.y.w": 2}), encoding="utf-8")
-        for args in (["init", "-q"], ["add", "."], ["-c", "user.name=test", "-c", "user.email=test@example.invalid", "commit", "-q", "-m", "base"]):
+        for args in (
+            ["init", "-q"],
+            ["add", "."],
+            ["-c", "user.name=test", "-c", "user.email=test@example.invalid", "commit", "-q", "-m", "base"],
+        ):
             subprocess.run(["git", *args], cwd=self.root, check=True, capture_output=True)
         cwd = os.getcwd()
         os.chdir(self.root)
@@ -62,7 +75,9 @@ class AgainstBase(unittest.TestCase):
         # this branch's config names the first server only: the second was dropped from it
         for patch in (
             mock.patch.object(check_ids, "HERE", self.pipeline),
-            mock.patch.object(check_ids, "registries", lambda: [(self.pipeline / "ids.json", self.root / "public" / "data")]),
+            mock.patch.object(
+                check_ids, "registries", lambda: [(self.pipeline / "ids.json", self.root / "public" / "data")]
+            ),
         ):
             patch.start()
             self.addCleanup(patch.stop)
@@ -75,7 +90,9 @@ class AgainstBase(unittest.TestCase):
         return status, out.getvalue()
 
     def test_passes_while_every_base_file_only_grows(self) -> None:
-        (self.pipeline / "ids-other.json").write_text(_registry(**{"x.y.z": 1, "x.y.w": 2, "x.y.v": 3}), encoding="utf-8")
+        (self.pipeline / "ids-other.json").write_text(
+            _registry(**{"x.y.z": 1, "x.y.w": 2, "x.y.v": 3}), encoding="utf-8"
+        )
         status, out = self._run()
         self.assertEqual(status, 0, out)
         self.assertIn("pipeline/ids-other.json: well formed, only appended to since HEAD", out)

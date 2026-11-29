@@ -20,6 +20,7 @@ Run on its own, it rebuilds one published version's map from that version's own 
 configured MidsReborn data, and writes nothing else but pipeline/report-mids.md:
     python -m pipeline.mids_map --game-version i28p4
 """
+
 from __future__ import annotations
 
 import argparse
@@ -92,8 +93,9 @@ def cryptic_renames(table: dict[str, str], game_names: dict[str, str]) -> dict[s
     return renames
 
 
-def match_powers(mids: list[dict], game: list[dict], renames: dict[str, str],
-                 player_sets: set[str]) -> tuple[list, dict, dict]:
+def match_powers(
+    mids: list[dict], game: list[dict], renames: dict[str, str], player_sets: set[str]
+) -> tuple[list, dict, dict]:
     """Match every Mids power to the game power it is.
 
     Mids and the game name some powers differently, and Homecoming has moved names around inside a
@@ -163,8 +165,9 @@ def match_powers(mids: list[dict], game: list[dict], renames: dict[str, str],
                 continue
             g = own
         elif own is None or own["id"] != g["id"]:
-            rep["by_seen_name"].append((fn, p.get("DisplayName", ""), g["n"], g.get("dn", ""),
-                                        own["n"] if own else None))
+            rep["by_seen_name"].append(
+                (fn, p.get("DisplayName", ""), g["n"], g.get("dn", ""), own["n"] if own else None)
+            )
         if g is None:
             continue
         # the name an export writes: the game's own name, else the one players see, else any
@@ -240,8 +243,14 @@ def build_from(game: list[dict], sets: set[str]) -> tuple[dict, dict]:
             else:
                 rep["unmapped_enh"].append(f"{uid} ({e['Name']})")
         enh.append(item)
-    m = {"dbVersion": _db_version(), "renames": renames, "names": names, "exportNames": rep["powers"].pop("export"),
-         "powers": powers, "enh": enh}
+    m = {
+        "dbVersion": _db_version(),
+        "renames": renames,
+        "names": names,
+        "exportNames": rep["powers"].pop("export"),
+        "powers": powers,
+        "enh": enh,
+    }
     return m, rep
 
 
@@ -267,6 +276,7 @@ def prepare(live, exporter) -> tuple[dict | None, dict]:
 
 
 # ---- the standalone command and its report ------------------------------------------------------
+
 
 def _pickable(folder) -> dict[int, str]:
     """@return {power id: "<category kind> <set>"} for every power in a set an archetype can pick."""
@@ -296,21 +306,35 @@ def report(version: str, m: dict, rep: dict, folder) -> str:
     mids = {p["FullName"]: p for p in mids_ref.powers()}
     mapped = {pid for _si, pid in m["powers"]}
     pick = _pickable(folder)
-    L = [f"# MidsReborn and {version}", "",
-         f"Made by `python -m pipeline.mids_map --game-version {version}` from Mids database "
-         f"{m['dbVersion']}. Mids is a reference, never a source: this lists where import and export "
-         "go through a different name, or can't go at all.", ""]
+    L = [
+        f"# MidsReborn and {version}",
+        "",
+        f"Made by `python -m pipeline.mids_map --game-version {version}` from Mids database "
+        f"{m['dbVersion']}. Mids is a reference, never a source: this lists where import and export "
+        "go through a different name, or can't go at all.",
+        "",
+    ]
 
     seen = rep["powers"]["by_seen_name"]
-    L += [f"## Powers matched by the name players see ({len(seen)})", "",
-          "Mids' power and the game's power show the same name in the same set, under different "
-          "internal names. Check a pair that looks wrong.", "",
-          "| Mids power | Shown as | Game power | Its own name would give |", "|---|---|---|---|"]
+    L += [
+        f"## Powers matched by the name players see ({len(seen)})",
+        "",
+        "Mids' power and the game's power show the same name in the same set, under different "
+        "internal names. Check a pair that looks wrong.",
+        "",
+        "| Mids power | Shown as | Game power | Its own name would give |",
+        "|---|---|---|---|",
+    ]
     L += [f"| {fn} | {dn} | {gn} | {own or '(none)'} |" for fn, dn, gn, _gdn, own in sorted(seen)]
 
     left = rep["powers"]["left_out"]
-    L += ["", f"## Mids powers left out ({len(left)})", "",
-          "They share a name with a game power that another Mids power matches by the name players see.", ""]
+    L += [
+        "",
+        f"## Mids powers left out ({len(left)})",
+        "",
+        "They share a name with a game power that another Mids power matches by the name players see.",
+        "",
+    ]
     L += [f"- {fn} ({dn}): its name is the game's {gn}" for fn, dn, gn in sorted(left)]
 
     missing = defaultdict(list)
@@ -330,7 +354,10 @@ def report(version: str, m: dict, rep: dict, folder) -> str:
     origin = r"(Generic|Magic|Mutation|Natural|Science|Technology)_"
     kinds = {
         "attuned": ("Attuned pieces of sets Mids has only crafted", "the crafted piece at the top of the set's range"),
-        "superior": ("Superior pieces of sets Mids has only crafted", "the crafted piece at the top of the set's range"),
+        "superior": (
+            "Superior pieces of sets Mids has only crafted",
+            "the crafted piece at the top of the set's range",
+        ),
         "synthetic": ("Synthetic Hamidon enhancements", "the Hamidon enhancement each copies"),
         "yins": ("Yin's talismans", "the Single Origin enhancement of its type"),
         "none": ("No Mids record and nothing near it", "an empty slot (the planner keeps the piece)"),
@@ -353,8 +380,13 @@ def report(version: str, m: dict, rep: dict, folder) -> str:
             found["yins"].add(inner)
         else:
             found["none"].add(f"{inner} ({b.get('dn', '')})")
-    L += ["", "## Game enhancements with no Mids record", "",
-          "The export writes the nearest Mids piece, and the planner's own record of the real one beside it.", ""]
+    L += [
+        "",
+        "## Game enhancements with no Mids record",
+        "",
+        "The export writes the nearest Mids piece, and the planner's own record of the real one beside it.",
+        "",
+    ]
     for k, (title, stand_in) in kinds.items():
         if found[k]:
             L += [f"- {title} ({len(found[k])}), as {stand_in}: {', '.join(sorted(found[k]))}"]
@@ -369,11 +401,16 @@ def report(version: str, m: dict, rep: dict, folder) -> str:
     raw = [read_enhancement(r) for _ in range(n + 1)]
     nsets = r.i32()
     msets = [read_enh_set(r) for _ in range(nsets + 1)]
-    uid_set = {e.get("UID", "").lower(): msets[e["nIDSet"]] for e in raw if e["TypeID"] == 4 and 0 <= e["nIDSet"] < len(msets)}
+    uid_set = {
+        e.get("UID", "").lower(): msets[e["nIDSet"]] for e in raw if e["TypeID"] == 4 and 0 <= e["nIDSet"] < len(msets)
+    }
     boost_mids = {e["boost"]: e["uid"] for e in m["enh"] if "boost" in e}
     for bs in boosts["sets"]:
         for piece in bs["slots"]:
-            ms = next((uid_set.get(boost_mids.get(b, "").lower()) for b in piece if boost_mids.get(b, "").lower() in uid_set), None)
+            ms = next(
+                (uid_set.get(boost_mids.get(b, "").lower()) for b in piece if boost_mids.get(b, "").lower() in uid_set),
+                None,
+            )
             if ms:
                 midsets[bs["id"]] = ms
                 break
@@ -386,7 +423,9 @@ def report(version: str, m: dict, rep: dict, folder) -> str:
         if bs["id"] in midsets:
             for pid in bs["elig"]:
                 elig[pid].add(midsets[bs["id"]]["SetType"])
-    boost_names = [x["n"] for x in json.loads((folder / "core.json").read_text(encoding="utf-8"))["attribNames"]["Boost"]]
+    boost_names = [
+        x["n"] for x in json.loads((folder / "core.json").read_text(encoding="utf-8"))["attribNames"]["Boost"]
+    ]
     by_mids_name = {}
     for si, pid in m["powers"]:
         by_mids_name.setdefault(pid, si)
@@ -403,19 +442,36 @@ def report(version: str, m: dict, rep: dict, folder) -> str:
         ba = {boost_names[v - 5] for v in p.get("ba", []) if v >= 5 and v - 5 < len(boost_names)}
         mba = set(mp.get("BoostsAllowed") or [])
         if ba != mba:
-            type_rows.append(f"| {p['n']} | {', '.join(sorted(ba - mba)) or '-'} | {', '.join(sorted(mba - ba)) or '-'} |")
-    L += ["", f"## IO set categories that differ ({len(set_rows)})", "",
-          "The game's own data is the spec; a piece only the game allows may be refused by Mids.", "",
-          "| Power | Game only | Mids only |", "|---|---|---|"] + set_rows
-    L += ["", f"## Enhancement types that differ ({len(type_rows)})", "",
-          "| Power | Game only | Mids only |", "|---|---|---|"] + type_rows
+            type_rows.append(
+                f"| {p['n']} | {', '.join(sorted(ba - mba)) or '-'} | {', '.join(sorted(mba - ba)) or '-'} |"
+            )
+    L += [
+        "",
+        f"## IO set categories that differ ({len(set_rows)})",
+        "",
+        "The game's own data is the spec; a piece only the game allows may be refused by Mids.",
+        "",
+        "| Power | Game only | Mids only |",
+        "|---|---|---|",
+    ] + set_rows
+    L += [
+        "",
+        f"## Enhancement types that differ ({len(type_rows)})",
+        "",
+        "| Power | Game only | Mids only |",
+        "|---|---|---|",
+    ] + type_rows
     return "\n".join(L) + "\n"
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--server", choices=sorted(config.SERVERS), default=config.HOMECOMING.id,
-                    help="game server (default homecoming)")
+    ap.add_argument(
+        "--server",
+        choices=sorted(config.SERVERS),
+        default=config.HOMECOMING.id,
+        help="game server (default homecoming)",
+    )
     ap.add_argument("--game-version", required=True, help="the published version id, e.g. i28p4")
     args = ap.parse_args()
     config.select_server(args.server)
@@ -441,11 +497,15 @@ def main() -> int:
     sets = json.loads((folder / "powersets.json").read_text(encoding="utf-8"))
     m, rep = build_from([{"n": p["n"], "id": p["id"], "dn": p.get("dn", "")} for p in game], player_sets(core, sets))
     config.atomic_write(folder / "mids-map.json", json.dumps(m, separators=(",", ":")))
-    config.atomic_write(config.REPORT.parent / f"report-mids-{args.game_version}.md",
-                        config.scrub(report(args.game_version, m, rep, folder)))
-    print(f"{args.game_version}: {len(m['powers'])} powers, {len(m['names'])} names, "
-          f"{len(rep['powers']['by_seen_name'])} matched by the name players see, "
-          f"{len(rep['powers']['left_out'])} left out")
+    config.atomic_write(
+        config.REPORT.parent / f"report-mids-{args.game_version}.md",
+        config.scrub(report(args.game_version, m, rep, folder)),
+    )
+    print(
+        f"{args.game_version}: {len(m['powers'])} powers, {len(m['names'])} names, "
+        f"{len(rep['powers']['by_seen_name'])} matched by the name players see, "
+        f"{len(rep['powers']['left_out'])} left out"
+    )
     return 0
 
 

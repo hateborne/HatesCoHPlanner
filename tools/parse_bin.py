@@ -37,23 +37,50 @@ Pascal-string / header plumbing is shared with bin_decode.Reader/read_header.
 import struct
 
 # ---- token base types (textparser.h enum StructTokenType) -----------------
-(TOK_IGNORE, TOK_START, TOK_END,
- TOK_U8_X, TOK_INT16_X, TOK_INT_X, TOK_INT64_X, TOK_F32_X, TOK_DEGREES_X,
- TOK_STRING_X, TOK_CHAR_X, TOK_RAW_X, TOK_POINTER_X,
- TOK_CURRENTFILE_X, TOK_TIMESTAMP_X, TOK_LINENUM_X, TOK_USEDFIELD_X,
- TOK_BOOL_X, TOK_FLAGS_X, TOK_FLAGARRAY_X, TOK_BOOLFLAG_X,
- TOK_QUATPYR_X, TOK_MATPYR_X, TOK_CONDRGB_X, TOK_FILENAME_X,
- TOK_LINK_X, TOK_REFERENCE_X, TOK_FUNCTIONCALL_X, TOK_UNPARSED_X,
- TOK_STRUCT_X, TOK_STASHTABLE_X, TOK_BIT, TOK_DEPRECATED) = range(33)
+(
+    TOK_IGNORE,
+    TOK_START,
+    TOK_END,
+    TOK_U8_X,
+    TOK_INT16_X,
+    TOK_INT_X,
+    TOK_INT64_X,
+    TOK_F32_X,
+    TOK_DEGREES_X,
+    TOK_STRING_X,
+    TOK_CHAR_X,
+    TOK_RAW_X,
+    TOK_POINTER_X,
+    TOK_CURRENTFILE_X,
+    TOK_TIMESTAMP_X,
+    TOK_LINENUM_X,
+    TOK_USEDFIELD_X,
+    TOK_BOOL_X,
+    TOK_FLAGS_X,
+    TOK_FLAGARRAY_X,
+    TOK_BOOLFLAG_X,
+    TOK_QUATPYR_X,
+    TOK_MATPYR_X,
+    TOK_CONDRGB_X,
+    TOK_FILENAME_X,
+    TOK_LINK_X,
+    TOK_REFERENCE_X,
+    TOK_FUNCTIONCALL_X,
+    TOK_UNPARSED_X,
+    TOK_STRUCT_X,
+    TOK_STASHTABLE_X,
+    TOK_BIT,
+    TOK_DEPRECATED,
+) = range(33)
 
 # ---- option / storage flags (textparser.h) --------------------------------
-TOK_TYPE_MASK    = (1 << 8) - 1
+TOK_TYPE_MASK = (1 << 8) - 1
 TOK_REDUNDANTNAME = 1 << 8
-TOK_STRUCTPARAM   = 1 << 9
-TOK_EARRAY        = 1 << 20
-TOK_FIXED_ARRAY   = 1 << 21
-TOK_INDIRECT      = 1 << 22
-TOK_POOL_STRING   = 1 << 23
+TOK_STRUCTPARAM = 1 << 9
+TOK_EARRAY = 1 << 20
+TOK_FIXED_ARRAY = 1 << 21
+TOK_INDIRECT = 1 << 22
+TOK_POOL_STRING = 1 << 23
 
 
 def tok_type(t):
@@ -72,10 +99,10 @@ class Column:
     nested ParseTable for TOK_STRUCT_X. `enum` holds the StaticDefine name
     for labeling (unused while reading). `minversion` gates the field.
     """
+
     __slots__ = ("name", "type", "param", "subtable", "enum", "minversion")
 
-    def __init__(self, name, type_, param=0, subtable=None, enum=None,
-                 minversion=0):
+    def __init__(self, name, type_, param=0, subtable=None, enum=None, minversion=0):
         self.name = name
         self.type = type_
         self.param = param
@@ -101,7 +128,7 @@ class BinReader:
 
     # -- low level ----------------------------------------------------------
     def _take(self, n):
-        b = self.data[self.pos:self.pos + n]
+        b = self.data[self.pos : self.pos + n]
         if len(b) != n:
             raise ValueError(f"truncated at {self.pos}: wanted {n}")
         self.pos += n
@@ -141,26 +168,24 @@ class BinReader:
     # -- base-type readers (mirror *_readbin) -------------------------------
     def _read_scalar(self, col):
         t = tok_type(col.type)
-        if t in (TOK_IGNORE, TOK_START, TOK_END, TOK_BIT, TOK_DEPRECATED,
-                 TOK_STASHTABLE_X):
-            return None                                     # readbin == 0
+        if t in (TOK_IGNORE, TOK_START, TOK_END, TOK_BIT, TOK_DEPRECATED, TOK_STASHTABLE_X):
+            return None  # readbin == 0
         if t == TOK_INT64_X:
             return self.i64()
         if t in (TOK_F32_X, TOK_DEGREES_X, TOK_QUATPYR_X):
             return self.f32()
-        if t == TOK_MATPYR_X:                               # stored as pyr
+        if t == TOK_MATPYR_X:  # stored as pyr
             return [self.f32(), self.f32(), self.f32()]
-        if t in (TOK_STRING_X, TOK_CURRENTFILE_X, TOK_FILENAME_X,
-                 TOK_LINK_X, TOK_REFERENCE_X):
+        if t in (TOK_STRING_X, TOK_CURRENTFILE_X, TOK_FILENAME_X, TOK_LINK_X, TOK_REFERENCE_X):
             return self.read_string()
-        if t in (TOK_CHAR_X, TOK_RAW_X):                    # raw param bytes+pad
+        if t in (TOK_CHAR_X, TOK_RAW_X):  # raw param bytes+pad
             size = col.param
             pad = ((size + 3) & ~3) - size
             b = self._take(size)
             if pad:
                 self._take(pad)
             return b
-        if t in (TOK_POINTER_X, TOK_USEDFIELD_X):           # u32 size + bytes
+        if t in (TOK_POINTER_X, TOK_USEDFIELD_X):  # u32 size + bytes
             size = self.u32()
             return self._take(size) if size else b""
         if t == TOK_FUNCTIONCALL_X:
@@ -180,8 +205,7 @@ class BinReader:
         for _ in range(n):
             name = self.pascal()
             if name:
-                out.append({"function": name,
-                            "params": self._read_functioncalls()})
+                out.append({"function": name, "params": self._read_functioncalls()})
             else:
                 out.append({"function": "", "params": []})
         return out
@@ -198,7 +222,7 @@ class BinReader:
         """struct_readbin for a single (non-earray) struct column."""
         storage_indirect = bool(col.type & TOK_INDIRECT)
         earray = bool(col.type & TOK_EARRAY)
-        if storage_indirect and not earray:                 # optional struct
+        if storage_indirect and not earray:  # optional struct
             hassub = self.u32()
             if not hassub:
                 return None
@@ -210,7 +234,7 @@ class BinReader:
     def _read_column(self, col):
         t = tok_type(col.type)
         if col.type & TOK_EARRAY:
-            if t == TOK_FUNCTIONCALL_X:                     # no outer count
+            if t == TOK_FUNCTIONCALL_X:  # no outer count
                 return self._read_scalar(col)
             n = self.u32()
             return [self._read_element(col) for _ in range(n)]
@@ -231,7 +255,7 @@ class BinReader:
 
     # -- table driver (mirror ParserReadBinaryTable) ------------------------
     def read_table(self, table):
-        want = self.u32()                                   # datasum
+        want = self.u32()  # datasum
         start = self.pos
         out = {}
         auto = 0
@@ -241,13 +265,12 @@ class BinReader:
             if col.minversion > self.version:
                 continue
             t = tok_type(col.type)
-            if t in (TOK_START, TOK_END, TOK_IGNORE, TOK_BIT, TOK_DEPRECATED,
-                     TOK_STASHTABLE_X):
+            if t in (TOK_START, TOK_END, TOK_IGNORE, TOK_BIT, TOK_DEPRECATED, TOK_STASHTABLE_X):
                 # structural / no-op tokens consume nothing
                 continue
             end_before = start + want
             if self.lenient and self.pos >= end_before:
-                break                                       # nothing left
+                break  # nothing left
             val = self._read_column(col)
             key = col.name if col.name else f"_auto{auto}"
             if not col.name:
@@ -256,11 +279,9 @@ class BinReader:
         got = self.pos - start
         if got != want:
             if self.lenient and got < want:
-                self.pos = start + want                     # skip appended data
+                self.pos = start + want  # skip appended data
             else:
-                raise ValueError(
-                    f"datasum mismatch in table: read {got}, expected {want} "
-                    f"(at {start})")
+                raise ValueError(f"datasum mismatch in table: read {got}, expected {want} (at {start})")
         return out
 
 
