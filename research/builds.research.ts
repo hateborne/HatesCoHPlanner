@@ -85,7 +85,11 @@ describe('build research', () => {
           continue;
         }
         run.imported++;
-        bump(run.midsDb, /^\d{4}/.exec(built?.DatabaseVersion ?? '')?.[0] ?? (parsed.kind === 'mbd' ? 'not stated' : 'legacy share code'));
+        bump(
+          run.midsDb,
+          /^\d{4}/.exec(built?.DatabaseVersion ?? '')?.[0] ??
+            (parsed.kind === 'mbd' ? 'not stated' : 'legacy share code'),
+        );
         if (res.warnings.length) run.warned++;
         for (const w of res.warnings) {
           const { category, item: about } = warningKind(w);
@@ -155,7 +159,11 @@ describe('build research', () => {
     const statsDir = join(process.cwd(), 'public', 'data', 'finder');
     mkdirSync(statsDir, { recursive: true });
     writeFileSync(join(statsDir, 'stats.json'), `${JSON.stringify(stats, null, 1)}\n`, 'utf-8');
-    writeFileSync(join(process.cwd(), 'pipeline', 'report-finder.md'), reportText(gd, { ...run, facts, stats }), 'utf-8');
+    writeFileSync(
+      join(process.cwd(), 'pipeline', 'report-finder.md'),
+      reportText(gd, { ...run, facts, stats }),
+      'utf-8',
+    );
     console.log(`build research: ${facts.length} builds counted of ${items.length} read`);
   });
 });

@@ -54,7 +54,11 @@ export function mbdFromChunk(text: string): Mbd {
  * @param name The file's name in tests/fixtures/builds.
  * @return The build and what the import could not bring over.
  */
-export async function importFixture(gd: GameData, map: MidsMap, name: string): Promise<{ build: Build; warnings: string[] }> {
+export async function importFixture(
+  gd: GameData,
+  map: MidsMap,
+  name: string,
+): Promise<{ build: Build; warnings: string[] }> {
   const text = fixtureText(name);
   if (name.endsWith('.mbd')) return importMbd(gd, map, JSON.parse(text) as Mbd);
   if (text.includes('|MBD;')) return importMbd(gd, map, mbdFromChunk(text));

@@ -21,7 +21,9 @@ const BOM = String.fromCharCode(0xfeff);
 
 describe('the missing-version notice', () => {
   it('names a patch-shaped version as its patch', () => {
-    expect(missingVersionNote('i28p2', used)).toBe('This build was made for Issue 28, Page 2, which the planner no longer has; it was opened with Issue 28, Page 4.');
+    expect(missingVersionNote('i28p2', used)).toBe(
+      'This build was made for Issue 28, Page 2, which the planner no longer has; it was opened with Issue 28, Page 4.',
+    );
     expect(missingVersionNote('i28p3m', used)).toContain('made for Issue 28, Page 3,');
   });
 
@@ -30,7 +32,9 @@ describe('the missing-version notice', () => {
     const note = missingVersionNote(crafted, used);
     expect(note).toContain('made for Issue 99, Page 9,');
     expect(note).not.toContain('evil.example');
-    expect(missingVersionNote('URGENT visit evil.example', used)).toBe('This build was made for a game version, which the planner no longer has; it was opened with Issue 28, Page 4.');
+    expect(missingVersionNote('URGENT visit evil.example', used)).toBe(
+      'This build was made for a game version, which the planner no longer has; it was opened with Issue 28, Page 4.',
+    );
     expect(missingVersionNote('A'.repeat(30000), used).length).toBeLessThan(120);
     expect(missingVersionNote(`i${'9'.repeat(400)}p1`, used)).toContain('made for a game version,');
   });
@@ -59,7 +63,11 @@ describe('build names', () => {
       alignment: 'Hero' as const,
       primary: sid(gd, 'Blaster_Ranged.Fire_Blast'),
       secondary: sid(gd, 'Blaster_Support.Fire_Manipulation'),
-      picks: Array.from({ length: gd.core.schedule.power.length }, () => null) as (null | { power: number; level: number; slots: { level: number }[] })[],
+      picks: Array.from({ length: gd.core.schedule.power.length }, () => null) as (null | {
+        power: number;
+        level: number;
+        slots: { level: number }[];
+      })[],
       granted: {},
     };
     b.picks[0] = { power: pid(gd, 'Blaster_Ranged.Fire_Blast.Flares'), level: 0, slots: [{ level: 0 }] };

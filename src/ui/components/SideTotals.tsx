@@ -41,21 +41,43 @@ export function SideTotals({ skin }: { skin: Skin }) {
     return { b, lvl, rules: new BuildRules(gd, b) };
   }, [open, gd, steps, level]);
   const outOfCombat = useCombat((s) => s.outOfCombat);
-  const totals = useMemo(() => (preview && gd ? computeTotals(gd, preview.rules, preview.b, preview.lvl, outOfCombat) : null), [preview, gd, outOfCombat]);
+  const totals = useMemo(
+    () => (preview && gd ? computeTotals(gd, preview.rules, preview.b, preview.lvl, outOfCombat) : null),
+    [preview, gd, outOfCombat],
+  );
   const pets = usePetCards(gd, preview?.rules ?? null, preview?.b ?? null, preview?.lvl ?? 49);
   if (!gd) return null;
   const toggle = () => setOpen(!open);
   const line = phoneGeom(stage).line;
   const zoom = stage.phone ? 1.15 : 1;
   const tab = stage.phone ? { ...PHONE_TAB, top: Math.round(stage.h * 0.3) } : DESKTOP_TAB;
-  const pane = stage.phone ? { top: line + 6, w: stage.w - PHONE_TAB.w - 6, h: stage.h - line - 6 - 110 } : { top: 90, w: 470, h: 930 };
+  const pane = stage.phone
+    ? { top: line + 6, w: stage.w - PHONE_TAB.w - 6, h: stage.h - line - 6 - 110 }
+    : { top: 90, w: 470, h: 930 };
   return (
     <>
       <div
         className="abs"
         onClick={toggle}
         {...pressKeys(toggle, undefined, open ? 'Hide totals' : 'Show totals')}
-        style={{ right: 0, top: tab.top, width: tab.w, height: tab.h, cursor: 'pointer', zIndex: 60, writingMode: 'vertical-rl', textAlign: 'center', fontSize: stage.phone ? 20 : 24, lineHeight: `${tab.w - TAB_BORDER}px`, fontFamily: "'ParagonCity', 'MontrealHeavy', sans-serif", border: `${TAB_BORDER}px solid var(--menu-border)`, borderRight: 'none', borderRadius: '16px 0 0 16px', background: skin.panel, backgroundClip: 'padding-box' }}
+        style={{
+          right: 0,
+          top: tab.top,
+          width: tab.w,
+          height: tab.h,
+          cursor: 'pointer',
+          zIndex: 60,
+          writingMode: 'vertical-rl',
+          textAlign: 'center',
+          fontSize: stage.phone ? 20 : 24,
+          lineHeight: `${tab.w - TAB_BORDER}px`,
+          fontFamily: "'ParagonCity', 'MontrealHeavy', sans-serif",
+          border: `${TAB_BORDER}px solid var(--menu-border)`,
+          borderRight: 'none',
+          borderRadius: '16px 0 0 16px',
+          background: skin.panel,
+          backgroundClip: 'padding-box',
+        }}
         title={open ? 'Hide totals' : 'Show totals at this level'}
       >
         <TitleText style={{ transform: 'none' }}>TOTALS</TitleText>
@@ -64,7 +86,15 @@ export function SideTotals({ skin }: { skin: Skin }) {
         <div className="abs" style={{ right: tab.w, top: pane.top, width: pane.w, height: pane.h, zIndex: 60 }}>
           <MenuFrame x={0} y={0} w={pane.w} h={pane.h} skin={skin} style={{ background: skin.panel }} />
           <CombatSwitch skin={skin} left={18} top={8} width={pane.w - 50} scale={zoom} />
-          <div className="abs scroll-y" style={{ left: 18, top: 8 + COMBAT_ROW * zoom, width: pane.w - 30, height: pane.h - 20 - COMBAT_ROW * zoom }}>
+          <div
+            className="abs scroll-y"
+            style={{
+              left: 18,
+              top: 8 + COMBAT_ROW * zoom,
+              width: pane.w - 30,
+              height: pane.h - 20 - COMBAT_ROW * zoom,
+            }}
+          >
             {/* phones: a little larger text than the desktop pane; its spacing keeps it readable */}
             <div style={{ zoom }}>
               <TitleText style={{ fontSize: 20 }}>AT LEVEL {totals.level + 1}</TitleText>
@@ -74,7 +104,9 @@ export function SideTotals({ skin }: { skin: Skin }) {
         </div>
       ) : null}
       {/* drawn on the stage, over the pane; its switches are the overview's (none here) */}
-      {open && preview ? <PetPaneLayer gd={gd} skin={SKINS[skinOf(preview.b.alignment)]} entries={pets} build={preview.b} /> : null}
+      {open && preview ? (
+        <PetPaneLayer gd={gd} skin={SKINS[skinOf(preview.b.alignment)]} entries={pets} build={preview.b} />
+      ) : null}
     </>
   );
 }

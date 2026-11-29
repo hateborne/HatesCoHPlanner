@@ -38,7 +38,18 @@ export type PressTip = { x: number; y: number } & (
   | { kind: 'set'; set: BoostSet; lines: SetBonusLine[] }
 );
 
-const EMPTY: HoverState = { desc: null, tip: null, ringTip: null, blink: null, orb: null, press: null, swap: null, petPower: null, setTip: null, shop: null };
+const EMPTY: HoverState = {
+  desc: null,
+  tip: null,
+  ringTip: null,
+  blink: null,
+  orb: null,
+  press: null,
+  swap: null,
+  petPower: null,
+  setTip: null,
+  shop: null,
+};
 
 export const useHover = create<HoverState>(() => EMPTY);
 

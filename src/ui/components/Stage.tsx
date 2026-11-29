@@ -64,7 +64,9 @@ export function Stage({ skin, children }: { skin: Skin; children: ReactNode }) {
   return (
     <StageCtx.Provider value={info}>
       <div className="viewport">
-        <div style={{ width: dims.w * scale, height: dims.h * scale, position: 'absolute', left, top, overflow: 'hidden' }}>
+        <div
+          style={{ width: dims.w * scale, height: dims.h * scale, position: 'absolute', left, top, overflow: 'hidden' }}
+        >
           <div
             className={`stage skin-${skin.name}${dims.phone ? ' phone' : ''}`}
             // right-click belongs to the planner (slot undo / clear), except in text fields

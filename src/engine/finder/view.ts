@@ -74,7 +74,9 @@ const SECTIONS = ['Offense', 'Defense', 'Resistance', 'Health and endurance', 'S
 export function bonusChoices(gd: GameData, stats: FinderStats, atName: string): StatSection[] {
   const group = groupFor(stats, atName);
   const all = stats.groups['all']?.stats ?? {};
-  const keys = [...new Set([...Object.keys(all), ...Object.keys(group.stats)])].filter((k) => (group.stats[k]?.unit || all[k]?.unit || 0) > 0).sort();
+  const keys = [...new Set([...Object.keys(all), ...Object.keys(group.stats)])]
+    .filter((k) => (group.stats[k]?.unit || all[k]?.unit || 0) > 0)
+    .sort();
   const bySection = new Map<string, StatChoice[]>();
   const listed = new Map<string, StatChoice>();
   /** The kind of bonus a key is listed as one of, if its family is listed once. */
@@ -144,7 +146,12 @@ export function setGroupsOf(gd: GameData, entries: readonly BuildEntry[]): strin
  * @param powers The powers this build's search can go into (pickablePowers); absent: the search's powers are left as they are.
  * @return The search without what the lists lack; the same object when nothing changed.
  */
-export function fitQuery(q: FinderQuery, sections: readonly StatSection[], groups: readonly string[], powers?: readonly PowerPick[]): FinderQuery {
+export function fitQuery(
+  q: FinderQuery,
+  sections: readonly StatSection[],
+  groups: readonly string[],
+  powers?: readonly PowerPick[],
+): FinderQuery {
   const choices = sections.flatMap((s) => s.stats);
   // the key this build's list has for a bonus: its own first, then one it is the same as
   const keyOf = new Map<string, string>();
@@ -156,9 +163,16 @@ export function fitQuery(q: FinderQuery, sections: readonly StatSection[], group
   const kept = q.groups?.filter((g) => groups.includes(g));
   const fitGroups = kept?.length ? kept : undefined;
   const sameExtra = extra.length === q.extra.length && extra.every((k, i) => k === q.extra[i]);
-  const still = powers && q.powers ? q.powers.filter((x) => powers.some((y) => y.key === x.key && y.power === x.power)) : q.powers;
+  const still =
+    powers && q.powers ? q.powers.filter((x) => powers.some((y) => y.key === x.key && y.power === x.power)) : q.powers;
   const fitPowers = still?.length ? still : undefined;
-  if (main === q.main && sameExtra && (fitGroups?.length ?? 0) === (q.groups?.length ?? 0) && (fitPowers?.length ?? 0) === (q.powers?.length ?? 0)) return q;
+  if (
+    main === q.main &&
+    sameExtra &&
+    (fitGroups?.length ?? 0) === (q.groups?.length ?? 0) &&
+    (fitPowers?.length ?? 0) === (q.powers?.length ?? 0)
+  )
+    return q;
   return { ...q, main, extra, groups: fitGroups, powers: fitPowers };
 }
 
@@ -170,8 +184,14 @@ export function fitQuery(q: FinderQuery, sections: readonly StatSection[], group
  * @param last The build's last level (0-based).
  * @return Each such power's entry key and id.
  */
-export function pickablePowers(entries: readonly BuildEntry[], slottable: (p: BuildEntry['power']) => boolean, last: number): PowerPick[] {
-  return entries.filter((e) => e.level <= last && slottable(e.power) && e.slots.some((s) => s.level <= last)).map((e) => ({ key: e.key, power: e.power.id }));
+export function pickablePowers(
+  entries: readonly BuildEntry[],
+  slottable: (p: BuildEntry['power']) => boolean,
+  last: number,
+): PowerPick[] {
+  return entries
+    .filter((e) => e.level <= last && slottable(e.power) && e.slots.some((s) => s.level <= last))
+    .map((e) => ({ key: e.key, power: e.power.id }));
 }
 
 /** How the result lists are ordered. */
@@ -181,7 +201,13 @@ export type FinderSort =
   | { by: 'slots'; desc: boolean }; // by the number of pieces of the set the power ends up with (the list's "x4")
 
 // the orders in the order a click on the sort label steps through them
-const SORT_STEPS: FinderSort[] = [{ by: 'default' }, { by: 'power', desc: false }, { by: 'power', desc: true }, { by: 'slots', desc: false }, { by: 'slots', desc: true }];
+const SORT_STEPS: FinderSort[] = [
+  { by: 'default' },
+  { by: 'power', desc: false },
+  { by: 'power', desc: true },
+  { by: 'slots', desc: false },
+  { by: 'slots', desc: true },
+];
 
 /**
  * The order after the one shown: Default, Power A to Z, Power Z to A, fewest slots, most slots,
@@ -191,7 +217,9 @@ const SORT_STEPS: FinderSort[] = [{ by: 'default' }, { by: 'power', desc: false 
  * @return The next one.
  */
 export function nextSort(sort: FinderSort): FinderSort {
-  const at = SORT_STEPS.findIndex((s) => s.by === sort.by && (s.by === 'default' || (sort.by !== 'default' && s.desc === sort.desc)));
+  const at = SORT_STEPS.findIndex(
+    (s) => s.by === sort.by && (s.by === 'default' || (sort.by !== 'default' && s.desc === sort.desc)),
+  );
   return SORT_STEPS[(at + 1) % SORT_STEPS.length]!;
 }
 

@@ -43,7 +43,8 @@ describe('returning / markUsed', () => {
   it('never counts an unknown, damaged or future time, or blocked storage, as a return', () => {
     // every player on the day this shipped has no time on record: their builds open as before
     expect(returning(now, () => memory())).toBe(false);
-    for (const bad of ['', 'soon', '1e12', '-5', String(now + 10 * 60_000)]) expect(returning(now, at(bad)), bad).toBe(false);
+    for (const bad of ['', 'soon', '1e12', '-5', String(now + 10 * 60_000)])
+      expect(returning(now, at(bad)), bad).toBe(false);
     // blocked localStorage (sessionStorage may still hold the tab's build): no prompt on every reload
     expect(
       returning(now, () => {
@@ -69,7 +70,10 @@ describe('returning / markUsed', () => {
     try {
       const on = new Map<string, () => void>();
       let t = 1000;
-      trackUse({ addEventListener: (type: string, fn: () => void) => void on.set(type, fn) } as unknown as Window, () => t);
+      trackUse(
+        { addEventListener: (type: string, fn: () => void) => void on.set(type, fn) } as unknown as Window,
+        () => t,
+      );
       expect([...on.keys()].sort()).toEqual(['keydown', 'pointerdown', 'wheel']);
       on.get('pointerdown')!();
       t += 30_000;
@@ -123,12 +127,18 @@ describe('a page load after a long break', () => {
 
   it('names an unnamed build plainly, and an untrusted name only as cleaned', async () => {
     const unnamed = await visit({ build: { ...sample(''), name: undefined } as unknown as Build, lastUsed: away });
-    expect(unnamed.useStore.getState().serverAsk?.resume).toEqual({ build: 'Continue your last build', server: 'on Homecoming' });
+    expect(unnamed.useStore.getState().serverAsk?.resume).toEqual({
+      build: 'Continue your last build',
+      server: 'on Homecoming',
+    });
     unnamed.useStore.getState().closeServerAsk(null);
     await unnamed.done;
     vi.unstubAllGlobals();
     const long = await visit({ build: sample(`${'N'.repeat(NAME_MAX)}${'x'.repeat(60)}`), lastUsed: away });
-    expect(long.useStore.getState().serverAsk?.resume).toEqual({ build: `Continue "${'N'.repeat(NAME_MAX)}"`, server: 'on Homecoming' });
+    expect(long.useStore.getState().serverAsk?.resume).toEqual({
+      build: `Continue "${'N'.repeat(NAME_MAX)}"`,
+      server: 'on Homecoming',
+    });
     long.useStore.getState().closeServerAsk(null);
     await long.done;
   });
@@ -152,7 +162,12 @@ describe('a page load after a long break', () => {
   it("treats a reloaded tab's own link as the last build, and drops it from the address for a new build", async () => {
     const mine = sample('Fire Guy');
     const code = await encodeShare(mine);
-    const { useStore, history, done } = await visit({ build: mine, lastUsed: away, path: `${BASE}Homecoming/`, hash: `#b=${code}` });
+    const { useStore, history, done } = await visit({
+      build: mine,
+      lastUsed: away,
+      path: `${BASE}Homecoming/`,
+      hash: `#b=${code}`,
+    });
     expect(useStore.getState().serverAsk?.resume).toEqual({ build: 'Continue "Fire Guy"', server: 'on Homecoming' });
     useStore.getState().closeServerAsk('homecoming');
     await done;
@@ -174,11 +189,24 @@ describe('a page load after a long break', () => {
   it("drops a bare Thunderspy link that couldn't open once Homecoming is shown instead", async () => {
     const ts = loadData(undefined, 'thunderspy');
     const at = ts.archetypeByName.get('class_blaster')!;
-    const b = newBuild({ dataVersion: ts.core.manifest.dataVersion, name: 'Spy', at: at.id, origin: ts.core.origins[0]!.id, alignment: 'Hero', primary: ts.setByName.get('blaster_ranged.fire_blast')!.id, secondary: ts.setByName.get('blaster_support.fire_manipulation')!.id, pickCount: ts.core.schedule.power.length });
+    const b = newBuild({
+      dataVersion: ts.core.manifest.dataVersion,
+      name: 'Spy',
+      at: at.id,
+      origin: ts.core.origins[0]!.id,
+      alignment: 'Hero',
+      primary: ts.setByName.get('blaster_ranged.fire_blast')!.id,
+      secondary: ts.setByName.get('blaster_support.fire_manipulation')!.id,
+      pickCount: ts.core.schedule.power.length,
+    });
     b.picks[0] = { power: ts.powerByName.get('blaster_ranged.fire_blast.flares')!.id, level: 0, slots: [{ level: 0 }] };
     const code = await encodeShare(b);
     // Thunderspy's list loads but its game data doesn't: the link can't open
-    const { useStore, history, done } = await visit({ hash: `#b=${code}`, lastUsed: Date.now(), failing: /^data\/thunderspy\/ts/ });
+    const { useStore, history, done } = await visit({
+      hash: `#b=${code}`,
+      lastUsed: Date.now(),
+      failing: /^data\/thunderspy\/ts/,
+    });
     expect(useStore.getState().serverAsk).not.toBeNull();
     useStore.getState().closeServerAsk('homecoming');
     await done;

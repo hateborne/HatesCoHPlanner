@@ -20,7 +20,12 @@ const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const same = (item) => item.replace(/\s+/g, ' ').trim();
 
 export function releaseDate(when) {
-  return new Intl.DateTimeFormat('en-US', { timeZone: TIME_ZONE, month: 'long', day: 'numeric', year: 'numeric' }).format(when);
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: TIME_ZONE,
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(when);
 }
 
 /**
@@ -66,7 +71,13 @@ export function stampChangelog(current, released, version, date) {
   const lines = current.replace(/\r\n?/g, '\n').split('\n');
   const tag = `v${version}`;
   // stamped already (a job run again): never twice
-  if (lines.some((l) => { const m = /^##\s+(\S+)/.exec(l); return !!m && m[1] === tag; })) return { outcome: 'already', text: current };
+  if (
+    lines.some((l) => {
+      const m = /^##\s+(\S+)/.exec(l);
+      return !!m && m[1] === tag;
+    })
+  )
+    return { outcome: 'already', text: current };
   const isUpcoming = (l) => new RegExp(`^##\\s+${UPCOMING}\\s*$`, 'i').test(l);
   const start = lines.findIndex(isUpcoming);
   if (start < 0) throw new Error(`${CHANGELOG} on main has no "## ${UPCOMING}" section.`);
@@ -81,7 +92,8 @@ export function stampChangelog(current, released, version, date) {
   if (rStart >= 0) {
     let rEnd = releasedLines.findIndex((l, i) => i > rStart && /^##\s/.test(l));
     if (rEnd < 0) rEnd = releasedLines.length;
-    for (const g of groups(releasedLines.slice(rStart + 1, rEnd))) for (const i of g.items) shipped.set(itemText(i), (shipped.get(itemText(i)) ?? 0) + 1);
+    for (const g of groups(releasedLines.slice(rStart + 1, rEnd)))
+      for (const i of g.items) shipped.set(itemText(i), (shipped.get(itemText(i)) ?? 0) + 1);
   }
 
   const kept = [];
@@ -105,7 +117,12 @@ export function stampChangelog(current, released, version, date) {
   if (!moved.length) return { outcome: 'empty', text: current };
 
   const rest = lines.slice(end).join('\n');
-  const parts = [lines.slice(0, start + 1).join('\n'), ...(kept.length ? [kept.join('\n\n')] : []), `## ${tag} - ${date}`, moved.join('\n\n')];
+  const parts = [
+    lines.slice(0, start + 1).join('\n'),
+    ...(kept.length ? [kept.join('\n\n')] : []),
+    `## ${tag} - ${date}`,
+    moved.join('\n\n'),
+  ];
   if (end < lines.length) parts.push(rest);
   const text = parts.join('\n\n');
   return { outcome: 'stamped', text: text.endsWith('\n') ? text : `${text}\n` };
@@ -114,12 +131,22 @@ export function stampChangelog(current, released, version, date) {
 /** The command line: stamps CHANGELOG.md in place and prints the outcome. */
 function main() {
   const [releasedPath, version, when] = process.argv.slice(2);
-  if (!releasedPath || !version) throw new Error('Usage: node scripts/changelog-stamp.mjs <released CHANGELOG.md> <X.Y.Z> [<ISO time>]');
+  if (!releasedPath || !version)
+    throw new Error('Usage: node scripts/changelog-stamp.mjs <released CHANGELOG.md> <X.Y.Z> [<ISO time>]');
   const at = when ? new Date(when) : new Date();
   if (Number.isNaN(at.getTime())) throw new Error(`"${when}" is not a time.`);
-  const { outcome, text } = stampChangelog(readFileSync(CHANGELOG, 'utf8'), readFileSync(releasedPath, 'utf8'), version, releaseDate(at));
+  const { outcome, text } = stampChangelog(
+    readFileSync(CHANGELOG, 'utf8'),
+    readFileSync(releasedPath, 'utf8'),
+    version,
+    releaseDate(at),
+  );
   if (outcome === 'stamped') writeFileSync(CHANGELOG, text);
-  const say = { stamped: `Moved v${version}'s lines under their own heading.`, already: `v${version} has its heading already: nothing to do.`, empty: `v${version} shipped no changelog lines: nothing to do.` };
+  const say = {
+    stamped: `Moved v${version}'s lines under their own heading.`,
+    already: `v${version} has its heading already: nothing to do.`,
+    empty: `v${version} shipped no changelog lines: nothing to do.`,
+  };
   console.error(`${process.env.GITHUB_ACTIONS && outcome !== 'stamped' ? '::notice::' : ''}${say[outcome]}`);
   console.log(outcome);
 }

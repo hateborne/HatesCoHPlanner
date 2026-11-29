@@ -80,11 +80,18 @@ function notFoundPage(): Plugin {
     generateBundle() {
       const own = SERVERS[0]!.path;
       const run = new Function(`return (${notFoundRedirect.toString()})`)() as typeof notFoundRedirect;
-      if (run(`${base}${own.toLowerCase()}/x`, base, [own]) !== `${base}${own}/` || run(`${base}${own}/`, base, [own]) !== null) {
+      if (
+        run(`${base}${own.toLowerCase()}/x`, base, [own]) !== `${base}${own}/` ||
+        run(`${base}${own}/`, base, [own]) !== null
+      ) {
         return this.error('the 404 page redirect does not run on its own');
       }
       // a build for another base: a link made at the GitHub Pages address lands on its page here
-      if (base !== PAGES_BASE && (run(`${PAGES_BASE}${own}/`, base, [own], PAGES_BASE) !== `${base}${own}/` || run(PAGES_BASE, base, [own], PAGES_BASE) !== base)) {
+      if (
+        base !== PAGES_BASE &&
+        (run(`${PAGES_BASE}${own}/`, base, [own], PAGES_BASE) !== `${base}${own}/` ||
+          run(PAGES_BASE, base, [own], PAGES_BASE) !== base)
+      ) {
         return this.error('the 404 page does not send a GitHub Pages link to this base');
       }
       this.emitFile({ type: 'asset', fileName: '404.html', source: notFoundHtml(base) });
@@ -112,7 +119,9 @@ const CSP = [
 const cspMeta: Plugin = {
   name: 'csp-meta',
   apply: 'build',
-  transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' }],
+  transformIndexHtml: () => [
+    { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' },
+  ],
 };
 
 /**
@@ -129,7 +138,8 @@ function release(): { version: string; commit: string } {
     throw new Error(`HCP_VERSION must be a version like 1.2.0, not ${JSON.stringify(version)}`);
   }
   const commit = process.env.HCP_COMMIT || '';
-  if (commit && !/^[0-9a-f]{40}$/.test(commit)) throw new Error(`HCP_COMMIT must be a full commit sha, not ${JSON.stringify(commit)}`);
+  if (commit && !/^[0-9a-f]{40}$/.test(commit))
+    throw new Error(`HCP_COMMIT must be a full commit sha, not ${JSON.stringify(commit)}`);
   return { version, commit: commit.slice(0, 7) };
 }
 
@@ -147,7 +157,9 @@ function uiSounds(): string[] {
   try {
     files = readdirSync(new URL('./public/assets/sounds', import.meta.url));
   } catch {
-    throw new Error('public/assets/sounds is missing: the interface sounds are part of the site (the data pipeline writes them)');
+    throw new Error(
+      'public/assets/sounds is missing: the interface sounds are part of the site (the data pipeline writes them)',
+    );
   }
   return files
     .filter((f) => f.endsWith('.ogg') && !f.includes('menumusic'))
@@ -166,7 +178,8 @@ function uiSounds(): string[] {
  */
 function siteBase(): string {
   const base = process.env.HCP_BASE || PAGES_BASE;
-  if (!/^\/([A-Za-z0-9_-]+\/)*$/.test(base)) throw new Error(`HCP_BASE must be a path like / or /Planner/, not ${JSON.stringify(base)}`);
+  if (!/^\/([A-Za-z0-9_-]+\/)*$/.test(base))
+    throw new Error(`HCP_BASE must be a path like / or /Planner/, not ${JSON.stringify(base)}`);
   return base;
 }
 

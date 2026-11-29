@@ -113,7 +113,11 @@ const EMERGENCY = new Set(['Untouchable', 'Intangible', 'OnlyAffectsSelf']);
 export function isEmergencyToggle(gd: GameData, p: Power): boolean {
   if (p.type !== 'Toggle') return false;
   const gives = (effs: Effect[] | undefined): boolean =>
-    (effs ?? []).some((e) => (e.m ?? []).some((m) => m.tg === 'Caster' && m.a.some((a) => EMERGENCY.has(gd.attribName.get(a) ?? ''))) || gives(e.sub));
+    (effs ?? []).some(
+      (e) =>
+        (e.m ?? []).some((m) => m.tg === 'Caster' && m.a.some((a) => EMERGENCY.has(gd.attribName.get(a) ?? ''))) ||
+        gives(e.sub),
+    );
   return gives(p.eff) || gives(p.act);
 }
 
@@ -130,7 +134,9 @@ export function isEmergencyToggle(gd: GameData, p: Power): boolean {
  * @return Each group, earliest picked first.
  */
 export function exclusiveGroups(entries: BuildEntry[]): BuildEntry[][] {
-  const toggles = entries.filter((e) => e.power.type === 'Toggle' && (e.power.gm?.length ?? 0) > 0 && !isExclusiveToggle(e.power));
+  const toggles = entries.filter(
+    (e) => e.power.type === 'Toggle' && (e.power.gm?.length ?? 0) > 0 && !isExclusiveToggle(e.power),
+  );
   const parent = toggles.map((_, i) => i);
   const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i]!)));
   const byGroup = new Map<string, number>(); // membership -> first toggle holding it
@@ -158,7 +164,11 @@ export function exclusiveGroups(entries: BuildEntry[]): BuildEntry[][] {
 export function isPetUpgrade(gd: GameData, p: Power): boolean {
   const known = upgrades.get(p);
   if (known !== undefined) return known;
-  const grants = new Set(['GrantPower', 'GrantBoostedPower', 'RevokePower'].map((n) => gd.attribByName.get(n)).filter((a): a is number => a !== undefined));
+  const grants = new Set(
+    ['GrantPower', 'GrantBoostedPower', 'RevokePower']
+      .map((n) => gd.attribByName.get(n))
+      .filter((a): a is number => a !== undefined),
+  );
   const walk = (effs: Effect[] | undefined, named: boolean): boolean =>
     (effs ?? []).some((e) => {
       const here = named || (e.req ?? []).some((t) => t.toLowerCase() === 'target.villainname>');
@@ -183,7 +193,8 @@ const upgrades = new WeakMap<Power, boolean>();
  */
 export function defaultsOf(gd: GameData, entries: BuildEntry[]): Map<string, boolean> {
   const out = new Map<string, boolean>();
-  for (const e of entries) out.set(e.key, (defaultOn(e.power) || isPetUpgrade(gd, e.power)) && !isEmergencyToggle(gd, e.power));
+  for (const e of entries)
+    out.set(e.key, (defaultOn(e.power) || isPetUpgrade(gd, e.power)) && !isEmergencyToggle(gd, e.power));
   for (const g of exclusiveGroups(entries)) {
     let kept = false;
     for (const e of g) {
@@ -257,7 +268,13 @@ export function walkEffects(effs: Effect[] | undefined, ctx: EvalContext, fn: (m
  * @param fn Called per status-effect mod with the chance it lands at (0..1).
  * @param chance The chance of the effect holding these (for sub effects).
  */
-function walkChanceStatus(gd: GameData, effs: Effect[] | undefined, ctx: EvalContext, fn: (m: Mod, chance: number) => void, chance = 1): void {
+function walkChanceStatus(
+  gd: GameData,
+  effs: Effect[] | undefined,
+  ctx: EvalContext,
+  fn: (m: Mod, chance: number) => void,
+  chance = 1,
+): void {
   for (const e of effs ?? []) {
     if (e.ppm || !onCharacter(e) || !evalRequires(e.req, ctx)) continue;
     const ch = chance * (e.ch ?? 1);
@@ -339,7 +356,14 @@ const defenseNameOf = (gd: GameData, i: number) => gd.core.attribNames.Defense[i
  * @param strength The power's enhancement strength by attribute, or null for none (set bonuses).
  * @return One entry per line the mod touches (a zero value included).
  */
-function modLines(gd: GameData, at: Archetype, level: number, p: Power, m: Mod, strength: Map<number, number> | null): ModLine[] {
+function modLines(
+  gd: GameData,
+  at: Archetype,
+  level: number,
+  p: Power,
+  m: Mod,
+  strength: Map<number, number> | null,
+): ModLine[] {
   if (!affectsSelf(p, m)) return [];
   return attribLines(gd, m, gd.table(at, m.tbl, level) * m.sc, strength);
 }
@@ -444,7 +468,13 @@ function walkBonusMods(bn: { power: Power; global: boolean }, ctx: EvalContext, 
  * @param ctx Requirement context of the character (BuildRules.ctx).
  * @return One entry per line, values summed; lines the bonus leaves at zero are left out.
  */
-export function bonusLines(gd: GameData, at: Archetype, bn: { power: Power; global: boolean }, level: number, ctx: EvalContext): ModLine[] {
+export function bonusLines(
+  gd: GameData,
+  at: Archetype,
+  bn: { power: Power; global: boolean },
+  level: number,
+  ctx: EvalContext,
+): ModLine[] {
   const sum = lineSum(gd);
   walkBonusMods(bn, ctx, (m) => {
     for (const l of modLines(gd, at, level, bn.power, m, null)) sum.add(l);
@@ -469,7 +499,9 @@ function lineSum(gd: GameData): { add: (l: ModLine) => void; lines: () => ModLin
   return {
     add: (l) => {
       if (l.key !== 'def.base') put(l);
-      else for (let i = 0; i < gd.core.attribNames.Defense.length; i++) put({ key: `def.${String(i).padStart(2, '0')}`, label: defenseNameOf(gd, i), value: l.value });
+      else
+        for (let i = 0; i < gd.core.attribNames.Defense.length; i++)
+          put({ key: `def.${String(i).padStart(2, '0')}`, label: defenseNameOf(gd, i), value: l.value });
     },
     lines: () => [...sum.values()].filter((l) => l.value !== 0),
   };
@@ -497,7 +529,13 @@ export interface TotalsState {
  *   counts only travel speed and stealth (the set finder).
  * @return The state.
  */
-export function totalsState(gd: GameData, rules: BuildRules, b: Build, level = b.exemplar ?? b.endLevel ?? 49, outOfCombat: CombatState = false): TotalsState {
+export function totalsState(
+  gd: GameData,
+  rules: BuildRules,
+  b: Build,
+  level = b.exemplar ?? b.endLevel ?? 49,
+  outOfCombat: CombatState = false,
+): TotalsState {
   const owned = rules.ownedAt(level);
   // what the totals count lands on the character: the target is a player, and is the source
   const ctx = inCombatState(aimedAt(rules.ctx(level, owned), { type: 'player', isSource: true }), gd, outOfCombat);
@@ -562,7 +600,13 @@ function walkRunning(
 ): Map<number, number> {
   const p = e.power;
   const slots = e.slots.filter((s) => s.level <= st.level);
-  const str = powerStrength(gd, at, p, slots.map((s) => s.enh), st.level).post;
+  const str = powerStrength(
+    gd,
+    at,
+    p,
+    slots.map((s) => s.enh),
+    st.level,
+  ).post;
   const take = (m: Mod, src: string) => {
     for (const l of modLines(gd, at, st.level, p, m, str)) fn(l, src);
   };
@@ -573,7 +617,11 @@ function walkRunning(
     pieceApplied.add(id);
     const boost = gd.power(id);
     const enhancing = new Set(boostMods(boost));
-    walkEffects(boost.eff, st.ctx, (m) => m.tg === 'Caster' && !enhancing.has(m) && !isNullMod(gd, m) && take(m, boost.dn));
+    walkEffects(
+      boost.eff,
+      st.ctx,
+      (m) => m.tg === 'Caster' && !enhancing.has(m) && !isNullMod(gd, m) && take(m, boost.dn),
+    );
   }
   return str;
 }
@@ -684,7 +732,13 @@ export function lineBook(): LineBook {
  *   Out of Combat switch, or travelling for the set finder.
  * @return The totals.
  */
-export function computeTotals(gd: GameData, rules: BuildRules, b: Build, level = b.exemplar ?? b.endLevel ?? 49, outOfCombat: CombatState = false): Totals {
+export function computeTotals(
+  gd: GameData,
+  rules: BuildRules,
+  b: Build,
+  level = b.exemplar ?? b.endLevel ?? 49,
+  outOfCombat: CombatState = false,
+): Totals {
   const at: Archetype = rules.at;
   const { lines, line, add } = lineBook();
 
@@ -706,7 +760,12 @@ export function computeTotals(gd: GameData, rules: BuildRules, b: Build, level =
       const name = gd.attribName.get(a) ?? '';
       const key = m.asp === 'Resistance' ? 'mezres' : m.asp === 'Current' && mag < 0 ? 'mezprot' : undefined;
       if (!key || !MEZ[name]) continue;
-      (line(`${key}.${name}`, MEZ[name]).chances ??= []).push({ name: srcName, chance, value: Math.abs(mag), duration: m.dur });
+      (line(`${key}.${name}`, MEZ[name]).chances ??= []).push({
+        name: srcName,
+        chance,
+        value: Math.abs(mag),
+        duration: m.dur,
+      });
     }
   };
 
@@ -721,7 +780,11 @@ export function computeTotals(gd: GameData, rules: BuildRules, b: Build, level =
     const p = e.power;
     const str = walkRunning(gd, at, st, e, pieceApplied, (l, src) => add(l.key, l.label, l.value, src));
     if (p.type === 'Toggle' && p.end && p.ap) {
-      toggles.push({ name: p.dn, perSec: p.end / p.ap, slotted: str.get(gd.attribByName.get('EnduranceDiscount') ?? 368) ?? 0 });
+      toggles.push({
+        name: p.dn,
+        perSec: p.end / p.ap,
+        slotted: str.get(gd.attribByName.get('EnduranceDiscount') ?? 368) ?? 0,
+      });
     }
   }
 
@@ -737,7 +800,8 @@ export function computeTotals(gd: GameData, rules: BuildRules, b: Build, level =
     if (!g) groups.set(set.id, (g = { set, counts: new Map(), stats: new Map() }));
     return g;
   };
-  const bonusStats = (p: Power, m: Mod): SetBonusStat[] => describeBonusMod(gd, at, p, m, level, hpBase0, damageName, defenseName);
+  const bonusStats = (p: Power, m: Mod): SetBonusStat[] =>
+    describeBonusMod(gd, at, p, m, level, hpBase0, damageName, defenseName);
   let bonusesOver5 = 0;
   for (const bn of bonuses) {
     const g = bn.global ? undefined : groupOf(bn.set);
@@ -759,12 +823,17 @@ export function computeTotals(gd: GameData, rules: BuildRules, b: Build, level =
     };
     walkBonusMods(bn, ctx, take);
     // a global's chance of a status effect at each tick is listed beside its line (walkChanceStatus)
-    if (bn.global) walkChanceStatus(gd, bn.power.eff, ctx, (m, ch) => m.tg === 'Caster' && addChance(bn.power, m, ch, label));
+    if (bn.global)
+      walkChanceStatus(gd, bn.power.eff, ctx, (m, ch) => m.tg === 'Caster' && addChance(bn.power, m, ch, label));
   }
   // every list in alphabetical order, so a source is easy to find: the sets, each set's bonuses
   const setGroups: SetBonusGroup[] = [...groups.values()]
     .filter((g) => g.stats.size > 0)
-    .map((g) => ({ set: g.set, counts: [...g.counts.values()].sort((a, b) => b - a), stats: [...g.stats.values()].sort((a, b) => byName(a.label, b.label)) }))
+    .map((g) => ({
+      set: g.set,
+      counts: [...g.counts.values()].sort((a, b) => b - a),
+      stats: [...g.stats.values()].sort((a, b) => byName(a.label, b.label)),
+    }))
     .sort((a, b) => byName(a.set.dn, b.set.dn));
 
   // Toggle costs: a power's End Reduction is the character's End Discount (set bonuses, Conserve
@@ -832,15 +901,20 @@ export function finishTotals(gd: GameData, at: ClassTables, level: number, book:
   // a class's maximum endurance (every archetype's is 100) and what its powers add
   const endMax = GameData.attrAt(at.max, 'Endurance', level, 100) + (lines.get('endmax')?.value ?? 0);
   // CalcCur: the class base times (1 + the summed mods), e.g. Fly's 1.5 x (1 + 1.61)
-  const cur = (attr: string, dflt: number, key: string) => GameData.attrAt(at.base, attr, level, dflt) * (1 + (lines.get(key)?.value ?? 0));
+  const cur = (attr: string, dflt: number, key: string) =>
+    GameData.attrAt(at.base, attr, level, dflt) * (1 + (lines.get(key)?.value ?? 0));
   // ClampCur against attrMax: the class maximum plus Maximum-aspect raises, which ClampMax holds
   // under the class's MaxMax (Super Speed lifts the run cap from 6.46 to 8.398)
   const capOf = (attr: string, key: string) =>
-    Math.min(GameData.attrAt(at.max, attr, level, 1e9) + (lines.get(`max.${key}`)?.value ?? 0), GameData.attrAt(at.maxMax, attr, level, 1e9));
+    Math.min(
+      GameData.attrAt(at.max, attr, level, 1e9) + (lines.get(`max.${key}`)?.value ?? 0),
+      GameData.attrAt(at.maxMax, attr, level, 1e9),
+    );
   // ClampCur against attrMin too: the class minimum (one it doesn't list is 0), so a class that
   // can't regenerate (the Maintenance Drone's -999999 regeneration) shows none, not a loss
   const floorOf = (attr: string) => GameData.attrAt(at.min, attr, level, 0);
-  const capped = (attr: string, dflt: number, key: string) => Math.max(floorOf(attr), Math.min(cur(attr, dflt, key), capOf(attr, key)));
+  const capped = (attr: string, dflt: number, key: string) =>
+    Math.max(floorOf(attr), Math.min(cur(attr, dflt, key), capOf(attr, key)));
   const regenRaw = cur('Regeneration', 0.25, 'regen');
   const recovRaw = cur('Recovery', 1, 'recov');
   // per second: the regeneration or recovery value as a share of max HP or endurance

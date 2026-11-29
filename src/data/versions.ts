@@ -39,10 +39,14 @@ const OLD_DATA_ID = /^\d{8}-[0-9a-f]{8}$/;
 export async function loadVersions(root: string, watch?: Watch): Promise<GameVersions> {
   const at = `${root}versions.json`;
   // revalidated, or fetched anew when its last download was given up
-  const r: Fetched = watch ? heard(await ask(at, watch, { cache: 'no-cache' }), watch, at) : await fetch(at, { cache: 'no-cache' });
+  const r: Fetched = watch
+    ? heard(await ask(at, watch, { cache: 'no-cache' }), watch, at)
+    : await fetch(at, { cache: 'no-cache' });
   if (!r.ok) throw new Error(`the game version list is missing (HTTP ${r.status})`);
   const v = (await r.json()) as Partial<GameVersions>;
-  const list = Array.isArray(v.versions) ? v.versions.filter((x) => x && typeof x.id === 'string' && /^[\w.-]+$/.test(x.id)) : [];
+  const list = Array.isArray(v.versions)
+    ? v.versions.filter((x) => x && typeof x.id === 'string' && /^[\w.-]+$/.test(x.id))
+    : [];
   if (!list.length) throw new Error('the game version list is empty');
   const def = list.some((x) => x.id === v.default) ? v.default! : list[0]!.id;
   return {

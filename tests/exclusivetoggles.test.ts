@@ -14,7 +14,9 @@ import { loadData, pid, sid } from './helpers/data.ts';
 
 const gd = loadData();
 const P = gd.core.schedule.power;
-const map = JSON.parse(readFileSync(join(process.cwd(), 'public', 'data', gd.core.manifest.dataVersion, 'mids-map.json'), 'utf-8')) as MidsMap;
+const map = JSON.parse(
+  readFileSync(join(process.cwd(), 'public', 'data', gd.core.manifest.dataVersion, 'mids-map.json'), 'utf-8'),
+) as MidsMap;
 
 /** A new level-50 build. */
 function build(at: string, primary: string, secondary: string): Build {
@@ -36,7 +38,10 @@ const DWARF = 'Warshade_Defensive.Umbral_Aura.Black_Dwarf';
 const warshade = () => build('class_warshade', 'Warshade_Offensive.Umbral_Blast', 'Warshade_Defensive.Umbral_Aura');
 const defaults = (b: Build) => defaultsOf(gd, new BuildRules(gd, b).entries());
 const keyOf = (b: Build, power: string) => `pick:${b.picks.findIndex((p) => p?.power === pid(gd, power))}`;
-const counted = (b: Build, key: string) => computeTotals(gd, new BuildRules(gd, b), b).lines.get(key)?.sources.map((s) => s.name) ?? [];
+const counted = (b: Build, key: string) =>
+  computeTotals(gd, new BuildRules(gd, b), b)
+    .lines.get(key)
+    ?.sources.map((s) => s.name) ?? [];
 
 describe('toggles that switch each other off', () => {
   it('groups the Kheldian forms, and counts only the earliest picked', () => {
@@ -64,8 +69,20 @@ describe('toggles that switch each other off', () => {
 describe('emergency toggles', () => {
   it('finds the untouchable, intangible and self-only toggles from their effects', () => {
     const is = (n: string) => isEmergencyToggle(gd, gd.power(pid(gd, n)));
-    for (const n of ['Tanker_Defense.Ice_Armor.Hibernate', 'Pool.Invisibility.Phase_Shift', 'Defender_Buff.Force_Field.Personal_Force_Field', 'Warshade_Defensive.Umbral_Aura.Nebulous_Form']) expect(is(n), n).toBe(true);
-    for (const n of ['Tanker_Defense.Invulnerability.Temp_Invulnerability', 'Pool.Fighting.Weave', 'Pool.Leaping.Combat_Jumping', NOVA]) expect(is(n), n).toBe(false);
+    for (const n of [
+      'Tanker_Defense.Ice_Armor.Hibernate',
+      'Pool.Invisibility.Phase_Shift',
+      'Defender_Buff.Force_Field.Personal_Force_Field',
+      'Warshade_Defensive.Umbral_Aura.Nebulous_Form',
+    ])
+      expect(is(n), n).toBe(true);
+    for (const n of [
+      'Tanker_Defense.Invulnerability.Temp_Invulnerability',
+      'Pool.Fighting.Weave',
+      'Pool.Leaping.Combat_Jumping',
+      NOVA,
+    ])
+      expect(is(n), n).toBe(false);
   });
 
   it('leaves them out of the totals until switched on', () => {

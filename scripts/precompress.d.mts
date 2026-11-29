@@ -34,4 +34,7 @@ export declare function wantsCopies(name: string, size: number): boolean;
  *   kind not written).
  * @raise Error for a kind of copy other than "br" or "gz", or none at all.
  */
-export declare function precompress(dir: string, formats?: readonly string[]): Promise<{ files: number; bytes: number; br: number; gz: number }>;
+export declare function precompress(
+  dir: string,
+  formats?: readonly string[],
+): Promise<{ files: number; bytes: number; br: number; gz: number }>;

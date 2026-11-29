@@ -36,8 +36,20 @@ function peacebringer(respecTo?: number): Build {
     server: gd.server,
     respecTo,
   });
-  b.picks[0] = { power: BOLT, level: P[0]!, slots: [{ level: 0, enh: { boost: DMG, ioLevel: 49 } }, { level: S1!, enh: { boost: RECH, ioLevel: 49 } }, { level: S1! }] };
-  b.picks[1] = { power: pid(gd, 'Peacebringer_Defensive.Luminous_Aura.Incandescence'), level: P[1]!, slots: [{ level: 0 }, { level: S2! }, { level: S2! }] };
+  b.picks[0] = {
+    power: BOLT,
+    level: P[0]!,
+    slots: [
+      { level: 0, enh: { boost: DMG, ioLevel: 49 } },
+      { level: S1!, enh: { boost: RECH, ioLevel: 49 } },
+      { level: S1! },
+    ],
+  };
+  b.picks[1] = {
+    power: pid(gd, 'Peacebringer_Defensive.Luminous_Aura.Incandescence'),
+    level: P[1]!,
+    slots: [{ level: 0 }, { level: S2! }, { level: S2! }],
+  };
   return b;
 }
 
@@ -46,7 +58,15 @@ const st = () => useStore.getState();
 
 /** Open the overview on a build and reopen one of its picks with another power chosen. */
 function swap(b: Build, pick: number, power: number, advanced = false) {
-  useStore.setState({ gd, steps, build: b, view: 'overview', level: undefined, confirm: null, advancedRespec: advanced });
+  useStore.setState({
+    gd,
+    steps,
+    build: b,
+    view: 'overview',
+    level: undefined,
+    confirm: null,
+    advancedRespec: advanced,
+  });
   st().editPick(pick);
   st().choosePower(power);
   st().finishLevel();
@@ -59,7 +79,9 @@ describe('swapping a power on the overview', () => {
     swap(peacebringer(), 0, INNER_LIGHT);
     const c = st().confirm!;
     expect(c.title).toBe('Change power?');
-    expect(c.text).toBe('Changing Gleaming Bolt to Inner Light for the level 1 power choice will drop the following enhancements:');
+    expect(c.text).toBe(
+      'Changing Gleaming Bolt to Inner Light for the level 1 power choice will drop the following enhancements:',
+    );
     expect(c.highlight).toEqual(['Gleaming Bolt', 'Inner Light']);
     expect(c.sections).toEqual([
       { heading: '', lines: ['Invention: Damage (50)'] },
@@ -87,7 +109,9 @@ describe('swapping a power on the overview', () => {
 
   it('takes the player to the slots it freed, each keeping its level', async () => {
     swap(peacebringer(), 1, QUANTUM);
-    expect(st().confirm!.text).toMatch(/^Changing Incandescence to Quantum Acceleration for the level 1 power choice frees 2 enhancement slots\. You'll place them next\.$/);
+    expect(st().confirm!.text).toMatch(
+      /^Changing Incandescence to Quantum Acceleration for the level 1 power choice frees 2 enhancement slots\. You'll place them next\.$/,
+    );
     st().closeConfirm(true);
     await tick();
     const l = st().level!;
@@ -135,7 +159,15 @@ describe('taking a power the build has later at an earlier pick', () => {
   /** Combat Jumping at pick 3 (a slot gained before pick 6 and one after), Glinting Eye at pick 6. */
   function build(respecTo?: number): Build {
     const b = peacebringer(respecTo);
-    b.picks[3] = { power: CJ, level: P[3]!, slots: [{ level: P[3]!, enh: { boost: RECH, ioLevel: 49 } }, { level: slotBetween, enh: { boost: RECH, ioLevel: 49 } }, { level: slotAfter }] };
+    b.picks[3] = {
+      power: CJ,
+      level: P[3]!,
+      slots: [
+        { level: P[3]!, enh: { boost: RECH, ioLevel: 49 } },
+        { level: slotBetween, enh: { boost: RECH, ioLevel: 49 } },
+        { level: slotAfter },
+      ],
+    };
     b.picks[6] = { power: GLINT, level: P[6]!, slots: [{ level: P[6]!, enh: { boost: DMG, ioLevel: 49 } }] };
     return b;
   }
@@ -159,8 +191,17 @@ describe('taking a power the build has later at an earlier pick', () => {
     expect(l.freed).toBe(true);
     expect(l.flow![0]!.slotLevels).toEqual([slotBetween]);
     const b = l.base;
-    expect(b.picks[3]).toEqual({ power: GLINT, level: P[3], slots: [{ level: P[3], enh: { boost: DMG, ioLevel: 49 } }] });
-    expect(b.picks[6]).toEqual({ power: CJ, level: P[6], slots: [{ level: P[6], enh: { boost: RECH, ioLevel: 49 } }, { level: slotAfter }], on: undefined });
+    expect(b.picks[3]).toEqual({
+      power: GLINT,
+      level: P[3],
+      slots: [{ level: P[3], enh: { boost: DMG, ioLevel: 49 } }],
+    });
+    expect(b.picks[6]).toEqual({
+      power: CJ,
+      level: P[6],
+      slots: [{ level: P[6], enh: { boost: RECH, ioLevel: 49 } }, { level: slotAfter }],
+      on: undefined,
+    });
   });
 
   it('a leveling build refuses when the old power cannot be taken at the later level', async () => {
@@ -175,7 +216,9 @@ describe('taking a power the build has later at an earlier pick', () => {
     swap(b, 3, GLINT);
     const c = st().confirm!;
     expect(c.title).toBe("Can't swap these powers");
-    expect(c.text).toMatch(/^Taking Glinting Eye at level 4 would move Combat Jumping to level \d+, but Combat Jumping can't be taken there: /);
+    expect(c.text).toMatch(
+      /^Taking Glinting Eye at level 4 would move Combat Jumping to level \d+, but Combat Jumping can't be taken there: /,
+    );
     st().closeConfirm(true);
     await tick();
     expect(st().view).toBe('level');
@@ -190,7 +233,12 @@ describe('taking a power the build has later at an earlier pick', () => {
     expect(c.text).toBe(
       `Selecting Glinting Eye instead of Combat Jumping at level ${P[3]! + 1} will require that Combat Jumping be reselected at level ${P[6]! + 1}, as well as reinserting enhancement slots.`,
     );
-    expect(c.sections).toEqual([{ heading: 'The following enhancements will be dropped:', lines: ['Invention: Recharge Reduction (50)', 'Invention: Recharge Reduction (50)'] }]);
+    expect(c.sections).toEqual([
+      {
+        heading: 'The following enhancements will be dropped:',
+        lines: ['Invention: Recharge Reduction (50)', 'Invention: Recharge Reduction (50)'],
+      },
+    ]);
     st().closeConfirm(true);
     await tick();
     // the level-10 power screen, Combat Jumping offered first
@@ -220,7 +268,9 @@ describe('taking a power the build has later at an earlier pick', () => {
     const base = { ...b, picks: b.picks.map((p, i) => (i === 3 ? null : p)) };
     const o = earlierOption(gd, base, 3, new BuildRules(gd, base).powerOption(nova, 3));
     expect(o.state).toBe('unavailable');
-    expect(o.reason).toMatch(new RegExp(`^Your level ${P[late + 2]! + 1} power, and it can't be taken here: Available at level `));
+    expect(o.reason).toMatch(
+      new RegExp(`^Your level ${P[late + 2]! + 1} power, and it can't be taken here: Available at level `),
+    );
     expect(earlierOption(gd, base, 3, new BuildRules(gd, base).powerOption(GLINT, 3)).state).toBe('available');
   });
 
@@ -232,7 +282,8 @@ describe('taking a power the build has later at an earlier pick', () => {
 
   it("a Respec build's freed slots placed on a later power are booked at or after its level when they can be", async () => {
     const orig = build(49);
-    const all = (b: Build) => new BuildRules(gd, b).entries().flatMap((e) => e.slots.slice(1).map((s) => ({ owned: e.level, level: s.level })));
+    const all = (b: Build) =>
+      new BuildRules(gd, b).entries().flatMap((e) => e.slots.slice(1).map((s) => ({ owned: e.level, level: s.level })));
     const below = (b: Build) => all(b).filter((s) => s.level < s.owned).length;
     expect(below(orig)).toBe(0);
     // Quantum Acceleration takes no bought slots: Incandescence's two (at an early level) are freed
@@ -249,11 +300,21 @@ describe('taking a power the build has later at an earlier pick', () => {
     expect(st().view).toBe('overview');
     // the same levels, handed out again: one empty slot level is past both Combat Jumping's and
     // Glinting Eye's levels, so one slot below its power's level is the fewest there can be
-    expect(all(b).map((s) => s.level).sort((x, y) => x - y)).toEqual(all(placed).map((s) => s.level).sort((x, y) => x - y));
+    expect(
+      all(b)
+        .map((s) => s.level)
+        .sort((x, y) => x - y),
+    ).toEqual(
+      all(placed)
+        .map((s) => s.level)
+        .sort((x, y) => x - y),
+    );
     expect(below(b)).toBe(1);
     expect(b.picks[6]!.slots.length).toBe(3);
     // the slotted ones kept their levels
-    expect(b.picks[3]!.slots.filter((s) => s.enh).map((s) => s.level)).toEqual(orig.picks[3]!.slots.filter((s) => s.enh).map((s) => s.level));
+    expect(b.picks[3]!.slots.filter((s) => s.enh).map((s) => s.level)).toEqual(
+      orig.picks[3]!.slots.filter((s) => s.enh).map((s) => s.level),
+    );
   });
 
   it('a pick chosen again may take a power the build has later still, chaining on to that pick', async () => {
@@ -275,7 +336,9 @@ describe('taking a power the build has later at an earlier pick', () => {
     expect(shown.picks[9]).toBeNull();
     st().finishLevel();
     const c = st().confirm!;
-    expect(c.text).toBe(`Selecting Hasten at level ${P[6]! + 1} will require that a power be reselected at level ${P[9]! + 1}.`);
+    expect(c.text).toBe(
+      `Selecting Hasten at level ${P[6]! + 1} will require that a power be reselected at level ${P[9]! + 1}.`,
+    );
     st().closeConfirm(true);
     await tick();
     // pick 9 is chosen next, the slots to place still gathered
@@ -310,15 +373,26 @@ describe('review fixes', () => {
     b.picks[3] = { power: NOVA, level: P[3]!, slots: [{ level: P[3]! }] };
     b.picks[6] = { power: GLINT, level: P[6]!, slots: [{ level: P[6]! }] };
     const after = gd.core.schedule.slot.find((l) => l > P[6]!)!;
-    b.granted[BOLT] = { slots: [{ level: P[3]!, enh: { boost: RECH, ioLevel: 49 } }, { level: between, enh: { boost: DMG, ioLevel: 49 } }, { level: after, enh: { boost: DMG, ioLevel: 49 } }] };
+    b.granted[BOLT] = {
+      slots: [
+        { level: P[3]!, enh: { boost: RECH, ioLevel: 49 } },
+        { level: between, enh: { boost: DMG, ioLevel: 49 } },
+        { level: after, enh: { boost: DMG, ioLevel: 49 } },
+      ],
+    };
     swap(b, 3, GLINT);
     const c = st().confirm!;
-    expect(c.text).toMatch(/^Taking Glinting Eye at level 4 moves Bright Nova to level 10\. It frees 1 enhancement slot gained before level 10; you'll place it next\. The following enhancements will be dropped:$/);
+    expect(c.text).toMatch(
+      /^Taking Glinting Eye at level 4 moves Bright Nova to level 10\. It frees 1 enhancement slot gained before level 10; you'll place it next\. The following enhancements will be dropped:$/,
+    );
     expect(c.sections![0]!.lines).toEqual(['Invention: Damage (50) (in Bright Nova Bolt)']);
     st().closeConfirm(true);
     await tick();
     const nb = st().level!.base;
-    expect(nb.granted[BOLT]!.slots).toEqual([{ level: P[3]!, enh: { boost: RECH, ioLevel: 49 } }, { level: after, enh: { boost: DMG, ioLevel: 49 } }]);
+    expect(nb.granted[BOLT]!.slots).toEqual([
+      { level: P[3]!, enh: { boost: RECH, ioLevel: 49 } },
+      { level: after, enh: { boost: DMG, ioLevel: 49 } },
+    ]);
     expect(st().level!.flow![0]!.slotLevels).toEqual([between]);
   });
 
@@ -331,7 +405,12 @@ describe('review fixes', () => {
     swap(b, 3, pid(gd, 'Peacebringer_Offensive.Luminous_Blast.Gleaming_Blast'));
     const c = st().confirm!;
     expect(c.text).toBe('Changing Combat Jumping to Gleaming Blast for the level 4 power choice.');
-    expect(c.sections).toEqual([{ heading: 'These picks will be flagged in red (they no longer meet a rule):', lines: [`Level ${P[leapAt]! + 1}: ${gd.power(LEAP).dn} (Requirements not met)`] }]);
+    expect(c.sections).toEqual([
+      {
+        heading: 'These picks will be flagged in red (they no longer meet a rule):',
+        lines: [`Level ${P[leapAt]! + 1}: ${gd.power(LEAP).dn} (Requirements not met)`],
+      },
+    ]);
   });
 
   it('a Respec build levels as usual past its respec level', () => {
@@ -348,7 +427,15 @@ describe('review fixes', () => {
     const b = peacebringer();
     b.picks[3] = { power: CJ, level: P[3]!, slots: [{ level: P[3]! }] };
     b.picks[6] = { power: GLINT, level: P[6]!, slots: [{ level: P[6]! }] };
-    useStore.setState({ gd, steps, build: b, view: 'overview', level: undefined, confirm: null, advancedRespec: false });
+    useStore.setState({
+      gd,
+      steps,
+      build: b,
+      view: 'overview',
+      level: undefined,
+      confirm: null,
+      advancedRespec: false,
+    });
     st().editPick(3);
     st().choosePower(GLINT);
     const pv = previewBuild(gd, steps, st().level!);
@@ -372,7 +459,15 @@ describe('review fixes', () => {
 describe("level 1's orb", () => {
   /** Reopen level 1 from its orb: its primary pick, then its secondary. */
   const reopenLevelOne = (b: Build) => {
-    useStore.setState({ gd, steps, build: b, view: 'overview', level: undefined, confirm: null, advancedRespec: false });
+    useStore.setState({
+      gd,
+      steps,
+      build: b,
+      view: 'overview',
+      level: undefined,
+      confirm: null,
+      advancedRespec: false,
+    });
     const level1 = steps.find((s) => s.level === 0)!;
     st().editPick(level1.picks[0]!, level1.picks.slice(1));
     return level1;

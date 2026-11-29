@@ -45,8 +45,20 @@ const boostOf = (b: Build, d: GameData = gd) => damageBoost(d, new BuildRules(d,
 /** A power's info in a build: its stats rows as { label: text }, its effect lines and its numbers. */
 function info(b: Build, power: string, enh: Map<number, number> | null = new Map(), d: GameData = gd) {
   const rules = new BuildRules(d, b);
-  const pi = powerInfo(d, rules.at, d.powerByName.get(power.toLowerCase())!, L50, enh, undefined, damageBoost(d, rules, L50));
-  return { rows: Object.fromEntries(pi.stats.map((r) => [r.label, segText(r.value)])), lines: pi.effects.map((e) => segText(e.line)), numbers: pi.numbers };
+  const pi = powerInfo(
+    d,
+    rules.at,
+    d.powerByName.get(power.toLowerCase())!,
+    L50,
+    enh,
+    undefined,
+    damageBoost(d, rules, L50),
+  );
+  return {
+    rows: Object.fromEntries(pi.stats.map((r) => [r.label, segText(r.value)])),
+    lines: pi.effects.map((e) => segText(e.line)),
+    numbers: pi.numbers,
+  };
 }
 const f2 = (n: number) => n.toFixed(2);
 
@@ -115,7 +127,8 @@ describe('powerInfo with damage boosts', () => {
     expect(up.rows['Endurance Cost:']).toBe(plain.rows['Endurance Cost:']);
     expect(up.rows['Accuracy:']).toBe(plain.rows['Accuracy:']);
     // its main hit's line: enhanced x 2.75 / 1.95
-    const hit = (ls: string[]) => Number(ls.find((l) => l.includes('fire damage on target') && !l.includes('Ticks'))!.split(' ')[0]);
+    const hit = (ls: string[]) =>
+      Number(ls.find((l) => l.includes('fire damage on target') && !l.includes('Ticks'))!.split(' ')[0]);
     expect(hit(up.lines)).toBeCloseTo((hit(plain.lines) * 2.75) / 1.95, 1);
   });
 
@@ -142,7 +155,7 @@ describe('powerInfo with damage boosts', () => {
     expect(both.numbers.damageBoosted).toBeCloseTo(fe.numbers.damage.base * 1.8, 4);
   });
 
-  it("Fiery Embrace off: its groups stay out, damage over time included; on, they count", () => {
+  it('Fiery Embrace off: its groups stay out, damage over time included; on, they count', () => {
     // Incinerate's Fiery Embrace group is damage over time, which the client's own total counts
     // at its tick chance whatever the mode; with the build's boosts it follows the switch
     const tanker = (embrace?: boolean): Build => {
@@ -188,7 +201,11 @@ describe('powerInfo with damage boosts', () => {
     put(gd, b, 1, 'Tanker_Defense.Fiery_Aura.Fire_Shield');
     put(gd, b, 2, 'Tanker_Melee.Fiery_Melee.Build_Up', true);
     const at = gd.archetypeByName.get('class_tanker')!;
-    for (const name of ['Tanker_Defense.Fiery_Aura.Healing_Flames', 'Tanker_Defense.Fiery_Aura.Fire_Shield', 'Tanker_Melee.Fiery_Melee.Build_Up']) {
+    for (const name of [
+      'Tanker_Defense.Fiery_Aura.Healing_Flames',
+      'Tanker_Defense.Fiery_Aura.Fire_Shield',
+      'Tanker_Melee.Fiery_Melee.Build_Up',
+    ]) {
       const boosted = info(b, name);
       const bare = powerInfo(gd, at, gd.powerByName.get(name.toLowerCase())!, L50, new Map());
       expect(boosted.lines, name).toEqual(bare.effects.map((e) => segText(e.line)));
@@ -208,13 +225,16 @@ describe('powerInfo with damage boosts', () => {
     const rain = info(blaster(true), 'Blaster_Ranged.Fire_Blast.Rain_of_Fire').numbers;
     expect(rain.damage.base).toBeGreaterThan(0);
     expect(rain.damageBoosted).toBeCloseTo(rain.damage.base * (1 + aim), 3);
-    expect(info(blaster(), 'Blaster_Ranged.Fire_Blast.Rain_of_Fire').numbers.damageBoosted).toBeCloseTo(rain.damage.base, 6);
+    expect(info(blaster(), 'Blaster_Ranged.Fire_Blast.Rain_of_Fire').numbers.damageBoosted).toBeCloseTo(
+      rain.damage.base,
+      6,
+    );
     const caltrops = info(blaster(true), 'Blaster_Support.Gadgets.Caltrops').numbers;
     expect(caltrops.damage.base).toBeGreaterThan(0);
     expect(caltrops.damageBoosted).toBeCloseTo(caltrops.damage.base, 6);
   });
 
-  it("a strike-from-stealth bonus is not counted as always on (Mask Presence, Shinobi)", () => {
+  it('a strike-from-stealth bonus is not counted as always on (Mask Presence, Shinobi)', () => {
     const scrapper = build(gd, 'Class_Scrapper', 'Scrapper_Melee.Claws', 'Scrapper_Defense.Psionic_Armor');
     put(gd, scrapper, 5, 'Scrapper_Defense.Psionic_Armor.Mask_Presence');
     expect(boostOf(scrapper).str.get(SMASHING)).toBe(0);
@@ -235,7 +255,8 @@ describe('powerInfo with damage boosts', () => {
     for (let off = 0; off < 80; off += 4) bo.str.set(off, 0.8);
     const at = gd.archetypeByName.get('class_tanker')!;
     const p = gd.powerByName.get('tanker_defense.fiery_aura.healing_flames')!;
-    const lines = (b?: typeof bo) => powerInfo(gd, at, p, L50, new Map(), undefined, b).effects.map((e) => segText(e.line));
+    const lines = (b?: typeof bo) =>
+      powerInfo(gd, at, p, L50, new Map(), undefined, b).effects.map((e) => segText(e.line));
     expect(lines(bo)).toEqual(lines());
     expect(lines().some((l) => l.includes('heal'))).toBe(true);
   });

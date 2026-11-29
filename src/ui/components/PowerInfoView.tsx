@@ -44,14 +44,23 @@ const bonusText = (v: number): string => `${(v * 100).toFixed(2)}%`;
 export function Rows({ rows, bonus }: { rows: InfoRow[]; bonus?: boolean }) {
   if (!rows.length) return null;
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: bonus ? 'auto 1fr auto' : 'auto 1fr', columnGap: TIP_PX * 1.5 }}>
+    <div
+      style={{ display: 'grid', gridTemplateColumns: bonus ? 'auto 1fr auto' : 'auto 1fr', columnGap: TIP_PX * 1.5 }}
+    >
       {rows.map((r, i) => (
         <Fragment key={i}>
           <div style={{ color: INFO_LABEL_COLOR }}>{r.label}</div>
           <div style={{ color: '#ffffff' }}>
             <Segs segs={r.value} />
           </div>
-          {bonus ? <div data-testid={r.bonus !== undefined ? 'tip:bonus' : undefined} style={{ color: BONUS_COLOR, textAlign: 'right' }}>{r.bonus !== undefined ? bonusText(r.bonus) : ''}</div> : null}
+          {bonus ? (
+            <div
+              data-testid={r.bonus !== undefined ? 'tip:bonus' : undefined}
+              style={{ color: BONUS_COLOR, textAlign: 'right' }}
+            >
+              {r.bonus !== undefined ? bonusText(r.bonus) : ''}
+            </div>
+          ) : null}
         </Fragment>
       ))}
     </div>
@@ -72,7 +81,19 @@ const Divider = () => <div style={{ borderTop: '1px solid #5a6aa8', margin: `${T
  * @param props.rules Rules view of the build the power is in: its damage boosts (damageBoost) are
  *   counted in the damage shown, in the totals' combat state (the Out of Combat switch).
  */
-export function AdvancedInfo({ gd, at, entry, level, rules }: { gd: GameData; at: Archetype; entry: BuildEntry; level: number; rules: BuildRules }) {
+export function AdvancedInfo({
+  gd,
+  at,
+  entry,
+  level,
+  rules,
+}: {
+  gd: GameData;
+  at: Archetype;
+  entry: BuildEntry;
+  level: number;
+  rules: BuildRules;
+}) {
   const files = useInfoFiles(gd);
   const outOfCombat = useCombat((s) => s.outOfCombat);
   const boost = useMemo(() => damageBoost(gd, rules, level, outOfCombat), [gd, rules, level, outOfCombat]);
@@ -107,7 +128,10 @@ export function useInfoFiles(gd: GameData): readonly [unknown, unknown] {
  *   column when the info has none: nothing slotted, or nothing that changes a number).
  */
 export function InfoBlocks({ info, bonus: wanted }: { info: PowerInfo; bonus?: boolean }) {
-  const bonus = !!wanted && ([...info.stats, ...info.target].some((r) => r.bonus !== undefined) || info.effects.some((e) => e.bonus !== undefined));
+  const bonus =
+    !!wanted &&
+    ([...info.stats, ...info.target].some((r) => r.bonus !== undefined) ||
+      info.effects.some((e) => e.bonus !== undefined));
   const blocks: ReactNode[] = [];
   if (info.stats.length) blocks.push(<Rows key="s" rows={info.stats} bonus={bonus} />);
   if (info.target.length) blocks.push(<Rows key="t" rows={info.target} bonus={bonus} />);
@@ -121,7 +145,9 @@ export function InfoBlocks({ info, bonus: wanted }: { info: PowerInfo; bonus?: b
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <Segs segs={e.line} />
                 </div>
-                <div data-testid="tip:bonus" style={{ flex: 'none', color: BONUS_COLOR }}>{bonusText(e.bonus)}</div>
+                <div data-testid="tip:bonus" style={{ flex: 'none', color: BONUS_COLOR }}>
+                  {bonusText(e.bonus)}
+                </div>
               </div>
             ) : (
               <Segs segs={e.line} />

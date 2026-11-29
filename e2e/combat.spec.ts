@@ -12,7 +12,8 @@ const LINK = './Homecoming/#b=eJxjZGRk4BZlYJD4bMPAwNAAIu6qMDIwHFdhZmDoU2FlYDisws
 test('the Out of Combat switch: off on every visit, never in the link or the saved build', async ({ page }, info) => {
   const me = new Player(page, info.project.name === 'phone');
   // the overview: the switch on the desktop, the Totals tab on a phone
-  const opened = () => expect(me.id('totals:outofcombat').or(me.id('tab:Totals')).first()).toBeAttached({ timeout: 15000 });
+  const opened = () =>
+    expect(me.id('totals:outofcombat').or(me.id('tab:Totals')).first()).toBeAttached({ timeout: 15000 });
   await page.goto(LINK);
   await opened();
   const sw = await me.reveal('totals:outofcombat', ['Totals']);

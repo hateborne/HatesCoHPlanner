@@ -53,7 +53,11 @@ export function sortAdvisories(report, allowed = ALLOWED) {
 function main() {
   let out;
   try {
-    out = execFileSync('npm', ['audit', '--json'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, shell: process.platform === 'win32' });
+    out = execFileSync('npm', ['audit', '--json'], {
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+      shell: process.platform === 'win32',
+    });
   } catch (e) {
     out = e.stdout; // npm audit exits 1 whenever it finds anything
   }
@@ -61,8 +65,12 @@ function main() {
   if (report.error) throw new Error(`npm audit failed: ${report.error.summary ?? JSON.stringify(report.error)}`);
   const { failing, allowed, stale } = sortAdvisories(report);
   const gh = !!process.env.GITHUB_ACTIONS;
-  for (const a of allowed) console.log(`Allowed: ${a.id} (${a.name}, ${a.severity}): ${ALLOWED.find((x) => x.id === a.id).why}`);
-  for (const id of stale) console.log(`${gh ? '::warning::' : 'Warning: '}${id} no longer shows up: remove it from ALLOWED in scripts/audit-dev.mjs.`);
+  for (const a of allowed)
+    console.log(`Allowed: ${a.id} (${a.name}, ${a.severity}): ${ALLOWED.find((x) => x.id === a.id).why}`);
+  for (const id of stale)
+    console.log(
+      `${gh ? '::warning::' : 'Warning: '}${id} no longer shows up: remove it from ALLOWED in scripts/audit-dev.mjs.`,
+    );
   for (const a of failing) console.error(`${gh ? '::error::' : ''}${a.severity}: ${a.name}: ${a.title} (${a.url})`);
   if (failing.length) process.exit(1);
   console.log('No high or critical advisory in the development tools that is not allowed.');

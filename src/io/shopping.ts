@@ -37,7 +37,16 @@ function itemsOf(list: unknown): ShopItem[] {
     const e: unknown = list[i];
     if (!Array.isArray(e) || e.length !== 3) continue;
     const [boost, level, owned] = e as unknown[];
-    if (!whole(boost) || boost < 0 || boost > 0x7fffffff || !whole(level) || level < -1 || level > MAX_LEVEL || (owned !== 0 && owned !== 1)) continue;
+    if (
+      !whole(boost) ||
+      boost < 0 ||
+      boost > 0x7fffffff ||
+      !whole(level) ||
+      level < -1 ||
+      level > MAX_LEVEL ||
+      (owned !== 0 && owned !== 1)
+    )
+      continue;
     out.push({ boost, level: level < 0 ? null : level, owned: owned === 1 });
   }
   return out.reverse();

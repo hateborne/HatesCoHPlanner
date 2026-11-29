@@ -11,7 +11,7 @@ type Rec = Record<string, unknown>;
 const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isStr = (v: unknown): v is string => typeof v === 'string';
-const isList = <T,>(v: unknown, item: (x: unknown) => x is T): v is T[] => Array.isArray(v) && v.every(item);
+const isList = <T>(v: unknown, item: (x: unknown) => x is T): v is T[] => Array.isArray(v) && v.every(item);
 const opt = (v: unknown, test: (x: unknown) => boolean) => v === undefined || test(v);
 const isStrs = (v: unknown): v is string[] => isList(v, isStr);
 const isNums = (v: unknown): v is number[] => isList(v, isNum);
@@ -86,7 +86,8 @@ export function readPetsFile(raw: unknown): PetsFile | null {
   if (!Array.isArray(tables) || !tables.every(isNums)) return null;
   if (!opt(raw.names, (n) => isRec(n) && Object.values(n).every(isStr))) return null;
   const isExec = (x: unknown) => isRec(x) && isStrs(x.p) && opt(x.boosts, isNum);
-  if (!opt(raw.exec, (e) => isRec(e) && Object.values(e).every((xs) => Array.isArray(xs) && xs.every(isExec)))) return null;
+  if (!opt(raw.exec, (e) => isRec(e) && Object.values(e).every((xs) => Array.isArray(xs) && xs.every(isExec))))
+    return null;
   const isIndex = (i: unknown) => Number.isInteger(i) && (i as number) >= 0 && (i as number) < tables.length;
   if (!isRec(classes) || !Object.values(classes).every((t) => isRec(t) && Object.values(t).every(isIndex))) return null;
   const file: PetsFile = {

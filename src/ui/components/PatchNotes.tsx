@@ -49,10 +49,18 @@ export function PatchNotesBox({ skin, x, y, w }: { skin: Skin; x: number; y: num
           ))}
         </div>
       </GameScroll>
-      <button className="info-button" data-testid="patchnotes:dismiss" style={{ position: 'absolute', left: x, top: y + 44 + listH + 10, width: 150 }} onClick={() => setNotes(null)}>
+      <button
+        className="info-button"
+        data-testid="patchnotes:dismiss"
+        style={{ position: 'absolute', left: x, top: y + 44 + listH + 10, width: 150 }}
+        onClick={() => setNotes(null)}
+      >
         Dismiss
       </button>
-      <div className="abs" style={{ left: x, top: y + h - 4, width: w, height: 2, background: 'rgba(120,170,255,0.35)' }} />
+      <div
+        className="abs"
+        style={{ left: x, top: y + h - 4, width: w, height: 2, background: 'rgba(120,170,255,0.35)' }}
+      />
     </>
   );
 }
@@ -75,10 +83,24 @@ export function PatchNotesBar({ skin, y }: { skin: Skin; y: number }) {
   return (
     <>
       {/* sized and placed like a full-width row of PhoneTabs (check box center, bar width from it) */}
-      <CheckBar skin={skin} x={PHONE_PAD + BULB} y={y} wd={stage.w - 2 * PHONE_PAD - BULB - 8} scale={BAR_SCALE} text={`${notes.title} (${notes.lines.length})`} state={open ? 'selected' : 'standard'} onClick={() => setOpen(!open)} />
+      <CheckBar
+        skin={skin}
+        x={PHONE_PAD + BULB}
+        y={y}
+        wd={stage.w - 2 * PHONE_PAD - BULB - 8}
+        scale={BAR_SCALE}
+        text={`${notes.title} (${notes.lines.length})`}
+        state={open ? 'selected' : 'standard'}
+        onClick={() => setOpen(!open)}
+      />
       {open ? (
         <>
-          <div {...POPUP_LAYER} className="abs" style={{ left: 0, top: 0, width: stage.w, height: stage.h, zIndex: 70 }} onClick={() => setOpen(false)} />
+          <div
+            {...POPUP_LAYER}
+            className="abs"
+            style={{ left: 0, top: 0, width: stage.w, height: stage.h, zIndex: 70 }}
+            onClick={() => setOpen(false)}
+          />
           {/* on whole device pixels, so the frame's pieces tile without seams */}
           <div className="abs" style={{ left: snap(8), top: snap(paneTop), width: paneW, height: paneH, zIndex: 71 }}>
             <MenuFrame x={0} y={0} w={paneW} h={paneH} skin={skin} style={{ background: skin.panel }} />
@@ -90,11 +112,26 @@ export function PatchNotesBar({ skin, y }: { skin: Skin; y: number }) {
                 ))}
               </div>
             </GameScroll>
-            <div className="abs" style={{ left: 0, top: paneH - 70, width: paneW, display: 'flex', justifyContent: 'center', gap: 24 }}>
-              <button className="info-button" data-testid="patchnotes:dismiss" style={{ position: 'static', width: 170, height: 48 }} onClick={() => { setOpen(false); setNotes(null); }}>
+            <div
+              className="abs"
+              style={{ left: 0, top: paneH - 70, width: paneW, display: 'flex', justifyContent: 'center', gap: 24 }}
+            >
+              <button
+                className="info-button"
+                data-testid="patchnotes:dismiss"
+                style={{ position: 'static', width: 170, height: 48 }}
+                onClick={() => {
+                  setOpen(false);
+                  setNotes(null);
+                }}
+              >
                 Dismiss
               </button>
-              <button className="info-button" style={{ position: 'static', width: 170, height: 48 }} onClick={() => setOpen(false)}>
+              <button
+                className="info-button"
+                style={{ position: 'static', width: 170, height: 48 }}
+                onClick={() => setOpen(false)}
+              >
                 Close
               </button>
             </div>

@@ -19,16 +19,41 @@ import { BuildRules, MAX_BOUGHT_SLOTS } from '../../src/engine/rules.ts';
  * @return The build, every pick made and every slot placed.
  * @throws When some pick has nothing available.
  */
-export function walkTo50(gd: GameData, at: string, primary: number, secondary: number, alignment: Alignment = 'Hero', prefer: readonly number[] = []): Build {
+export function walkTo50(
+  gd: GameData,
+  at: string,
+  primary: number,
+  secondary: number,
+  alignment: Alignment = 'Hero',
+  prefer: readonly number[] = [],
+): Build {
   const arch = gd.archetypeByName.get(at.toLowerCase());
   if (!arch) throw new Error(`no archetype ${at}`);
-  let b = newBuild({ dataVersion: gd.core.manifest.dataVersion, at: arch.id, origin: gd.core.origins[0]!.id, alignment, primary, secondary, pickCount: gd.core.schedule.power.length });
+  let b = newBuild({
+    dataVersion: gd.core.manifest.dataVersion,
+    at: arch.id,
+    origin: gd.core.origins[0]!.id,
+    alignment,
+    primary,
+    secondary,
+    pickCount: gd.core.schedule.power.length,
+  });
   for (let i = 0; i < gd.core.schedule.power.length; i++) {
     const r = new BuildRules(gd, b);
-    const first = (ids: readonly number[]) => ids.find((p) => !gd.power(p).auto && r.powerOption(p, i).state === 'available');
+    const first = (ids: readonly number[]) =>
+      ids.find((p) => !gd.power(p).auto && r.powerOption(p, i).state === 'available');
     const owned = r.ownedSets(r.ownedAt(r.pickLevel(i), i));
     // the pool and epic sets that may be added at this pick, looked up only when some set is preferred
-    const offered = new Set(prefer.length ? (['pool', 'epic'] as const).flatMap((kind) => r.newSetChoices(kind, i).filter((c) => !c.block).map((c) => c.set.id)) : []);
+    const offered = new Set(
+      prefer.length
+        ? (['pool', 'epic'] as const).flatMap((kind) =>
+            r
+              .newSetChoices(kind, i)
+              .filter((c) => !c.block)
+              .map((c) => c.set.id),
+          )
+        : [],
+    );
     const sets = [
       ...prefer.map((id) => gd.powerset(id)).filter((s) => owned.has(s.id) || s.spa || offered.has(s.id)),
       gd.powerset(primary),
@@ -40,7 +65,8 @@ export function walkTo50(gd: GameData, at: string, primary: number, secondary: n
     let pick: number | undefined;
     for (const s of sets) if (pick === undefined) pick = first(s.p);
     for (const kind of ['pool', 'epic'] as const) {
-      for (const c of pick === undefined ? r.newSetChoices(kind, i) : []) if (pick === undefined && !c.block) pick = first(c.set.p);
+      for (const c of pick === undefined ? r.newSetChoices(kind, i) : [])
+        if (pick === undefined && !c.block) pick = first(c.set.p);
     }
     if (pick === undefined) throw new Error(`${at}: nothing to pick at pick ${i + 1}`);
     b = setPick(gd, b, i, pick);
@@ -52,7 +78,12 @@ export function walkTo50(gd: GameData, at: string, primary: number, secondary: n
   const count = new Map(entries.map((e) => [e.key, e.slots.length]));
   for (let level = 0; level <= 49; level++) {
     for (let n = r.slotsGranted(level); n > 0; n--) {
-      const e = entries.find((x) => x.level <= level && r.slottable(x.power) && count.get(x.key)! < Math.min(x.power.maxB ?? 0, MAX_BOUGHT_SLOTS + 1));
+      const e = entries.find(
+        (x) =>
+          x.level <= level &&
+          r.slottable(x.power) &&
+          count.get(x.key)! < Math.min(x.power.maxB ?? 0, MAX_BOUGHT_SLOTS + 1),
+      );
       if (!e) break;
       count.set(e.key, count.get(e.key)! + 1);
       b = addSlot(b, e.key, level, e.level);

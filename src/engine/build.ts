@@ -61,7 +61,11 @@ interface OriginRef {
  * @param to The new data's origins.
  * @return The origin's id in the new data, or undefined.
  */
-export function carryOrigin(origin: number | undefined, from: readonly OriginRef[] | undefined, to: readonly OriginRef[]): number | undefined {
+export function carryOrigin(
+  origin: number | undefined,
+  from: readonly OriginRef[] | undefined,
+  to: readonly OriginRef[],
+): number | undefined {
   if (origin === undefined) return undefined;
   if (!from) return to.some((o) => o.id === origin) ? origin : undefined;
   const name = from.find((o) => o.id === origin)?.n.toLowerCase();

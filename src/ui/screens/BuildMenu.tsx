@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { GameData } from '../../data/gamedata.ts';
-import { defaultServer, serverById, serverInLink, serverOf, SERVERS, withServer, type GameServer } from '../../data/servers.ts';
+import {
+  defaultServer,
+  serverById,
+  serverInLink,
+  serverOf,
+  SERVERS,
+  withServer,
+  type GameServer,
+} from '../../data/servers.ts';
 import { importTarget, madeOnLabel, type GameVersion } from '../../data/versions.ts';
 import { ALIGNMENTS, cleanName, hasWork, toAlignment, type Build } from '../../engine/build.ts';
 import { fitToPatch } from '../../engine/migrate.ts';
@@ -9,7 +17,15 @@ import type { Issue } from '../../engine/rules.ts';
 import { finishBuildTxt, isBuildTxt, readBuildTxt } from '../../io/buildtxt.ts';
 import { describeImportFailure, noBuildSave, readBuildFile, unknownServer } from '../../io/importProblem.ts';
 import { deleteBuild, listBuilds, saveBuild, savedName, saveFirstText, type SavedBuild } from '../../io/library.ts';
-import { buildToMxDz, exportMbd, importParsed, loadMidsMap, mbdToChunk, notReadableOn, parseMidsText } from '../../io/mids.ts';
+import {
+  buildToMxDz,
+  exportMbd,
+  importParsed,
+  loadMidsMap,
+  mbdToChunk,
+  notReadableOn,
+  parseMidsText,
+} from '../../io/mids.ts';
 import { midsMadeOn } from '../../io/midsPatches.ts';
 import { decodeShare, shareLink } from '../../io/share.ts';
 import { askOverRemembered, shareServer, useStore } from '../../state/store.ts';
@@ -25,7 +41,8 @@ const btn = (left: number, top: number) => ({ left, top, position: 'absolute' as
 // the most gaps the "Imported, with gaps" list shows before "... and N more"
 const MAX_GAP_LINES = 40;
 // shown with every Mids export: the planner doesn't chase what Mids lacks
-const MIDS_BEST_EFFORT = "Warning: Mids export is best effort. Mids doesn't have all of the game's powers and enhancements, so the build may not match in Mids.";
+const MIDS_BEST_EFFORT =
+  "Warning: Mids export is best effort. Mids doesn't have all of the game's powers and enhancements, so the build may not match in Mids.";
 
 /** @return An issue as a line for the patch-move dialog ("Knockout Blow: Available at level 24"). */
 function issueLine(gd: GameData, b: Build, i: Issue): string {
@@ -74,7 +91,9 @@ export function saveFailedText(server: GameServer): string {
 
 /** Save / load / share / Mids import-export, in the in-game skin. */
 export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }) {
-  const { gd, build, loadBuild, versions } = useStore(useShallow((s) => ({ gd: s.gd, build: s.build, loadBuild: s.loadBuild, versions: s.versions })));
+  const { gd, build, loadBuild, versions } = useStore(
+    useShallow((s) => ({ gd: s.gd, build: s.build, loadBuild: s.loadBuild, versions: s.versions })),
+  );
   useEscape(onClose);
   const [saved, setSaved] = useState<SavedBuild[]>([]);
   const [text, setText] = useState('');
@@ -83,7 +102,10 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
   const [dropping, setDropping] = useState(false); // a file is being dragged over the import box
   const stage = useStage();
   const { phone } = stage;
-  const refresh = () => listBuilds().then(setSaved).catch(() => setSaved([]));
+  const refresh = () =>
+    listBuilds()
+      .then(setSaved)
+      .catch(() => setSaved([]));
   useEffect(() => {
     void refresh();
   }, []);
@@ -148,8 +170,16 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
     await useStore.getState().openBuild(b);
     const name = cleanName(b.name) ? `"${cleanName(b.name)}"` : 'The build';
     // a damaged file can report thousands: list the first ones and how many more
-    const lines = gaps.length > MAX_GAP_LINES ? [...gaps.slice(0, MAX_GAP_LINES), `... and ${gaps.length - MAX_GAP_LINES} more`] : gaps;
-    if (gaps.length) void useStore.getState().tell({ title: 'Imported, with gaps', text: `${name} is open, but some of it couldn't be brought over:`, lines });
+    const lines =
+      gaps.length > MAX_GAP_LINES
+        ? [...gaps.slice(0, MAX_GAP_LINES), `... and ${gaps.length - MAX_GAP_LINES} more`]
+        : gaps;
+    if (gaps.length)
+      void useStore.getState().tell({
+        title: 'Imported, with gaps',
+        text: `${name} is open, but some of it couldn't be brought over:`,
+        lines,
+      });
   };
   /**
    * The browser refused to save or delete (a private window, storage full or switched off): say so
@@ -174,7 +204,10 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
     const same = named[0];
     if (same) {
       // several of that name (kept both before): Replace overwrites the newest, and says so
-      const which = named.length > 1 ? `${named.length} builds named "${cleanName(name)}" are already saved in this browser. Replace the newest one` : `A build named "${cleanName(name)}" is already saved in this browser. Replace it`;
+      const which =
+        named.length > 1
+          ? `${named.length} builds named "${cleanName(name)}" are already saved in this browser. Replace the newest one`
+          : `A build named "${cleanName(name)}" is already saved in this browser. Replace it`;
       const answer = await useStore.getState().askThreeWay({
         title: 'Replace the saved build?',
         text: `${which} with this one, or keep both?`,
@@ -204,7 +237,8 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
   const buildData = async () => {
     const st = useStore.getState();
     const b = st.build!;
-    const bgd = st.gd && st.gd.core.manifest.dataVersion === b.dataVersion ? st.gd : await st.dataForVersion(b.dataVersion);
+    const bgd =
+      st.gd && st.gd.core.manifest.dataVersion === b.dataVersion ? st.gd : await st.dataForVersion(b.dataVersion);
     return { bgd, map: await loadMidsMap(bgd) };
   };
   /** Mids is an untrusted reference: a failed export says so instead of failing silently. */
@@ -248,7 +282,11 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
         return;
       }
       if (isBuildTxt(t)) {
-        if (!shown.buildSave) throw noBuildSave(shown, SERVERS.filter((s) => s.buildSave));
+        if (!shown.buildSave)
+          throw noBuildSave(
+            shown,
+            SERVERS.filter((s) => s.buildSave),
+          );
         await importBuildTxt(t);
         return;
       }
@@ -270,7 +308,11 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
           title: `Open on ${version.label}?`,
           text:
             `This build was made on ${madeOnLabel(made)}, which the planner doesn't carry. It can open on ${version.label}, the nearest patch it has` +
-            (fit.changes.length ? ', with these changes (powers keep their slots and enhancements):' : still.length ? ':' : '. No changes are needed.'),
+            (fit.changes.length
+              ? ', with these changes (powers keep their slots and enhancements):'
+              : still.length
+                ? ':'
+                : '. No changes are needed.'),
           lines: [...fit.changes, ...still],
           okLabel: 'Open',
         });
@@ -283,7 +325,8 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
       }
       if (!(await replaceOk(b.name))) return;
       await open(b, res.warnings);
-      if (changes.length && version) useStore.getState().setPatchNotes({ title: `Changes for ${version.label}`, lines: changes });
+      if (changes.length && version)
+        useStore.getState().setPatchNotes({ title: `Changes for ${version.label}`, lines: changes });
       // loading a build closes this menu, so the note on approximate data goes to the notice line
       if (version?.approx) useStore.getState().notify(approxNote(version, tgd, versions?.versions ?? []));
     } catch (e) {
@@ -330,7 +373,18 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
   const bottom = stage.h - 36; // phones: clear of the not-affiliated line
   const closeY = bottom - 14 - 56;
   const L = phone
-    ? { frame: [6, 6, W - 12, bottom - 6], title: [18, 18], wrap: { position: 'absolute' as const, left: 18, top: 70, width: W - 36, height: closeY - 10 - 70, overflowY: 'auto' as const } }
+    ? {
+        frame: [6, 6, W - 12, bottom - 6],
+        title: [18, 18],
+        wrap: {
+          position: 'absolute' as const,
+          left: 18,
+          top: 70,
+          width: W - 36,
+          height: closeY - 10 - 70,
+          overflowY: 'auto' as const,
+        },
+      }
     : { frame: [250, 80, 1500, 960], title: [290, 100], wrap: undefined };
   // the left column's rows (stage px from its top): finger-sized and further apart on phones
   const row = (i: number) => (phone ? 44 + i * 66 : 40 + i * 60);
@@ -340,152 +394,246 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
   const leftStyle = phone
     ? { position: 'relative' as const, width: W - 40, height: BOX_Y + BOX_H + 90, fontSize: 18, color: '#cfe8ff' }
     : { left: 290, top: 170, width: 640, fontSize: 18, color: '#cfe8ff' };
-  const rightStyle = phone ? { position: 'relative' as const, width: W - 40, marginTop: 10 } : { left: 980, top: 170, width: 730 };
+  const rightStyle = phone
+    ? { position: 'relative' as const, width: W - 40, marginTop: 10 }
+    : { left: 980, top: 170, width: 730 };
   const listBtn = { position: 'static' as const, height: phone ? 48 : 32 };
   return (
     <div className="overlay" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()}>
-        <MenuFrame x={L.frame[0]!} y={L.frame[1]!} w={L.frame[2]!} h={L.frame[3]!} r25 skin={skin} style={{ background: skin.panel }} />
+        <MenuFrame
+          x={L.frame[0]!}
+          y={L.frame[1]!}
+          w={L.frame[2]!}
+          h={L.frame[3]!}
+          r25
+          skin={skin}
+          style={{ background: skin.panel }}
+        />
         <SetTitle x={L.title[0]!} y={L.title[1]!} size={phone ? 28 : 36} text="Build menu" skin={skin} />
         <div style={L.wrap}>
-        <div className={phone ? 'body-text' : 'abs body-text'} style={leftStyle}>
-          <TitleText style={{ fontSize: 22 }}>THIS BUILD</TitleText>
-          {build ? (
-            <>
-              <div style={btn(0, row(0))}>
-                <button className="info-button" style={{ position: 'static' }} onClick={() => void saveHere(build)}>
-                  Save in this browser
-                </button>
-              </div>
-              <div style={btn(0, row(1))}>
-                <button className="info-button" style={{ position: 'static' }} onClick={() => void shareLink(build).then((l) => copy(l, 'Share link'))}>
-                  Copy share link
-                </button>
-              </div>
-              {ofBuild.midsDb ? (
-                <>
-              <div style={btn(0, row(2))}>
-                <button
-                  className="info-button"
-                  style={{ position: 'static' }}
-                  onClick={() =>
-                    void buildData().then(async ({ bgd, map }) => {
-                      const { mbd, warnings } = exportMbd(bgd, map, build, await shareLink(build));
-                      download(`${build.name || 'build'}.mbd`, JSON.stringify(mbd, null, 2));
-                      say('Mids .mbd downloaded.', MIDS_BEST_EFFORT, ...warnings.map((w) => `Warning: ${w}`));
-                    }).catch(midsFailed)
-                  }
-                >
-                  Download Mids .mbd
-                </button>
-              </div>
-              <div style={btn(0, row(3))}>
-                <button
-                  className="info-button"
-                  style={{ position: 'static' }}
-                  onClick={() =>
-                    void buildData().then(async ({ bgd, map }) => {
-                      const { mbd, warnings } = exportMbd(bgd, map, build, await shareLink(build));
-                      await copy(await mbdToChunk(mbd), 'Mids share code');
-                      setStatus((s) => [...s, MIDS_BEST_EFFORT, ...warnings.map((w) => `Warning: ${w}`)]);
-                    }).catch(midsFailed)
-                  }
-                >
-                  Copy Mids share code
-                </button>
-              </div>
-              <div style={btn(0, row(4))}>
-                <button
-                  className="info-button"
-                  style={{ position: 'static' }}
-                  onClick={() =>
-                    void buildData().then(async ({ bgd, map }) => {
-                      const { text: code, warnings } = await buildToMxDz(bgd, map, build);
-                      await copy(code, 'Legacy Mids (MxDz) code');
-                      setStatus((s) => [...s, MIDS_BEST_EFFORT, ...warnings.map((w) => `Warning: ${w}`)]);
-                    }).catch(midsFailed)
-                  }
-                >
-                  Copy legacy MxDz code
-                </button>
-              </div>
-                </>
-              ) : (
-                // no Mids database for this server (Thunderspy): say so where the Mids buttons would be
-                <div style={{ ...btn(0, row(2)), color: '#8fa1b8', fontSize: 16, maxWidth: phone ? W - 40 : 600 }}>
-                  MidsReborn has no {ofBuild.label} database, so {ofBuild.label} builds can't go to Mids. Share them with the share link.
+          <div className={phone ? 'body-text' : 'abs body-text'} style={leftStyle}>
+            <TitleText style={{ fontSize: 22 }}>THIS BUILD</TitleText>
+            {build ? (
+              <>
+                <div style={btn(0, row(0))}>
+                  <button className="info-button" style={{ position: 'static' }} onClick={() => void saveHere(build)}>
+                    Save in this browser
+                  </button>
                 </div>
-              )}
-            </>
-          ) : (
-            <div style={{ marginTop: 40 }}>No build yet.</div>
-          )}
-          <TitleText style={{ ...btn(0, IMPORT_Y), fontSize: 22 }}>IMPORT</TitleText>
-          <textarea
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-              setFrom(null);
-            }}
-            // a dropped file fills the box; dragged text keeps the browser's own handling
-            onDragOver={(e) => {
-              if (!e.dataTransfer.types.includes('Files')) return;
-              e.preventDefault();
-              e.dataTransfer.dropEffect = 'copy';
-              setDropping(true);
-            }}
-            onDragLeave={() => setDropping(false)}
-            onDrop={(e) => {
-              setDropping(false);
-              const f = e.dataTransfer.files[0];
-              if (!f) return;
-              e.preventDefault();
-              dropFile(f);
-            }}
-            placeholder={`Paste ${takes.length > 1 ? `${takes.slice(0, -1).join(', ')}, or ${takes[takes.length - 1]}` : takes[0]}.${fileKinds.length ? ' Or drop a file here.' : ''}`}
-            style={{ position: 'absolute', left: 0, top: BOX_Y, width: phone ? W - 40 : 620, height: BOX_H, boxSizing: phone ? 'border-box' : undefined, background: dropping ? '#001a3a' : '#000', color: '#cfe8ff', border: `2px ${dropping ? 'dashed #9fd0ff' : `solid ${skin.menuBorder}`}`, borderRadius: 10, padding: 10, fontSize: 14 }}
-          />
-          <div style={btn(0, BOX_Y + BOX_H + 20)}>
-            <button className="info-button" style={{ position: 'static' }} onClick={() => void doImport(text, from ?? undefined)} disabled={!text.trim()}>
-              Import pasted text
-            </button>
-            {fileKinds.length ? (
-              <label className="info-button" style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', marginLeft: 12 }}>
-                Open {fileKinds.join(' or ')}
-                <input type="file" accept={[...(shown.midsDb ? ['.mbd', '.json'] : []), ...(shown.buildSave ? ['.txt'] : [])].join(',')} style={{ display: 'none' }} onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  e.target.value = ''; // the same file can be picked again
-                  if (f) readBuildFile(f).then((s) => doImport(s, f.name), (err: unknown) => fail(err, `Couldn't import "${f.name}"`));
-                }} />
-              </label>
-            ) : null}
+                <div style={btn(0, row(1))}>
+                  <button
+                    className="info-button"
+                    style={{ position: 'static' }}
+                    onClick={() => void shareLink(build).then((l) => copy(l, 'Share link'))}
+                  >
+                    Copy share link
+                  </button>
+                </div>
+                {ofBuild.midsDb ? (
+                  <>
+                    <div style={btn(0, row(2))}>
+                      <button
+                        className="info-button"
+                        style={{ position: 'static' }}
+                        onClick={() =>
+                          void buildData()
+                            .then(async ({ bgd, map }) => {
+                              const { mbd, warnings } = exportMbd(bgd, map, build, await shareLink(build));
+                              download(`${build.name || 'build'}.mbd`, JSON.stringify(mbd, null, 2));
+                              say('Mids .mbd downloaded.', MIDS_BEST_EFFORT, ...warnings.map((w) => `Warning: ${w}`));
+                            })
+                            .catch(midsFailed)
+                        }
+                      >
+                        Download Mids .mbd
+                      </button>
+                    </div>
+                    <div style={btn(0, row(3))}>
+                      <button
+                        className="info-button"
+                        style={{ position: 'static' }}
+                        onClick={() =>
+                          void buildData()
+                            .then(async ({ bgd, map }) => {
+                              const { mbd, warnings } = exportMbd(bgd, map, build, await shareLink(build));
+                              await copy(await mbdToChunk(mbd), 'Mids share code');
+                              setStatus((s) => [...s, MIDS_BEST_EFFORT, ...warnings.map((w) => `Warning: ${w}`)]);
+                            })
+                            .catch(midsFailed)
+                        }
+                      >
+                        Copy Mids share code
+                      </button>
+                    </div>
+                    <div style={btn(0, row(4))}>
+                      <button
+                        className="info-button"
+                        style={{ position: 'static' }}
+                        onClick={() =>
+                          void buildData()
+                            .then(async ({ bgd, map }) => {
+                              const { text: code, warnings } = await buildToMxDz(bgd, map, build);
+                              await copy(code, 'Legacy Mids (MxDz) code');
+                              setStatus((s) => [...s, MIDS_BEST_EFFORT, ...warnings.map((w) => `Warning: ${w}`)]);
+                            })
+                            .catch(midsFailed)
+                        }
+                      >
+                        Copy legacy MxDz code
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  // no Mids database for this server (Thunderspy): say so where the Mids buttons would be
+                  <div style={{ ...btn(0, row(2)), color: '#8fa1b8', fontSize: 16, maxWidth: phone ? W - 40 : 600 }}>
+                    MidsReborn has no {ofBuild.label} database, so {ofBuild.label} builds can't go to Mids. Share them
+                    with the share link.
+                  </div>
+                )}
+              </>
+            ) : (
+              <div style={{ marginTop: 40 }}>No build yet.</div>
+            )}
+            <TitleText style={{ ...btn(0, IMPORT_Y), fontSize: 22 }}>IMPORT</TitleText>
+            <textarea
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                setFrom(null);
+              }}
+              // a dropped file fills the box; dragged text keeps the browser's own handling
+              onDragOver={(e) => {
+                if (!e.dataTransfer.types.includes('Files')) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'copy';
+                setDropping(true);
+              }}
+              onDragLeave={() => setDropping(false)}
+              onDrop={(e) => {
+                setDropping(false);
+                const f = e.dataTransfer.files[0];
+                if (!f) return;
+                e.preventDefault();
+                dropFile(f);
+              }}
+              placeholder={`Paste ${takes.length > 1 ? `${takes.slice(0, -1).join(', ')}, or ${takes[takes.length - 1]}` : takes[0]}.${fileKinds.length ? ' Or drop a file here.' : ''}`}
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: BOX_Y,
+                width: phone ? W - 40 : 620,
+                height: BOX_H,
+                boxSizing: phone ? 'border-box' : undefined,
+                background: dropping ? '#001a3a' : '#000',
+                color: '#cfe8ff',
+                border: `2px ${dropping ? 'dashed #9fd0ff' : `solid ${skin.menuBorder}`}`,
+                borderRadius: 10,
+                padding: 10,
+                fontSize: 14,
+              }}
+            />
+            <div style={btn(0, BOX_Y + BOX_H + 20)}>
+              <button
+                className="info-button"
+                style={{ position: 'static' }}
+                onClick={() => void doImport(text, from ?? undefined)}
+                disabled={!text.trim()}
+              >
+                Import pasted text
+              </button>
+              {fileKinds.length ? (
+                <label
+                  className="info-button"
+                  style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', marginLeft: 12 }}
+                >
+                  Open {fileKinds.join(' or ')}
+                  <input
+                    type="file"
+                    accept={[...(shown.midsDb ? ['.mbd', '.json'] : []), ...(shown.buildSave ? ['.txt'] : [])].join(
+                      ',',
+                    )}
+                    style={{ display: 'none' }}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = ''; // the same file can be picked again
+                      if (f)
+                        readBuildFile(f).then(
+                          (s) => doImport(s, f.name),
+                          (err: unknown) => fail(err, `Couldn't import "${f.name}"`),
+                        );
+                    }}
+                  />
+                </label>
+              ) : null}
+            </div>
+          </div>
+          <div className={phone ? '' : 'abs'} style={rightStyle}>
+            <TitleText style={{ fontSize: 22 }}>SAVED IN THIS BROWSER</TitleText>
+            <div className="scroll-y body-text" style={{ height: phone ? 340 : 470, marginTop: 10, fontSize: 18 }}>
+              {saved.length === 0 ? <div style={{ color: '#8fa1b8' }}>Nothing saved yet.</div> : null}
+              {saved.map((s) => (
+                <div
+                  key={s.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 10,
+                    padding: '6px 0',
+                    borderBottom: '1px solid #123',
+                  }}
+                >
+                  <span style={{ flex: 1, color: '#cfe8ff' }}>
+                    {/* the list holds every server's builds: another server's archetype is named by its server instead */}
+                    {s.name}{' '}
+                    <span style={{ color: '#8fa1b8', fontSize: 14 }}>
+                      (
+                      {serverOf(s.build) === gd.server
+                        ? gd.archetypeById.get(s.at)?.dn
+                        : (serverById(serverOf(s.build))?.label ?? serverOf(s.build))}
+                      , {new Date(s.saved).toLocaleString()})
+                    </span>
+                  </span>
+                  <button
+                    className="info-button"
+                    style={listBtn}
+                    onClick={() =>
+                      void replaceOk(s.name).then(async (ok) => {
+                        if (ok && (await loadBuild(s.build))) say(`Loaded "${s.name}".`);
+                      })
+                    }
+                  >
+                    Load
+                  </button>
+                  <button
+                    className="info-button"
+                    style={listBtn}
+                    onClick={() => void deleteBuild(s.id!).then(refresh, (e: unknown) => storageFailed(e, 'deleted'))}
+                  >
+                    Delete
+                  </button>
+                </div>
+              ))}
+            </div>
+            <div
+              className="scroll-y body-text"
+              style={{
+                height: phone ? 160 : 270,
+                marginTop: 20,
+                fontSize: 15,
+                color: '#ffd24a',
+                whiteSpace: 'pre-line',
+              }}
+            >
+              {status.join('\n')}
+            </div>
           </div>
         </div>
-        <div className={phone ? '' : 'abs'} style={rightStyle}>
-          <TitleText style={{ fontSize: 22 }}>SAVED IN THIS BROWSER</TitleText>
-          <div className="scroll-y body-text" style={{ height: phone ? 340 : 470, marginTop: 10, fontSize: 18 }}>
-            {saved.length === 0 ? <div style={{ color: '#8fa1b8' }}>Nothing saved yet.</div> : null}
-            {saved.map((s) => (
-              <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0', borderBottom: '1px solid #123' }}>
-                <span style={{ flex: 1, color: '#cfe8ff' }}>
-                  {/* the list holds every server's builds: another server's archetype is named by its server instead */}
-                  {s.name} <span style={{ color: '#8fa1b8', fontSize: 14 }}>({serverOf(s.build) === gd.server ? gd.archetypeById.get(s.at)?.dn : (serverById(serverOf(s.build))?.label ?? serverOf(s.build))}, {new Date(s.saved).toLocaleString()})</span>
-                </span>
-                <button className="info-button" style={listBtn} onClick={() => void replaceOk(s.name).then(async (ok) => { if (ok && (await loadBuild(s.build))) say(`Loaded "${s.name}".`); })}>
-                  Load
-                </button>
-                <button className="info-button" style={listBtn} onClick={() => void deleteBuild(s.id!).then(refresh, (e: unknown) => storageFailed(e, 'deleted'))}>
-                  Delete
-                </button>
-              </div>
-            ))}
-          </div>
-          <div className="scroll-y body-text" style={{ height: phone ? 160 : 270, marginTop: 20, fontSize: 15, color: '#ffd24a', whiteSpace: 'pre-line' }}>
-            {status.join('\n')}
-          </div>
-        </div>
-        </div>
-        <button className="info-button" style={phone ? { left: (W - 140) / 2, top: closeY, width: 140 } : { left: 1600, top: 985 }} onClick={onClose}>
+        <button
+          className="info-button"
+          style={phone ? { left: (W - 140) / 2, top: closeY, width: 140 } : { left: 1600, top: 985 }}
+          onClick={onClose}
+        >
           Close
         </button>
       </div>

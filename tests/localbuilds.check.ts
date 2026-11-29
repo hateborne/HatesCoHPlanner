@@ -56,7 +56,10 @@ const SETTING = process.env.HCP_BUILD_CORPUS;
 const BASELINE = join(process.cwd(), '.localbuilds', 'baseline.json');
 // a folder to write the full record of some builds to (none: nothing is dumped), and which builds
 const DUMP_DIR = dumpDir();
-const DUMP_IDS = (process.env.HCP_LOCALBUILDS_IDS ?? '').split(',').map((id) => id.trim()).filter(Boolean);
+const DUMP_IDS = (process.env.HCP_LOCALBUILDS_IDS ?? '')
+  .split(',')
+  .map((id) => id.trim())
+  .filter(Boolean);
 // how many builds a difference lists before it only counts the rest
 const MOST_LISTED = 20;
 
@@ -70,7 +73,8 @@ function dumpDir(): string | undefined {
   const named = process.env.HCP_LOCALBUILDS_DUMP;
   if (!named) return undefined;
   const inside = relative(process.cwd(), resolve(named));
-  if (!inside.startsWith('..') && !isAbsolute(inside)) throw new Error('HCP_LOCALBUILDS_DUMP must name a folder outside the repository');
+  if (!inside.startsWith('..') && !isAbsolute(inside))
+    throw new Error('HCP_LOCALBUILDS_DUMP must name a folder outside the repository');
   return resolve(named);
 }
 
@@ -89,7 +93,12 @@ function commitNow(): string {
  * @param lines Called with the build's every figure, a line each, for a dump.
  * @return The entry, or undefined for a build made for another server's Mids database (not ours to read).
  */
-async function entryOf(gd: GameData, map: MidsMap, text: string, lines: (all: string[]) => void): Promise<LocalEntry | undefined> {
+async function entryOf(
+  gd: GameData,
+  map: MidsMap,
+  text: string,
+  lines: (all: string[]) => void,
+): Promise<LocalEntry | undefined> {
   try {
     const parsed = await parseMidsText(text);
     const database = parsed.kind === 'mbd' ? parsed.mbd.BuiltWith?.Database : undefined;
@@ -140,26 +149,42 @@ async function recordNow(dumpOnly: ReadonlySet<string>): Promise<{ record: Local
   return { record: { commit: commitNow(), entries }, other };
 }
 
-it.runIf(WRITE)('writes the record of the local builds as the baseline', async () => {
-  if (!SETTING) throw new Error('HCP_BUILD_CORPUS names no folder of builds');
-  const { record, other } = await recordNow(new Set(DUMP_IDS));
-  mkdirSync(join(process.cwd(), '.localbuilds'), { recursive: true });
-  writeFileSync(BASELINE, `${JSON.stringify(record, null, 1)}\n`);
-  const opened = Object.values(record.entries).filter((entry) => !entry.problem).length;
-  console.log(`baseline at ${record.commit}: ${Object.keys(record.entries).length} builds, ${opened} opened, ${other} for another database left out`);
-  expect(Object.keys(record.entries).length).toBeGreaterThan(0);
-}, 60 * 60_000);
+it.runIf(WRITE)(
+  'writes the record of the local builds as the baseline',
+  async () => {
+    if (!SETTING) throw new Error('HCP_BUILD_CORPUS names no folder of builds');
+    const { record, other } = await recordNow(new Set(DUMP_IDS));
+    mkdirSync(join(process.cwd(), '.localbuilds'), { recursive: true });
+    writeFileSync(BASELINE, `${JSON.stringify(record, null, 1)}\n`);
+    const opened = Object.values(record.entries).filter((entry) => !entry.problem).length;
+    console.log(
+      `baseline at ${record.commit}: ${Object.keys(record.entries).length} builds, ${opened} opened, ${other} for another database left out`,
+    );
+    expect(Object.keys(record.entries).length).toBeGreaterThan(0);
+  },
+  60 * 60_000,
+);
 
-it.skipIf(WRITE)('makes of every local build what the baseline says', async () => {
-  if (!SETTING) throw new Error('HCP_BUILD_CORPUS names no folder of builds');
-  if (!existsSync(BASELINE)) throw new Error('no baseline yet: on main, run npx vitest run --config tests/localbuildsbaseline.config.ts');
-  const baseline = JSON.parse(readFileSync(BASELINE, 'utf-8')) as LocalRecord;
-  // a first pass finds what differs; with a dump folder named, a second writes those builds' figures
-  let { record } = await recordNow(new Set(DUMP_IDS));
-  const changes = localChanges(baseline.entries, record.entries);
-  const differing = changes.flatMap((change) => change.ids);
-  if (DUMP_DIR && DUMP_IDS.length === 0 && differing.length > 0) ({ record } = await recordNow(new Set(differing)));
-  console.log(`${Object.keys(record.entries).length} builds at ${record.commit}, against the baseline of ${baseline.commit}: ${differing.length} differ`);
-  const said = changes.map((change) => `${change.what}: ${change.ids.length} builds (${change.ids.slice(0, MOST_LISTED).join(', ')}${change.ids.length > MOST_LISTED ? ', ...' : ''})`);
-  expect(said, `the planner makes something else of these builds than at ${baseline.commit}`).toEqual([]);
-}, 60 * 60_000);
+it.skipIf(WRITE)(
+  'makes of every local build what the baseline says',
+  async () => {
+    if (!SETTING) throw new Error('HCP_BUILD_CORPUS names no folder of builds');
+    if (!existsSync(BASELINE))
+      throw new Error('no baseline yet: on main, run npx vitest run --config tests/localbuildsbaseline.config.ts');
+    const baseline = JSON.parse(readFileSync(BASELINE, 'utf-8')) as LocalRecord;
+    // a first pass finds what differs; with a dump folder named, a second writes those builds' figures
+    let { record } = await recordNow(new Set(DUMP_IDS));
+    const changes = localChanges(baseline.entries, record.entries);
+    const differing = changes.flatMap((change) => change.ids);
+    if (DUMP_DIR && DUMP_IDS.length === 0 && differing.length > 0) ({ record } = await recordNow(new Set(differing)));
+    console.log(
+      `${Object.keys(record.entries).length} builds at ${record.commit}, against the baseline of ${baseline.commit}: ${differing.length} differ`,
+    );
+    const said = changes.map(
+      (change) =>
+        `${change.what}: ${change.ids.length} builds (${change.ids.slice(0, MOST_LISTED).join(', ')}${change.ids.length > MOST_LISTED ? ', ...' : ''})`,
+    );
+    expect(said, `the planner makes something else of these builds than at ${baseline.commit}`).toEqual([]);
+  },
+  60 * 60_000,
+);

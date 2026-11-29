@@ -7,7 +7,12 @@ function parseTint(c: string): { r: number; g: number; b: number; a: number } | 
   const h = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(c.trim());
   if (h) {
     const x = h[1]!.length === 3 ? h[1]!.replace(/./g, (d) => d + d) : h[1]!;
-    return { r: parseInt(x.slice(0, 2), 16), g: parseInt(x.slice(2, 4), 16), b: parseInt(x.slice(4, 6), 16), a: x.length === 8 ? parseInt(x.slice(6, 8), 16) / 255 : 1 };
+    return {
+      r: parseInt(x.slice(0, 2), 16),
+      g: parseInt(x.slice(2, 4), 16),
+      b: parseInt(x.slice(4, 6), 16),
+      a: x.length === 8 ? parseInt(x.slice(6, 8), 16) / 255 : 1,
+    };
   }
   const m = /^rgba?\((\d+),(\d+),(\d+)(?:,([\d.]+))?\)$/.exec(c.replace(/\s/g, ''));
   if (!m) return null;
@@ -111,7 +116,17 @@ export function Sprite({ src, x, y, w, h, z, tint, style }: SpriteProps) {
     ...style,
   };
   if (!t) return <div className="sprite" style={base} />;
-  if (baked) return <div className="sprite" style={{ ...base, backgroundImage: `url(${baked})`, opacity: t.a * ((style?.opacity as number | undefined) ?? 1) }} />;
+  if (baked)
+    return (
+      <div
+        className="sprite"
+        style={{
+          ...base,
+          backgroundImage: `url(${baked})`,
+          opacity: t.a * ((style?.opacity as number | undefined) ?? 1),
+        }}
+      />
+    );
   // first frame, before the baked copy exists: tint with a mask (may show edge seams briefly)
   return (
     <div

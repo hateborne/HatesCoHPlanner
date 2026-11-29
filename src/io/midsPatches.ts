@@ -38,7 +38,10 @@ function compareDb(a: number[], b: number[]): number {
  * @param table The confirmed versions (MIDS_DB_PATCHES; a parameter for tests).
  * @return Where the build was made, or undefined when the version is missing or malformed.
  */
-export function midsDbPatch(db: string | undefined, table: readonly { db: string; patch: string }[] = MIDS_DB_PATCHES): MadeOn | undefined {
+export function midsDbPatch(
+  db: string | undefined,
+  table: readonly { db: string; patch: string }[] = MIDS_DB_PATCHES,
+): MadeOn | undefined {
   const want = db ? dbOrder(db) : undefined;
   if (!want) return undefined;
   const known = table

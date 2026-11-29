@@ -30,7 +30,21 @@ export function BulbSpark({ x, y, scale = S, skin }: { x: number; y: number; sca
   const [still] = useState(reducedMotion);
   if (still) {
     const r = (BOX * scale * SPARK_K) / 2;
-    return <div className="abs" style={{ left: x - r, top: y - r, width: 2 * r, height: 2 * r, borderRadius: r, boxShadow: '0 0 10px 4px rgba(200,240,255,0.85)', pointerEvents: 'none', zIndex: 9 }} />;
+    return (
+      <div
+        className="abs"
+        style={{
+          left: x - r,
+          top: y - r,
+          width: 2 * r,
+          height: 2 * r,
+          borderRadius: r,
+          boxShadow: '0 0 10px 4px rgba(200,240,255,0.85)',
+          pointerEvents: 'none',
+          zIndex: 9,
+        }}
+      />
+    );
   }
   return <ElectricFlash x={x} y={y} ring={BOX * scale * SPARK_K} born={born} duration={Infinity} skin={skin} />;
 }

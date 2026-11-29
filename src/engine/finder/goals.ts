@@ -53,15 +53,22 @@ interface GoalDef {
   channels: Partial<Record<Channel, number>>; // the power channels it is made of, each with its part
 }
 
-const each = (aspect: Aspect, part: number): Partial<Record<Channel, number>> => Object.fromEntries(ROLES.map((r) => [`${r}.${aspect}`, part]));
+const each = (aspect: Aspect, part: number): Partial<Record<Channel, number>> =>
+  Object.fromEntries(ROLES.map((r) => [`${r}.${aspect}`, part]));
 
 // 'dmg' stands for the attack damage types only (see attackDamage); 'heal' for the healing bonus
 const GOAL_DEFS: Record<GoalId | 'utility', GoalDef> = {
   defense: { stats: { def: 1 }, shares: true, channels: {} },
   resistance: { stats: { res: 1 }, shares: true, channels: {} },
   recharge: { stats: { rech: 1 }, channels: each('rech', 0.25) },
-  stDamage: { stats: { dmg: 1, acc: 0.5, tohit: 0.5, rech: 0.5 }, channels: { 'st.out': 1, 'st.acc': 0.5, 'st.rech': 0.5 } },
-  aoeDamage: { stats: { dmg: 1, acc: 0.5, tohit: 0.5, rech: 0.5 }, channels: { 'aoe.out': 1, 'aoe.acc': 0.5, 'aoe.rech': 0.5 } },
+  stDamage: {
+    stats: { dmg: 1, acc: 0.5, tohit: 0.5, rech: 0.5 },
+    channels: { 'st.out': 1, 'st.acc': 0.5, 'st.rech': 0.5 },
+  },
+  aoeDamage: {
+    stats: { dmg: 1, acc: 0.5, tohit: 0.5, rech: 0.5 },
+    channels: { 'aoe.out': 1, 'aoe.acc': 0.5, 'aoe.rech': 0.5 },
+  },
   balancedDamage: {
     stats: { dmg: 1, acc: 0.5, tohit: 0.5, rech: 0.5 },
     channels: { 'st.out': 0.5, 'st.acc': 0.25, 'st.rech': 0.25, 'aoe.out': 0.5, 'aoe.acc': 0.25, 'aoe.rech': 0.25 },
@@ -230,7 +237,13 @@ export function weightsFor(gd: GameData, stats: FinderStats, atName: string, q: 
   const firstUnit = (test: (key: string) => boolean): number | undefined => [...unit].find(([key]) => test(key))?.[1];
   const damage = firstUnit((key) => familyOf(key) === 'dmg' && damageKind(gd, key) === 'dmg') ?? OUTPUT_UNIT;
   const healing = firstUnit((key) => familyOf(key) === 'dmg' && damageKind(gd, key) === 'heal') ?? OUTPUT_UNIT;
-  const outUnit: Record<Role, number> = { st: damage, aoe: damage, heal: healing, ctrl: OUTPUT_UNIT, other: OUTPUT_UNIT };
+  const outUnit: Record<Role, number> = {
+    st: damage,
+    aoe: damage,
+    heal: healing,
+    ctrl: OUTPUT_UNIT,
+    other: OUTPUT_UNIT,
+  };
   const aspectUnit: Record<Exclude<Aspect, 'out'>, number> = {
     acc: unit.get('acc') ?? OUTPUT_UNIT,
     rech: unit.get('rech') ?? OUTPUT_UNIT,

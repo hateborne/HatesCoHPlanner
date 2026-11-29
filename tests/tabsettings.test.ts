@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fromOtherTab } from '../src/state/store.ts';
 
 describe('switches changed in another tab', () => {
-  it('leave this tab\'s Sound and Music alone', () => {
+  it("leave this tab's Sound and Music alone", () => {
     // tabs comparing builds side by side must not all start (or stop) the music
     expect(fromOtherTab('hcp.music', '1')).toBeNull();
     expect(fromOtherTab('hcp.music', '0')).toBeNull();
@@ -20,7 +20,7 @@ describe('switches changed in another tab', () => {
     expect(fromOtherTab(null, null)).toEqual({ tips: 'enabled' });
   });
 
-  it('ignore the planner\'s other keys', () => {
+  it("ignore the planner's other keys", () => {
     expect(fromOtherTab('hcp.current', '{}')).toBeNull();
   });
 });

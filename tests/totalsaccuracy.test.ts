@@ -28,12 +28,18 @@ function build(at: string, primary: string, secondary: string): Build {
 
 /** Put a power in pick i with the given enhancements (level 50 IOs), one slot each. */
 function put(b: Build, i: number, power: string, enh: string[] = []): void {
-  const slots = (enh.length ? enh : ['']).map((e) => ({ level: P[i]!, enh: e ? { boost: pid(gd, e), ioLevel: 49 } : undefined }));
+  const slots = (enh.length ? enh : ['']).map((e) => ({
+    level: P[i]!,
+    enh: e ? { boost: pid(gd, e), ioLevel: 49 } : undefined,
+  }));
   b.picks[i] = { power: pid(gd, power), level: P[i]!, slots };
 }
 
 const totals = (b: Build) => computeTotals(gd, new BuildRules(gd, b), b);
-const sourcesOf = (b: Build, key: string) => totals(b).lines.get(key)?.sources.map((s) => s.name) ?? [];
+const sourcesOf = (b: Build, key: string) =>
+  totals(b)
+    .lines.get(key)
+    ?.sources.map((s) => s.name) ?? [];
 
 describe('only what lands on the character', () => {
   it("doesn't give the caster Group Fly's lift for teammates", () => {
@@ -60,7 +66,14 @@ describe('toggle endurance use', () => {
     put(b, 0, 'Tanker_Defense.Invulnerability.Temp_Invulnerability', ['A', 'B', 'C', 'D', 'E'].map(ug));
     const t = totals(b);
     const power = gd.power(pid(gd, 'Tanker_Defense.Invulnerability.Temp_Invulnerability'));
-    const slotted = powerStrength(gd, gd.archetype(b.at), power, b.picks[0]!.slots.map((s) => s.enh), 49).post.get(gd.attribByName.get('EnduranceDiscount')!) ?? 0;
+    const slotted =
+      powerStrength(
+        gd,
+        gd.archetype(b.at),
+        power,
+        b.picks[0]!.slots.map((s) => s.enh),
+        49,
+      ).post.get(gd.attribByName.get('EnduranceDiscount')!) ?? 0;
     const global = t.lines.get('endrdx')?.value ?? 0;
     expect(global).toBeGreaterThan(0); // Unbreakable Guard's (5) bonus
     expect(slotted).toBeGreaterThan(0);

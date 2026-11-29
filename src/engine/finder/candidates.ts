@@ -135,10 +135,15 @@ function someEffect(effs: Effect[] | undefined, test: (e: Effect) => boolean): b
 export function pieceKind(gd: GameData, boost: Power): PieceKind {
   const ref = gd.boostSetOf.get(boost.id);
   const name = shortName(boost).toLowerCase();
-  if (ref?.set.bon.some((b) => isPieceGlobal(b) && (b.req ?? []).some((t) => t.toLowerCase() === name))) return 'global';
+  if (ref?.set.bon.some((b) => isPieceGlobal(b) && (b.req ?? []).some((t) => t.toLowerCase() === name)))
+    return 'global';
   const enhancing = new Set(boostMods(boost));
   const isChance = (e: Effect) => e.ppm !== undefined || (e.ch !== undefined && e.ch < 1);
-  const own = (e: Effect) => !isChance(e) && (e.m ?? []).some((m) => m.tg === 'Caster' && !enhancing.has(m) && !m.a.every((a) => gd.attribName.get(a) === 'Null'));
+  const own = (e: Effect) =>
+    !isChance(e) &&
+    (e.m ?? []).some(
+      (m) => m.tg === 'Caster' && !enhancing.has(m) && !m.a.every((a) => gd.attribName.get(a) === 'Null'),
+    );
   if (someEffect(boost.eff, own)) return 'global';
   return someEffect(boost.eff, isChance) ? 'proc' : 'plain';
 }
@@ -162,7 +167,12 @@ export interface MainOption {
  * @param main The wanted stat and depth.
  * @return The options (none: the set does not give it).
  */
-export function mainOptions(gd: GameData, set: BoostSet, vecs: BonusVecs, main: { stat: string; depth: Depth }): MainOption[] {
+export function mainOptions(
+  gd: GameData,
+  set: BoostSet,
+  vecs: BonusVecs,
+  main: { stat: string; depth: Depth },
+): MainOption[] {
   const [lo, hi] = depthRange(main.depth);
   const out: MainOption[] = [];
   for (const b of set.bon) {

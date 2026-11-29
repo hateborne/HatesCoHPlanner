@@ -47,7 +47,12 @@ export declare function affectsSite(path: string): boolean;
  * @throws When no version tag exists yet (v1.0.0 is tagged by hand), or a new version is needed and
  *   the commit isn't main's tip or the bump is none of the three.
  */
-export declare function nextRelease(lsRemote: string, head: string, bump: string, changedSince?: (release: { name: string; commit: string }) => string[]): Release;
+export declare function nextRelease(
+  lsRemote: string,
+  head: string,
+  bump: string,
+  changedSince?: (release: { name: string; commit: string }) => string[],
+): Release;
 
 /**
  * Make a release's tag readable in this checkout, fetching it from origin when it is missing (the

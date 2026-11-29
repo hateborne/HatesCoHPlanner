@@ -51,10 +51,24 @@ export function checkRecipes(raw: unknown): RecipeData | null {
   const d = raw as Partial<RecipeData> | null;
   const whole = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
   const rarity = (v: unknown): boolean => whole(v) && v >= 1 && v <= MAX_RARITY;
-  if (!d || d.v !== 1 || typeof d.dataVersion !== 'string' || !Array.isArray(d.salvage) || d.salvage.length > MAX_SALVAGE) return null;
+  if (
+    !d ||
+    d.v !== 1 ||
+    typeof d.dataVersion !== 'string' ||
+    !Array.isArray(d.salvage) ||
+    d.salvage.length > MAX_SALVAGE
+  )
+    return null;
   if (!d.recipes || typeof d.recipes !== 'object' || Array.isArray(d.recipes)) return null;
   for (const s of d.salvage) {
-    if (!Array.isArray(s) || typeof s[0] !== 'string' || !rarity(s[1]) || typeof s[2] !== 'string' || !ICON_NAME.test(s[2])) return null;
+    if (
+      !Array.isArray(s) ||
+      typeof s[0] !== 'string' ||
+      !rarity(s[1]) ||
+      typeof s[2] !== 'string' ||
+      !ICON_NAME.test(s[2])
+    )
+      return null;
   }
   const entries = Object.values(d.recipes);
   if (entries.length > MAX_RECIPES) return null;

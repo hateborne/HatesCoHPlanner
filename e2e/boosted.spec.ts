@@ -114,8 +114,11 @@ function plan(b: Build, rand: () => number): { want: Build; placements: Placemen
 
   // the pieces placed crafted (as the loop below decides), and of those the boostable ones, which
   // take the next of +1 .. +5, +0 in a shuffled order: any five of them hold each of +1 to +5
-  const staysCrafted = (g: Group, i: number) => (g.treatment ?? 'boost') === 'boost' || versionsAt(g, i).attuned === undefined;
-  const boosted = groups.flatMap((g) => g.slots.filter((i) => staysCrafted(g, i) && boostable(g, i)).map((i) => `${g.key}:${i}`));
+  const staysCrafted = (g: Group, i: number) =>
+    (g.treatment ?? 'boost') === 'boost' || versionsAt(g, i).attuned === undefined;
+  const boosted = groups.flatMap((g) =>
+    g.slots.filter((i) => staysCrafted(g, i) && boostable(g, i)).map((i) => `${g.key}:${i}`),
+  );
   shuffle(boosted, rand);
   const boostersOf = new Map(boosted.map((k, n) => [k, (n + 1) % (MAX_BOOSTERS + 1)]));
 
@@ -134,7 +137,12 @@ function plan(b: Build, rand: () => number): { want: Build; placements: Placemen
       if (treatment === 'boost' || attuned === undefined) {
         // the crafted piece at the build's level, with its boosters when the game allows them
         const boosters = boostersOf.get(`${g.key}:${i}`) ?? 0;
-        enh = { ...was, boost: crafted, ioLevel: was.boost === crafted ? was.ioLevel : defaultLevel(gd, piece), boosters };
+        enh = {
+          ...was,
+          boost: crafted,
+          ioLevel: was.boost === crafted ? was.ioLevel : defaultLevel(gd, piece),
+          boosters,
+        };
         notes.push(piece.bb ? `+${boosters}` : 'not boostable');
       } else {
         enh = { boost: attuned };
@@ -180,7 +188,11 @@ test('Symphony / Dark Dominator, enhancements boosted and attuned at random', as
     else {
       // the crafted piece with its boosters, then the attuned version: the boosters can't come along
       const crafted = versions(p.enh.boost).crafted;
-      await me.pickEnhancement({ boost: crafted, ioLevel: defaultLevel(gd, gd.power(crafted)), boosters: p.boostFirst });
+      await me.pickEnhancement({
+        boost: crafted,
+        ioLevel: defaultLevel(gd, gd.power(crafted)),
+        boosters: p.boostFirst,
+      });
       await expect(me.id('picker:boosters')).toHaveValue(String(p.boostFirst));
       await me.press(me.id('picker:attuned'));
       await expect(me.id('picker:attuned')).toBeChecked();
@@ -200,6 +212,8 @@ test('Symphony / Dark Dominator, enhancements boosted and attuned at random', as
   const tab = await page.context().newPage();
   await tab.goto(page.url());
   await expect(tab.getByRole('button', { name: 'New Build', exact: true })).toBeVisible();
-  const linked = JSON.parse((await tab.evaluate((key) => sessionStorage.getItem(key), STORAGE_KEY)) ?? 'null') as Build | null;
+  const linked = JSON.parse(
+    (await tab.evaluate((key) => sessionStorage.getItem(key), STORAGE_KEY)) ?? 'null',
+  ) as Build | null;
   expect(linked && shape(gd, linked)).toEqual(shape(gd, want));
 });

@@ -89,7 +89,11 @@ function damageProcs(gd: GameData, boost: Power): DamageProc[] {
       if (rate) {
         const hits = (e.m ?? [])
           .filter((m) => m.asp === 'Absolute' && m.tg !== 'Caster')
-          .flatMap((m) => m.a.filter((a) => a >= first && a < hp && a !== heal).map((a) => ({ type: (a - first) / 4, tbl: m.tbl, sc: m.sc })));
+          .flatMap((m) =>
+            m.a
+              .filter((a) => a >= first && a < hp && a !== heal)
+              .map((a) => ({ type: (a - first) / 4, tbl: m.tbl, sc: m.sc })),
+          );
         if (hits.length) out.push({ ppm: rate, hits });
       }
       walk(e.sub, rate);
@@ -127,7 +131,14 @@ export function isDamageProc(gd: GameData, boost: Power): boolean {
  * @param numbers The power's numbers with that slotting (slottedNumbers).
  * @return One figure per proc and damage type, in slot order.
  */
-export function procFigures(gd: GameData, at: Archetype, power: Power, slots: readonly Slot[], level: number, numbers: SlottedNumbers): ProcFigure[] {
+export function procFigures(
+  gd: GameData,
+  at: Archetype,
+  power: Power,
+  slots: readonly Slot[],
+  level: number,
+  numbers: SlottedNumbers,
+): ProcFigure[] {
   const out: ProcFigure[] = [];
   const click = power.type === 'Click';
   for (const s of slots) {
@@ -135,9 +146,16 @@ export function procFigures(gd: GameData, at: Archetype, power: Power, slots: re
     if (!boost) continue;
     for (const proc of damageProcs(gd, boost)) {
       const chance = procChance(proc.ppm, power, boost, numbers.recharge.enh);
-      const uses = 60 / (click ? Math.max(MIN_CYCLE, numbers.rechargeGlobal + (power.cast ?? 0)) : (boost.ap ?? BOOST_PERIOD));
+      const uses =
+        60 / (click ? Math.max(MIN_CYCLE, numbers.rechargeGlobal + (power.cast ?? 0)) : (boost.ap ?? BOOST_PERIOD));
       const perMin = chance * uses;
-      for (const h of proc.hits) out.push({ boost: boost.id, type: h.type, perMin, damage: perMin * Math.abs(gd.table(at, h.tbl, level) * h.sc) });
+      for (const h of proc.hits)
+        out.push({
+          boost: boost.id,
+          type: h.type,
+          perMin,
+          damage: perMin * Math.abs(gd.table(at, h.tbl, level) * h.sc),
+        });
     }
   }
   return out;

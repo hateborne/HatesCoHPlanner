@@ -22,7 +22,8 @@ function tanker(picks: Record<number, string>): Build {
     secondary: sid(gd, 'Tanker_Melee.Battle_Axe'),
     pickCount: P.length,
   });
-  for (const [i, name] of Object.entries(picks)) b.picks[Number(i)] = { power: pid(gd, name), level: P[Number(i)]!, slots: [] };
+  for (const [i, name] of Object.entries(picks))
+    b.picks[Number(i)] = { power: pid(gd, name), level: P[Number(i)]!, slots: [] };
   return b;
 }
 
@@ -33,14 +34,19 @@ const base = { 0: `${BIO}.Hardened_Carapace`, 1: 'Tanker_Melee.Battle_Axe.Gash',
 describe('epic pool unlocks (Epic ownPowerNum? N >)', () => {
   const pickAt = (lvl: number) => P.indexOf(lvl - 1);
   it('unlocks the third and fourth powers after one epic power', () => {
-    expect(new BuildRules(gd, tanker(base)).powerOption(pid(gd, `${PSI}.Harmonic_Mind`), pickAt(38)).state).toBe('unavailable');
+    expect(new BuildRules(gd, tanker(base)).powerOption(pid(gd, `${PSI}.Harmonic_Mind`), pickAt(38)).state).toBe(
+      'unavailable',
+    );
     const r = new BuildRules(gd, tanker({ ...base, [pickAt(35)]: `${PSI}.Mesmerize` }));
     expect(r.powerOption(pid(gd, `${PSI}.Harmonic_Mind`), pickAt(38)).state).toBe('available');
     expect(r.powerOption(pid(gd, `${PSI}.Mental_Blast`), pickAt(41)).state).toBe('available');
     expect(r.powerOption(pid(gd, `${PSI}.Psionic_Tornado`), pickAt(44)).state).toBe('unavailable');
   });
   it('unlocks the fifth power after two epic powers', () => {
-    const r = new BuildRules(gd, tanker({ ...base, [pickAt(35)]: `${PSI}.Mesmerize`, [pickAt(38)]: `${PSI}.Dominate` }));
+    const r = new BuildRules(
+      gd,
+      tanker({ ...base, [pickAt(35)]: `${PSI}.Mesmerize`, [pickAt(38)]: `${PSI}.Dominate` }),
+    );
     expect(r.powerOption(pid(gd, `${PSI}.Psionic_Tornado`), pickAt(44)).state).toBe('available');
   });
 });
@@ -59,15 +65,27 @@ describe('granted powers', () => {
     expect(members.every((m) => !defaultOn(m))).toBe(true);
     expect(computeTotals(gd, r, b).lines.get('dmg.00')?.sources ?? []).toEqual([]);
     const defensive = pid(gd, `${BIO}.Defensive_Adaptation`);
-    const b2 = setExclusive(b, members.map((m) => m.id), defensive);
+    const b2 = setExclusive(
+      b,
+      members.map((m) => m.id),
+      defensive,
+    );
     const dmg = computeTotals(gd, new BuildRules(gd, b2), b2).lines.get('dmg.00')!;
     expect(dmg.sources.map((s) => s.name)).toEqual(['Defensive Adaptation']);
     // the mode it sets turns on Hardened Carapace's Defensive Adaptation bonus (kDefensiveAdaptation Source.Mode?)
     const res = (x: Build) => computeTotals(gd, new BuildRules(gd, x), x).lines.get('res.00')!.value;
     expect(res(b2)).toBeGreaterThan(res(b) + 0.05);
-    const offensive = setExclusive(b, members.map((m) => m.id), pid(gd, `${BIO}.Offensive_Adaptation`));
+    const offensive = setExclusive(
+      b,
+      members.map((m) => m.id),
+      pid(gd, `${BIO}.Offensive_Adaptation`),
+    );
     expect(computeTotals(gd, new BuildRules(gd, offensive), offensive).lines.get('dmg.00')!.value).toBeGreaterThan(0);
-    const b3 = setExclusive(b2, members.map((m) => m.id), undefined);
+    const b3 = setExclusive(
+      b2,
+      members.map((m) => m.id),
+      undefined,
+    );
     expect(members.every((m) => b3.granted[m.id]?.on === undefined)).toBe(true);
   });
 });
@@ -102,8 +120,22 @@ describe('power tooltip slot details', () => {
   it('lists Crushing Field the way the game tooltip does', () => {
     const set = gd.setsInCategory('Controller_Control').find((s) => s.dn === 'Gravity Control')!;
     const p = set.p.map((id) => gd.power(id)).find((x) => x.dn === 'Crushing Field')!;
-    expect(allowedTypes(gd, p)).toEqual(['Enhance Slow Movement', 'Reduce Endurance Cost', 'Enhance Range', 'Enhance Recharge Speed', 'Enhance Immobilization', 'Enhance Damage', 'Enhance Accuracy']);
-    expect(allowedSetCategories(gd, p)).toEqual(['Controller Archetype Sets', 'Universal Damage Sets', 'Slow Movement', 'Immobilize', 'Ranged AoE Damage']);
+    expect(allowedTypes(gd, p)).toEqual([
+      'Enhance Slow Movement',
+      'Reduce Endurance Cost',
+      'Enhance Range',
+      'Enhance Recharge Speed',
+      'Enhance Immobilization',
+      'Enhance Damage',
+      'Enhance Accuracy',
+    ]);
+    expect(allowedSetCategories(gd, p)).toEqual([
+      'Controller Archetype Sets',
+      'Universal Damage Sets',
+      'Slow Movement',
+      'Immobilize',
+      'Ranged AoE Damage',
+    ]);
   });
 });
 
@@ -119,7 +151,8 @@ describe('enhancement tooltip text', () => {
 
 describe('totals sections', () => {
   it('sums set bonuses per set (the user Blaster link: six Decimation in Burst)', async () => {
-    const LINK = 'eJwdzMtOwkAAQNE71BmeIowUCgq0WCwVW-y6nX_T-Ds-EhUXJkYTF8b_MUaJojI5yV1eIQTSBe_egGKtRVT63mSlRbT1ucmHFpF61yI6L4ClESiBokKFGjXOCgfujERJGjRo0iTjxpRRZVq08FmQcWuqqCo-AQGLf9emjqrTocM-I0acFtvwm-_AW9jGaaPRvIa7sM5dlEuXLh4eIT95D6dHSMyF6aP6DBjYjc9LuAdf-RA1JCSyYi7NmNKYgOd0gppwYCVkPKVT5JRDK-ExnSFnxBxZD-kcOefYSrgyKazyE-APA8cpuQ';
+    const LINK =
+      'eJwdzMtOwkAAQNE71BmeIowUCgq0WCwVW-y6nX_T-Ds-EhUXJkYTF8b_MUaJojI5yV1eIQTSBe_egGKtRVT63mSlRbT1ucmHFpF61yI6L4ClESiBokKFGjXOCgfujERJGjRo0iTjxpRRZVq08FmQcWuqqCo-AQGLf9emjqrTocM-I0acFtvwm-_AW9jGaaPRvIa7sM5dlEuXLh4eIT95D6dHSMyF6aP6DBjYjc9LuAdf-RA1JCSyYi7NmNKYgOd0gppwYCVkPKVT5JRDK-ExnSFnxBxZD-kcOefYSrgyKazyE-APA8cpuQ';
     const b = await decodeShare(LINK);
     const t = computeTotals(gd, new BuildRules(gd, b), b);
     const g = t.setGroups.find((x) => x.set.dn === 'Decimation')!;

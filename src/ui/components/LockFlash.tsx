@@ -18,5 +18,11 @@ export function LockFlash({ flashKey, x, y, w, s }: { flashKey: string; x: numbe
   useEffect(() => {
     ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [flashKey]);
-  return <div ref={ref} className="abs lock-flash" style={{ left: x - 19 * s, top: y - 16 * s, width: w + 17 * s, height: 32 * s, borderRadius: 16 * s, zIndex: 20 }} />;
+  return (
+    <div
+      ref={ref}
+      className="abs lock-flash"
+      style={{ left: x - 19 * s, top: y - 16 * s, width: w + 17 * s, height: 32 * s, borderRadius: 16 * s, zIndex: 20 }}
+    />
+  );
 }

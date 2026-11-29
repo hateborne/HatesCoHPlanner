@@ -36,7 +36,10 @@ const pickAndNext = () => {
   const l = s.level!;
   const pick = currentPick(s.steps, l);
   const rules = new BuildRules(gd, l.base);
-  let chosen = rules.setOptions(pick).flatMap((o) => o.powers).find((o) => o.state === 'available')?.power.id;
+  let chosen = rules
+    .setOptions(pick)
+    .flatMap((o) => o.powers)
+    .find((o) => o.state === 'available')?.power.id;
   if (chosen === undefined) {
     for (const c of rules.newSetChoices('pool', pick).filter((c) => !c.block)) {
       chosen = c.set.p.map((pid) => rules.powerOption(pid, pick)).find((o) => o.state === 'available')?.power.id;
@@ -81,8 +84,16 @@ describe("booking a respec's slots again (rebookRespecSlots)", () => {
       server: gd.server,
       respecTo,
     });
-    b.picks[0] = { power: pid(gd, 'Blaster_Ranged.Fire_Blast.Flares'), level: P[0]!, slots: [{ level: P[0]! }, { level: 20 }] };
-    b.picks[6] = { power: HASTEN, level: P[6]!, slots: [{ level: P[6]! }, { level: 2 }, { level: 28, enh: { boost: RECH, ioLevel: 49 } }, { level: 40 }] };
+    b.picks[0] = {
+      power: pid(gd, 'Blaster_Ranged.Fire_Blast.Flares'),
+      level: P[0]!,
+      slots: [{ level: P[0]! }, { level: 20 }],
+    };
+    b.picks[6] = {
+      power: HASTEN,
+      level: P[6]!,
+      slots: [{ level: P[6]! }, { level: 2 }, { level: 28, enh: { boost: RECH, ioLevel: 49 } }, { level: 40 }],
+    };
     return b;
   };
 
@@ -122,7 +133,11 @@ describe('respec step order (uiReSpec.c)', () => {
     expect(flow.slice(0, firstSlot).every((s) => s.picks.length && s.slots === 0)).toBe(true);
     expect(flow.slice(firstSlot).every((s) => !s.picks.length && s.slots > 0)).toBe(true);
     // level 1's secondary (pick 1) comes before its primary (pick 0); then index order
-    expect(flow.slice(0, firstSlot).flatMap((s) => s.picks)).toEqual([1, 0, ...gd.core.schedule.power.map((_, i) => i).slice(2)]);
+    expect(flow.slice(0, firstSlot).flatMap((s) => s.picks)).toEqual([
+      1,
+      0,
+      ...gd.core.schedule.power.map((_, i) => i).slice(2),
+    ]);
     expect(flow.reduce((n, s) => n + s.slots, 0)).toBe(SLOTS);
   });
 
@@ -168,8 +183,18 @@ describe('the respec wizard', () => {
     expect(currentPick(s.steps, s.level!)).toBe(1);
     const rules = new BuildRules(gd, s.level!.base);
     const opts = rules.setOptions(1);
-    expect(opts.filter((o) => o.column === 0).flatMap((o) => o.powers).every((o) => o.state !== 'available')).toBe(true);
-    expect(opts.filter((o) => o.column === 1).flatMap((o) => o.powers).filter((o) => o.state === 'available').length).toBe(2);
+    expect(
+      opts
+        .filter((o) => o.column === 0)
+        .flatMap((o) => o.powers)
+        .every((o) => o.state !== 'available'),
+    ).toBe(true);
+    expect(
+      opts
+        .filter((o) => o.column === 1)
+        .flatMap((o) => o.powers)
+        .filter((o) => o.state === 'available').length,
+    ).toBe(2);
     pickAndNext();
     expect(currentPick(steps, useStore.getState().level!)).toBe(0);
   });
@@ -213,7 +238,10 @@ describe('the respec wizard', () => {
     const step = stepsOf(steps, l0)[l0.step]!;
     const levels = stepSlotLevels(step);
     // fill the latest picks first: far more slots than leveling could give them
-    const late = new BuildRules(gd, l0.base).entries().filter((e) => e.source === 'pick').sort((a, b) => b.level - a.level);
+    const late = new BuildRules(gd, l0.base)
+      .entries()
+      .filter((e) => e.source === 'pick')
+      .sort((a, b) => b.level - a.level);
     for (const e of late) {
       for (;;) {
         const rules = new BuildRules(gd, previewBuild(gd, steps, useStore.getState().level!));
@@ -223,7 +251,11 @@ describe('the respec wizard', () => {
       }
     }
     const last = gd.core.schedule.power.length - 1;
-    expect(new BuildRules(gd, previewBuild(gd, steps, useStore.getState().level!)).entries().find((x) => x.key === `pick:${last}`)!.slots.length).toBe(6);
+    expect(
+      new BuildRules(gd, previewBuild(gd, steps, useStore.getState().level!))
+        .entries()
+        .find((x) => x.key === `pick:${last}`)!.slots.length,
+    ).toBe(6);
     while (useStore.getState().view === 'level') slotAndNext();
     const b = useStore.getState().build!;
     const rules = new BuildRules(gd, b);
@@ -231,7 +263,11 @@ describe('the respec wizard', () => {
     expect(rules.slotsLeft([...new Set(gd.core.schedule.slot)])).toBe(0);
     expect(rules.issues()).toEqual([]);
     // the same slots on a leveling build break the leveling rule
-    expect(new BuildRules(gd, { ...b, respecTo: undefined }).issues().some((i) => i.message === 'Slot is below the power level')).toBe(true);
+    expect(
+      new BuildRules(gd, { ...b, respecTo: undefined })
+        .issues()
+        .some((i) => i.message === 'Slot is below the power level'),
+    ).toBe(true);
   });
 
   it('reopening a slot level on a finished respec shows just that level, its slots free to go on any power', () => {
@@ -278,7 +314,19 @@ describe('the respec wizard', () => {
     const k = b0.picks.findIndex((p) => p && p.slots.length > 2);
     const pick = b0.picks[k]!;
     const at = pick.slots.length - 1;
-    const enhanced = { ...b0, picks: b0.picks.map((p, i) => (i === k ? { ...pick, slots: pick.slots.map((s, j) => (j === at ? { ...s, enh: { boost: pid(gd, 'Boosts.Crafted_Damage.Crafted_Damage'), ioLevel: 49 } } : s)) } : p)) };
+    const enhanced = {
+      ...b0,
+      picks: b0.picks.map((p, i) =>
+        i === k
+          ? {
+              ...pick,
+              slots: pick.slots.map((s, j) =>
+                j === at ? { ...s, enh: { boost: pid(gd, 'Boosts.Crafted_Damage.Crafted_Damage'), ioLevel: 49 } } : s,
+              ),
+            }
+          : p,
+      ),
+    };
     useStore.getState().setBuild(enhanced);
     expect(new BuildRules(gd, enhanced).issues()).toEqual([]);
     useStore.getState().editSlots(gd.core.schedule.slot[0]!);

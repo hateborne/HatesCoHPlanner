@@ -45,7 +45,11 @@ function FinderPane({ skin }: { skin: Skin }) {
       .catch((e: unknown) => {
         console.warn('set finder: the pane did not load', e);
         closeSetFinder();
-        useStore.getState().notify("The set finder couldn't load (the site may have been updated since this page was opened). Reload the page, then try again.");
+        useStore
+          .getState()
+          .notify(
+            "The set finder couldn't load (the site may have been updated since this page was opened). Reload the page, then try again.",
+          );
       });
     return () => {
       live = false;
@@ -60,14 +64,23 @@ function FinderPane({ skin }: { skin: Skin }) {
  * box). Phones: a toast that drops in under the title bar (PhoneToast).
  */
 function Notice({ skin }: { skin: Skin }) {
-  const { notice, view, level, dismissNotice } = useStore(useShallow((s) => ({ notice: s.notice, view: s.view, level: s.level, dismissNotice: s.dismissNotice })));
+  const { notice, view, level, dismissNotice } = useStore(
+    useShallow((s) => ({ notice: s.notice, view: s.view, level: s.level, dismissNotice: s.dismissNotice })),
+  );
   const stage = useStage();
   if (!notice) return null;
   if (stage.phone) return <PhoneToast key={notice.id} skin={skin} text={notice.text} onClose={dismissNotice} />;
   // the slot screens' line sits above Slots Available; the others share the bottom bar's row with
   // the server logo
   const slots = view === 'level' && level?.sub === 'slots';
-  return <DesktopNotice key={notice.id} text={notice.text} y={slots ? 985 : 1050} clearOf={slots ? undefined : bottomLogoBox(stage)} />;
+  return (
+    <DesktopNotice
+      key={notice.id}
+      text={notice.text}
+      y={slots ? 985 : 1050}
+      clearOf={slots ? undefined : bottomLogoBox(stage)}
+    />
+  );
 }
 
 // desktop notice: its line height, its gap to the server logo, and how far in from each edge the
@@ -97,12 +110,26 @@ function DesktopNotice({ text, y, clearOf }: { text: string; y: number; clearOf?
   const style = { fontSize: 15, lineHeight: `${NOTICE_LINE}px` };
   return (
     <>
-      <span ref={ref} className="abs body-text" aria-hidden="true" style={{ ...style, left: 0, top: 0, whiteSpace: 'nowrap', visibility: 'hidden' }}>
+      <span
+        ref={ref}
+        className="abs body-text"
+        aria-hidden="true"
+        style={{ ...style, left: 0, top: 0, whiteSpace: 'nowrap', visibility: 'hidden' }}
+      >
         {text}
       </span>
       <div
         className="abs body-text notice-msg"
-        style={{ ...style, ...box, bottom: stage.h - y - NOTICE_LINE, textAlign: 'center', color: '#ff5a5a', zIndex: 80, visibility: width === null ? 'hidden' : 'visible', overflowWrap: 'anywhere' }}
+        style={{
+          ...style,
+          ...box,
+          bottom: stage.h - y - NOTICE_LINE,
+          textAlign: 'center',
+          color: '#ff5a5a',
+          zIndex: 80,
+          visibility: width === null ? 'hidden' : 'visible',
+          overflowWrap: 'anywhere',
+        }}
       >
         {text}
       </div>
@@ -132,12 +159,37 @@ function PhoneToast({ skin, text, onClose }: { skin: Skin; text: string; onClose
   const maxW = Math.min(TOAST_MAX_W, stage.w - 30);
   const w = box?.w ?? maxW;
   return (
-    <div className="abs phone-toast" role="status" onClick={onClose} style={{ left: (stage.w - w) / 2, top: phoneGeom(stage).line + 8, width: w, height: box?.h ?? 0, zIndex: 110, cursor: 'pointer' }}>
+    <div
+      className="abs phone-toast"
+      role="status"
+      onClick={onClose}
+      style={{
+        left: (stage.w - w) / 2,
+        top: phoneGeom(stage).line + 8,
+        width: w,
+        height: box?.h ?? 0,
+        zIndex: 110,
+        cursor: 'pointer',
+      }}
+    >
       {box ? <MenuFrame x={0} y={0} w={box.w} h={box.h} skin={skin} style={{ background: skin.panel }} /> : null}
       <div
         ref={ref}
         className="abs body-text"
-        style={{ left: 0, top: 0, width: 'max-content', maxWidth: maxW, padding: `${Math.round(px * 0.7)}px ${Math.round(px * 1.2)}px`, boxSizing: 'border-box', textAlign: 'center', fontSize: px, lineHeight: `${Math.round(px * 1.25)}px`, color: '#ff5a5a', zIndex: 5, visibility: box ? 'visible' : 'hidden' }}
+        style={{
+          left: 0,
+          top: 0,
+          width: 'max-content',
+          maxWidth: maxW,
+          padding: `${Math.round(px * 0.7)}px ${Math.round(px * 1.2)}px`,
+          boxSizing: 'border-box',
+          textAlign: 'center',
+          fontSize: px,
+          lineHeight: `${Math.round(px * 1.25)}px`,
+          color: '#ff5a5a',
+          zIndex: 5,
+          visibility: box ? 'visible' : 'hidden',
+        }}
       >
         {text}
       </div>
@@ -154,7 +206,11 @@ const SLOW_LOAD_MS = 10_000;
 /** A Try again button in the planner's button style, for the loading and error screens. */
 function TryAgain({ px, onClick }: { px: number; onClick: () => void }) {
   return (
-    <button className="info-button" style={{ position: 'static', fontSize: px, padding: `${Math.round(px / 4)}px ${Math.round(px * 1.2)}px` }} onClick={onClick}>
+    <button
+      className="info-button"
+      style={{ position: 'static', fontSize: px, padding: `${Math.round(px / 4)}px ${Math.round(px * 1.2)}px` }}
+      onClick={onClick}
+    >
       Try again
     </button>
   );
@@ -212,7 +268,16 @@ function ErrorScreen({ text }: { text: string }) {
   const stage = useStage();
   const pad = stage.phone ? 24 : 200;
   return (
-    <div className="abs body-text" style={{ left: pad, top: stage.phone ? Math.round(stage.h * 0.3) : 400, width: stage.w - 2 * pad, fontSize: stage.phone ? 20 : 28, color: '#ff6060' }}>
+    <div
+      className="abs body-text"
+      style={{
+        left: pad,
+        top: stage.phone ? Math.round(stage.h * 0.3) : 400,
+        width: stage.w - 2 * pad,
+        fontSize: stage.phone ? 20 : 28,
+        color: '#ff6060',
+      }}
+    >
       {text}
       <div style={{ marginTop: 32 }}>
         <TryAgain
@@ -229,7 +294,18 @@ function ErrorScreen({ text }: { text: string }) {
 
 /** Top-level router: loading, setup, the level-up screens and the build overview. */
 export function App() {
-  const { view, error, build, level, load, menuOpen, setMenu, setupAlign } = useStore(useShallow((s) => ({ view: s.view, error: s.error, build: s.build, level: s.level, load: s.load, menuOpen: s.menuOpen, setMenu: s.setMenu, setupAlign: s.setupAlign })));
+  const { view, error, build, level, load, menuOpen, setMenu, setupAlign } = useStore(
+    useShallow((s) => ({
+      view: s.view,
+      error: s.error,
+      build: s.build,
+      level: s.level,
+      load: s.load,
+      menuOpen: s.menuOpen,
+      setMenu: s.setMenu,
+      setupAlign: s.setupAlign,
+    })),
+  );
   const finderOpen = useFinderOpen((s) => s.open);
   useEffect(() => {
     void load();
@@ -288,8 +364,20 @@ function Footer() {
   const { phone } = useStage();
   const server = useStore((s) => serverById(s.server) ?? defaultServer());
   return (
-    <div className="abs notice" style={{ left: 10, right: 10, bottom: phone ? 3 : 4, textAlign: 'center', fontSize: phone ? 10.5 : 12, lineHeight: phone ? '12px' : undefined, opacity: 0.6 }}>
-      Hate&apos;s CoH Planner {versionLabel()} -- not affiliated with or endorsed by NCSoft or {server.label}. City of Heroes data and art belong to their owners.
+    <div
+      className="abs notice"
+      style={{
+        left: 10,
+        right: 10,
+        bottom: phone ? 3 : 4,
+        textAlign: 'center',
+        fontSize: phone ? 10.5 : 12,
+        lineHeight: phone ? '12px' : undefined,
+        opacity: 0.6,
+      }}
+    >
+      Hate&apos;s CoH Planner {versionLabel()} -- not affiliated with or endorsed by NCSoft or {server.label}. City of
+      Heroes data and art belong to their owners.
     </div>
   );
 }

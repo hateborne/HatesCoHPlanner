@@ -14,8 +14,14 @@ describe('wrapTitle: a long title wraps onto a second line', () => {
   });
 
   it('moves the word that crosses the end, without rebalancing the lines', () => {
-    expect(wrapTitle('Very Simple Invuln/SS tankers build', fits25)).toEqual(['Very Simple Invuln/SS', 'tankers build']);
-    expect(wrapTitle('Ill/Rad AV Soloer for Pylons and the ITF', fits25)).toEqual(['Ill/Rad AV Soloer for', 'Pylons and the ITF']);
+    expect(wrapTitle('Very Simple Invuln/SS tankers build', fits25)).toEqual([
+      'Very Simple Invuln/SS',
+      'tankers build',
+    ]);
+    expect(wrapTitle('Ill/Rad AV Soloer for Pylons and the ITF', fits25)).toEqual([
+      'Ill/Rad AV Soloer for',
+      'Pylons and the ITF',
+    ]);
   });
 
   it('breaks only at spaces, never at a slash', () => {
@@ -29,7 +35,10 @@ describe('wrapTitle: a long title wraps onto a second line', () => {
   });
 
   it('cuts a first word too long for the line where it crosses the end', () => {
-    expect(wrapTitle('Supercalifragilisticexpialidocious build', fits25)).toEqual(['Supercalifragilisticexpia', 'lidocious build']);
+    expect(wrapTitle('Supercalifragilisticexpialidocious build', fits25)).toEqual([
+      'Supercalifragilisticexpia',
+      'lidocious build',
+    ]);
     expect(wrapTitle('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123', fits25)).toEqual(['ABCDEFGHIJKLMNOPQRSTUVWXY', 'Z0123']);
   });
 

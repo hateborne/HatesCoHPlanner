@@ -61,7 +61,10 @@ function readRemote(lsRemote) {
     else t.direct = sha.toLowerCase();
     tags.set(name, t);
   }
-  return { tags: [...tags.values()].map((t) => ({ name: t.name, parts: t.parts, commit: t.peeled ?? t.direct })), main };
+  return {
+    tags: [...tags.values()].map((t) => ({ name: t.name, parts: t.parts, commit: t.peeled ?? t.direct })),
+    main,
+  };
 }
 
 // newest first, by number (v1.10.0 above v1.9.0)
@@ -70,14 +73,19 @@ const newestFirst = (a, b) => b.parts[0] - a.parts[0] || b.parts[1] - a.parts[1]
 export function nextRelease(lsRemote, head, bump, changedSince) {
   const { tags, main } = readRemote(lsRemote);
   tags.sort(newestFirst);
-  if (!tags.length) throw new Error('No version tag (vX.Y.Z) exists yet: tag the first public release, v1.0.0, by hand before deploying.');
+  if (!tags.length)
+    throw new Error(
+      'No version tag (vX.Y.Z) exists yet: tag the first public release, v1.0.0, by hand before deploying.',
+    );
   const commit = head.toLowerCase();
   const own = tags.find((t) => t.commit === commit);
   if (own) return { version: own.name.slice(1), fresh: false, previous: null };
   // a re-run of an older run that failed before tagging would give old code the next number
   if (!main) throw new Error('origin has no main branch to release from.');
   if (commit !== main) {
-    throw new Error(`Commit ${commit.slice(0, 7)} is not main's newest (${main.slice(0, 7)}), so it can't take a new version: start a new deploy instead of re-running an old one.`);
+    throw new Error(
+      `Commit ${commit.slice(0, 7)} is not main's newest (${main.slice(0, 7)}), so it can't take a new version: start a new deploy instead of re-running an old one.`,
+    );
   }
   // docs, tests, CI and tooling are not the application: with nothing else changed since the newest
   // version, the site is the one that version already names, whatever bump was picked
@@ -86,7 +94,8 @@ export function nextRelease(lsRemote, head, bump, changedSince) {
   }
   if (!BUMPS.includes(bump)) throw new Error(`Pick a version bump to deploy: major, minor or patch (got "${bump}").`);
   const [major, minor, patch] = tags[0].parts;
-  const next = bump === 'major' ? [major + 1, 0, 0] : bump === 'minor' ? [major, minor + 1, 0] : [major, minor, patch + 1];
+  const next =
+    bump === 'major' ? [major + 1, 0, 0] : bump === 'minor' ? [major, minor + 1, 0] : [major, minor, patch + 1];
   return { version: next.join('.'), fresh: true, previous: tags[0].name };
 }
 
@@ -114,12 +123,18 @@ function main() {
   const head = process.env.GITHUB_SHA || git('rev-parse', 'HEAD').trim();
   // every path that differs between a release and this commit: their trees are compared, so the
   // history between them is not needed
-  const changedSince = (tag) => git('diff', '--name-only', '--no-renames', '-z', `${fetchTag(tag.name)}^{commit}`, head).split('\0').filter(Boolean);
+  const changedSince = (tag) =>
+    git('diff', '--name-only', '--no-renames', '-z', `${fetchTag(tag.name)}^{commit}`, head)
+      .split('\0')
+      .filter(Boolean);
   const r = nextRelease(git('ls-remote', '--heads', '--tags', 'origin'), head, process.argv[2] ?? '', changedSince);
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `version=${r.version}\nfresh=${r.fresh}\nprevious=${r.previous ?? ''}\n`);
+  if (process.env.GITHUB_OUTPUT)
+    appendFileSync(process.env.GITHUB_OUTPUT, `version=${r.version}\nfresh=${r.fresh}\nprevious=${r.previous ?? ''}\n`);
   if (r.fresh) console.log(`New version: v${r.version} (after ${r.previous}).`);
   else if (r.unchanged) {
-    console.log(`${process.env.GITHUB_ACTIONS ? '::notice::' : ''}Nothing the site is built from changed since v${r.version} (docs, tests, CI or tooling only): deploying it again as v${r.version}, with no new version.`);
+    console.log(
+      `${process.env.GITHUB_ACTIONS ? '::notice::' : ''}Nothing the site is built from changed since v${r.version} (docs, tests, CI or tooling only): deploying it again as v${r.version}, with no new version.`,
+    );
   } else console.log(`v${r.version} already marks ${head.slice(0, 7)}: deploying it again as v${r.version}.`);
 }
 

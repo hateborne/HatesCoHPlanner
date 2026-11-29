@@ -10,7 +10,19 @@ import { serverById, SERVERS } from '../src/data/servers.ts';
 import type { Archetype, Powerset } from '../src/data/types.ts';
 import { carryOrigin, newBuild } from '../src/engine/build.ts';
 import { boostPog, effectiveness, levelsAbove, setRarity } from '../src/engine/enhance.ts';
-import { BuildRules, buildPairProblem, isPatronSet, levelUpRespec, pairProblem, patronArcNote, respecOnlyNote, setFitsWith, setsGoTogether, startingLocks, startingSets } from '../src/engine/rules.ts';
+import {
+  BuildRules,
+  buildPairProblem,
+  isPatronSet,
+  levelUpRespec,
+  pairProblem,
+  patronArcNote,
+  respecOnlyNote,
+  setFitsWith,
+  setsGoTogether,
+  startingLocks,
+  startingSets,
+} from '../src/engine/rules.ts';
 import { computeTotals } from '../src/engine/totals.ts';
 import { checkBuild } from '../src/engine/validate.ts';
 import { ImportProblem, noBuildSave, READABLE, readableOn, wrongServer } from '../src/io/importProblem.ts';
@@ -53,15 +65,19 @@ describe('Thunderspy data', () => {
   });
 
   it('writes no Mids map: MidsReborn has no Thunderspy database', () => {
-    expect(existsSync(join(process.cwd(), 'public', thunderspy.data, ts.core.manifest.dataVersion, 'mids-map.json'))).toBe(false);
+    expect(
+      existsSync(join(process.cwd(), 'public', thunderspy.data, ts.core.manifest.dataVersion, 'mids-map.json')),
+    ).toBe(false);
   });
 });
 
 describe('Thunderspy icons', () => {
   const file = (url: string) => join(process.cwd(), 'public', url.slice(import.meta.env.BASE_URL.length));
 
-  it("resolves its own art to its folder and everything else to the shared icons", () => {
-    expect(icon('powers', 'thunderspy:ArcticMastery_Shiver')).toBe(`${import.meta.env.BASE_URL}assets/thunderspy/icons/powers/arcticmastery_shiver.png`);
+  it('resolves its own art to its folder and everything else to the shared icons', () => {
+    expect(icon('powers', 'thunderspy:ArcticMastery_Shiver')).toBe(
+      `${import.meta.env.BASE_URL}assets/thunderspy/icons/powers/arcticmastery_shiver.png`,
+    );
     expect(icon('powers', 'Flares')).toBe(`${import.meta.env.BASE_URL}assets/icons/powers/flares.png`);
     // a prefix naming no server the site carries stays part of a shared name
     expect(icon('powers', 'evil:../x')).toBe(`${import.meta.env.BASE_URL}assets/icons/powers/evil:../x.png`);
@@ -113,28 +129,35 @@ const goTogether = (at: Archetype, pri: Powerset, sec: Powerset) => setsGoTogeth
 describe('Thunderspy builds', () => {
   // every set New Build offers, each primary and each secondary at least once, paired in turn (a
   // pair the game forbids takes the next secondary that goes with that primary)
-  it.each(ts.core.archetypes.map((a) => [a.dn, a] as const))('%s: picking the first choice at every level breaks no rule', (_, at) => {
-    const pri = startingSets(ts, at.cats.pri, at);
-    const sec = startingSets(ts, at.cats.sec, at);
-    const bad: string[] = [];
-    const usedSec = new Set<number>();
-    for (let k = 0; k < Math.max(pri.length, sec.length); k++) {
-      const p = pri[k % pri.length]!;
-      let j = k;
-      while (!goTogether(at, p, sec[j % sec.length]!) && j < k + sec.length) j++;
-      const s = sec[j % sec.length]!;
-      usedSec.add(s.id);
-      const b = walkTo50(ts, at.n, p.id, s.id);
-      const r = new BuildRules(ts, b);
-      const unplaced = [...new Set(ts.core.schedule.slot)].reduce((n, l) => n + r.slotsLeft([l]), 0);
-      const issues = r.issues().map((x) => x.message);
-      if (issues.length || unplaced) bad.push(`${p.n} / ${s.n}: ${issues.join('; ')}${unplaced ? ` (${unplaced} slots unplaced)` : ''}`);
-    }
-    expect(bad).toEqual([]);
-    // every secondary still leveled with some primary
-    const unused = sec.filter((s) => !usedSec.has(s.id) && !pri.some((p) => goTogether(at, p, s) && walkTo50(ts, at.n, p.id, s.id)));
-    expect(unused.map((s) => s.n)).toEqual([]);
-  }, 60_000);
+  it.each(ts.core.archetypes.map((a) => [a.dn, a] as const))(
+    '%s: picking the first choice at every level breaks no rule',
+    (_, at) => {
+      const pri = startingSets(ts, at.cats.pri, at);
+      const sec = startingSets(ts, at.cats.sec, at);
+      const bad: string[] = [];
+      const usedSec = new Set<number>();
+      for (let k = 0; k < Math.max(pri.length, sec.length); k++) {
+        const p = pri[k % pri.length]!;
+        let j = k;
+        while (!goTogether(at, p, sec[j % sec.length]!) && j < k + sec.length) j++;
+        const s = sec[j % sec.length]!;
+        usedSec.add(s.id);
+        const b = walkTo50(ts, at.n, p.id, s.id);
+        const r = new BuildRules(ts, b);
+        const unplaced = [...new Set(ts.core.schedule.slot)].reduce((n, l) => n + r.slotsLeft([l]), 0);
+        const issues = r.issues().map((x) => x.message);
+        if (issues.length || unplaced)
+          bad.push(`${p.n} / ${s.n}: ${issues.join('; ')}${unplaced ? ` (${unplaced} slots unplaced)` : ''}`);
+      }
+      expect(bad).toEqual([]);
+      // every secondary still leveled with some primary
+      const unused = sec.filter(
+        (s) => !usedSec.has(s.id) && !pri.some((p) => goTogether(at, p, s) && walkTo50(ts, at.n, p.id, s.id)),
+      );
+      expect(unused.map((s) => s.n)).toEqual([]);
+    },
+    60_000,
+  );
 
   it('round-trip through a share link, tied to Thunderspy once checked against its data', async () => {
     const at = ts.archetypeByName.get('class_primalist')!;
@@ -180,13 +203,24 @@ describe('Thunderspy power set pairs', () => {
           const fits = setsGoTogether(ts, at, p, s);
           if (!fits) forbidden.push(`${p.n} + ${s.n}`);
           // the level-up wizard: some primary power at level 1, and after any of them a secondary one
-          const b = newBuild({ dataVersion: ts.core.manifest.dataVersion, at: at.id, origin: ts.core.origins[0]!.id, alignment: 'Hero', primary: p.id, secondary: s.id, pickCount: ts.core.schedule.power.length });
+          const b = newBuild({
+            dataVersion: ts.core.manifest.dataVersion,
+            at: at.id,
+            origin: ts.core.origins[0]!.id,
+            alignment: 'Hero',
+            primary: p.id,
+            secondary: s.id,
+            pickCount: ts.core.schedule.power.length,
+          });
           const r0 = new BuildRules(ts, b);
           const firsts = p.p.filter((x, i) => p.av[i] === 0 && r0.powerOption(x, 0).state === 'available');
           const starts =
             firsts.length > 0 &&
             firsts.every((first) => {
-              const r = new BuildRules(ts, { ...b, picks: b.picks.map((x, i) => (i === 0 ? { power: first, level: 0, slots: [{ level: 0 }] } : x)) });
+              const r = new BuildRules(ts, {
+                ...b,
+                picks: b.picks.map((x, i) => (i === 0 ? { power: first, level: 0, slots: [{ level: 0 }] } : x)),
+              });
               return s.p.some((x, i) => s.av[i] === 0 && r.powerOption(x, 1).state === 'available');
             });
           if (starts !== fits) disagree.push(`${p.n} + ${s.n}: setsGoTogether says ${fits}`);
@@ -240,7 +274,15 @@ describe('Thunderspy power set pairs', () => {
     expect(startingSets(ts, at.cats.pri, at).some((s) => s.id === organic.id)).toBe(false);
     expect(setsGoTogether(ts, at, organic, ss)).toBe(false);
     expect(pairProblem(ts, at, organic, ss)).toBeNull();
-    const b = newBuild({ dataVersion: ts.core.manifest.dataVersion, at: at.id, origin: ts.core.origins[0]!.id, alignment: 'Hero', primary: organic.id, secondary: ss.id, pickCount: ts.core.schedule.power.length });
+    const b = newBuild({
+      dataVersion: ts.core.manifest.dataVersion,
+      at: at.id,
+      origin: ts.core.origins[0]!.id,
+      alignment: 'Hero',
+      primary: organic.id,
+      secondary: ss.id,
+      pickCount: ts.core.schedule.power.length,
+    });
     expect(buildPairProblem(ts, b)).toBeNull();
   });
 });
@@ -253,9 +295,21 @@ describe('Thunderspy totals', () => {
     expect(ts.attribByName.get('Knockback')).toBe(328);
     for (const gd of [hc, ts]) {
       const at = gd.archetypeByName.get('class_blaster')!;
-      const b = newBuild({ dataVersion: gd.core.manifest.dataVersion, at: at.id, origin: gd.core.origins[0]!.id, alignment: 'Hero', primary: startingSets(gd, at.cats.pri, at)[0]!.id, secondary: startingSets(gd, at.cats.sec, at)[0]!.id, pickCount: gd.core.schedule.power.length });
+      const b = newBuild({
+        dataVersion: gd.core.manifest.dataVersion,
+        at: at.id,
+        origin: gd.core.origins[0]!.id,
+        alignment: 'Hero',
+        primary: startingSets(gd, at.cats.pri, at)[0]!.id,
+        secondary: startingSets(gd, at.cats.sec, at)[0]!.id,
+        pickCount: gd.core.schedule.power.length,
+      });
       const acro = gd.powerByName.get('pool.leaping.leap')!; // Acrobatics
-      b.picks[10] = { power: acro.id, level: gd.core.schedule.power[10]!, slots: [{ level: gd.core.schedule.power[10]! }] };
+      b.picks[10] = {
+        power: acro.id,
+        level: gd.core.schedule.power[10]!,
+        slots: [{ level: gd.core.schedule.power[10]! }],
+      };
       const prot = computeTotals(gd, new BuildRules(gd, b), b).lines.get('mezprot.Knock');
       expect(prot?.value, gd.server).toBeGreaterThan(0);
     }
@@ -265,7 +319,15 @@ describe('Thunderspy totals', () => {
 describe('Thunderspy pools and set rarity', () => {
   it("opens pools from level 2: level 1's two picks are its primary and secondary", () => {
     const at = ts.archetypeByName.get('class_blaster')!;
-    const b = newBuild({ dataVersion: ts.core.manifest.dataVersion, at: at.id, origin: ts.core.origins[0]!.id, alignment: 'Hero', primary: startingSets(ts, at.cats.pri, at)[0]!.id, secondary: startingSets(ts, at.cats.sec, at)[0]!.id, pickCount: ts.core.schedule.power.length });
+    const b = newBuild({
+      dataVersion: ts.core.manifest.dataVersion,
+      at: at.id,
+      origin: ts.core.origins[0]!.id,
+      alignment: 'Hero',
+      primary: startingSets(ts, at.cats.pri, at)[0]!.id,
+      secondary: startingSets(ts, at.cats.sec, at)[0]!.id,
+      pickCount: ts.core.schedule.power.length,
+    });
     const r = new BuildRules(ts, b);
     expect(ts.core.schedule.pool[0]).toBe(0); // its schedule opens a pool at level 1
     expect([0, 1].map((i) => r.canAddNewSet('pool', i))).toEqual([false, false]);
@@ -273,7 +335,7 @@ describe('Thunderspy pools and set rarity', () => {
     expect(r.canAddNewSet('pool', 2)).toBe(true);
   });
 
-  it('gives every enhancement set in a converter group a rarity on every server, Thunderspy\'s second archetype group too', () => {
+  it("gives every enhancement set in a converter group a rarity on every server, Thunderspy's second archetype group too", () => {
     // a set in no converter group (Thunderspy's Subaluwa) has no rarity in the game either
     for (const gd of [hc, ts]) {
       const unrated = gd.boostSets.filter((s) => (s.conv ?? []).length && !setRarity(s)).map((s) => s.n);
@@ -283,13 +345,25 @@ describe('Thunderspy pools and set rarity', () => {
 });
 
 describe('Thunderspy set bonuses', () => {
-  it("counts its +Damage bonuses: Affected mods of a power aimed at the caster, not Caster mods", () => {
+  it('counts its +Damage bonuses: Affected mods of a power aimed at the caster, not Caster mods', () => {
     const at = ts.archetypeByName.get('class_blaster')!;
-    const b = newBuild({ dataVersion: ts.core.manifest.dataVersion, at: at.id, origin: ts.core.origins[0]!.id, alignment: 'Hero', primary: ts.setByName.get('blaster_ranged.fire_blast')!.id, secondary: ts.setByName.get('blaster_support.fire_manipulation')!.id, pickCount: ts.core.schedule.power.length });
+    const b = newBuild({
+      dataVersion: ts.core.manifest.dataVersion,
+      at: at.id,
+      origin: ts.core.origins[0]!.id,
+      alignment: 'Hero',
+      primary: ts.setByName.get('blaster_ranged.fire_blast')!.id,
+      secondary: ts.setByName.get('blaster_support.fire_manipulation')!.id,
+      pickCount: ts.core.schedule.power.length,
+    });
     const set = ts.boostSets.find((s) => s.n === 'Defiant_Barrage')!;
     // two pieces in one power: the 2-piece bonus is Set_Bonus.Set_Bonus.Increased_Damage_3
     const lv = [0, ts.core.schedule.slot[0]!]; // the power's own slot, then the first slot the schedule grants
-    b.picks[0] = { power: ts.powerByName.get('blaster_ranged.fire_blast.flares')!.id, level: 0, slots: [0, 1].map((l) => ({ level: lv[l]!, enh: { boost: set.slots[l]![0]! } })) };
+    b.picks[0] = {
+      power: ts.powerByName.get('blaster_ranged.fire_blast.flares')!.id,
+      level: 0,
+      slots: [0, 1].map((l) => ({ level: lv[l]!, enh: { boost: set.slots[l]![0]! } })),
+    };
     const r = new BuildRules(ts, b);
     expect(r.issues()).toEqual([]);
     const t = computeTotals(ts, r, b);
@@ -305,14 +379,17 @@ describe('Thunderspy enhancement levels (its client, not the source)', () => {
   it('works an IO or set piece only at or above its own level (power_MinBoostUseLevel)', () => {
     expect(levelsAbove(hc)).toBe(3);
     expect(levelsAbove(ts)).toBe(0);
-    for (const [gd, at47] of [[hc, 1], [ts, 0]] as const) {
+    for (const [gd, at47] of [
+      [hc, 1],
+      [ts, 0],
+    ] as const) {
       const b = io(gd);
       expect(effectiveness(gd, b, { boost: b.id, ioLevel: 49 }, 46), gd.server).toBe(at47);
       expect(effectiveness(gd, b, { boost: b.id, ioLevel: 49 }, 49), gd.server).toBe(1);
     }
   });
 
-  it("keeps TO/DO/SO-style pieces at full strength at any level: its tables are 50 flat entries", () => {
+  it('keeps TO/DO/SO-style pieces at full strength at any level: its tables are 50 flat entries', () => {
     expect(ts.core.boostEffect.above).toHaveLength(50);
     for (const rel of [-10, -3, 0, 3, 10]) {
       const b = so(ts);
@@ -352,7 +429,10 @@ describe('Thunderspy and the other server', () => {
   });
 
   it('refuses a /build_save file on Thunderspy and says where it goes', () => {
-    const p = noBuildSave(thunderspy, SERVERS.filter((s) => s.buildSave));
+    const p = noBuildSave(
+      thunderspy,
+      SERVERS.filter((s) => s.buildSave),
+    );
     expect(p.reason).toBe("a /build_save file comes from Homecoming's game client, not Thunderspy's");
     expect(p.fix).toBe('Switch to Homecoming on New Build, then import it there.');
   });
@@ -361,9 +441,17 @@ describe('Thunderspy and the other server', () => {
     // Homecoming's sentence is unchanged; Thunderspy's names share links only
     expect(readableOn(homecoming)).toBe(READABLE);
     expect(readableOn(thunderspy)).toBe('On Thunderspy the planner reads share links from this site only.');
-    expect(readableOn({ label: 'X', midsDb: 'X' })).toBe('On X the planner reads share links from this site, Mids share codes (starting with |MBD; or |MxDz;) and Mids .mbd files.');
-    expect(readableOn({ label: 'X', buildSave: true })).toBe("On X the planner reads share links from this site and the game's /build_save file (build.txt).");
-    for (const junk of ['hello there', 'eJxjZGRk4BZjDwlWcMssSmWQmGXMwMDIwLDWCEzhAqwlxZa6ZgwAzpwFxw', '\u0000\u0001binary']) {
+    expect(readableOn({ label: 'X', midsDb: 'X' })).toBe(
+      'On X the planner reads share links from this site, Mids share codes (starting with |MBD; or |MxDz;) and Mids .mbd files.',
+    );
+    expect(readableOn({ label: 'X', buildSave: true })).toBe(
+      "On X the planner reads share links from this site and the game's /build_save file (build.txt).",
+    );
+    for (const junk of [
+      'hello there',
+      'eJxjZGRk4BZjDwlWcMssSmWQmGXMwMDIwLDWCEzhAqwlxZa6ZgwAzpwFxw',
+      '\u0000\u0001binary',
+    ]) {
       const p = notReadableOn(thunderspy, junk);
       expect(p.reason).toBe("it isn't a build the planner recognizes");
       expect(p.fix).toBe('On Thunderspy the planner reads share links from this site only.');
@@ -373,13 +461,13 @@ describe('Thunderspy and the other server', () => {
     }
     // the limits every import has hold here too
     expect(notReadableOn(thunderspy, '  ').reason).toBe("there's nothing to import");
-    expect(notReadableOn(thunderspy, 'x'.repeat(2_000_001)).reason).toBe("it's too long to be a build (over 2 MB of text)");
+    expect(notReadableOn(thunderspy, 'x'.repeat(2_000_001)).reason).toBe(
+      "it's too long to be a build (over 2 MB of text)",
+    );
   });
 
   it('gives no Patron note on Thunderspy: its text and link describe Homecoming', () => {
-    const patron = ts.core.archetypes
-      .flatMap((a) => ts.setsInCategory(a.cats.epic))
-      .find((s) => isPatronSet(ts, s));
+    const patron = ts.core.archetypes.flatMap((a) => ts.setsInCategory(a.cats.epic)).find((s) => isPatronSet(ts, s));
     // release 9.6 has them (30); a release without any must fail here, not pass having checked nothing
     expect(patron, 'a Patron pool in the Thunderspy data').toBeDefined();
     const at = ts.core.archetypes.find((a) => ts.setsInCategory(a.cats.epic).includes(patron!))!;
@@ -394,7 +482,10 @@ describe('Thunderspy Arachnos respec', () => {
   // its client's LevelUpRespecs: [24] for both Arachnos classes and none for any other (checked
   // against the decoded client by the pipeline's forced_respec_warnings)
   it('plans only Arachnos Soldier and Widow as Respec builds, from their respec at 24', () => {
-    const forced = ts.core.archetypes.filter((a) => levelUpRespec(ts, a) !== undefined).map((a) => a.n).sort();
+    const forced = ts.core.archetypes
+      .filter((a) => levelUpRespec(ts, a) !== undefined)
+      .map((a) => a.n)
+      .sort();
     expect(forced).toEqual(['Class_Arachnos_Soldier', 'Class_Arachnos_Widow']);
     for (const n of forced) {
       const at = ts.archetypeByName.get(n.toLowerCase())!;

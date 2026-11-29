@@ -11,7 +11,7 @@ import { loadData } from './helpers/data.ts';
 const r = (s: string) => s.split(' ');
 
 describe('infoRequires', () => {
-  it('tells the caster\'s and the creator\'s archetype apart', () => {
+  it("tells the caster's and the creator's archetype apart", () => {
     expect(infoRequires(r('arch source> Class_Stalker eq'), 'Class_Stalker', null)).toBe(true);
     expect(infoRequires(r('arch source> class_stalker eq'), 'Class_Stalker', null)).toBe(true);
     expect(infoRequires(r('arch source> Class_Scrapper eq'), 'Class_Stalker', null)).toBe(false);
@@ -39,7 +39,9 @@ describe('infoRequires', () => {
     expect(infoRequires(r('kMeter source> 0 >'), 'Class_Stalker', null)).toBe(true);
     expect(infoRequires(r('kMeter source> .9 < enttype target> critter eq &&'), 'Class_Stalker', null)).toBe(true);
     expect(infoRequires(r('kStormCell Source.Mode?'), 'Class_Blaster', null)).toBe(true);
-    expect(infoRequires(r('enttype target> player eq arch source> Class_Blaster eq ||'), 'Class_Blaster', null)).toBe(true);
+    expect(infoRequires(r('enttype target> player eq arch source> Class_Blaster eq ||'), 'Class_Blaster', null)).toBe(
+      true,
+    );
     // "not targeting itself" reads false: both sides are 1
     expect(infoRequires(r('entref target> entref source> eq !'), 'Class_Minion_Pets', 'Class_Controller')).toBe(false);
   });
@@ -53,7 +55,9 @@ describe('the lines the client lists for requirements', () => {
     );
 
   it("lists every Combo Level and the hidden line of Crushing Uppercut, in the game's order", () => {
-    const got = lines('class_stalker', 'stalker_melee.brawling.crushing_uppercut').filter((l) => !l.startsWith('Grants'));
+    const got = lines('class_stalker', 'stalker_melee.brawling.crushing_uppercut').filter(
+      (l) => !l.startsWith('Grants'),
+    );
     expect(got).toEqual([
       '176.85 smashing damage on target / Only at Combo Level 0',
       '3.00 magnitude stun for 8.94s on target / Only at Combo Level 0',
@@ -79,7 +83,13 @@ describe('the lines the client lists for requirements', () => {
       '149.31 energy damage on target / Only if hidden or target placated / Main Target Only',
       '50.00% chance for 21.04 special damage on target / Only if hidden or target placated / Secondary Targets Only',
     ]);
-    const s = powerInfo(gd, gd.archetypeByName.get('class_stalker')!, gd.powerByName.get('stalker_melee.electrical_melee.lightning_clap')!, 49, null).stats;
+    const s = powerInfo(
+      gd,
+      gd.archetypeByName.get('class_stalker')!,
+      gd.powerByName.get('stalker_melee.electrical_melee.lightning_clap')!,
+      49,
+      null,
+    ).stats;
     expect(segText(s[0]!.value)).toBe('331.45'); // the hidden lines carry a note, so they don't count
   });
 });
@@ -102,11 +112,21 @@ describe("each client's notes read the requirements its check reads", () => {
   const lines = (server: 'homecoming' | 'thunderspy') => {
     const gd = server === 'homecoming' ? loadData('i28p4') : loadData('ts9-6', 'thunderspy');
     const base = gd.powerByName.get('blaster_ranged.fire_blast.flares')!;
-    const fire = { a: [gd.attribByName.get('DamageType02')!], asp: 'Absolute', t: 'Magnitude', tg: 'Affected', tbl: 'Ranged_Damage', sc: 1 };
+    const fire = {
+      a: [gd.attribByName.get('DamageType02')!],
+      asp: 'Absolute',
+      t: 'Magnitude',
+      tg: 'Affected',
+      tbl: 'Ranged_Damage',
+      sc: 1,
+    };
     const p = { ...base, act: undefined, eff: [{ req: r('kMeter source> 0 >'), sub: [{ m: [fire] }] }] };
     const pi = powerInfo(gd, gd.archetypeByName.get('class_blaster')!, p, 49, null);
     const avg = pi.stats.find((s) => s.label === 'Average Damage:');
-    return { lines: pi.effects.map((e) => [segText(e.line), ...e.notes.map(segText)].join(' / ')), dmg: avg ? segText(avg.value) : null };
+    return {
+      lines: pi.effects.map((e) => [segText(e.line), ...e.notes.map(segText)].join(' / ')),
+      dmg: avg ? segText(avg.value) : null,
+    };
   };
 
   it('notes and leaves out the hit on Homecoming', () => {
@@ -128,7 +148,10 @@ describe('Thunderspy\'s "Applies to" note (the owner\'s screenshots, Thunderspy,
   const show = (gd: typeof ts, cls: string, name: string) => {
     const pi = powerInfo(gd, gd.archetypeByName.get(cls)!, gd.powerByName.get(name)!, 49, null);
     const avg = pi.stats.find((s) => s.label === 'Average Damage:');
-    return { lines: pi.effects.map((e) => [segText(e.line), ...e.notes.map(segText)].join(' / ')), dmg: avg ? segText(avg.value) : null };
+    return {
+      lines: pi.effects.map((e) => [segText(e.line), ...e.notes.map(segText)].join(' / ')),
+      dmg: avg ? segText(avg.value) : null,
+    };
   };
 
   it('says "Applies to enemies" for a critter target, and keeps the hit in the damage (Fire Blast)', () => {
@@ -142,13 +165,20 @@ describe('Thunderspy\'s "Applies to" note (the owner\'s screenshots, Thunderspy,
     // Stygian Circle's heals require the target's rank and say nothing of friends
     const sc = show(ts, 'class_warshade', 'warshade_defensive.umbral_aura.stygian_circle').lines;
     expect(sc[0]).toMatch(/^20\.00 endurance on self after 0\.25s delay \/ unresistable$/i); // no requirement: no note
-    expect(sc.slice(1)).toEqual(['321.27 heal on self after 0.25s delay / Applies to allies', '535.45 heal on self after 0.25s delay / Applies to allies']);
+    expect(sc.slice(1)).toEqual([
+      '321.27 heal on self after 0.25s delay / Applies to allies',
+      '535.45 heal on self after 0.25s delay / Applies to allies',
+    ]);
     // Radiant Blast's Judgement: its damage groups (target not a friend) are left out by the check
-    expect(show(ts, 'class_defender', 'defender_ranged.holy_light.judgement').lines).toEqual(['401.59 heal on target / Applies to allies']);
+    expect(show(ts, 'class_defender', 'defender_ranged.holy_light.judgement').lines).toEqual([
+      '401.59 heal on target / Applies to allies',
+    ]);
   });
 
   it("isn't written by Homecoming's client", () => {
     const hc = loadData('i28p4');
-    expect(show(hc, 'class_blaster', 'blaster_ranged.fire_blast.fire_blast').lines.some((l) => l.includes('Applies to'))).toBe(false);
+    expect(
+      show(hc, 'class_blaster', 'blaster_ranged.fire_blast.fire_blast').lines.some((l) => l.includes('Applies to')),
+    ).toBe(false);
   });
 });

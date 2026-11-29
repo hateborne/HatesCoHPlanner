@@ -42,14 +42,35 @@ export const PAGES_BASE = '/HatesCoHPlanner/';
  * (public/servers/rebirth.webp); it gets an entry here once its data is exported (to data/rebirth/).
  */
 export const SERVERS: readonly GameServer[] = [
-  { id: 'homecoming', label: 'Homecoming', path: 'Homecoming', data: 'data/', logo: 'servers/homecoming.webp', midsDb: 'Homecoming', buildSave: true },
+  {
+    id: 'homecoming',
+    label: 'Homecoming',
+    path: 'Homecoming',
+    data: 'data/',
+    logo: 'servers/homecoming.webp',
+    midsDb: 'Homecoming',
+    buildSave: true,
+  },
   // Thunderspy's client has no /build_save, and MidsReborn has no Thunderspy database. Its
   // power_MinBoostUseLevel gives an IO or set piece (BoostIgnoreEffectiveness) no levels below its
   // own: MAX(MinSlotLevel, level), where Homecoming's takes level - 3 (seen in Thunderspy.exe). Its
   // power info reads tag modes from a group's own first tag (tagModes, Thunderspy.exe 0x1404d1f90)
   // and checks requirements on an effect's own group only (infoRequires, 0x1404d4cc0), and notes whom
   // a line applies to (infoFriendNotes, 0x1404d2f00)
-  { id: 'thunderspy', label: 'Thunderspy', path: 'Thunderspy', data: 'data/thunderspy/', logo: 'servers/thunderspy.webp', buildSave: false, versionPrefix: 'ts', ioLevelsAbove: 0, tagModes: 'ownTag', infoRequires: 'ownGroup', infoPvp: 'listed', infoFriendNotes: true },
+  {
+    id: 'thunderspy',
+    label: 'Thunderspy',
+    path: 'Thunderspy',
+    data: 'data/thunderspy/',
+    logo: 'servers/thunderspy.webp',
+    buildSave: false,
+    versionPrefix: 'ts',
+    ioLevelsAbove: 0,
+    tagModes: 'ownTag',
+    infoRequires: 'ownGroup',
+    infoPvp: 'listed',
+    infoFriendNotes: true,
+  },
 ];
 
 /**
@@ -204,7 +225,12 @@ export function serverInLink(text: string, base: string, host?: string): NamedSe
  * @return The path to go to, or null (no server named, or already that server's own page, which
  *   must not redirect to itself).
  */
-export function notFoundRedirect(pathname: string, base: string, paths: readonly string[], was?: string): string | null {
+export function notFoundRedirect(
+  pathname: string,
+  base: string,
+  paths: readonly string[],
+  was?: string,
+): string | null {
   let path = pathname;
   let moved = false;
   if (was && was !== base) {

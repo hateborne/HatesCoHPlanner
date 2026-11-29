@@ -21,7 +21,14 @@ import { icon, type Skin } from '../skin/skin.ts';
 /** The green description box: follows the hovered power (on phones, the chosen one when nothing is hovered). */
 function HoverDesc({ skin, fallback, box }: { skin: Skin; fallback: Power | null; box?: Rect }) {
   const shown = useHover((h) => h.desc?.p) ?? fallback;
-  return <DescBox skin={skin} {...box} iconSrc={shown ? icon('powers', shown.icon || 'power_missing') : undefined} text={shown ? shown.lh || shown.sh : ''} />;
+  return (
+    <DescBox
+      skin={skin}
+      {...box}
+      iconSrc={shown ? icon('powers', shown.icon || 'power_missing') : undefined}
+      text={shown ? shown.lh || shown.sh : ''}
+    />
+  );
 }
 
 // phones: the respec counter's row between the description box and Back / Next
@@ -41,7 +48,11 @@ let tabMemo: { base: Build; step: number; pick: number; tab: number } | null = n
  * @param extra The third panel's sets (with a set chosen on the pool picker).
  * @return The open tabs, whether Pools just unlocked and whether epic pools just did.
  */
-function phoneTabState(rules: BuildRules, pick: number, extra: SetOption[]): { open: boolean[]; unlocked: boolean; epicUnlocked: boolean } {
+function phoneTabState(
+  rules: BuildRules,
+  pick: number,
+  extra: SetOption[],
+): { open: boolean[]; unlocked: boolean; epicUnlocked: boolean } {
   const options = rules.setOptions(pick);
   const any = (sets: SetOption[]) => sets.some((o) => o.powers.some((p) => p.state === 'available'));
   const newSet = (i: number) => rules.canAddNewSet('pool', i) || rules.canAddNewSet('epic', i);
@@ -59,14 +70,19 @@ function phoneTabState(rules: BuildRules, pick: number, extra: SetOption[]): { o
  * something to pick.
  */
 function initialTab(gd: GameData, steps: Parameters<typeof currentPick>[0], level: LevelCtx): number {
-  if (tabMemo && tabMemo.base === level.base && tabMemo.step === level.step && tabMemo.pick === level.pickInStep) return tabMemo.tab;
+  if (tabMemo && tabMemo.base === level.base && tabMemo.step === level.step && tabMemo.pick === level.pickInStep)
+    return tabMemo.tab;
   if (level.pendingSet !== undefined) return 2;
   const rules = new BuildRules(gd, level.base);
   const pick = currentPick(steps, level);
   const options = rules.setOptions(pick);
   const own = options.find((o) => o.powers.some((p) => p.power.id === level.pendingPower));
   if (own) return own.column;
-  const { open } = phoneTabState(rules, pick, options.filter((o) => o.column === 2));
+  const { open } = phoneTabState(
+    rules,
+    pick,
+    options.filter((o) => o.column === 2),
+  );
   const first = open.indexOf(true);
   return first < 0 ? 0 : first;
 }
@@ -80,7 +96,17 @@ function initialTab(gd: GameData, steps: Parameters<typeof currentPick>[0], leve
  */
 export function ChooseNewPower({ skin }: { skin: Skin }) {
   const { gd, steps, level, choosePower, openSetPicker, finishLevel, backLevel, lockFlash, advanced } = useStore(
-    useShallow((s) => ({ gd: s.gd, steps: s.steps, level: s.level, choosePower: s.choosePower, openSetPicker: s.openSetPicker, finishLevel: s.finishLevel, backLevel: s.backLevel, lockFlash: s.lockFlash, advanced: s.advancedRespec })),
+    useShallow((s) => ({
+      gd: s.gd,
+      steps: s.steps,
+      level: s.level,
+      choosePower: s.choosePower,
+      openSetPicker: s.openSetPicker,
+      finishLevel: s.finishLevel,
+      backLevel: s.backLevel,
+      lockFlash: s.lockFlash,
+      advanced: s.advancedRespec,
+    })),
   );
   // Escape cancels a level reopened from the overview (in the wizard, Back stays a button)
   useEscape(backLevel, level?.mode === 'edit');
@@ -100,7 +126,11 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
     if (level.mode === 'wizard' && tab !== 2 && !(st.poolsBlinked && st.epicBlinked)) {
       const r = new BuildRules(gd, level.base);
       const pk = currentPick(steps, level);
-      const t = phoneTabState(r, pk, r.setOptions(pk).filter((o) => o.column === 2));
+      const t = phoneTabState(
+        r,
+        pk,
+        r.setOptions(pk).filter((o) => o.column === 2),
+      );
       pools = t.unlocked && !st.poolsBlinked;
       epic = t.epicUnlocked && !st.epicBlinked;
     }
@@ -136,7 +166,10 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
       return v;
     };
   }, [earlier, gd, level, pick]);
-  const options = useMemo(() => (rules ? rules.setOptions(pick).map((o) => ({ ...o, powers: o.powers.map(offerOf) })) : []), [rules, pick, offerOf]);
+  const options = useMemo(
+    () => (rules ? rules.setOptions(pick).map((o) => ({ ...o, powers: o.powers.map(offerOf) })) : []),
+    [rules, pick, offerOf],
+  );
   if (!gd || !level || !rules) return null;
 
   const primary = options.filter((o) => o.column === 0);
@@ -187,7 +220,8 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
     openSetPicker(kind);
   };
   // phones: a long press shows the power's tooltip at this pick's level (with why it can't be picked)
-  const onLong = (o: SetOption['powers'][number], pt: { x: number; y: number }) => pressPickTip(rules, o.power, pick, pt, o.state === 'unavailable' ? o.reason : undefined);
+  const onLong = (o: SetOption['powers'][number], pt: { x: number; y: number }) =>
+    pressPickTip(rules, o.power, pick, pt, o.state === 'unavailable' ? o.reason : undefined);
 
   // phones: the new pool / epic set bars a finger's height
   const BAR_H = phone ? 54 : vy(28);
@@ -196,16 +230,33 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
   // without the client's Show Detailed Info buttons over the frame tops, the lists start 25
   // higher (the third keeps its place under the new pool / epic set bars)
   const UP = -vy(25);
-  const desc = <HoverDesc skin={skin} fallback={fallback} box={phone && respec ? phoneDesc(pg, PHONE_COUNTER_H + 8) : undefined} />;
+  const desc = (
+    <HoverDesc skin={skin} fallback={fallback} box={phone && respec ? phoneDesc(pg, PHONE_COUNTER_H + 8) : undefined} />
+  );
   const buttons = (
     <>
       {/* choosing a pick again after a swap: Cancel undoes the swap already confirmed */}
-      <NextButton skin={skin} dir="left" text={level.chain ? 'Undo Swap' : level.mode === 'edit' || (firstStep && !respec) ? 'Cancel' : 'Back'} onClick={backLevel} />
-      <NextButton skin={skin} dir="right" text={respec ? 'Next' : 'Finish'} locked={level.pendingPower === undefined} onClick={finishLevel} />
+      <NextButton
+        skin={skin}
+        dir="left"
+        text={level.chain ? 'Undo Swap' : level.mode === 'edit' || (firstStep && !respec) ? 'Cancel' : 'Back'}
+        onClick={backLevel}
+      />
+      <NextButton
+        skin={skin}
+        dir="right"
+        text={respec ? 'Next' : 'Finish'}
+        locked={level.pendingPower === undefined}
+        onClick={finishLevel}
+      />
       {respec ? (
         <RespecCounter
           done={chosen}
-          lines={chosen ? ["Click 'Next' to Continue", `Powers Remaining: ${remaining - 1}`] : [`Powers Bought: ${bought}`, `Powers Remaining: ${remaining}`]}
+          lines={
+            chosen
+              ? ["Click 'Next' to Continue", `Powers Remaining: ${remaining - 1}`]
+              : [`Powers Bought: ${bought}`, `Powers Remaining: ${remaining}`]
+          }
           {...(phone ? counterBox : {})}
         />
       ) : null}
@@ -215,18 +266,53 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
   // FRAME_WIDTH wide, over the panel's top edge; the panel's contents do not move
   const newSetBars = (cx: number, y0: number, step: number, wd: number) => (
     <>
-      {canPool ? <MenuBar skin={skin} x={cx} y={y0} wd={wd} sc={phone ? S * 1.2 : S} text="Choose from new pool power set" onClick={() => openPicker('pool')} /> : null}
-      {canEpic ? <MenuBar skin={skin} x={cx} y={y0 + (canPool ? step : 0)} wd={wd} sc={phone ? S * 1.2 : S} text="Choose from new Epic power set" onClick={() => openPicker('epic')} /> : null}
+      {canPool ? (
+        <MenuBar
+          skin={skin}
+          x={cx}
+          y={y0}
+          wd={wd}
+          sc={phone ? S * 1.2 : S}
+          text="Choose from new pool power set"
+          onClick={() => openPicker('pool')}
+        />
+      ) : null}
+      {canEpic ? (
+        <MenuBar
+          skin={skin}
+          x={cx}
+          y={y0 + (canPool ? step : 0)}
+          wd={wd}
+          sc={phone ? S * 1.2 : S}
+          text="Choose from new Epic power set"
+          onClick={() => openPicker('epic')}
+        />
+      ) : null}
     </>
   );
   const levelLabel = (x: number, y: number) =>
     respecLabel && phone ? (
-      <GameText font="title_12" scale={S} x={x} y={y} align="right" colors={['#ffffff', '#c0c0c0']} text={`Current Respec Level: ${lvl}`} />
+      <GameText
+        font="title_12"
+        scale={S}
+        x={x}
+        y={y}
+        align="right"
+        colors={['#ffffff', '#c0c0c0']}
+        text={`Current Respec Level: ${lvl}`}
+      />
     ) : respecLabel ? (
       // uiReSpec.c respec_powerLevel: prnt(450 sx, 30 sy) in title_12, white to grey, with the
       // character's level as the game holds it (0 for level 1). The live game draws it unstretched
       // at the screen's height scale (about 300 wide at 2000, measured on an in-game screenshot)
-      <GameText font="title_12" scale={SY} x={vx(450)} y={vy(30)} colors={['#ffffff', '#c0c0c0']} text={`Current Respec Level: ${lvl}`} />
+      <GameText
+        font="title_12"
+        scale={SY}
+        x={vx(450)}
+        y={vy(30)}
+        colors={['#ffffff', '#c0c0c0']}
+        text={`Current Respec Level: ${lvl}`}
+      />
     ) : (
       <GameText font="title_14" scale={S} x={x} y={y} align="right" colors={skin.heading} text={`LEVEL ${lvl + 1}`} />
     );
@@ -235,15 +321,41 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
     const P = phonePanel(pg, PHONE_DESC_H + 8 + (respec ? PHONE_COUNTER_H + 8 : 0));
     const lists = [primary, secondary, extra];
     const off = shownTab === 2 ? extraButtons * (BAR_H + 6) : 0;
-    const g: ColumnGeom = { left: P.x, top: P.y + 8 + off, width: P.w, height: P.h - 16 - off, barX: P.x + P.w, headX: 20, barCX: 56, barW: P.w - 90, firstHead: vy(31) };
+    const g: ColumnGeom = {
+      left: P.x,
+      top: P.y + 8 + off,
+      width: P.w,
+      height: P.h - 16 - off,
+      barX: P.x + P.w,
+      headX: 20,
+      barCX: 56,
+      barW: P.w - 90,
+      firstHead: vy(31),
+    };
     return (
       <>
         <TitleBar skin={skin} text="CHOOSE A NEW POWER" />
         {levelLabel(pg.w - 12, pg.labelY)}
-        <PhoneTabs skin={skin} labels={['Primary', 'Secondary', 'Pools']} active={shownTab} onChange={setTab} disabled={[false, false, !tabs.open[2]]} flash={blink ? 2 : undefined} />
+        <PhoneTabs
+          skin={skin}
+          labels={['Primary', 'Secondary', 'Pools']}
+          active={shownTab}
+          onChange={setTab}
+          disabled={[false, false, !tabs.open[2]]}
+          flash={blink ? 2 : undefined}
+        />
         <MenuFrame x={P.x} y={P.y} w={P.w} h={P.h} skin={skin} />
         {shownTab === 2 ? newSetBars(P.x + P.w / 2, P.y + 6 + BAR_H / 2, BAR_H + 6, P.w - 12) : null}
-        <PowerColumn skin={skin} g={g} sets={lists[shownTab] ?? []} pending={level.pendingPower} onPick={onPick} onHover={hoverPower} onLong={onLong} flash={lockFlash} />
+        <PowerColumn
+          skin={skin}
+          g={g}
+          sets={lists[shownTab] ?? []}
+          pending={level.pendingPower}
+          onPick={onPick}
+          onHover={hoverPower}
+          onLong={onLong}
+          flash={lockFlash}
+        />
         {desc}
         {buttons}
         <PhoneTipLayer gd={gd} skin={skin} at={rules.at} level={rules.pickLevel(pick)} rules={rules} />
@@ -258,10 +370,34 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
       {[0, 1, 2].map((i) => (
         <MenuFrame key={i} x={vx(16 + 336 * i)} y={vy(70)} w={vx(320)} h={vy(520)} skin={skin} />
       ))}
-      <PowerColumn skin={skin} g={desktopColumn(0, UP)} sets={primary} pending={level.pendingPower} onPick={onPick} onHover={hoverPower} flash={lockFlash} />
-      <PowerColumn skin={skin} g={desktopColumn(1, UP)} sets={secondary} pending={level.pendingPower} onPick={onPick} onHover={hoverPower} flash={lockFlash} />
+      <PowerColumn
+        skin={skin}
+        g={desktopColumn(0, UP)}
+        sets={primary}
+        pending={level.pendingPower}
+        onPick={onPick}
+        onHover={hoverPower}
+        flash={lockFlash}
+      />
+      <PowerColumn
+        skin={skin}
+        g={desktopColumn(1, UP)}
+        sets={secondary}
+        pending={level.pendingPower}
+        onPick={onPick}
+        onHover={hoverPower}
+        flash={lockFlash}
+      />
       {newSetBars(vx(1024 - 16 - 160), vy(canPool && canEpic ? 55 : 85), vy(30), vx(320))}
-      <PowerColumn skin={skin} g={desktopColumn(2, extraButtons ? 0 : UP)} sets={extra} pending={level.pendingPower} onPick={onPick} onHover={hoverPower} flash={lockFlash} />
+      <PowerColumn
+        skin={skin}
+        g={desktopColumn(2, extraButtons ? 0 : UP)}
+        sets={extra}
+        pending={level.pendingPower}
+        onPick={onPick}
+        onHover={hoverPower}
+        flash={lockFlash}
+      />
       {desc}
       {buttons}
       <PickTip gd={gd} skin={skin} rules={rules} pick={pick} />

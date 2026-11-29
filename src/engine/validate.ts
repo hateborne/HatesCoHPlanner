@@ -6,7 +6,15 @@
  */
 import type { GameData } from '../data/gamedata.ts';
 import { DEFAULT_SERVER } from '../data/servers.ts';
-import { cleanName, MAX_PET_SWITCHES, toAlignment, type Build, type Pick, type Slot, type SlottedEnh } from './build.ts';
+import {
+  cleanName,
+  MAX_PET_SWITCHES,
+  toAlignment,
+  type Build,
+  type Pick,
+  type Slot,
+  type SlottedEnh,
+} from './build.ts';
 import { BuildRules, isArchetypeInherent } from './rules.ts';
 
 export interface Checked {
@@ -14,7 +22,8 @@ export interface Checked {
   fixes: string[]; // what was repaired (for a notice / the console)
 }
 
-const isInt = (v: unknown, lo: number, hi: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi;
+const isInt = (v: unknown, lo: number, hi: number): v is number =>
+  typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi;
 
 // a pet power's full name ("Mastermind_Pets.Protector.Force_Shield"): dotted words
 const PET_POWER_NAME = /^[A-Za-z0-9_']{1,64}(\.[A-Za-z0-9_']{1,64}){1,3}$/;
@@ -47,10 +56,16 @@ export function checkBuild(gd: GameData, raw: unknown): Checked {
   const b = raw as Partial<Build> | null;
   if (!b || typeof b !== 'object') return { build: null, fixes: ['not a build'] };
   if (!isInt(b.at, 0, 1e9) || !gd.archetypeById.has(b.at)) return { build: null, fixes: ['unknown archetype'] };
-  if (!isInt(b.primary, 0, 1e9) || !gd.setById.has(b.primary) || !isInt(b.secondary, 0, 1e9) || !gd.setById.has(b.secondary)) {
+  if (
+    !isInt(b.primary, 0, 1e9) ||
+    !gd.setById.has(b.primary) ||
+    !isInt(b.secondary, 0, 1e9) ||
+    !gd.setById.has(b.secondary)
+  ) {
     return { build: null, fixes: ['unknown primary or secondary set'] };
   }
-  if (!isInt(b.origin, 0, 1e9) || !gd.core.origins.some((o) => o.id === b.origin)) return { build: null, fixes: ['unknown origin'] };
+  if (!isInt(b.origin, 0, 1e9) || !gd.core.origins.some((o) => o.id === b.origin))
+    return { build: null, fixes: ['unknown origin'] };
 
   const sched = gd.core.schedule.power;
   // an enhancement's level, relative level and boosters: a value that isn't a whole number can't
@@ -93,7 +108,12 @@ export function checkBuild(gd: GameData, raw: unknown): Checked {
       fixes.push(`pick ${i + 1}: removed an unknown power`);
       return null;
     }
-    return { power: p.power, level: lvl, slots: slotsOk(p.slots, pw.dn), on: typeof p.on === 'boolean' ? p.on : undefined };
+    return {
+      power: p.power,
+      level: lvl,
+      slots: slotsOk(p.slots, pw.dn),
+      on: typeof p.on === 'boolean' ? p.on : undefined,
+    };
   });
 
   const granted: Build['granted'] = {};
@@ -133,7 +153,8 @@ export function checkBuild(gd: GameData, raw: unknown): Checked {
   const firstMissing = picks.findIndex((p) => !p);
   if (out.endLevel === undefined && firstMissing >= 0) {
     // a respec asks level 1's secondary first, so there pick 1 may be made without pick 0
-    if (out.respecTo === undefined ? firstMissing === 0 : !picks.some((p) => p)) return { build: null, fixes: [...fixes, 'no powers picked yet'] };
+    if (out.respecTo === undefined ? firstMissing === 0 : !picks.some((p) => p))
+      return { build: null, fixes: [...fixes, 'no powers picked yet'] };
     out.endLevel = Math.max(0, sched[firstMissing]! - 1);
     fixes.push(`unfinished build: stopped at level ${out.endLevel + 1}`);
   }

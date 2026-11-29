@@ -99,7 +99,8 @@ function fitPicks(gd: GameData, b: Build): { build: Build; changes: string[] } {
   const changes: string[] = [];
   cur.picks.forEach((p) => {
     const before = p ? was.get(p.power) : undefined;
-    if (p && before !== undefined && before !== p.level) changes.push(`${gd.power(p.power).dn}: level ${before + 1} -> ${p.level + 1}`);
+    if (p && before !== undefined && before !== p.level)
+      changes.push(`${gd.power(p.power).dn}: level ${before + 1} -> ${p.level + 1}`);
   });
   return { build: cur, changes };
 }
@@ -168,5 +169,9 @@ function fitSlots(gd: GameData, b: Build): { build: Build; changes: string[] } {
 export function fitToPatch(gd: GameData, b: Build): FitResult {
   const picks = fitPicks(gd, b);
   const slots = fitSlots(gd, picks.build);
-  return { build: slots.build, changes: [...picks.changes, ...slots.changes], remaining: new BuildRules(gd, slots.build).issues() };
+  return {
+    build: slots.build,
+    changes: [...picks.changes, ...slots.changes],
+    remaining: new BuildRules(gd, slots.build).issues(),
+  };
 }

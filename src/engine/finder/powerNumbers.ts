@@ -28,7 +28,14 @@ export interface SlottedNumbers extends PowerNumbers {
  * @param globalRecharge The build's recharge total (the 'rech' line, after its cap).
  * @return The numbers.
  */
-export function slottedNumbers(gd: GameData, at: Archetype, power: Power, slots: readonly Slot[], level: number, globalRecharge: number): SlottedNumbers {
+export function slottedNumbers(
+  gd: GameData,
+  at: Archetype,
+  power: Power,
+  slots: readonly Slot[],
+  level: number,
+  globalRecharge: number,
+): SlottedNumbers {
   const usable = slots.filter((s) => s.level <= level).map((s) => s.enh);
   const strength = powerStrength(gd, at, power, usable, level).post;
   const numbers = powerInfo(gd, at, power, level, strength).numbers;

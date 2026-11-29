@@ -23,7 +23,12 @@ const RING = vs(35);
 // half the canvas, desktop: the larger of a rotated spark's half-diagonal and a burst spark's
 // (scale up to .9, stretched by SX x SY); the glow halves fit inside both
 const HALF = Math.ceil(
-  Math.max(SPARK_PX * SC * AVG * Math.SQRT1_2, (0.9 * SPARK_PX * Math.hypot(SX, SY)) / 2, GLOW_W * GLOW_SCALE * SC * AVG, (GLOW_H / 2) * GLOW_SCALE * SC * AVG),
+  Math.max(
+    SPARK_PX * SC * AVG * Math.SQRT1_2,
+    (0.9 * SPARK_PX * Math.hypot(SX, SY)) / 2,
+    GLOW_W * GLOW_SCALE * SC * AVG,
+    (GLOW_H / 2) * GLOW_SCALE * SC * AVG,
+  ),
 );
 
 const images = new Map<string, HTMLImageElement>();
@@ -132,7 +137,21 @@ function drawRotated(ctx: CanvasRenderingContext2D, img: HTMLImageElement, w: nu
  * @param duration How long it lasts, in ticks (30 a second).
  * @param skin UI skin (addAtlasTex's v_ / p_ texture variants).
  */
-export function ElectricFlash({ x, y, ring = RING, born, duration, skin }: { x: number; y: number; ring?: number; born: number; duration: number; skin?: Skin }) {
+export function ElectricFlash({
+  x,
+  y,
+  ring = RING,
+  born,
+  duration,
+  skin,
+}: {
+  x: number;
+  y: number;
+  ring?: number;
+  born: number;
+  duration: number;
+  skin?: Skin;
+}) {
   const glowRef = useRef<HTMLCanvasElement>(null);
   const sparkRef = useRef<HTMLCanvasElement>(null);
   const k = ring / RING;
@@ -213,7 +232,8 @@ export function ElectricFlash({ x, y, ring = RING, born, duration, skin }: { x: 
         sc.globalAlpha = 1;
         for (let n = 0; n < BURST_SPARKS; n++) {
           const r = rand(10) * 0.1;
-          if (r > 0 && ready(sparks[0]!)) drawRotated(sc, sparks[0]!, SPARK_PX * r * SX * k, SPARK_PX * r * SY * k, randAngle());
+          if (r > 0 && ready(sparks[0]!))
+            drawRotated(sc, sparks[0]!, SPARK_PX * r * SX * k, SPARK_PX * r * SY * k, randAngle());
         }
         burst--;
       }

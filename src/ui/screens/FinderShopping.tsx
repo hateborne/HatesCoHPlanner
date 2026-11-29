@@ -3,7 +3,14 @@ import { useShallow } from 'zustand/react/shallow';
 import type { GameData } from '../../data/gamedata.ts';
 import type { RecipeData } from '../../data/recipes.ts';
 import { boostPog, enhLevelLabel, setRarity, type SetRarity } from '../../engine/enhance.ts';
-import { itemSearch, shoppingList, type ShopItem, type ShoppingList, type ShopRow, type ShopSet } from '../../engine/finder/shopping.ts';
+import {
+  itemSearch,
+  shoppingList,
+  type ShopItem,
+  type ShoppingList,
+  type ShopRow,
+  type ShopSet,
+} from '../../engine/finder/shopping.ts';
 import { shopItems, useFinder } from '../../state/finder.ts';
 import { CheckBar } from '../components/CheckBar.tsx';
 import { SlotRing } from '../components/Chrome.tsx';
@@ -57,7 +64,13 @@ export function useShoppingList(gd: GameData): { list: ShoppingList; recipes: Re
   const items = useMemo(() => shopItems({ shop: mine, kept, shopOwned, settled }), [mine, kept, shopOwned, settled]);
   const list = useMemo(() => shoppingList(gd, fit, items), [gd, fit, items]);
   // not asked for yet (the list has only just shown, or another version's are held) reads as on their way
-  const state: RecipesState = fit ? 'ready' : recipesFor === version && missing ? 'missing' : failed === version ? 'failed' : 'loading';
+  const state: RecipesState = fit
+    ? 'ready'
+    : recipesFor === version && missing
+      ? 'missing'
+      : failed === version
+        ? 'failed'
+        : 'loading';
   return { list, recipes: state, data: fit };
 }
 
@@ -103,7 +116,19 @@ function useCopyHovered(gd: GameData, recipes: RecipeData | null, onCopied: (nam
  * its pieces. Clicking the bar marks every piece owned (or none, when all are); clicking a piece
  * marks that one. An owned piece is greyed out.
  */
-function SetBar({ gd, skin, group, phone, width }: { gd: GameData; skin: Skin; group: ShopSet; phone: boolean; width: number }) {
+function SetBar({
+  gd,
+  skin,
+  group,
+  phone,
+  width,
+}: {
+  gd: GameData;
+  skin: Skin;
+  group: ShopSet;
+  phone: boolean;
+  width: number;
+}) {
   const setOwned = useFinder((s) => s.setOwned);
   const all = group.pieces.every((p) => p.item.owned);
   const scale = phone ? 1.3 : 1.2;
@@ -130,11 +155,27 @@ function SetBar({ gd, skin, group, phone, width }: { gd: GameData; skin: Skin; g
         state="standard"
         down={all}
         title={all ? 'You have all of these: click to mark them as still needed' : 'Click to mark every piece as owned'}
-        onClick={() => setOwned(group.pieces.map((p) => p.index), /*owned=*/ !all)}
+        onClick={() =>
+          setOwned(
+            group.pieces.map((p) => p.index),
+            /*owned=*/ !all,
+          )
+        }
       />
       {group.pieces.map((p, i) => (
         // a box of no size around the ring, to grey out an owned piece without moving it
-        <div key={p.index} className="abs" style={{ left: 0, top: 0, width: 0, height: 0, opacity: p.item.owned ? 0.35 : 1, filter: p.item.owned ? 'grayscale(1)' : undefined }}>
+        <div
+          key={p.index}
+          className="abs"
+          style={{
+            left: 0,
+            top: 0,
+            width: 0,
+            height: 0,
+            opacity: p.item.owned ? 0.35 : 1,
+            filter: p.item.owned ? 'grayscale(1)' : undefined,
+          }}
+        >
           <SlotRing
             testId={`shop:piece:${p.index}`}
             skin={skin}
@@ -162,7 +203,21 @@ function SetBar({ gd, skin, group, phone, width }: { gd: GameData; skin: Skin; g
  *
  * @param props.recipes The game version's recipes, once in (useShoppingList's `data`).
  */
-export function ShopSets({ gd, skin, list, phone, width, recipes }: { gd: GameData; skin: Skin; list: ShoppingList; phone: boolean; width: number; recipes: RecipeData | null }) {
+export function ShopSets({
+  gd,
+  skin,
+  list,
+  phone,
+  width,
+  recipes,
+}: {
+  gd: GameData;
+  skin: Skin;
+  list: ShoppingList;
+  phone: boolean;
+  width: number;
+  recipes: RecipeData | null;
+}) {
   // the enhancement whose search was just copied: said for two seconds
   const [copied, setCopied] = useState<string | null>(null);
   useCopyHovered(gd, recipes, setCopied);
@@ -174,7 +229,8 @@ export function ShopSets({ gd, skin, list, phone, width, recipes }: { gd: GameDa
   if (!list.sets.length) {
     return (
       <div className="desc-text" data-testid="shop:empty">
-        Nothing is on the shopping list. The pieces of the swaps you keep show here, and stay once those swaps are applied.
+        Nothing is on the shopping list. The pieces of the swaps you keep show here, and stay once those swaps are
+        applied.
       </div>
     );
   }
@@ -185,11 +241,17 @@ export function ShopSets({ gd, skin, list, phone, width, recipes }: { gd: GameDa
       ))}
       {list.unknown ? (
         <div className="body-text" style={{ color: MUTED, fontSize: phone ? 16 : 13 }}>
-          {list.unknown} {list.unknown === 1 ? 'item is' : 'items are'} not shown: this game version has no such set piece.
+          {list.unknown} {list.unknown === 1 ? 'item is' : 'items are'} not shown: this game version has no such set
+          piece.
         </div>
       ) : null}
       {copied !== null ? (
-        <div className="body-text" data-testid="shop:copied" role="status" style={{ color: TEXT, fontSize: 16, marginTop: 6 }}>
+        <div
+          className="body-text"
+          data-testid="shop:copied"
+          role="status"
+          style={{ color: TEXT, fontSize: 16, marginTop: 6 }}
+        >
           Copied the auction house search for {copied}.
         </div>
       ) : null}
@@ -207,8 +269,15 @@ function NeedRow({ gd, row, phone, recipe }: { gd: GameData; row: ShopRow; phone
   // a recipe or a salvage item has its own rarity; an enhancement to buy has its set's
   const set = row.boost ? gd.boostSetOf.get(row.boost.id)?.set : undefined;
   const kind = RARITY_KIND[row.rarity];
-  const colour = kind ? rarityStyle({ kind, name: '' }) : row.rarity ? { color: '#fff' } : { color: '#fff', ...rarityStyle(set ? setRarity(set) : undefined) };
-  const over = row.boost && !phone ? { boost: row.boost.id, level: row.level !== undefined ? row.level - 1 : (row.at ?? null) } : null;
+  const colour = kind
+    ? rarityStyle({ kind, name: '' })
+    : row.rarity
+      ? { color: '#fff' }
+      : { color: '#fff', ...rarityStyle(set ? setRarity(set) : undefined) };
+  const over =
+    row.boost && !phone
+      ? { boost: row.boost.id, level: row.level !== undefined ? row.level - 1 : (row.at ?? null) }
+      : null;
   return (
     <div
       data-testid={`shop:row:${row.key}`}
@@ -252,10 +321,29 @@ function SearchLine({ line, testId }: { line: string; testId: string }) {
   };
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-      <div data-testid={testId} style={{ flex: 1, minWidth: 0, userSelect: 'text', overflowWrap: 'anywhere', border: '1px solid #35507a', borderRadius: 8, padding: '4px 8px', color: '#fff', background: 'rgba(0,0,0,0.35)' }}>
+      <div
+        data-testid={testId}
+        style={{
+          flex: 1,
+          minWidth: 0,
+          userSelect: 'text',
+          overflowWrap: 'anywhere',
+          border: '1px solid #35507a',
+          borderRadius: 8,
+          padding: '4px 8px',
+          color: '#fff',
+          background: 'rgba(0,0,0,0.35)',
+        }}
+      >
         {line}
       </div>
-      <button className="info-button" data-testid={`${testId}:copy`} aria-label={`Copy this search: ${line}`} style={{ position: 'static', flexShrink: 0, width: 96 }} onClick={copy}>
+      <button
+        className="info-button"
+        data-testid={`${testId}:copy`}
+        aria-label={`Copy this search: ${line}`}
+        style={{ position: 'static', flexShrink: 0, width: 96 }}
+        onClick={copy}
+      >
         {state === 'copied' ? 'Copied' : state === 'failed' ? 'Select it' : 'Copy'}
       </button>
     </div>
@@ -268,10 +356,22 @@ function SearchLine({ line, testId }: { line: string; testId: string }) {
  *
  * @param props.recipes Where this game version's recipes stand (useShoppingList).
  */
-export function ShopNeeds({ gd, list, phone, recipes }: { gd: GameData; list: ShoppingList; phone: boolean; recipes: RecipesState }) {
+export function ShopNeeds({
+  gd,
+  list,
+  phone,
+  recipes,
+}: {
+  gd: GameData;
+  list: ShoppingList;
+  phone: boolean;
+  recipes: RecipesState;
+}) {
   const text: CSSProperties = { fontSize: phone ? 19 : 16, color: TEXT };
   const small: CSSProperties = { fontSize: phone ? 16 : 13, color: MUTED };
-  const head = (t: string, first = false) => <TitleText style={{ fontSize: 18, marginTop: first ? 0 : 14, marginBottom: 4 }}>{t}</TitleText>;
+  const head = (t: string, first = false) => (
+    <TitleText style={{ fontSize: 18, marginTop: first ? 0 : 14, marginBottom: 4 }}>{t}</TitleText>
+  );
   if (!list.sets.length) return null;
   if (recipes === 'loading') return <div className="desc-text">Loading the recipes...</div>;
   const rows = (title: string, id: string, items: ShopRow[], first: boolean): ReactNode =>
@@ -297,7 +397,8 @@ export function ShopNeeds({ gd, list, phone, recipes }: { gd: GameData; list: Sh
     <div className="body-text" style={text}>
       {recipes === 'ready' ? null : (
         <div data-testid="shop:norecipes" style={{ ...small, marginBottom: 8 }}>
-          {recipes === 'missing' ? 'This game version has no recipe list' : "The recipes couldn't be loaded"}, so every piece is listed as an enhancement.
+          {recipes === 'missing' ? 'This game version has no recipe list' : "The recipes couldn't be loaded"}, so every
+          piece is listed as an enhancement.
         </div>
       )}
       {nothing ? <div data-testid="shop:done">You have everything on the list.</div> : null}

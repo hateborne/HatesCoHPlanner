@@ -39,7 +39,10 @@ function build(data: GameData, atName: string): Build {
 const shown = (data: GameData, b: Build) => {
   const r = new BuildRules(data, b);
   const keys = r.inherentShown();
-  return r.entries().filter((e) => keys.has(e.key)).map((e) => e.power.dn);
+  return r
+    .entries()
+    .filter((e) => keys.has(e.key))
+    .map((e) => e.power.dn);
 };
 
 describe('archetype inherents', () => {
@@ -110,7 +113,9 @@ describe('archetype inherents', () => {
   });
 
   it('stores no switch from a Mids import and exports the inherent as counted', () => {
-    const map = JSON.parse(readFileSync(join(process.cwd(), 'public', 'data', gd.core.manifest.dataVersion, 'mids-map.json'), 'utf-8')) as MidsMap;
+    const map = JSON.parse(
+      readFileSync(join(process.cwd(), 'public', 'data', gd.core.manifest.dataVersion, 'mids-map.json'), 'utf-8'),
+    ) as MidsMap;
     const b = build(gd, 'Class_Blaster');
     const defiance = pid(gd, 'Inherent.Inherent.Defiance');
     const { mbd } = exportMbd(gd, map, b);

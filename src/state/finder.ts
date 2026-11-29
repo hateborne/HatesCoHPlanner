@@ -85,7 +85,10 @@ function pendingItems(s: Pick<FinderStore, 'kept' | 'shopOwned' | 'settled'>): {
   return s.kept
     .map((k) => ({ id: swapId(k), swap: k }))
     .filter((k) => !s.settled.includes(k.id))
-    .map((k) => ({ id: k.id, items: swapItems([k.swap]).map((it, i) => ({ ...it, owned: s.shopOwned[k.id]?.[i] ?? false })) }));
+    .map((k) => ({
+      id: k.id,
+      items: swapItems([k.swap]).map((it, i) => ({ ...it, owned: s.shopOwned[k.id]?.[i] ?? false })),
+    }));
 }
 
 /**
@@ -130,7 +133,8 @@ export const useFinder = create<FinderStore>((set, get) => {
       })
       .catch((e: unknown) => {
         console.warn('set finder: the new-build link was not written', e);
-        if (run === linkRun) set({ note: "The link for a new build couldn't be written. Your kept swaps are as they were." });
+        if (run === linkRun)
+          set({ note: "The link for a new build couldn't be written. Your kept swaps are as they were." });
       });
   };
 
@@ -184,7 +188,8 @@ export const useFinder = create<FinderStore>((set, get) => {
     const ids = new Set(get().kept.map(swapId));
     const marks = get().shopOwned;
     const keys = Object.keys(marks);
-    if (keys.some((k) => !ids.has(k))) set({ shopOwned: Object.fromEntries(keys.filter((k) => ids.has(k)).map((k) => [k, marks[k]!])) });
+    if (keys.some((k) => !ids.has(k)))
+      set({ shopOwned: Object.fromEntries(keys.filter((k) => ids.has(k)).map((k) => [k, marks[k]!])) });
   };
 
   /**
@@ -227,7 +232,14 @@ export const useFinder = create<FinderStore>((set, get) => {
       running = null;
       const left = result.stale.length ? get().kept.filter((k) => !result.stale.includes(k.key)) : get().kept;
       const ids = new Set([...left, ...result.swaps].map(swapId));
-      set({ result, searched: query, searchedKept: left, progress: null, kept: left, selected: ids.has(get().selected ?? '') ? get().selected : null });
+      set({
+        result,
+        searched: query,
+        searchedKept: left,
+        progress: null,
+        kept: left,
+        selected: ids.has(get().selected ?? '') ? get().selected : null,
+      });
       if (left.length !== kept.length) {
         relink();
         pruneOwned();
@@ -295,7 +307,10 @@ export const useFinder = create<FinderStore>((set, get) => {
         })
         .catch((e: unknown) => {
           console.warn('set finder: statistics did not load', e);
-          set({ loading: false, problem: "The set finder couldn't load its build statistics. Check your connection and open it again." });
+          set({
+            loading: false,
+            problem: "The set finder couldn't load its build statistics. Check your connection and open it again.",
+          });
         });
     },
 
@@ -327,7 +342,7 @@ export const useFinder = create<FinderStore>((set, get) => {
       if (!gd || !build || get().progress !== null) return;
       const kept = [...get().kept.filter((k) => k.key !== swap.key), swap];
       if (!swapsLegal(gd, build, kept)) {
-        set({ note: "That swap no longer fits with the swaps you kept. Search again for a list that does." });
+        set({ note: 'That swap no longer fits with the swaps you kept. Search again for a list that does.' });
         return;
       }
       set({ kept, selected: null, note: null });
@@ -394,10 +409,16 @@ export const useFinder = create<FinderStore>((set, get) => {
       const shown = get().shop;
       // the list as it is kept now: another tab (the changed build, opened in one) may have added to it
       const saved = keptShop().slice();
-      const same = saved.length >= shown.length && shown.every((it, i) => it.boost === saved[i]!.boost && it.level === saved[i]!.level);
+      const same =
+        saved.length >= shown.length &&
+        shown.every((it, i) => it.boost === saved[i]!.boost && it.level === saved[i]!.level);
       if (!same) {
         // not the list the indexes were taken from: mark nothing, show what is kept
-        set({ shop: saved, shopFor: serverId(), note: 'The shopping list changed in another tab. It is shown as it is now.' });
+        set({
+          shop: saved,
+          shopFor: serverId(),
+          note: 'The shopping list changed in another tab. It is shown as it is now.',
+        });
         return;
       }
       const pending = pendingItems(get());
@@ -441,7 +462,11 @@ export const useFinder = create<FinderStore>((set, get) => {
       // the kept swaps' pieces show again as not on the list yet, those opened as a new build included
       set({ shopOwned: {}, settled: [] });
       // refused: the list is empty here, but what the browser holds is as it was
-      set({ note: saveShop([]) ? "Your browser wouldn't clear the stored shopping list, so the old one will be back when the page loads again." : null });
+      set({
+        note: saveShop([])
+          ? "Your browser wouldn't clear the stored shopping list, so the old one will be back when the page loads again."
+          : null,
+      });
     },
 
     openedNewBuild() {
@@ -460,9 +485,21 @@ const unsubscribe = useStore.subscribe((s) => {
   searchRun++;
   linkRun++;
   running = null;
-  useFinder.setState({ searched: null, searchedKept: null, result: null, progress: null, kept: [], selected: null, link: null, note: null, shopOwned: {}, settled: [] });
+  useFinder.setState({
+    searched: null,
+    searchedKept: null,
+    result: null,
+    progress: null,
+    kept: [],
+    selected: null,
+    link: null,
+    note: null,
+    shopOwned: {},
+    settled: [],
+  });
   // powers being picked on the overview were the old build's
-  if (useFinderOpen.getState().picking || useFinderOpen.getState().picked.length) useFinderOpen.setState({ picking: false, picked: [] });
+  if (useFinderOpen.getState().picking || useFinderOpen.getState().picked.length)
+    useFinderOpen.setState({ picking: false, picked: [] });
   if (!s.build) closeSetFinder();
 });
 /**

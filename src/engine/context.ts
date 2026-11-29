@@ -42,7 +42,13 @@ export function nobody(prop: EvalContext['prop'] = () => 0): EvalContext {
  * @return The same context with that target.
  */
 export function aimedAt(ctx: EvalContext, target: EvalTarget): EvalContext {
-  return { ...ctx, targetEntType: target.type, targetIsSource: target.isSource, targetVillain: target.villain, targetProp: target.prop };
+  return {
+    ...ctx,
+    targetEntType: target.type,
+    targetIsSource: target.isSource,
+    targetVillain: target.villain,
+    targetProp: target.prop,
+  };
 }
 
 /**
@@ -64,7 +70,10 @@ export function withProps(ctx: EvalContext, over: (name: string) => string | num
  *   many the power being evaluated holds (`inPower`); one left out keeps the context's own count.
  * @return The same context with those counts.
  */
-export function withSlotted(ctx: EvalContext, slotted: { all?: (name: string) => number; inPower?: (name: string) => number }): EvalContext {
+export function withSlotted(
+  ctx: EvalContext,
+  slotted: { all?: (name: string) => number; inPower?: (name: string) => number },
+): EvalContext {
   return {
     ...ctx,
     ...(slotted.all ? { boostsSlotted: slotted.all } : {}),

@@ -24,7 +24,10 @@ const EPS = 1e-6;
 /** @return A #rrggbb color darkened to `k` of its brightness. */
 function darken(hex: string, k = 0.8): string {
   const n = parseInt(hex.slice(1), 16);
-  const c = (sh: number) => Math.round(((n >> sh) & 255) * k).toString(16).padStart(2, '0');
+  const c = (sh: number) =>
+    Math.round(((n >> sh) & 255) * k)
+      .toString(16)
+      .padStart(2, '0');
   return `#${c(16)}${c(8)}${c(0)}`;
 }
 
@@ -79,7 +82,19 @@ export function TotalsRow(props: RowProps) {
   return <Row {...props} />;
 }
 
-function Row({ label, value, openValue, tone, over, line, fmt = srcDefault, detail, cap, noMark, wrapRight }: RowProps) {
+function Row({
+  label,
+  value,
+  openValue,
+  tone,
+  over,
+  line,
+  fmt = srcDefault,
+  detail,
+  cap,
+  noMark,
+  wrapRight,
+}: RowProps) {
   const [open, setOpen] = useState(false);
   const chances = line?.chances ?? [];
   const has = !!detail || (!!line && (line.sources.length > 0 || chances.length > 0));
@@ -88,12 +103,20 @@ function Row({ label, value, openValue, tone, over, line, fmt = srcDefault, deta
     <div>
       <div
         onClick={() => has && setOpen(!open)}
-        style={{ display: 'flex', justifyContent: 'space-between', cursor: has ? 'pointer' : 'default', color: plain, padding: '1px 0' }}
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          cursor: has ? 'pointer' : 'default',
+          color: plain,
+          padding: '1px 0',
+        }}
         title={has ? 'Click to see where this comes from' : undefined}
       >
         {/* the marker sits in its own fixed column so every label starts at the same x */}
         <span style={{ display: 'flex' }}>
-          {noMark ? null : <span style={{ width: MARK_W, flex: 'none', textAlign: 'center' }}>{has ? (open ? '-' : '+') : ''}</span>}
+          {noMark ? null : (
+            <span style={{ width: MARK_W, flex: 'none', textAlign: 'center' }}>{has ? (open ? '-' : '+') : ''}</span>
+          )}
           <span>{label}</span>
         </span>
         <span style={{ color: toneColor(tone, plain), textAlign: wrapRight ? 'right' : undefined }}>
@@ -171,7 +194,16 @@ export function HeadMark({ open, size = 20 }: { open: boolean; size?: number }) 
   const v = { left: '0.24em', top: '0.14em', width: '0.12em', height: '0.52em' };
   const bars = open ? [h] : [h, v];
   return (
-    <span style={{ display: 'inline-block', position: 'relative', width: '0.9em', height: '0.8em', fontSize: size, flex: 'none' }}>
+    <span
+      style={{
+        display: 'inline-block',
+        position: 'relative',
+        width: '0.9em',
+        height: '0.8em',
+        fontSize: size,
+        flex: 'none',
+      }}
+    >
       {/* outlines first, then fills, so the plus has no black seam where its bars cross */}
       {bars.map((b, i) => (
         <span key={`o${i}`} style={{ ...box, ...b, background: '#000', boxShadow: `0 0 0 ${ring} #000` }} />
@@ -184,7 +216,8 @@ export function HeadMark({ open, size = 20 }: { open: boolean; size?: number }) 
 }
 
 /** A set bonus stat's value in its unit. */
-const statText = (s: SetBonusStat) => (s.unit === '%' ? pct(s.value) : s.unit === 'ft' ? `${s.value.toFixed(1)} ft` : s.value.toFixed(2));
+const statText = (s: SetBonusStat) =>
+  s.unit === '%' ? pct(s.value) : s.unit === 'ft' ? `${s.value.toFixed(1)} ft` : s.value.toFixed(2);
 
 // The totals panel is the planner's own (the client has none), so its sizes follow its own text:
 const HEAD_PX = 20; // a section heading's title text
@@ -205,11 +238,38 @@ export const COMBAT_ROW = HEAD_LINE; // the Out of Combat switch's line, above t
  * @param props.width Its line's width; the switch sits at the right end.
  * @param props.scale The totals' text zoom (the phone's larger text), 1 by default.
  */
-export function CombatSwitch({ skin, left, top, width, scale = 1 }: { skin: Skin; left: number; top: number; width: number; scale?: number }) {
+export function CombatSwitch({
+  skin,
+  left,
+  top,
+  width,
+  scale = 1,
+}: {
+  skin: Skin;
+  left: number;
+  top: number;
+  width: number;
+  scale?: number;
+}) {
   const on = useCombat((s) => s.outOfCombat);
   return (
-    <div className="abs" style={{ left, top, width, height: COMBAT_ROW * scale, display: 'flex', justifyContent: 'flex-end', zIndex: 2 }}>
-      <label className="body-text" style={{ zoom: scale, height: COMBAT_ROW, display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 16, cursor: 'pointer', color: PLAIN }}>
+    <div
+      className="abs"
+      style={{ left, top, width, height: COMBAT_ROW * scale, display: 'flex', justifyContent: 'flex-end', zIndex: 2 }}
+    >
+      <label
+        className="body-text"
+        style={{
+          zoom: scale,
+          height: COMBAT_ROW,
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 8,
+          fontSize: 16,
+          cursor: 'pointer',
+          color: PLAIN,
+        }}
+      >
         {'Out of Combat '}
         <SwitchBox skin={skin} on={on} size={COMBAT_SW} onChange={toggleOutOfCombat} testId="totals:outofcombat" />
       </label>
@@ -299,7 +359,11 @@ export const TotalsPanel = memo(function TotalsPanel({
     if (nonZero && Array.isArray(body) && !body.some(Boolean)) return null;
     return (
       <div key={id}>
-        <div onClick={() => toggle(id)} style={{ cursor: 'pointer', display: 'flex', alignItems: 'baseline', marginTop: 8 }} title={openSec[id] ? 'Click to collapse' : 'Click to expand'}>
+        <div
+          onClick={() => toggle(id)}
+          style={{ cursor: 'pointer', display: 'flex', alignItems: 'baseline', marginTop: 8 }}
+          title={openSec[id] ? 'Click to collapse' : 'Click to expand'}
+        >
           <HeadMark open={!!openSec[id]} />
           <TitleText style={{ fontSize: HEAD_PX }}>{title}</TitleText>
         </div>
@@ -318,14 +382,21 @@ export const TotalsPanel = memo(function TotalsPanel({
   const recovOver = past(t.recovPerSecRaw, t.recovPerSec, `${t.recovPerSecRaw.toFixed(2)}/s`);
   const ft = (x: number) => `${x.toFixed(1)} ft`;
   const speed = (label: string, key: string, mult: number) =>
-    row(mult, { label, value: `${(mult * MPH).toFixed(2)} mph`, openValue: `${(mult * MPH).toFixed(2)} mph (${pct(mult)})`, tone: v(key), line: L(key) });
+    row(mult, {
+      label,
+      value: `${(mult * MPH).toFixed(2)} mph`,
+      openValue: `${(mult * MPH).toFixed(2)} mph (${pct(mult)})`,
+      tone: v(key),
+      line: L(key),
+    });
   // the strongest of several lines (defense debuff resistance is given per defense type)
   const strongest = (prefix: RegExp): StatLine | undefined => {
     let best: StatLine | undefined;
     for (const l of t.lines.values()) if (prefix.test(l.key) && (!best || l.value > best.value)) best = l;
     return best;
   };
-  const resRow = (label: string, l: StatLine | undefined) => row(l?.value || (l?.chances?.length ?? 0), { label, value: pct(l?.value ?? 0), tone: l?.value ?? 0, line: l });
+  const resRow = (label: string, l: StatLine | undefined) =>
+    row(l?.value || (l?.chances?.length ?? 0), { label, value: pct(l?.value ?? 0), tone: l?.value ?? 0, line: l });
   const mezKeys = Object.keys(MEZ);
   const hasSets = t.setGroups.length > 0 || t.bonusesOver5 > 0;
 
@@ -333,10 +404,34 @@ export const TotalsPanel = memo(function TotalsPanel({
     <div className="body-text" style={{ width, fontSize: 16, lineHeight: LINE, position: 'relative' }}>
       {lead ? section(lead.id, lead.title, lead.body) : null}
       {section('base', 'Base', () => [
-        row(t.hpMax, { label: 'Max HP', value: hp, openValue: `${hp} (${pct(t.hpMax / t.hpBase)})`, tone: t.hpMax - t.hpBase, over: hpOver, line: L('hp'), cap: !!hpOver }),
+        row(t.hpMax, {
+          label: 'Max HP',
+          value: hp,
+          openValue: `${hp} (${pct(t.hpMax / t.hpBase)})`,
+          tone: t.hpMax - t.hpBase,
+          over: hpOver,
+          line: L('hp'),
+          cap: !!hpOver,
+        }),
         row(t.endMax, { label: 'Max End', value: t.endMax.toFixed(1), tone: v('endmax'), line: L('endmax') }),
-        row(t.regenPerSec, { label: 'Regeneration', value: regen, openValue: `${regen} (${pct(1 + v('regen'))})`, tone: v('regen'), over: regenOver, line: L('regen'), cap: !!regenOver }),
-        row(t.recovPerSec, { label: 'Recovery', value: recov, openValue: `${recov} (${pct(1 + v('recov'))})`, tone: v('recov'), over: recovOver, line: L('recov'), cap: !!recovOver }),
+        row(t.regenPerSec, {
+          label: 'Regeneration',
+          value: regen,
+          openValue: `${regen} (${pct(1 + v('regen'))})`,
+          tone: v('regen'),
+          over: regenOver,
+          line: L('regen'),
+          cap: !!regenOver,
+        }),
+        row(t.recovPerSec, {
+          label: 'Recovery',
+          value: recov,
+          openValue: `${recov} (${pct(1 + v('recov'))})`,
+          tone: v('recov'),
+          over: recovOver,
+          line: L('recov'),
+          cap: !!recovOver,
+        }),
         // recovery minus what the running toggles drain; expands into each toggle's cost
         row(bal, {
           label: 'End Balance',
@@ -346,32 +441,79 @@ export const TotalsPanel = memo(function TotalsPanel({
           line: L('enduse'),
           fmt: (x) => `${x.toFixed(2)}/s`,
         }),
-        row(v('rech'), { label: 'Recharge', value: pct(v('rech')), tone: v('rech'), over: overPct('rech'), line: L('rech'), cap: capped('rech') }),
-        row(v('dmg.00'), { label: 'Damage', value: pct(v('dmg.00')), tone: v('dmg.00'), over: overPct('dmg.00'), line: L('dmg.00'), cap: capped('dmg.00') }),
+        row(v('rech'), {
+          label: 'Recharge',
+          value: pct(v('rech')),
+          tone: v('rech'),
+          over: overPct('rech'),
+          line: L('rech'),
+          cap: capped('rech'),
+        }),
+        row(v('dmg.00'), {
+          label: 'Damage',
+          value: pct(v('dmg.00')),
+          tone: v('dmg.00'),
+          over: overPct('dmg.00'),
+          line: L('dmg.00'),
+          cap: capped('dmg.00'),
+        }),
         row(v('acc'), { label: 'Accuracy', value: pct(v('acc')), tone: v('acc'), line: L('acc') }),
         row(v('tohit'), { label: 'ToHit', value: pct(v('tohit')), tone: v('tohit'), line: L('tohit') }),
         row(v('endrdx'), { label: 'End Discount', value: pct(v('endrdx')), tone: v('endrdx'), line: L('endrdx') }),
         row(v('heal'), { label: 'Healing', value: pct(v('heal')), tone: v('heal'), line: L('heal') }),
         row(v('range'), { label: 'Range', value: pct(v('range')), tone: v('range'), line: L('range') }),
-        row(t.perception, { label: 'Perception', value: `${t.perception.toFixed(0)} ft`, tone: v('perc'), line: L('perc') }),
-        row(v('stealth'), { label: 'Stealth (PvE)', value: `${v('stealth').toFixed(0)} ft`, tone: v('stealth'), line: L('stealth'), fmt: ft }),
+        row(t.perception, {
+          label: 'Perception',
+          value: `${t.perception.toFixed(0)} ft`,
+          tone: v('perc'),
+          line: L('perc'),
+        }),
+        row(v('stealth'), {
+          label: 'Stealth (PvE)',
+          value: `${v('stealth').toFixed(0)} ft`,
+          tone: v('stealth'),
+          line: L('stealth'),
+          fmt: ft,
+        }),
       ])}
       {section('movement', 'Movement', () => [
         speed('Running Speed', 'run', t.speeds.run),
         speed('Flying Speed', 'fly', t.speeds.fly),
         speed('Jumping Speed', 'jumpspd', t.speeds.jump),
-        row(t.speeds.jumpHeight, { label: 'Max Jump Height', value: `${(t.speeds.jumpHeight * 4).toFixed(2)} ft`, openValue: `${(t.speeds.jumpHeight * 4).toFixed(2)} ft (${pct(t.speeds.jumpHeight)})`, tone: v('jumph'), line: L('jumph') }),
+        row(t.speeds.jumpHeight, {
+          label: 'Max Jump Height',
+          value: `${(t.speeds.jumpHeight * 4).toFixed(2)} ft`,
+          openValue: `${(t.speeds.jumpHeight * 4).toFixed(2)} ft (${pct(t.speeds.jumpHeight)})`,
+          tone: v('jumph'),
+          line: L('jumph'),
+        }),
       ])}
       {section('resistance', 'Damage Resistance', () =>
         RES_ORDER.map((i) => {
           const k = `res.${String(i).padStart(2, '0')}`;
-          return row(v(k), { key: k, label: nice(dn.Damage[i]?.dn ?? ''), value: pct(v(k)), tone: v(k), over: overPct(k), line: L(k), cap: capped(k) });
+          return row(v(k), {
+            key: k,
+            label: nice(dn.Damage[i]?.dn ?? ''),
+            value: pct(v(k)),
+            tone: v(k),
+            over: overPct(k),
+            line: L(k),
+            cap: capped(k),
+          });
         }),
       )}
       {section('defense', 'Defense', () =>
         DEF_ORDER.map((i) => {
           const k = `def.${String(i).padStart(2, '0')}`;
-          return row(v(k), { key: k, label: nice(dn.Defense[i]?.dn ?? ''), value: pct(v(k)), tone: v(k), over: overPct(k), line: L(k), cap: capped(k) });
+          return row(v(k), {
+            key: k,
+            label: nice(dn.Defense[i]?.dn ?? ''),
+            value: pct(v(k)),
+            tone: v(k),
+            over: overPct(k),
+            line: L(k),
+            cap: capped(k),
+          });
         }),
       )}
       {section('debuff', 'Debuff Resistance', () => [
@@ -387,11 +529,20 @@ export const TotalsPanel = memo(function TotalsPanel({
         mezKeys.map((a) => {
           const k = `mezprot.${a}`;
           // a line with only a chance source reads zero: it still shows, with its (*)
-          return row(v(k) || (L(k)?.chances?.length ?? 0), { key: k, label: MEZ[a]!, value: v(k).toFixed(1), tone: v(k), line: L(k), fmt: (x) => x.toFixed(2) });
+          return row(v(k) || (L(k)?.chances?.length ?? 0), {
+            key: k,
+            label: MEZ[a]!,
+            value: v(k).toFixed(1),
+            tone: v(k),
+            line: L(k),
+            fmt: (x) => x.toFixed(2),
+          });
         }),
       )}
       {section('statusres', 'Status Resistance', () => mezKeys.map((a) => resRow(MEZ[a]!, L(`mezres.${a}`))))}
-      {pets?.length ? section('pets', 'Pets and Minions', () => pets.map((c) => <PetRow key={c.key} entry={c} />)) : null}
+      {pets?.length
+        ? section('pets', 'Pets and Minions', () => pets.map((c) => <PetRow key={c.key} entry={c} />))
+        : null}
       {nonZero && !hasSets
         ? null
         : section('sets', 'Set Bonuses', () => (

@@ -64,8 +64,12 @@ test('Arachnos builds are planned as Respec builds only', async ({ page }, info)
   await me.press(me.button('Finish'));
   // the respec's first power screen, with its counter
   await expect(page.getByText(/Powers Remaining: \d+/).first()).toBeVisible();
-  await expect.poll(async () => {
-    const b = JSON.parse((await page.evaluate((key) => sessionStorage.getItem(key), STORAGE_KEY)) ?? 'null') as Build | null;
-    return b && { at: b.at, respecTo: b.respecTo };
-  }).toEqual({ at: soldier.id, respecTo: 23 });
+  await expect
+    .poll(async () => {
+      const b = JSON.parse(
+        (await page.evaluate((key) => sessionStorage.getItem(key), STORAGE_KEY)) ?? 'null',
+      ) as Build | null;
+      return b && { at: b.at, respecTo: b.respecTo };
+    })
+    .toEqual({ at: soldier.id, respecTo: 23 });
 });

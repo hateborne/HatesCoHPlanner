@@ -7,7 +7,14 @@ import { serverOf } from '../../data/servers.ts';
 import type { Archetype } from '../../data/types.ts';
 import { ALIGNMENTS, carryOrigin, hasWork, skinOf, type Alignment } from '../../engine/build.ts';
 import { saveFirstText } from '../../io/library.ts';
-import { levelUpRespec, pairProblem, respecOnlyNote, setsGoTogether, startingLocks, startingSets } from '../../engine/rules.ts';
+import {
+  levelUpRespec,
+  pairProblem,
+  respecOnlyNote,
+  setsGoTogether,
+  startingLocks,
+  startingSets,
+} from '../../engine/rules.ts';
 import { askOverRemembered, useStore } from '../../state/store.ts';
 import { BulbSpark } from '../components/AdvancedRespec.tsx';
 import { CheckBar } from '../components/CheckBar.tsx';
@@ -37,7 +44,11 @@ const atSounds = (a: Archetype) => [...SELECT, `n_archetype_${a.n}`];
 /** How the build is made: leveling up one level at a time, or a respec (every power, then every slot). */
 type BuildType = 'leveling' | 'respec';
 const BUILD_TYPES: { id: BuildType; label: string; help: string }[] = [
-  { id: 'leveling', label: 'Leveling', help: 'Leveling: choose a power or place enhancement slots one level at a time, the way a character levels up.' },
+  {
+    id: 'leveling',
+    label: 'Leveling',
+    help: 'Leveling: choose a power or place enhancement slots one level at a time, the way a character levels up.',
+  },
   {
     id: 'respec',
     label: 'Respec',
@@ -65,7 +76,18 @@ function lowestRespec(gd: GameData | undefined, at: Archetype | undefined): numb
  * name. Finish starts the level 1 power picks.
  */
 export function Setup() {
-  const { gd, build, startBuild, toOverview, versions, selectVersion, advancedRespec, setAdvancedRespec } = useStore(useShallow((s) => ({ gd: s.gd, build: s.build, startBuild: s.startBuild, toOverview: s.toOverview, versions: s.versions, selectVersion: s.selectVersion, advancedRespec: s.advancedRespec, setAdvancedRespec: s.setAdvancedRespec })));
+  const { gd, build, startBuild, toOverview, versions, selectVersion, advancedRespec, setAdvancedRespec } = useStore(
+    useShallow((s) => ({
+      gd: s.gd,
+      build: s.build,
+      startBuild: s.startBuild,
+      toOverview: s.toOverview,
+      versions: s.versions,
+      selectVersion: s.selectVersion,
+      advancedRespec: s.advancedRespec,
+      setAdvancedRespec: s.setAdvancedRespec,
+    })),
+  );
   // Back returns to a build only when there is one to see: a build left on its first power screen
   // has no picks, and its overview would be empty with nothing to continue
   const hasPicks = !!build?.picks.some((p) => p);
@@ -88,7 +110,9 @@ export function Setup() {
     if (advancedRespec) setBuildType('respec');
   }
   // typed text, 1-based; an archetype planned as Respec only starts at its lowest respec level
-  const [respecTo, setRespecTo] = useState(() => String(Math.max((build?.respecTo ?? 49) + 1, lowestRespec(gd, own && gd?.archetypeById.get(own.at)))));
+  const [respecTo, setRespecTo] = useState(() =>
+    String(Math.max((build?.respecTo ?? 49) + 1, lowestRespec(gd, own && gd?.archetypeById.get(own.at)))),
+  );
   const [tab, setTab] = useState(0);
   // switching servers (the logo) clears the archetype and both power sets; the rest stays, the
   // origin by its internal name while the new server has it (each server numbers origins on its own)
@@ -113,7 +137,10 @@ export function Setup() {
   // sets that can't go with the set chosen in the other list, and why: the character creator greys
   // them (a requirement may also read the origin and alignment chosen)
   const clashes = useMemo(
-    () => (gd && archetype ? startingLocks(gd, archetype, pris, secs, priSet, secSet, { origin, alignment: align }) : new Map<number, string>()),
+    () =>
+      gd && archetype
+        ? startingLocks(gd, archetype, pris, secs, priSet, secSet, { origin, alignment: align })
+        : new Map<number, string>(),
     [gd, archetype, pris, secs, priSet, secSet, origin, align],
   );
   // whether level 1's picks can't be made with the chosen pair, and why when the sets clash
@@ -139,7 +166,8 @@ export function Setup() {
   const noteText = respecOnly?.text;
   // picked (or already picked when New Build opens) while Leveling is ticked: say why it is a Respec
   useEffect(() => {
-    if (noteTitle && noteText && buildType === 'leveling') void useStore.getState().tell({ title: noteTitle, text: noteText });
+    if (noteTitle && noteText && buildType === 'leveling')
+      void useStore.getState().tell({ title: noteTitle, text: noteText });
   }, [noteTitle, noteText, buildType]);
   if (!gd) return null;
   const skin = SKINS[skinOf(align)];
@@ -147,14 +175,21 @@ export function Setup() {
   const levelingLocked = noteText ?? null;
   const lowest = lowestRespec(gd, archetype);
   // ids are stable across game versions, but a choice may not exist in the version picked here
-  const ready = archetype !== undefined && priSet !== undefined && secSet !== undefined && !pairBlocked && gd.core.origins.some((o) => o.id === origin);
+  const ready =
+    archetype !== undefined &&
+    priSet !== undefined &&
+    secSet !== undefined &&
+    !pairBlocked &&
+    gd.core.origins.some((o) => o.id === origin);
   /** @return A set's help text, after why it can't be chosen when it can't. */
   const setHelp = (s: (typeof pris)[number]) => {
     const lock = clashes.get(s.id);
     return lock ? `${lock}.<br>${s.lh || s.sh}` : s.lh || s.sh;
   };
   // the description box's text while nothing is hovered
-  const pairNote = pairBlocked ? `${problem ?? "Level 1's powers can't be picked with these sets"}. Choose another primary or secondary power set.` : undefined;
+  const pairNote = pairBlocked
+    ? `${problem ?? "Level 1's powers can't be picked with these sets"}. Choose another primary or secondary power set.`
+    : undefined;
   const ROW = 47;
   const finish = async () => {
     if (at === undefined || pri === undefined || sec === undefined || origin === undefined) return;
@@ -175,7 +210,15 @@ export function Setup() {
     // the choices were made on this server's data: a server switch that finished while the question
     // was open has cleared them (each server numbers its archetypes and sets on its own)
     if (useStore.getState().gd?.server !== gd.server) return;
-    startBuild({ name, at, origin, alignment: align, primary: pri, secondary: sec, respecTo: type === 'respec' ? respecLevel(respecTo, lowest) - 1 : undefined });
+    startBuild({
+      name,
+      at,
+      origin,
+      alignment: align,
+      primary: pri,
+      secondary: sec,
+      respecTo: type === 'respec' ? respecLevel(respecTo, lowest) - 1 : undefined,
+    });
   };
   const pickAt = (a: Archetype) => {
     if (a.id === at) return;
@@ -194,7 +237,17 @@ export function Setup() {
       title="Game version: the patch whose powers and enhancements this build uses"
       value={gd.core.manifest.dataVersion}
       onChange={(e) => void selectVersion(e.target.value)}
-      style={{ fontFamily: "'Montreal'", fontSize: 20, color: '#fff', background: `linear-gradient(${skin.select[0]}, ${skin.select[1]})`, border: `2px solid ${skin.menuBorder}`, borderRadius: 22, padding: '0 12px 0 18px', cursor: 'pointer', ...style }}
+      style={{
+        fontFamily: "'Montreal'",
+        fontSize: 20,
+        color: '#fff',
+        background: `linear-gradient(${skin.select[0]}, ${skin.select[1]})`,
+        border: `2px solid ${skin.menuBorder}`,
+        borderRadius: 22,
+        padding: '0 12px 0 18px',
+        cursor: 'pointer',
+        ...style,
+      }}
     >
       {(versions?.versions ?? []).map((v) => (
         <option key={v.id} value={v.id} style={{ background: skin.select[1] }}>
@@ -213,46 +266,59 @@ export function Setup() {
       const spark = t.id === 'respec' && type === 'respec' && advancedRespec;
       return (
         <Fragment key={t.id}>
-        <CheckBar
-          testId={`buildtype:${t.id}`}
-          skin={skin}
-          x={x}
-          y={y + i * step}
-          wd={wd}
-          scale={scale}
-          text={t.label}
-          state={locked ? 'unselectable' : t.id === type ? 'selected' : 'standard'}
-          down={t.id === type}
-          title={locked ?? undefined}
-          clickSounds={SELECT}
-          hoverSounds
-          onClick={
-            locked
-              ? undefined
-              : () => {
-                  // a click on Respec once it is ticked switches Advanced Respec (the tray's Respec
-                  // button follows), so a double-click on an unticked Respec ticks it and switches; a
-                  // double-click on a ticked one switches once, not back again
-                  const now = performance.now();
-                  if (t.id === 'respec' && type === 'respec' && now - respecSwitched.current > DOUBLE_CLICK_MS) {
-                    respecSwitched.current = now;
-                    setAdvancedRespec(!advancedRespec);
+          <CheckBar
+            testId={`buildtype:${t.id}`}
+            skin={skin}
+            x={x}
+            y={y + i * step}
+            wd={wd}
+            scale={scale}
+            text={t.label}
+            state={locked ? 'unselectable' : t.id === type ? 'selected' : 'standard'}
+            down={t.id === type}
+            title={locked ?? undefined}
+            clickSounds={SELECT}
+            hoverSounds
+            onClick={
+              locked
+                ? undefined
+                : () => {
+                    // a click on Respec once it is ticked switches Advanced Respec (the tray's Respec
+                    // button follows), so a double-click on an unticked Respec ticks it and switches; a
+                    // double-click on a ticked one switches once, not back again
+                    const now = performance.now();
+                    if (t.id === 'respec' && type === 'respec' && now - respecSwitched.current > DOUBLE_CLICK_MS) {
+                      respecSwitched.current = now;
+                      setAdvancedRespec(!advancedRespec);
+                    }
+                    setBuildType(t.id);
+                    setDesc({ text: t.help });
                   }
-                  setBuildType(t.id);
-                  setDesc({ text: t.help });
-                }
-          }
-          onHover={(on) => setDesc(on ? { text: locked ?? t.help } : null)}
-          onLongPress={locked ? () => setDesc({ text: locked }) : undefined}
-        />
-        {spark ? <BulbSpark x={x} y={y + i * step} scale={scale} skin={skin} /> : null}
+            }
+            onHover={(on) => setDesc(on ? { text: locked ?? t.help } : null)}
+            onLongPress={locked ? () => setDesc({ text: locked }) : undefined}
+          />
+          {spark ? <BulbSpark x={x} y={y + i * step} scale={scale} skin={skin} /> : null}
         </Fragment>
       );
     });
   /** "Respec to level" and its field, shown while Respec is ticked; the label's left edge at x. */
   const levelField = (x: number, cy: number, size: number) =>
     type === 'respec' ? (
-      <div className="abs body-text" style={{ left: x, top: cy - size, height: 2 * size, display: 'flex', alignItems: 'center', gap: size * 0.6, color: '#cfe8ff', fontSize: size, zIndex: 5 }}>
+      <div
+        className="abs body-text"
+        style={{
+          left: x,
+          top: cy - size,
+          height: 2 * size,
+          display: 'flex',
+          alignItems: 'center',
+          gap: size * 0.6,
+          color: '#cfe8ff',
+          fontSize: size,
+          zIndex: 5,
+        }}
+      >
         <label htmlFor="respec-level">Respec to level</label>
         <input
           id="respec-level"
@@ -265,11 +331,29 @@ export function Setup() {
           onKeyDown={(e) => {
             if (e.key === 'Enter') setRespecTo(String(respecLevel(respecTo, lowest)));
           }}
-          style={{ width: size * 4.2, height: size * 1.9, background: '#000', border: `2px solid ${skin.menuBorder}`, borderRadius: size, color: '#fff', fontSize: size, textAlign: 'center', boxSizing: 'border-box' }}
+          style={{
+            width: size * 4.2,
+            height: size * 1.9,
+            background: '#000',
+            border: `2px solid ${skin.menuBorder}`,
+            borderRadius: size,
+            color: '#fff',
+            fontSize: size,
+            textAlign: 'center',
+            boxSizing: 'border-box',
+          }}
         />
       </div>
     ) : null;
-  const nameStyle = { background: '#000', border: `2px solid ${skin.menuBorder}`, borderRadius: 22, color: '#fff', fontSize: 22, padding: '0 20px', boxSizing: 'border-box' as const };
+  const nameStyle = {
+    background: '#000',
+    border: `2px solid ${skin.menuBorder}`,
+    borderRadius: 22,
+    color: '#fff',
+    fontSize: 22,
+    padding: '0 20px',
+    boxSizing: 'border-box' as const,
+  };
 
   if (phone) {
     const pg = phoneGeom(stage, false);
@@ -296,12 +380,46 @@ export function Setup() {
       };
       heading('Origin');
       gd.core.origins.forEach((o) => {
-        bars.push(<CheckBar key={o.id} testId={`origin:${o.id}`} skin={skin} x={BX} y={y} wd={BW} text={o.dn} state={o.id === origin ? 'selected' : 'standard'} down={o.id === origin} icon={icon('origin', o.icon)} clickSounds={originSounds(o)} hoverSounds onClick={() => { setOrigin(o.id); setDesc({ text: o.lh || o.sh, icon: icon('origin', o.icon) }); }} />);
+        bars.push(
+          <CheckBar
+            key={o.id}
+            testId={`origin:${o.id}`}
+            skin={skin}
+            x={BX}
+            y={y}
+            wd={BW}
+            text={o.dn}
+            state={o.id === origin ? 'selected' : 'standard'}
+            down={o.id === origin}
+            icon={icon('origin', o.icon)}
+            clickSounds={originSounds(o)}
+            hoverSounds
+            onClick={() => {
+              setOrigin(o.id);
+              setDesc({ text: o.lh || o.sh, icon: icon('origin', o.icon) });
+            }}
+          />,
+        );
         y += R;
       });
       heading('Alignment');
       ALIGNMENTS.forEach((a) => {
-        bars.push(<CheckBar key={a} testId={`align:${a}`} skin={skin} x={BX} y={y} wd={BW} text={a} state={a === align ? 'selected' : 'standard'} down={a === align} clickSounds={SELECT} hoverSounds onClick={() => setAlign(a)} />);
+        bars.push(
+          <CheckBar
+            key={a}
+            testId={`align:${a}`}
+            skin={skin}
+            x={BX}
+            y={y}
+            wd={BW}
+            text={a}
+            state={a === align ? 'selected' : 'standard'}
+            down={a === align}
+            clickSounds={SELECT}
+            hoverSounds
+            onClick={() => setAlign(a)}
+          />,
+        );
         y += R;
       });
       heading('Build Type');
@@ -316,7 +434,24 @@ export function Setup() {
     } else if (tab === 1) {
       gd.core.archetypes.forEach((a, i) =>
         bars.push(
-          <CheckBar key={a.id} testId={`at:${a.id}`} skin={skin} x={BX} y={44 + i * R} wd={BW} text={a.dn} state={a.id === at ? 'selected' : 'standard'} down={a.id === at} icon={icon('at', a.icon)} clickSounds={atSounds(a)} hoverSounds onClick={() => { pickAt(a); setDesc({ text: a.lh || a.sh, icon: icon('at', a.icon) }); }} />,
+          <CheckBar
+            key={a.id}
+            testId={`at:${a.id}`}
+            skin={skin}
+            x={BX}
+            y={44 + i * R}
+            wd={BW}
+            text={a.dn}
+            state={a.id === at ? 'selected' : 'standard'}
+            down={a.id === at}
+            icon={icon('at', a.icon)}
+            clickSounds={atSounds(a)}
+            hoverSounds
+            onClick={() => {
+              pickAt(a);
+              setDesc({ text: a.lh || a.sh, icon: icon('at', a.icon) });
+            }}
+          />,
         ),
       );
       end = 44 + gd.core.archetypes.length * R;
@@ -324,35 +459,91 @@ export function Setup() {
       const list = tab === 2 ? pris : secs;
       const val = tab === 2 ? pri : sec;
       const setv = tab === 2 ? setPri : setSec;
-      if (!list.length) bars.push(<div key="x" className="desc-text abs" style={{ left: 20, top: 20, fontSize: 20 }}>Choose an archetype first.</div>);
+      if (!list.length)
+        bars.push(
+          <div key="x" className="desc-text abs" style={{ left: 20, top: 20, fontSize: 20 }}>
+            Choose an archetype first.
+          </div>,
+        );
       list.forEach((s, i) => {
         // a locked set takes no tap; a long press says why (phones have no hover)
         const lock = clashes.get(s.id);
-        bars.push(<CheckBar key={s.id} testId={`set:${s.id}`} skin={skin} x={BX} y={44 + i * R} wd={BW} noBox text={s.dn} state={lock ? 'unselectable' : s.id === val ? 'selected' : 'standard'} down={s.id === val} title={lock} clickSounds={SELECT} hoverSounds onClick={lock ? undefined : () => { setv(s.id); setDesc({ text: setHelp(s) }); }} onLongPress={lock ? () => setDesc({ text: setHelp(s) }) : undefined} />);
+        bars.push(
+          <CheckBar
+            key={s.id}
+            testId={`set:${s.id}`}
+            skin={skin}
+            x={BX}
+            y={44 + i * R}
+            wd={BW}
+            noBox
+            text={s.dn}
+            state={lock ? 'unselectable' : s.id === val ? 'selected' : 'standard'}
+            down={s.id === val}
+            title={lock}
+            clickSounds={SELECT}
+            hoverSounds
+            onClick={
+              lock
+                ? undefined
+                : () => {
+                    setv(s.id);
+                    setDesc({ text: setHelp(s) });
+                  }
+            }
+            onLongPress={lock ? () => setDesc({ text: setHelp(s) }) : undefined}
+          />,
+        );
       });
       end = 44 + Math.max(1, list.length) * R;
     }
     return (
       <>
         <TitleBar skin={skin} text="CREATE A BUILD" />
-        <input className="abs body-text" value={name} maxLength={40} placeholder="Build name" onChange={(e) => setName(e.target.value)} style={{ ...nameStyle, left: PHONE_PAD, top: nameY, width: pg.w - 2 * PHONE_PAD, height: 50 }} />
+        <input
+          className="abs body-text"
+          value={name}
+          maxLength={40}
+          placeholder="Build name"
+          onChange={(e) => setName(e.target.value)}
+          style={{ ...nameStyle, left: PHONE_PAD, top: nameY, width: pg.w - 2 * PHONE_PAD, height: 50 }}
+        />
         {versionPicker({ left: PHONE_PAD, top: rowY + 3, width: half, height: 50 })}
-        <button className="info-button" style={{ left: 2 * PHONE_PAD + half, top: rowY, width: half }} onClick={() => useStore.getState().setMenu(true)}>
+        <button
+          className="info-button"
+          style={{ left: 2 * PHONE_PAD + half, top: rowY, width: half }}
+          onClick={() => useStore.getState().setMenu(true)}
+        >
           Saved / Import
         </button>
-        <PhoneTabs skin={skin} labels={['Origin', 'Archetype', 'Primary', 'Secondary']} active={tab} onChange={setTab} y={tabsY} clickSounds={SELECT} />
+        <PhoneTabs
+          skin={skin}
+          labels={['Origin', 'Archetype', 'Primary', 'Secondary']}
+          active={tab}
+          onChange={setTab}
+          y={tabsY}
+          clickSounds={SELECT}
+        />
         <MenuFrame x={P.x} y={P.y} w={P.w} h={P.h} skin={skin} />
         <GameScroll skin={skin} left={P.x + 4} top={P.y + 8} width={P.w - 8} height={P.h - 16} barX={P.x + P.w}>
           <div style={{ position: 'relative', height: end + 20 }}>{bars}</div>
         </GameScroll>
-        <DescBox skin={skin} iconSrc={desc?.icon} text={desc?.text ?? pairNote ?? 'Choose an origin and alignment, an archetype and its primary and secondary sets, then Finish.'} />
+        <DescBox
+          skin={skin}
+          iconSrc={desc?.icon}
+          text={
+            desc?.text ??
+            pairNote ??
+            'Choose an origin and alignment, an archetype and its primary and secondary sets, then Finish.'
+          }
+        />
         <NextButton skin={skin} dir="left" text="Back" locked={!hasPicks} onClick={toOverview} />
         <NextButton skin={skin} dir="right" text="Finish" locked={!ready} glow={ready} onClick={finish} />
       </>
     );
   }
 
-  const [cOrigin, cAt, cPri, cSec] = COLS as [typeof COLS[0], typeof COLS[0], typeof COLS[0], typeof COLS[0]];
+  const [cOrigin, cAt, cPri, cSec] = COLS as [(typeof COLS)[0], (typeof COLS)[0], (typeof COLS)[0], (typeof COLS)[0]];
   return (
     <>
       <TitleBar skin={skin} text="CREATE A BUILD" />
@@ -366,11 +557,27 @@ export function Setup() {
       />
       {versionPicker({ right: 586, top: 6, width: 260, height: 44 })}
       <MenuFrame x={32} y={FRAME_TOP} w={1937} h={988} r25 outer skin={skin} />
-      <InfoButton skin={skin} x={1000} y={FRAME_TOP} text="Saved builds / Import" onClick={() => useStore.getState().setMenu(true)} />
+      <InfoButton
+        skin={skin}
+        x={1000}
+        y={FRAME_TOP}
+        text="Saved builds / Import"
+        onClick={() => useStore.getState().setMenu(true)}
+      />
       {COLS.map((c) => (
         <MenuFrame key={c.x} x={c.x} y={TOP} w={c.w} h={H} skin={skin} />
       ))}
-      <OriginAlignPane skin={skin} x={cOrigin.x} y={TOP} w={cOrigin.w} origin={origin} align={align} onOrigin={setOrigin} onAlign={setAlign} onDesc={setDesc} />
+      <OriginAlignPane
+        skin={skin}
+        x={cOrigin.x}
+        y={TOP}
+        w={cOrigin.w}
+        origin={origin}
+        align={align}
+        onOrigin={setOrigin}
+        onAlign={setAlign}
+        onDesc={setDesc}
+      />
       {/* Build Type under Alignment, spaced like the pane's own headings and bars */}
       <SetTitle skin={skin} x={cOrigin.x + 20} y={TOP + 566} text="Build Type" />
       {typeBars(cOrigin.x + 60, TOP + 636, 47, cOrigin.w - 100, 1)}
@@ -405,7 +612,15 @@ export function Setup() {
         { col: cPri, sets: pris, val: pri, set: setPri },
         { col: cSec, sets: secs, val: sec, set: setSec },
       ].map(({ col, sets, val, set }) => (
-        <GameScroll key={col.x} skin={skin} left={col.x + 2} top={TOP + 62} width={col.w - 4} height={H - 80} barX={col.x + col.w}>
+        <GameScroll
+          key={col.x}
+          skin={skin}
+          left={col.x + 2}
+          top={TOP + 62}
+          width={col.w - 4}
+          height={H - 80}
+          barX={col.x + col.w}
+        >
           <div style={{ position: 'relative', height: sets.length * ROW + 30 }}>
             {sets.map((s, i) => (
               <CheckBar
@@ -430,7 +645,15 @@ export function Setup() {
           </div>
         </GameScroll>
       ))}
-      <DescBox skin={skin} iconSrc={desc?.icon} text={desc?.text ?? pairNote ?? 'Choose an origin and an alignment, an archetype and its primary and secondary power sets, then press Finish to pick your level 1 powers.'} />
+      <DescBox
+        skin={skin}
+        iconSrc={desc?.icon}
+        text={
+          desc?.text ??
+          pairNote ??
+          'Choose an origin and an alignment, an archetype and its primary and secondary power sets, then press Finish to pick your level 1 powers.'
+        }
+      />
       <NextButton skin={skin} dir="left" text="Back" locked={!hasPicks} onClick={toOverview} />
       <NextButton skin={skin} dir="right" text="Finish" locked={!ready} glow={ready} onClick={finish} />
     </>

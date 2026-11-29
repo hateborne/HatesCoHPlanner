@@ -87,7 +87,15 @@ export function earnedBonuses(gd: GameData, entries: BuildEntry[], level = 49): 
           if (!p) continue;
           const c = (counts.get(pid) ?? 0) + 1;
           counts.set(pid, c);
-          out.push({ power: p, set, entryKey: e.key, slotted: n, suppressed: c > RULE_OF_FIVE, global, ...(piece ? { piece } : {}) });
+          out.push({
+            power: p,
+            set,
+            entryKey: e.key,
+            slotted: n,
+            suppressed: c > RULE_OF_FIVE,
+            global,
+            ...(piece ? { piece } : {}),
+          });
         }
       }
     }
@@ -121,7 +129,14 @@ export interface SetBonusLine {
  * @param level 0-based level the totals are worked out at.
  * @return The lines in the set's order (a piece's own global left out), each bonus power once per tier.
  */
-export function setBonusLines(gd: GameData, entries: BuildEntry[], key: string, set: BoostSet, after: Slot[], level = 49): SetBonusLine[] {
+export function setBonusLines(
+  gd: GameData,
+  entries: BuildEntry[],
+  key: string,
+  set: BoostSet,
+  after: Slot[],
+  level = 49,
+): SetBonusLine[] {
   /** @return The bonus powers the power earns from the set, unsuppressed, and its pieces that count. */
   const read = (list: BuildEntry[]): { got: Set<number>; pieces: number } => {
     const mine = earnedBonuses(gd, list, level).filter((b) => b.entryKey === key && b.set.id === set.id);
@@ -132,10 +147,16 @@ export function setBonusLines(gd: GameData, entries: BuildEntry[], key: string, 
   const out: SetBonusLine[] = [];
   for (const b of set.bon) {
     if (isPieceGlobal(b)) continue;
-    for (const power of b.auto) out.push({ min: b.min, power, state: then.got.has(power) ? (now.got.has(power) ? 'earned' : 'new') : 'none' });
+    for (const power of b.auto)
+      out.push({ min: b.min, power, state: then.got.has(power) ? (now.got.has(power) ? 'earned' : 'new') : 'none' });
     // its extra power (not one the totals list): by the pieces alone
     const within = (n: number) => n >= b.min && n <= b.max;
-    if (b.bp !== undefined) out.push({ min: b.min, power: b.bp, state: within(then.pieces) ? (within(now.pieces) ? 'earned' : 'new') : 'none' });
+    if (b.bp !== undefined)
+      out.push({
+        min: b.min,
+        power: b.bp,
+        state: within(then.pieces) ? (within(now.pieces) ? 'earned' : 'new') : 'none',
+      });
   }
   return out;
 }

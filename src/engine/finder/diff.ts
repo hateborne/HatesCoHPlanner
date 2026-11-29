@@ -46,7 +46,10 @@ export interface BuildDiff {
 
 // the totals lines shown through a figure worked out from them, as the totals panel shows them
 // (`raw`: the same figure before its cap)
-const DERIVED: Record<string, { label: string; of: (t: Totals) => number; raw?: (t: Totals) => number; lowerIsBetter?: boolean }> = {
+const DERIVED: Record<
+  string,
+  { label: string; of: (t: Totals) => number; raw?: (t: Totals) => number; lowerIsBetter?: boolean }
+> = {
   hp: { label: 'Max HP', of: (t) => t.hpMax, raw: (t) => t.hpRaw },
   endmax: { label: 'Max End', of: (t) => t.endMax },
   regen: { label: 'Regeneration', of: (t) => t.regenPerSec, raw: (t) => t.regenPerSecRaw },
@@ -92,7 +95,12 @@ function sameSlots(a: readonly Slot[], b: readonly Slot[]): boolean {
     const x = s.enh;
     const y = b[i]!.enh;
     if (!x || !y) return !x && !y;
-    return x.boost === y.boost && x.ioLevel === y.ioLevel && (x.rel ?? 0) === (y.rel ?? 0) && (x.boosters ?? 0) === (y.boosters ?? 0);
+    return (
+      x.boost === y.boost &&
+      x.ioLevel === y.ioLevel &&
+      (x.rel ?? 0) === (y.rel ?? 0) &&
+      (x.boosters ?? 0) === (y.boosters ?? 0)
+    );
   });
 }
 
@@ -121,7 +129,12 @@ function sameSlots(a: readonly Slot[], b: readonly Slot[]): boolean {
  *   them already: they are the same for every re-slotting of one build.
  * @return The gains and losses.
  */
-export function buildDiff(gd: GameData, rules: BuildRules, after: Build, dealt: ReadonlySet<number> | null = damageTypesDealt(gd, rules)): BuildDiff {
+export function buildDiff(
+  gd: GameData,
+  rules: BuildRules,
+  after: Build,
+  dealt: ReadonlySet<number> | null = damageTypesDealt(gd, rules),
+): BuildDiff {
   const afterRules = rules.reslotted(after);
   const level = rules.lastLevel();
   // as the search reads them: in combat, travel speed and stealth counted (FinderBase)
@@ -149,12 +162,16 @@ export function buildDiff(gd: GameData, rules: BuildRules, after: Build, dealt: 
     } else if (!derived) {
       r.rawBefore = pastCap(l0);
       r.rawAfter = pastCap(l1);
-      const at = (l: StatLine | undefined) => (key.startsWith('def.') ? (l?.value ?? 0) >= DEFENSE_SOFT_CAP - EPSILON : !!l && l.cap !== undefined && l.value >= l.cap - EPSILON);
+      const at = (l: StatLine | undefined) =>
+        key.startsWith('def.')
+          ? (l?.value ?? 0) >= DEFENSE_SOFT_CAP - EPSILON
+          : !!l && l.cap !== undefined && l.value >= l.cap - EPSILON;
       r.atCap = at(l1);
       r.wasAtCap = at(l0);
       if (key.startsWith('def.')) r.softCap = true;
     }
-    if (dealt && key.startsWith('dmg.') && damageKind(gd, key) === 'dmg' && !dealt.has(Number(key.slice(4)))) r.unused = true;
+    if (dealt && key.startsWith('dmg.') && damageKind(gd, key) === 'dmg' && !dealt.has(Number(key.slice(4))))
+      r.unused = true;
     rows.push(r);
   }
 
@@ -177,13 +194,16 @@ export function buildDiff(gd: GameData, rules: BuildRules, after: Build, dealt: 
     const a = slottedNumbers(gd, rules.at, e.power, was.slots, t0.level, rech0);
     const b = slottedNumbers(gd, rules.at, e.power, e.slots, t1.level, rech1);
     const own: DiffRow[] = [];
-    const row = (key: string, label: string, x: number, y: number, lowerIsBetter = false) => own.push({ key, label, before: x, after: y, lowerIsBetter });
+    const row = (key: string, label: string, x: number, y: number, lowerIsBetter = false) =>
+      own.push({ key, label, before: x, after: y, lowerIsBetter });
     if (changed) {
       if (a.damage.base) row('damage', 'Average damage', a.damage.enh, b.damage.enh);
       if (a.heal.base) row('heal', 'Heal', a.heal.enh, b.heal.enh);
       if (a.accuracy.base) row('accuracy', 'Accuracy', a.accuracy.enh, b.accuracy.enh);
-      if (a.recharge.base) row('recharge', 'Recharge time', a.rechargeGlobal, b.rechargeGlobal, /*lowerIsBetter=*/ true);
-      if (a.endurance.base) row('endurance', 'Endurance cost', a.endurance.enh, b.endurance.enh, /*lowerIsBetter=*/ true);
+      if (a.recharge.base)
+        row('recharge', 'Recharge time', a.rechargeGlobal, b.rechargeGlobal, /*lowerIsBetter=*/ true);
+      if (a.endurance.base)
+        row('endurance', 'Endurance cost', a.endurance.enh, b.endurance.enh, /*lowerIsBetter=*/ true);
     }
     // each damage proc on either side: its damage a minute, named with the rate it has where it is
     // slotted (two of one proc and type in a power are one row: their rates and damage added up)
@@ -207,7 +227,8 @@ export function buildDiff(gd: GameData, rules: BuildRules, after: Build, dealt: 
       row(key, `${type} Damage (Proc, ${shown.perMin.toFixed(1)}/min)`, x?.damage ?? 0, y?.damage ?? 0);
     }
     const parts = split(own);
-    if (changed || parts.gains.length || parts.losses.length) powers.push({ key: e.key, power: e.power.id, slotted: changed, ...parts });
+    if (changed || parts.gains.length || parts.losses.length)
+      powers.push({ key: e.key, power: e.power.id, slotted: changed, ...parts });
   }
   return { ...split(rows), powers };
 }

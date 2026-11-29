@@ -7,13 +7,36 @@ import { damageTypesDealt } from '../../engine/finder/dealt.ts';
 import { buildDiff, type BuildDiff, type DiffRow } from '../../engine/finder/diff.ts';
 import { replacedLines, statAmount, statLabel, warningText } from '../../engine/finder/labels.ts';
 import { applySwaps, type Swap } from '../../engine/finder/pending.ts';
-import { GOALS, MAX_EXTRA, MAX_GOALS, queryProblem, setGoalAt, type Depth, type GoalId, type Importance, type SetTag } from '../../engine/finder/query.ts';
+import {
+  GOALS,
+  MAX_EXTRA,
+  MAX_GOALS,
+  queryProblem,
+  setGoalAt,
+  type Depth,
+  type GoalId,
+  type Importance,
+  type SetTag,
+} from '../../engine/finder/query.ts';
 import type { RankedSwap } from '../../engine/finder/search.ts';
-import { bonusChoices, bySet, fitQuery, pickablePowers, setGroupsOf, sortSwaps, type StatSection } from '../../engine/finder/view.ts';
+import {
+  bonusChoices,
+  bySet,
+  fitQuery,
+  pickablePowers,
+  setGroupsOf,
+  sortSwaps,
+  type StatSection,
+} from '../../engine/finder/view.ts';
 import { BuildRules } from '../../engine/rules.ts';
 import { readShopping } from '../../io/shopping.ts';
 import { swapId, useFinder } from '../../state/finder.ts';
-import { closeSetFinder as close, startPickingPowers, stopPickingPowers, useFinderOpen } from '../../state/finderOpen.ts';
+import {
+  closeSetFinder as close,
+  startPickingPowers,
+  stopPickingPowers,
+  useFinderOpen,
+} from '../../state/finderOpen.ts';
 import { useStore } from '../../state/store.ts';
 import { CheckBar } from '../components/CheckBar.tsx';
 import { FlatFrame, InfoButton, MenuFrame, SetTitle } from '../components/Chrome.tsx';
@@ -63,7 +86,8 @@ const BAD = '#ff5a5a';
 // what the purple figure means, for its tooltip
 const SOFT_CAP_TITLE = 'At the 45% defense soft cap: more only helps against enemies with extra chance to hit.';
 // what a proc's row shows, for its tooltip
-const PROC_TITLE = 'In brackets: how often the proc fires a minute, per target hit, with the power used whenever it is ready. The figures: its damage a minute, before and after.';
+const PROC_TITLE =
+  'In brackets: how often the proc fires a minute, per target hit, with the power used whenever it is ready. The figures: its damage a minute, before and after.';
 
 // the totals pane's own names where they differ from the lines' labels
 const PANE_LABEL: Record<string, string> = { endrdx: 'End Discount', stealth: 'Stealth (PvE)' };
@@ -143,14 +167,24 @@ function shownDiff(d: BuildDiff): BuildDiff {
   return {
     gains: keep(d.gains, /*power=*/ false),
     losses: keep(d.losses, /*power=*/ false),
-    powers: d.powers.map((p) => ({ ...p, gains: keep(p.gains, /*power=*/ true), losses: keep(p.losses, /*power=*/ true) })),
+    powers: d.powers.map((p) => ({
+      ...p,
+      gains: keep(p.gains, /*power=*/ true),
+      losses: keep(p.losses, /*power=*/ true),
+    })),
   };
 }
 
 // a figure standing at its cap: amber, with a glow
-const AT_CAP: CSSProperties = { color: WARN, textShadow: '0 0 6px rgba(255, 210, 74, 0.75), 0 0 12px rgba(255, 170, 0, 0.5)' };
+const AT_CAP: CSSProperties = {
+  color: WARN,
+  textShadow: '0 0 6px rgba(255, 210, 74, 0.75), 0 0 12px rgba(255, 170, 0, 0.5)',
+};
 // at a soft cap (defense's 45%): purple, to tell it from a cap nothing gets past
-const AT_SOFT_CAP: CSSProperties = { color: '#d2a8ff', textShadow: '0 0 6px rgba(190, 130, 255, 0.8), 0 0 12px rgba(150, 80, 255, 0.55)' };
+const AT_SOFT_CAP: CSSProperties = {
+  color: '#d2a8ff',
+  textShadow: '0 0 6px rgba(190, 130, 255, 0.8), 0 0 12px rgba(150, 80, 255, 0.55)',
+};
 
 /** A row's value, the figure at its cap glowing (amber for a cap, purple for a soft cap). */
 function RowValue({ r, power }: { r: DiffRow; power: boolean }) {
@@ -198,9 +232,19 @@ function DiffRows({ gd, rows, gain, power }: { gd: GameData; rows: DiffRow[]; ga
           <div
             data-testid={`finder:unused:${gain ? 'gains' : 'losses'}`}
             onClick={fold}
-            {...pressKeys(fold, undefined, `Unused Damage: ${open ? 'hide' : 'show'} the ${unused.length} damage types this build does not deal`)}
+            {...pressKeys(
+              fold,
+              undefined,
+              `Unused Damage: ${open ? 'hide' : 'show'} the ${unused.length} damage types this build does not deal`,
+            )}
             title="Damage types none of this build's powers deal"
-            style={{ display: 'flex', justifyContent: 'space-between', cursor: 'pointer', color: MUTED, padding: '1px 0' }}
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              cursor: 'pointer',
+              color: MUTED,
+              padding: '1px 0',
+            }}
           >
             <span>{open ? '-' : '+'} Unused Damage</span>
             <span>{values.size === 1 ? [...values][0]! : ''}</span>
@@ -217,13 +261,34 @@ function DiffRows({ gd, rows, gain, power }: { gd: GameData; rows: DiffRow[]; ga
  * (its icon in the ring, its name on the bar), so it reads as the power and not as one more list
  * title. It is a picture only: nothing happens on a click.
  */
-function PowerHead({ gd, skin, power, phone, width }: { gd: GameData; skin: Skin; power: number; phone: boolean; width: number }) {
+function PowerHead({
+  gd,
+  skin,
+  power,
+  phone,
+  width,
+}: {
+  gd: GameData;
+  skin: Skin;
+  power: number;
+  phone: boolean;
+  width: number;
+}) {
   const p = gd.power(power);
   // the overview's bar at a smaller scale; its ring reaches 19 units left of its center and its box is 32 units tall (Overview.tsx)
   const sc = phone ? 1.25 : 1.1;
   return (
     <div data-testid={`finder:power:${power}`} style={{ position: 'relative', height: 36 * sc, marginBottom: 2 }}>
-      <CheckBar skin={skin} x={20 * sc} y={18 * sc} wd={width - 32 * sc} scale={sc} text={p.dn} state="standard" icon={icon('powers', p.icon || 'power_missing')} />
+      <CheckBar
+        skin={skin}
+        x={20 * sc}
+        y={18 * sc}
+        wd={width - 32 * sc}
+        scale={sc}
+        text={p.dn}
+        state="standard"
+        icon={icon('powers', p.icon || 'power_missing')}
+      />
     </div>
   );
 }
@@ -235,11 +300,29 @@ function PowerHead({ gd, skin, power, phone, width }: { gd: GameData; skin: Skin
  * recharge) comes under the gains or the losses, with its name over its rows. A row whose change
  * is too small to show in its figures is left out (shownDiff).
  */
-function Diff({ gd, diff: all, skin, phone, width }: { gd: GameData; diff: BuildDiff; skin: Skin; phone: boolean; width: number }) {
+function Diff({
+  gd,
+  diff: all,
+  skin,
+  phone,
+  width,
+}: {
+  gd: GameData;
+  diff: BuildDiff;
+  skin: Skin;
+  phone: boolean;
+  width: number;
+}) {
   const diff = shownDiff(all);
   const active = diff.powers.filter((p) => p.slotted && (p.gains.length || p.losses.length));
   const others = diff.powers.filter((p) => !p.slotted);
-  if (!diff.gains.length && !diff.losses.length && !active.length && !others.some((p) => p.gains.length || p.losses.length)) return <div className="desc-text">No change in the totals.</div>;
+  if (
+    !diff.gains.length &&
+    !diff.losses.length &&
+    !active.length &&
+    !others.some((p) => p.gains.length || p.losses.length)
+  )
+    return <div className="desc-text">No change in the totals.</div>;
   const afar = (side: 'gains' | 'losses') =>
     others
       .filter((p) => p[side].length)
@@ -249,7 +332,8 @@ function Diff({ gd, diff: all, skin, phone, width }: { gd: GameData; diff: Build
           <DiffRows gd={gd} rows={p[side]} gain={side === 'gains'} power />
         </div>
       ));
-  const none = (side: 'gains' | 'losses') => (diff[side].length || others.some((p) => p[side].length) ? null : <div style={{ color: MUTED }}>None.</div>);
+  const none = (side: 'gains' | 'losses') =>
+    diff[side].length || others.some((p) => p[side].length) ? null : <div style={{ color: MUTED }}>None.</div>;
   return (
     <>
       {active.length ? (
@@ -288,7 +372,10 @@ function SwapLine({ gd, swap, phone }: { gd: GameData; swap: Swap; phone: boolea
     <div style={{ minWidth: 0 }}>
       {/* one line where there is room: the set, its pieces, its levels, the power it goes into */}
       <div style={{ fontSize: phone ? 20 : 17, lineHeight: 1.2 }}>
-        <span style={{ color: TEXT, ...rarityStyle(set ? setRarity(set) : undefined) }}>{set?.dn ?? 'Unknown set'}</span> <span style={{ color: '#fff' }}>x{swap.count}</span>{' '}
+        <span style={{ color: TEXT, ...rarityStyle(set ? setRarity(set) : undefined) }}>
+          {set?.dn ?? 'Unknown set'}
+        </span>{' '}
+        <span style={{ color: '#fff' }}>x{swap.count}</span>{' '}
         <span style={{ color: MUTED, fontSize: phone ? 15 : 13 }}>
           ({lo + 1}-{hi + 1})
         </span>{' '}
@@ -297,7 +384,22 @@ function SwapLine({ gd, swap, phone }: { gd: GameData; swap: Swap; phone: boolea
         <span style={{ whiteSpace: 'nowrap' }}>
           <span style={{ color: MUTED, fontSize: phone ? 15 : 13 }}>into</span>{' '}
           {/* an icon file that is not there leaves its room empty, never a broken picture */}
-          {power ? <img src={icon('powers', power.icon || 'power_missing')} alt="" draggable={false} onError={(e) => (e.currentTarget.style.visibility = 'hidden')} style={{ width: phone ? 26 : 22, height: phone ? 26 : 22, verticalAlign: 'middle', marginRight: 4, position: 'relative', top: -1 }} /> : null}
+          {power ? (
+            <img
+              src={icon('powers', power.icon || 'power_missing')}
+              alt=""
+              draggable={false}
+              onError={(e) => (e.currentTarget.style.visibility = 'hidden')}
+              style={{
+                width: phone ? 26 : 22,
+                height: phone ? 26 : 22,
+                verticalAlign: 'middle',
+                marginRight: 4,
+                position: 'relative',
+                top: -1,
+              }}
+            />
+          ) : null}
           <span style={{ color: '#fff', fontWeight: 700 }}>{power?.dn ?? 'a power'}</span>
         </span>
       </div>
@@ -316,10 +418,40 @@ function SwapLine({ gd, swap, phone }: { gd: GameData; swap: Swap; phone: boolea
 }
 
 /** A box the player ticks: a native check box with its label, sized for a finger on phones. */
-function Tick({ label, checked, onChange, testId, title, phone }: { label: string; checked: boolean; onChange: (on: boolean) => void; testId: string; title?: string; phone: boolean }) {
+function Tick({
+  label,
+  checked,
+  onChange,
+  testId,
+  title,
+  phone,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (on: boolean) => void;
+  testId: string;
+  title?: string;
+  phone: boolean;
+}) {
   return (
-    <label title={title} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: phone ? 44 : 28, cursor: 'pointer', marginRight: 16 }}>
-      <input type="checkbox" data-testid={testId} checked={checked} onChange={(e) => onChange(e.target.checked)} style={phone ? { width: 28, height: 28, margin: 0 } : { width: 18, height: 18, margin: 0 }} />
+    <label
+      title={title}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 8,
+        minHeight: phone ? 44 : 28,
+        cursor: 'pointer',
+        marginRight: 16,
+      }}
+    >
+      <input
+        type="checkbox"
+        data-testid={testId}
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        style={phone ? { width: 28, height: 28, margin: 0 } : { width: 18, height: 18, margin: 0 }}
+      />
       {label}
     </label>
   );
@@ -329,7 +461,12 @@ function Tick({ label, checked, onChange, testId, title, phone }: { label: strin
 function Note() {
   const note = useFinder((s) => s.note);
   return note ? (
-    <div className="body-text" data-testid="finder:note" role="status" style={{ color: BAD, fontSize: 16, marginBottom: 8 }}>
+    <div
+      className="body-text"
+      data-testid="finder:note"
+      role="status"
+      style={{ color: BAD, fontSize: 16, marginBottom: 8 }}
+    >
       {note}
     </div>
   ) : null;
@@ -342,7 +479,17 @@ function SearchLabel({ idle }: { idle: string }) {
 }
 
 /** The search form: priorities, kinds of sets, the wanted bonus and the additional ones, set type. */
-function SearchForm({ skin, sections, groups, phone }: { skin: Skin; sections: StatSection[]; groups: string[]; phone: boolean }) {
+function SearchForm({
+  skin,
+  sections,
+  groups,
+  phone,
+}: {
+  skin: Skin;
+  sections: StatSection[];
+  groups: string[];
+  phone: boolean;
+}) {
   const { query, setQuery } = useFinder(useShallow((s) => ({ query: s.query, setQuery: s.setQuery })));
   /** The set type box changed: a set type, every set type, or off to the overview to pick the powers to consider. */
   const setType = (value: string) => {
@@ -365,7 +512,8 @@ function SearchForm({ skin, sections, groups, phone }: { skin: Skin; sections: S
   const head = (text: string) => <TitleText style={{ fontSize: 18, marginTop: 14, marginBottom: 4 }}>{text}</TitleText>;
 
   /** Set, change or clear priority `i`, or its importance; a goal another row holds moves here. */
-  const setGoal = (i: number, patch: { goal?: GoalId | null; importance?: Importance }) => setQuery({ goals: setGoalAt(query.goals, i, patch) });
+  const setGoal = (i: number, patch: { goal?: GoalId | null; importance?: Importance }) =>
+    setQuery({ goals: setGoalAt(query.goals, i, patch) });
   const setExtra = (i: number, stat: string) => {
     const extra = query.extra.slice();
     if (!stat) extra.splice(i, 1);
@@ -392,7 +540,13 @@ function SearchForm({ skin, sections, groups, phone }: { skin: Skin; sections: S
         const cur = query.goals[i];
         return (
           <div key={i} style={row}>
-            <select data-testid={`finder:goal:${i}`} aria-label={`Priority ${i + 1}`} value={cur?.goal ?? ''} onChange={(e) => setGoal(i, { goal: (e.target.value as GoalId) || null })} style={{ ...select, flex: 3 }}>
+            <select
+              data-testid={`finder:goal:${i}`}
+              aria-label={`Priority ${i + 1}`}
+              value={cur?.goal ?? ''}
+              onChange={(e) => setGoal(i, { goal: (e.target.value as GoalId) || null })}
+              style={{ ...select, flex: 3 }}
+            >
               <option value="" style={option}>
                 {i === 0 ? 'Choose a priority' : 'Add a priority'}
               </option>
@@ -430,7 +584,9 @@ function SearchForm({ skin, sections, groups, phone }: { skin: Skin; sections: S
       ) : null}
 
       {head('Sets to look at')}
-      <div style={{ color: MUTED, fontSize: phone ? 16 : 13, marginBottom: 4 }}>Uncommon and rare sets always. Add:</div>
+      <div style={{ color: MUTED, fontSize: phone ? 16 : 13, marginBottom: 4 }}>
+        Uncommon and rare sets always. Add:
+      </div>
       <div>
         {TAGS.map((t) => (
           <Tick
@@ -444,7 +600,14 @@ function SearchForm({ skin, sections, groups, phone }: { skin: Skin; sections: S
           />
         ))}
       </div>
-      <Tick testId="finder:attuned" label="Attuned pieces" title="Place attuned pieces instead of crafted ones at the highest level that works" phone={phone} checked={!!query.attuned} onChange={(on) => setQuery({ attuned: on })} />
+      <Tick
+        testId="finder:attuned"
+        label="Attuned pieces"
+        title="Place attuned pieces instead of crafted ones at the highest level that works"
+        phone={phone}
+        checked={!!query.attuned}
+        onChange={(on) => setQuery({ attuned: on })}
+      />
 
       {head('Set bonus wanted')}
       <div style={row}>
@@ -452,7 +615,12 @@ function SearchForm({ skin, sections, groups, phone }: { skin: Skin; sections: S
           data-testid="finder:main"
           aria-label="Set bonus wanted"
           value={query.main?.stat ?? ''}
-          onChange={(e) => setQuery({ main: e.target.value ? { stat: e.target.value, depth: query.main?.depth ?? 'any' } : undefined, extra: query.extra.filter((k) => k !== e.target.value) })}
+          onChange={(e) =>
+            setQuery({
+              main: e.target.value ? { stat: e.target.value, depth: query.main?.depth ?? 'any' } : undefined,
+              extra: query.extra.filter((k) => k !== e.target.value),
+            })
+          }
           style={{ ...select, flex: 3 }}
         >
           <option value="" style={option}>
@@ -479,7 +647,13 @@ function SearchForm({ skin, sections, groups, phone }: { skin: Skin; sections: S
       {head('Also prefer')}
       {Array.from({ length: Math.min(MAX_EXTRA, query.extra.length + 1) }, (_, i) => (
         <div key={i} style={row}>
-          <select data-testid={`finder:extra:${i}`} aria-label={`Additional bonus ${i + 1}`} value={query.extra[i] ?? ''} onChange={(e) => setExtra(i, e.target.value)} style={{ ...select, flex: 1 }}>
+          <select
+            data-testid={`finder:extra:${i}`}
+            aria-label={`Additional bonus ${i + 1}`}
+            value={query.extra[i] ?? ''}
+            onChange={(e) => setExtra(i, e.target.value)}
+            style={{ ...select, flex: 1 }}
+          >
             <option value="" style={option}>
               {i === 0 ? 'No other bonus' : 'Add another bonus'}
             </option>
@@ -490,7 +664,13 @@ function SearchForm({ skin, sections, groups, phone }: { skin: Skin; sections: S
 
       {head('Set type')}
       <div style={row}>
-        <select data-testid="finder:group" aria-label="Set type" value={query.powers ? POWERS_PICKED : (query.groups?.[0] ?? '')} onChange={(e) => setType(e.target.value)} style={{ ...select, flex: 1 }}>
+        <select
+          data-testid="finder:group"
+          aria-label="Set type"
+          value={query.powers ? POWERS_PICKED : (query.groups?.[0] ?? '')}
+          onChange={(e) => setType(e.target.value)}
+          style={{ ...select, flex: 1 }}
+        >
           <option value={PICK_POWERS} style={option}>
             Select powers...
           </option>
@@ -540,7 +720,9 @@ interface ResultRowProps {
 function ResultRow({ gd, swap, kept, selected, phone, busy, onKeep, onSelect }: ResultRowProps) {
   const id = swapId(swap);
   const name = `${gd.boostSetById.get(swap.set)?.dn ?? 'Set'} into ${gd.powerById.get(swap.power)?.dn ?? 'a power'}`;
-  const warned = swap.warnings.length ? `${swap.warnings.length} ${swap.warnings.length === 1 ? 'warning' : 'warnings'}` : '';
+  const warned = swap.warnings.length
+    ? `${swap.warnings.length} ${swap.warnings.length === 1 ? 'warning' : 'warnings'}`
+    : '';
   // phones have no pointer to hover with: a tap would leave a hover behind that never clears
   const hover = phone
     ? {}
@@ -554,7 +736,16 @@ function ResultRow({ gd, swap, kept, selected, phone, busy, onKeep, onSelect }: 
       onClick={onSelect}
       {...hover}
       className="body-text"
-      style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', padding: phone ? '8px 8px' : '5px 8px', borderRadius: 10, border: `2px solid ${selected ? '#00d919' : 'transparent'}`, background: selected ? 'rgba(0,217,25,0.15)' : 'transparent' }}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 10,
+        cursor: 'pointer',
+        padding: phone ? '8px 8px' : '5px 8px',
+        borderRadius: 10,
+        border: `2px solid ${selected ? '#00d919' : 'transparent'}`,
+        background: selected ? 'rgba(0,217,25,0.15)' : 'transparent',
+      }}
     >
       <input
         type="checkbox"
@@ -569,10 +760,16 @@ function ResultRow({ gd, swap, kept, selected, phone, busy, onKeep, onSelect }: 
         style={{ flexShrink: 0, width: phone ? 28 : 20, height: phone ? 28 : 20, margin: 0 }}
       />
       {/* the keyboard's way to the row: Enter on it shows the swap, as a click anywhere on the row does (its name stands in for its text, so it says the warnings too) */}
-      <div {...pressKeys(onSelect, undefined, `${name}${warned ? `, ${warned}` : ''}: show its gains and losses`)} style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
+      <div
+        {...pressKeys(onSelect, undefined, `${name}${warned ? `, ${warned}` : ''}: show its gains and losses`)}
+        style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}
+      >
         <SwapLine gd={gd} swap={swap} phone={phone} />
         {swap.warnings.length ? (
-          <div title={swap.warnings.map((w) => warningText(gd, w)).join('\n')} style={{ marginLeft: 'auto', flexShrink: 0, color: WARN, fontSize: phone ? 17 : 14 }}>
+          <div
+            title={swap.warnings.map((w) => warningText(gd, w)).join('\n')}
+            style={{ marginLeft: 'auto', flexShrink: 0, color: WARN, fontSize: phone ? 17 : 14 }}
+          >
             {warned}
           </div>
         ) : null}
@@ -588,7 +785,16 @@ function ResultRow({ gd, swap, kept, selected, phone, busy, onKeep, onSelect }: 
 function SortLabel({ phone }: { phone: boolean }) {
   const { sort, stepSort } = useFinder(useShallow((s) => ({ sort: s.sort, stepSort: s.stepSort })));
   const name = sort.by === 'default' ? 'Default' : sort.by === 'power' ? 'Power' : 'Slots';
-  const said = sort.by === 'default' ? 'by rank' : sort.by === 'power' ? (sort.desc ? 'by power, Z to A' : 'by power, A to Z') : sort.desc ? 'most slots first' : 'fewest slots first';
+  const said =
+    sort.by === 'default'
+      ? 'by rank'
+      : sort.by === 'power'
+        ? sort.desc
+          ? 'by power, Z to A'
+          : 'by power, A to Z'
+        : sort.desc
+          ? 'most slots first'
+          : 'fewest slots first';
   const arrow = phone ? 16 : 13;
   return (
     <div
@@ -597,7 +803,17 @@ function SortLabel({ phone }: { phone: boolean }) {
       onClick={stepSort}
       {...pressKeys(stepSort, undefined, `Sorted ${said}. Press to change the order`)}
       title={`Sorted ${said}. Click to change the order`}
-      style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', color: WARN, fontSize: phone ? 19 : 16, minHeight: phone ? 44 : undefined, userSelect: 'none' }}
+      style={{
+        marginLeft: 'auto',
+        display: 'flex',
+        alignItems: 'center',
+        gap: 6,
+        cursor: 'pointer',
+        color: WARN,
+        fontSize: phone ? 19 : 16,
+        minHeight: phone ? 44 : undefined,
+        userSelect: 'none',
+      }}
     >
       {name}
       {sort.by === 'default' ? (
@@ -605,7 +821,14 @@ function SortLabel({ phone }: { phone: boolean }) {
       ) : (
         // the scroll bars' arrows (GameScroll)
         <span style={{ position: 'relative', display: 'inline-block', width: arrow, height: arrow }}>
-          <Sprite src={ui(`hud/map/map_zoom_${sort.desc ? 'down' : 'up'}arrow`)} x={0} y={0} w={arrow} h={arrow} tint={WARN} />
+          <Sprite
+            src={ui(`hud/map/map_zoom_${sort.desc ? 'down' : 'up'}arrow`)}
+            x={0}
+            y={0}
+            w={arrow}
+            h={arrow}
+            tint={WARN}
+          />
         </span>
       )}
     </div>
@@ -618,27 +841,36 @@ function SortLabel({ phone }: { phone: boolean }) {
  * (SortLabel) every placement is a row of its own.
  */
 function ResultList({ gd, phone, hasSlots }: { gd: GameData; phone: boolean; hasSlots: boolean }) {
-  const { result, busy, kept, selected, select, keep, drop, problem, loading, query, searched, searchedKept, sort } = useFinder(
-    useShallow((s) => ({
-      sort: s.sort,
-      result: s.result,
-      busy: s.progress !== null,
-      kept: s.kept,
-      selected: s.selected,
-      select: s.select,
-      keep: s.keep,
-      drop: s.drop,
-      problem: s.problem,
-      loading: s.loading,
-      query: s.query,
-      searched: s.searched,
-      searchedKept: s.searchedKept,
-    })),
-  );
+  const { result, busy, kept, selected, select, keep, drop, problem, loading, query, searched, searchedKept, sort } =
+    useFinder(
+      useShallow((s) => ({
+        sort: s.sort,
+        result: s.result,
+        busy: s.progress !== null,
+        kept: s.kept,
+        selected: s.selected,
+        select: s.select,
+        keep: s.keep,
+        drop: s.drop,
+        problem: s.problem,
+        loading: s.loading,
+        query: s.query,
+        searched: s.searched,
+        searchedKept: s.searchedKept,
+      })),
+    );
   const [more, setMore] = useState<ReadonlySet<number>>(new Set());
   const keptIds = useMemo(() => new Set(kept.map(swapId)), [kept]);
   // a kept swap shows under Kept only (a list not ranked again since it was kept still holds it)
-  const found = useMemo(() => sortSwaps(gd, (result?.swaps ?? []).filter((s) => !keptIds.has(swapId(s))), sort), [gd, result, keptIds, sort]);
+  const found = useMemo(
+    () =>
+      sortSwaps(
+        gd,
+        (result?.swaps ?? []).filter((s) => !keptIds.has(swapId(s))),
+        sort,
+      ),
+    [gd, result, keptIds, sort],
+  );
   const sets = useMemo(() => bySet(found), [found]);
   const keptShown = useMemo(() => sortSwaps(gd, kept, sort), [gd, kept, sort]);
   if (loading) return <div className="desc-text">Loading the build statistics...</div>;
@@ -654,17 +886,43 @@ function ResultList({ gd, phone, hasSlots }: { gd: GameData; phone: boolean; has
   const row = (s: RankedSwap) => {
     const id = swapId(s);
     const isKept = keptIds.has(id);
-    return <ResultRow key={id} gd={gd} swap={s} kept={isKept} selected={selected === id} phone={phone} busy={busy} onKeep={() => toggle(s, isKept)} onSelect={() => select(selected === id ? null : id)} />;
+    return (
+      <ResultRow
+        key={id}
+        gd={gd}
+        swap={s}
+        kept={isKept}
+        selected={selected === id}
+        phone={phone}
+        busy={busy}
+        onKeep={() => toggle(s, isKept)}
+        onSelect={() => select(selected === id ? null : id)}
+      />
+    );
   };
   const fold = (set: number) => setMore(new Set(more.has(set) ? [...more].filter((x) => x !== set) : [...more, set]));
   const small: CSSProperties = { fontSize: phone ? 16 : 13 };
   let results: ReactNode;
   if (!result) {
-    results = <div className="desc-text">{busy ? <SearchLabel idle="" /> : (queryProblem(query) ?? 'Press Search to rank the sets this build could slot.')}</div>;
+    results = (
+      <div className="desc-text">
+        {busy ? (
+          <SearchLabel idle="" />
+        ) : (
+          (queryProblem(query) ?? 'Press Search to rank the sets this build could slot.')
+        )}
+      </div>
+    );
   } else if (result.problem) {
     results = <div className="desc-text">{result.problem}</div>;
   } else if (!result.swaps.length) {
-    results = <div className="desc-text">{hasSlots ? 'Nothing found. Try another priority, or let more kinds of sets in.' : 'This build has no enhancement slots a set could go into yet.'}</div>;
+    results = (
+      <div className="desc-text">
+        {hasSlots
+          ? 'Nothing found. Try another priority, or let more kinds of sets in.'
+          : 'This build has no enhancement slots a set could go into yet.'}
+      </div>
+    );
   } else if (sort.by !== 'default') {
     results = found.map(row);
   } else {
@@ -672,7 +930,13 @@ function ResultList({ gd, phone, hasSlots }: { gd: GameData; phone: boolean; has
       <div key={g.set} style={{ marginBottom: 4 }}>
         {row(g.best)}
         {g.others.length ? (
-          <div className="body-text" data-testid={`finder:more:${g.set}`} onClick={() => fold(g.set)} {...pressKeys(() => fold(g.set))} style={{ ...small, color: MUTED, cursor: 'pointer', padding: phone ? '8px 46px' : '0 38px 4px' }}>
+          <div
+            className="body-text"
+            data-testid={`finder:more:${g.set}`}
+            onClick={() => fold(g.set)}
+            {...pressKeys(() => fold(g.set))}
+            style={{ ...small, color: MUTED, cursor: 'pointer', padding: phone ? '8px 46px' : '0 38px 4px' }}
+          >
             {more.has(g.set) ? 'Hide' : 'Show'} {g.others.length}
             {' other '}
             {g.others.length === 1 ? 'placement' : 'placements'}
@@ -684,7 +948,13 @@ function ResultList({ gd, phone, hasSlots }: { gd: GameData; phone: boolean; has
   }
   // the form changed since the list was ranked, or a ranking after a kept swap changed never finished
   const outOfDate =
-    !result || busy ? null : searched !== query ? 'The search has changed since this list was made.' : searchedKept !== kept ? 'Your kept swaps have changed since this list was made.' : null;
+    !result || busy
+      ? null
+      : searched !== query
+        ? 'The search has changed since this list was made.'
+        : searchedKept !== kept
+          ? 'Your kept swaps have changed since this list was made.'
+          : null;
   return (
     <div>
       <Note />
@@ -714,7 +984,12 @@ function KeptLine({ gd, swap }: { gd: GameData; swap: RankedSwap }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }}>
       <SwapLine gd={gd} swap={swap} phone />
-      <button data-testid={`finder:drop:${swap.key}`} className="info-button" style={{ position: 'static', marginLeft: 'auto', flexShrink: 0, height: 44, fontSize: 17 }} onClick={() => drop(swap.key)}>
+      <button
+        data-testid={`finder:drop:${swap.key}`}
+        className="info-button"
+        style={{ position: 'static', marginLeft: 'auto', flexShrink: 0, height: 44, fontSize: 17 }}
+        onClick={() => drop(swap.key)}
+      >
         Remove
       </button>
     </div>
@@ -729,10 +1004,28 @@ function KeptLine({ gd, swap }: { gd: GameData; swap: RankedSwap }) {
  * @param props.summary Always show the kept swaps together, each with a Remove button (the phone's Kept tab).
  * @param props.width The room its rows have (stage px), for the powers' bars.
  */
-function Detail({ gd, build, rules, skin, phone, summary, width }: { gd: GameData; build: Build; rules: BuildRules; skin: Skin; phone: boolean; summary: boolean; width: number }) {
+function Detail({
+  gd,
+  build,
+  rules,
+  skin,
+  phone,
+  summary,
+  width,
+}: {
+  gd: GameData;
+  build: Build;
+  rules: BuildRules;
+  skin: Skin;
+  phone: boolean;
+  summary: boolean;
+  width: number;
+}) {
   // phones have no hover: only a tap selects
   const hovered = useHover((h) => (phone ? null : h.swap));
-  const { result, kept, selected, sort } = useFinder(useShallow((s) => ({ result: s.result, kept: s.kept, selected: s.selected, sort: s.sort })));
+  const { result, kept, selected, sort } = useFinder(
+    useShallow((s) => ({ result: s.result, kept: s.kept, selected: s.selected, sort: s.sort })),
+  );
   const shown = useMemo(() => {
     if (summary) return null;
     const all = [...kept, ...(result?.swaps ?? [])];
@@ -767,7 +1060,10 @@ function Detail({ gd, build, rules, skin, phone, summary, width }: { gd: GameDat
         <SwapLine gd={gd} swap={shown} phone={phone} />
         {shown.displaced.length ? (
           // what it takes out, in short: a whole set as its count, part of one by its pieces
-          <div data-testid="finder:replaces" style={{ marginTop: 6, fontSize: phone ? 16 : 13, display: 'flex', gap: 6 }}>
+          <div
+            data-testid="finder:replaces"
+            style={{ marginTop: 6, fontSize: phone ? 16 : 13, display: 'flex', gap: 6 }}
+          >
             <span style={{ color: MUTED, flex: 'none' }}>Replaces</span>
             <div style={{ color: TEXT }}>
               {replacedLines(gd, shown.displaced).map((line, i) => (
@@ -792,7 +1088,9 @@ function Detail({ gd, build, rules, skin, phone, summary, width }: { gd: GameDat
     return (
       <div className="desc-text">
         {summary ? <Note /> : null}
-        {phone ? 'Tap a result to see its net gains and losses. Tick its box to keep it.' : 'Point at a result to see its net gains and losses. Tick its box to keep it.'}
+        {phone
+          ? 'Tap a result to see its net gains and losses. Tick its box to keep it.'
+          : 'Point at a result to see its net gains and losses. Tick its box to keep it.'}
         {' Kept swaps change nothing until you apply them.'}
       </div>
     );
@@ -814,7 +1112,13 @@ function Detail({ gd, build, rules, skin, phone, summary, width }: { gd: GameDat
 function SearchButton({ width, onSearch }: { width: number | string; onSearch: () => void }) {
   const ready = useFinder((s) => !!s.stats && !s.problem && !queryProblem(s.query) && s.progress === null);
   return (
-    <button data-testid="finder:search" className="info-button" style={{ position: 'static', width }} disabled={!ready} onClick={onSearch}>
+    <button
+      data-testid="finder:search"
+      className="info-button"
+      style={{ position: 'static', width }}
+      disabled={!ready}
+      onClick={onSearch}
+    >
       <SearchLabel idle="Search" />
     </button>
   );
@@ -828,12 +1132,26 @@ function SearchButton({ width, onSearch }: { width: number | string; onSearch: (
  * @param props.part Which part to draw.
  * @param props.width The room the sets' bars have (stage px).
  */
-function Shopping({ gd, skin, phone, width, part }: { gd: GameData; skin: Skin; phone: boolean; width: number; part: 'sets' | 'needs' | 'both' }) {
+function Shopping({
+  gd,
+  skin,
+  phone,
+  width,
+  part,
+}: {
+  gd: GameData;
+  skin: Skin;
+  phone: boolean;
+  width: number;
+  part: 'sets' | 'needs' | 'both';
+}) {
   const { list, recipes, data } = useShoppingList(gd);
   return (
     <>
       {part === 'needs' ? null : <Note />}
-      {part === 'needs' ? null : <ShopSets gd={gd} skin={skin} list={list} phone={phone} width={width} recipes={data} />}
+      {part === 'needs' ? null : (
+        <ShopSets gd={gd} skin={skin} list={list} phone={phone} width={width} recipes={data} />
+      )}
       {part === 'both' && list.sets.length ? <div style={{ height: 12 }} /> : null}
       {part === 'sets' ? null : <ShopNeeds gd={gd} list={list} phone={phone} recipes={recipes} />}
     </>
@@ -856,12 +1174,42 @@ function PickPowers({ skin, onDone }: { skin: Skin; onDone: () => void }) {
   useEffect(() => ref.current?.querySelector<HTMLElement>('button, [role="button"]')?.focus(), []);
   return (
     // read out as it changes: what to do, and how many powers are picked
-    <div ref={ref} data-testid="finder:picking" className="abs" role="status" aria-label={`Select powers to consider: ${n} picked. Done or Escape returns to the set finder.`} style={{ left: 0, top: 0, zIndex: 60 }}>
-      {stage.phone ? <div className="abs" style={{ left: 0, top: box.y - 10, width: stage.w, height: box.h + 20, background: '#000' }} /> : null}
+    <div
+      ref={ref}
+      data-testid="finder:picking"
+      className="abs"
+      role="status"
+      aria-label={`Select powers to consider: ${n} picked. Done or Escape returns to the set finder.`}
+      style={{ left: 0, top: 0, zIndex: 60 }}
+    >
+      {stage.phone ? (
+        <div
+          className="abs"
+          style={{ left: 0, top: box.y - 10, width: stage.w, height: box.h + 20, background: '#000' }}
+        />
+      ) : null}
       <FlatFrame x={box.x} y={box.y} w={box.w} h={box.h} sc={S} border={color} back="#000" />
-      <GameText font="game_12" scale={S} x={box.x + box.w / 2} y={box.y + box.h / 2} centerY align="center" colors={[color, color]} text="Select Powers to Consider" z={2} />
+      <GameText
+        font="game_12"
+        scale={S}
+        x={box.x + box.w / 2}
+        y={box.y + box.h / 2}
+        centerY
+        align="center"
+        colors={[color, color]}
+        text="Select Powers to Consider"
+        z={2}
+      />
       {/* InfoButton is centered on its point */}
-      <InfoButton skin={skin} x={box.doneX + box.doneW / 2} y={box.y + box.h / 2} w={box.doneW} h={box.h} text="Done" onClick={onDone} />
+      <InfoButton
+        skin={skin}
+        x={box.doneX + box.doneW / 2}
+        y={box.y + box.h / 2}
+        w={box.doneW}
+        h={box.h}
+        text="Done"
+        onClick={onDone}
+      />
     </div>
   );
 }
@@ -884,7 +1232,25 @@ const LIST_TAB = 3;
  */
 export default function SetFinder({ skin }: { skin: Skin }) {
   const { gd, build } = useStore(useShallow((s) => ({ gd: s.gd, build: s.build })));
-  const { prepare, search, stop, stats, busy, kept, link, apply, selected, result, keep, drop, setQuery, openShopping, clearShopping, openedNewBuild, saved } = useFinder(
+  const {
+    prepare,
+    search,
+    stop,
+    stats,
+    busy,
+    kept,
+    link,
+    apply,
+    selected,
+    result,
+    keep,
+    drop,
+    setQuery,
+    openShopping,
+    clearShopping,
+    openedNewBuild,
+    saved,
+  } = useFinder(
     useShallow((s) => ({
       prepare: s.prepare,
       search: s.search,
@@ -933,9 +1299,15 @@ export default function SetFinder({ skin }: { skin: Skin }) {
   // a search still running when the pane closes is given up
   useEffect(() => stop, [stop]);
   const rules = useMemo(() => (gd && build ? new BuildRules(gd, build) : null), [gd, build]);
-  const sections = useMemo(() => (gd && build && stats ? bonusChoices(gd, stats, gd.archetype(build.at).n) : []), [gd, build, stats]);
+  const sections = useMemo(
+    () => (gd && build && stats ? bonusChoices(gd, stats, gd.archetype(build.at).n) : []),
+    [gd, build, stats],
+  );
   const groups = useMemo(() => (gd && rules ? setGroupsOf(gd, rules.entries()) : []), [gd, rules]);
-  const pickable = useMemo(() => (rules ? pickablePowers(rules.entries(), (p) => rules.slottable(p), rules.lastLevel()) : []), [rules]);
+  const pickable = useMemo(
+    () => (rules ? pickablePowers(rules.entries(), (p) => rules.slottable(p), rules.lastLevel()) : []),
+    [rules],
+  );
   // the shopping list has something to show: a kept swap's pieces, or what the browser keeps from
   // swaps applied before (read again when the kept swaps or the list shown change)
   // and when another tab of the planner saves its list, which the browser tells with a storage event)
@@ -964,7 +1336,14 @@ export default function SetFinder({ skin }: { skin: Skin }) {
   );
   const applyButtons = (width: number | string, short = false): ReactNode => (
     <>
-      <button data-testid="finder:apply" className="info-button" title="Puts the kept swaps into this build" style={{ position: 'static', width, padding: short ? 0 : undefined }} disabled={!kept.length} onClick={() => void apply()}>
+      <button
+        data-testid="finder:apply"
+        className="info-button"
+        title="Puts the kept swaps into this build"
+        style={{ position: 'static', width, padding: short ? 0 : undefined }}
+        disabled={!kept.length}
+        onClick={() => void apply()}
+      >
         {short ? 'Apply' : 'Apply to this build'}
       </button>
       {link ? (
@@ -979,12 +1358,26 @@ export default function SetFinder({ skin }: { skin: Skin }) {
           onClick={openedNewBuild}
           onAuxClick={(e) => (e.button === 1 ? openedNewBuild() : undefined)}
           title="Leaves this build as it is and opens the changed one in a new tab"
-          style={{ position: 'static', width, padding: short ? 0 : undefined, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', boxSizing: 'border-box' }}
+          style={{
+            position: 'static',
+            width,
+            padding: short ? 0 : undefined,
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            textDecoration: 'none',
+            boxSizing: 'border-box',
+          }}
         >
           {short ? 'New build' : 'Open as new build'}
         </a>
       ) : (
-        <button data-testid="finder:newbuild" className="info-button" style={{ position: 'static', width, padding: short ? 0 : undefined }} disabled>
+        <button
+          data-testid="finder:newbuild"
+          className="info-button"
+          style={{ position: 'static', width, padding: short ? 0 : undefined }}
+          disabled
+        >
           {short ? 'New build' : 'Open as new build'}
         </button>
       )}
@@ -992,7 +1385,14 @@ export default function SetFinder({ skin }: { skin: Skin }) {
   );
 
   const clearButton = (width: number | string): ReactNode => (
-    <button data-testid="shop:clear" className="info-button" title="Empties the shopping list this browser keeps" style={{ position: 'static', width }} disabled={!saved} onClick={() => void clearShopping()}>
+    <button
+      data-testid="shop:clear"
+      className="info-button"
+      title="Empties the shopping list this browser keeps"
+      style={{ position: 'static', width }}
+      disabled={!saved}
+      onClick={() => void clearShopping()}
+    >
       Clear list
     </button>
   );
@@ -1014,7 +1414,18 @@ export default function SetFinder({ skin }: { skin: Skin }) {
         <div onClick={(e) => e.stopPropagation()}>
           <MenuFrame x={6} y={6} w={W - 12} h={bottom - 6} r25 style={{ background: skin.panel }} skin={skin} />
           <SetTitle x={18} y={18} size={24} width={W - 60} text={FINDER_NAME} skin={skin} />
-          <PhoneTabs skin={skin} labels={PHONE_TABS.map((t, i) => (i === 2 && kept.length ? `Kept (${kept.length})` : t))} active={tab} onChange={setTab} y={tabsY} x={16} width={W - 20} clickSounds={['powerselect2']} disabled={PHONE_TABS.map((_, i) => i === LIST_TAB && !canShop && tab !== LIST_TAB)} testId="finder:tabs" />
+          <PhoneTabs
+            skin={skin}
+            labels={PHONE_TABS.map((t, i) => (i === 2 && kept.length ? `Kept (${kept.length})` : t))}
+            active={tab}
+            onChange={setTab}
+            y={tabsY}
+            x={16}
+            width={W - 20}
+            clickSounds={['powerselect2']}
+            disabled={PHONE_TABS.map((_, i) => i === LIST_TAB && !canShop && tab !== LIST_TAB)}
+            testId="finder:tabs"
+          />
           <div className="abs scroll-y" style={{ left: 16, top, width: W - 32, height: listH }}>
             {tab === 0 ? (
               <SearchForm skin={skin} sections={sections} groups={groups} phone />
@@ -1029,12 +1440,18 @@ export default function SetFinder({ skin }: { skin: Skin }) {
           {tab === 1 ? (
             <>
               <MenuFrame x={10} y={top + listH + 8} w={W - 20} h={room - listH - 8} skin={skin} />
-              <div className="abs scroll-y" style={{ left: 22, top: top + listH + 18, width: W - 44, height: room - listH - 28 }}>
+              <div
+                className="abs scroll-y"
+                style={{ left: 22, top: top + listH + 18, width: W - 44, height: room - listH - 28 }}
+              >
                 <Detail gd={gd} build={build} rules={rules} skin={skin} phone summary={false} width={W - 44 - 12} />
               </div>
             </>
           ) : null}
-          <div className="abs" style={{ left: 16, top: btnY, width: W - 32, display: 'flex', justifyContent: 'center', gap: 10 }}>
+          <div
+            className="abs"
+            style={{ left: 16, top: btnY, width: W - 32, display: 'flex', justifyContent: 'center', gap: 10 }}
+          >
             {tab === 0 ? (
               <>
                 <SearchButton width={btnW * 2} onSearch={runSearch} />
@@ -1085,21 +1502,45 @@ export default function SetFinder({ skin }: { skin: Skin }) {
       <div className="overlay" onClick={close}>
         <div onClick={(e) => e.stopPropagation()}>
           <MenuFrame x={F.x} y={F.y} w={F.w} h={F.h} r25 style={{ background: skin.panel }} skin={skin} />
-          <SetTitle x={F.x + 40} y={F.y + 20} size={34} width={F.w - 80} text={`${FINDER_NAME}: Shopping List`} skin={skin} />
+          <SetTitle
+            x={F.x + 40}
+            y={F.y + 20}
+            size={34}
+            width={F.w - 80}
+            text={`${FINDER_NAME}: Shopping List`}
+            skin={skin}
+          />
           <MenuFrame x={sets.x} y={paneY} w={sets.w} h={paneH} skin={skin} />
-          <div className="abs scroll-y" style={{ left: sets.x + 14, top: paneY + 12, width: sets.w - 28, height: paneH - 24 }}>
+          <div
+            className="abs scroll-y"
+            style={{ left: sets.x + 14, top: paneY + 12, width: sets.w - 28, height: paneH - 24 }}
+          >
             <Shopping gd={gd} skin={skin} phone={false} width={sets.w - 44} part="sets" />
           </div>
           <MenuFrame x={needs.x} y={paneY} w={needs.w} h={paneH} skin={skin} />
-          <div className="abs scroll-y" style={{ left: needs.x + 18, top: paneY + 14, width: needs.w - 36, height: paneH - 28 }}>
+          <div
+            className="abs scroll-y"
+            style={{ left: needs.x + 18, top: paneY + 14, width: needs.w - 36, height: paneH - 28 }}
+          >
             <Shopping gd={gd} skin={skin} phone={false} width={needs.w - 36} part="needs" />
           </div>
-          <div className="abs" style={{ left: sets.x, top: btnY, width: sets.w, display: 'flex', justifyContent: 'flex-start' }}>
-            <button data-testid="shop:back" className="info-button" style={{ position: 'static', width: 240 }} onClick={() => setShopping(false)}>
+          <div
+            className="abs"
+            style={{ left: sets.x, top: btnY, width: sets.w, display: 'flex', justifyContent: 'flex-start' }}
+          >
+            <button
+              data-testid="shop:back"
+              className="info-button"
+              style={{ position: 'static', width: 240 }}
+              onClick={() => setShopping(false)}
+            >
               Back to the search
             </button>
           </div>
-          <div className="abs" style={{ left: needs.x, top: btnY, width: needs.w, display: 'flex', justifyContent: 'flex-end', gap: 14 }}>
+          <div
+            className="abs"
+            style={{ left: needs.x, top: btnY, width: needs.w, display: 'flex', justifyContent: 'flex-end', gap: 14 }}
+          >
             {clearButton(160)}
             {closeButton(120)}
           </div>
@@ -1116,18 +1557,52 @@ export default function SetFinder({ skin }: { skin: Skin }) {
           <SearchForm skin={skin} sections={sections} groups={groups} phone={false} />
         </div>
         <MenuFrame x={list.x} y={paneY} w={list.w} h={paneH} skin={skin} />
-        <div className="abs scroll-y" style={{ left: list.x + 14, top: paneY + 12, width: list.w - 28, height: paneH - 24 }}>
+        <div
+          className="abs scroll-y"
+          style={{ left: list.x + 14, top: paneY + 12, width: list.w - 28, height: paneH - 24 }}
+        >
           <ResultList gd={gd} phone={false} hasSlots={hasSlots} />
         </div>
         <MenuFrame x={det.x} y={paneY} w={det.w} h={paneH} skin={skin} />
-        <div className="abs scroll-y" style={{ left: det.x + 18, top: paneY + 14, width: det.w - 36, height: paneH - 28 }}>
-          <Detail gd={gd} build={build} rules={rules} skin={skin} phone={false} summary={false} width={det.w - 36 - 12} />
+        <div
+          className="abs scroll-y"
+          style={{ left: det.x + 18, top: paneY + 14, width: det.w - 36, height: paneH - 28 }}
+        >
+          <Detail
+            gd={gd}
+            build={build}
+            rules={rules}
+            skin={skin}
+            phone={false}
+            summary={false}
+            width={det.w - 36 - 12}
+          />
         </div>
-        <div className="abs" style={{ left: form.x, top: btnY, width: form.w, display: 'flex', justifyContent: 'center' }}>
+        <div
+          className="abs"
+          style={{ left: form.x, top: btnY, width: form.w, display: 'flex', justifyContent: 'center' }}
+        >
           <SearchButton width={220} onSearch={runSearch} />
         </div>
-        <div className="abs" style={{ left: list.x, top: btnY, width: det.x + det.w - list.x, display: 'flex', justifyContent: 'flex-end', gap: 14 }}>
-          <button data-testid="finder:shopping" className="info-button" title="What the kept and applied swaps need: recipes, salvage and enhancements" style={{ position: 'static', width: 190 }} disabled={!canShop} onClick={() => setShopping(true)}>
+        <div
+          className="abs"
+          style={{
+            left: list.x,
+            top: btnY,
+            width: det.x + det.w - list.x,
+            display: 'flex',
+            justifyContent: 'flex-end',
+            gap: 14,
+          }}
+        >
+          <button
+            data-testid="finder:shopping"
+            className="info-button"
+            title="What the kept and applied swaps need: recipes, salvage and enhancements"
+            style={{ position: 'static', width: 190 }}
+            disabled={!canShop}
+            onClick={() => setShopping(true)}
+          >
             Shopping List
           </button>
           {applyButtons(210)}

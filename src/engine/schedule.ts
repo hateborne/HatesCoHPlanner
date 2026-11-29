@@ -64,7 +64,9 @@ export function respecSteps(steps: LevelStep[], end: number): LevelStep[] {
   // pick 0 is level 1's primary and pick 1 its secondary (BuildRules.powerOption); the respec asks
   // the secondary first, as the I24 code already did for VEATs (uiReSpec.c pickingPrimary)
   const order = (p: number[]) => (p.includes(0) && p.includes(1) ? [1, 0, ...p.filter((k) => k > 1)] : p);
-  const powers: LevelStep[] = upTo.filter((s) => s.picks.length).map((s) => ({ level: s.level, picks: order(s.picks), slots: 0 }));
+  const powers: LevelStep[] = upTo
+    .filter((s) => s.picks.length)
+    .map((s) => ({ level: s.level, picks: order(s.picks), slots: 0 }));
   const slotLevels = upTo.flatMap((s) => Array.from({ length: s.slots }, () => s.level));
   return slotLevels.length ? [...powers, { level: end, picks: [], slots: slotLevels.length, slotLevels }] : powers;
 }

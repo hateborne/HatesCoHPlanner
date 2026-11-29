@@ -83,7 +83,13 @@ function amount(key: string, v: number): string {
 /** @return A markdown table. */
 function table(head: string[], rows: (string | number)[][]): string {
   if (!rows.length) return '_None._\n';
-  return [`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...rows.map((r) => `| ${r.join(' | ')} |`)].join('\n') + '\n';
+  return (
+    [
+      `| ${head.join(' | ')} |`,
+      `|${head.map(() => '---').join('|')}|`,
+      ...rows.map((r) => `| ${r.join(' | ')} |`),
+    ].join('\n') + '\n'
+  );
 }
 
 /** @return A tally's rows, largest first, at most `top`. */
@@ -118,7 +124,9 @@ export function reportText(gd: GameData, run: Run): string {
   const failed = [...run.failures.values()].reduce((a, v) => a + v, 0);
 
   out.push(`# Build research report -- data ${run.stats.dataVersion}\n`);
-  out.push(`Generated ${run.generated} (UTC) by \`npm run research\`. Aggregates only; the builds themselves stay on the machine that ran it.\n`);
+  out.push(
+    `Generated ${run.generated} (UTC) by \`npm run research\`. Aggregates only; the builds themselves stay on the machine that ran it.\n`,
+  );
 
   out.push('## What was read\n');
   out.push(
@@ -144,10 +152,17 @@ export function reportText(gd: GameData, run: Run): string {
   out.push('Builds by file-name tag (a build can carry several):\n');
   out.push(table(['Tag', 'Builds'], tallyRows(run.tags)));
   out.push('Builds by Mids database year:\n');
-  out.push(table(['Year', 'Builds'], [...run.midsDb].sort((a, b) => a[0].localeCompare(b[0], 'en'))));
+  out.push(
+    table(
+      ['Year', 'Builds'],
+      [...run.midsDb].sort((a, b) => a[0].localeCompare(b[0], 'en')),
+    ),
+  );
 
   out.push('## Import check\n');
-  out.push(`Every build was imported against ${run.stats.dataVersion} with the planner's own Mids importer. ${run.imported - run.warned} of ${run.imported} imported with no warning.\n`);
+  out.push(
+    `Every build was imported against ${run.stats.dataVersion} with the planner's own Mids importer. ${run.imported - run.warned} of ${run.imported} imported with no warning.\n`,
+  );
   out.push('### Builds that could not be imported\n');
   out.push(table(['Reason', 'Builds'], tallyRows(run.failures, 40)));
   for (const [cat, items] of run.warnings) {
@@ -158,7 +173,9 @@ export function reportText(gd: GameData, run: Run): string {
   out.push('### Repairs by checkBuild\n');
   out.push(table(['Repair', 'Times'], tallyRows(run.fixes, 25)));
   out.push(`### Rule issues the planner flags (${run.flagged} builds)\n`);
-  out.push('A Mids build can break a game rule Mids does not check, so these are leads to look into, not proven planner faults.\n');
+  out.push(
+    'A Mids build can break a game rule Mids does not check, so these are leads to look into, not proven planner faults.\n',
+  );
   out.push(table(['Issue', 'Builds'], tallyRows(run.issues, 30)));
 
   out.push('## Builds counted, by archetype\n');
@@ -174,7 +191,7 @@ export function reportText(gd: GameData, run: Run): string {
 
   out.push('## Stat values, all archetypes\n');
   out.push(
-    'Share: the mean share of a build\'s set bonuses spent on the stat, counted in typical bonuses. Offered: the stat\'s share of every set bonus in the game. Lift = share / offered: over 1 means builds seek the stat out.\n',
+    "Share: the mean share of a build's set bonuses spent on the stat, counted in typical bonuses. Offered: the stat's share of every set bonus in the game. Lift = share / offered: over 1 means builds seek the stat out.\n",
   );
   out.push(
     table(
@@ -192,7 +209,14 @@ export function reportText(gd: GameData, run: Run): string {
         Object.entries(all.stats)
           .filter(([k, s]) => family(k) === fam && (s.share > 0 || s.total > 0))
           .sort((a, b) => b[1].share - a[1].share)
-          .map(([k, s]) => [statLabel(gd, k), pct(s.share), s.lift.toFixed(2), pct(s.unit), pct(s.total), pct(s.bonus)]),
+          .map(([k, s]) => [
+            statLabel(gd, k),
+            pct(s.share),
+            s.lift.toFixed(2),
+            pct(s.unit),
+            pct(s.total),
+            pct(s.bonus),
+          ]),
       ),
     );
   }
@@ -203,7 +227,14 @@ export function reportText(gd: GameData, run: Run): string {
       Object.entries(all.stats)
         .filter(([k, s]) => !['def', 'res', 'dmg'].includes(family(k)) && s.share > 0)
         .sort((a, b) => b[1].share - a[1].share)
-        .map(([k, s]) => [statLabel(gd, k), pct(s.share), s.lift.toFixed(2), amount(k, s.unit), amount(k, s.total), amount(k, s.bonus)]),
+        .map(([k, s]) => [
+          statLabel(gd, k),
+          pct(s.share),
+          s.lift.toFixed(2),
+          amount(k, s.unit),
+          amount(k, s.total),
+          amount(k, s.bonus),
+        ]),
     ),
   );
 
@@ -227,9 +258,13 @@ export function reportText(gd: GameData, run: Run): string {
   );
 
   out.push('## Needs: status protection added with enhancements\n');
-  out.push('Share of a group\'s builds whose enhancements (set bonuses, globals or the pieces themselves) add protection, where at least half do.\n');
-  const groupDn = (n: string) => gd.archetypeByName.get(n.toLowerCase())?.dn ?? gd.setByName.get(n.toLowerCase())?.dn ?? n;
-  const kind = (n: string) => (gd.archetypeByName.has(n.toLowerCase()) ? 'Archetype' : (n.split('.')[0] ?? '').replace(/_/g, ' '));
+  out.push(
+    "Share of a group's builds whose enhancements (set bonuses, globals or the pieces themselves) add protection, where at least half do.\n",
+  );
+  const groupDn = (n: string) =>
+    gd.archetypeByName.get(n.toLowerCase())?.dn ?? gd.setByName.get(n.toLowerCase())?.dn ?? n;
+  const kind = (n: string) =>
+    gd.archetypeByName.has(n.toLowerCase()) ? 'Archetype' : (n.split('.')[0] ?? '').replace(/_/g, ' ');
   out.push(
     table(
       ['Group', 'Kind', 'Stat', 'Builds adding it', 'Typical amount'],
@@ -256,8 +291,15 @@ export function reportText(gd: GameData, run: Run): string {
   for (const [n, s] of sets) byTier.set(tier(n), (byTier.get(tier(n)) ?? 0) + s.pieces.reduce((a, v) => a + v, 0));
   const uses = [...byTier.values()].reduce((a, v) => a + v, 0);
   out.push('Set placements by rarity:\n');
-  out.push(table(['Rarity', 'Placements', 'Share'], tallyRows(byTier).map(([t, c]) => [t, c, pct(c / uses)])));
-  out.push(`Sets no counted build slots for a bonus: ${gd.boostSets.length - sets.length} of ${gd.boostSets.length}.\n`);
+  out.push(
+    table(
+      ['Rarity', 'Placements', 'Share'],
+      tallyRows(byTier).map(([t, c]) => [t, c, pct(c / uses)]),
+    ),
+  );
+  out.push(
+    `Sets no counted build slots for a bonus: ${gd.boostSets.length - sets.length} of ${gd.boostSets.length}.\n`,
+  );
 
   out.push('## Unique pieces\n');
   out.push('Pieces whose own global effect a build earns, by share of builds.\n');
@@ -296,9 +338,19 @@ export function reportText(gd: GameData, run: Run): string {
     ),
   );
   out.push('Enhancements by family:\n');
-  out.push(table(['Family', 'Share'], tallyRows(kinds).map(([k, v]) => [k, pct(v / filled)])));
+  out.push(
+    table(
+      ['Family', 'Share'],
+      tallyRows(kinds).map(([k, v]) => [k, pct(v / filled)]),
+    ),
+  );
   out.push('Crafted set pieces by level (the 8 most used):\n');
-  out.push(table(['Level', 'Share'], tallyRows(levels, 8).map(([l, v]) => [l, pct(v / sum((f) => f.crafted))])));
+  out.push(
+    table(
+      ['Level', 'Share'],
+      tallyRows(levels, 8).map(([l, v]) => [l, pct(v / sum((f) => f.crafted))]),
+    ),
+  );
 
   return out.join('\n');
 }

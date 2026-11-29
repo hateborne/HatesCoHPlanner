@@ -27,7 +27,19 @@ const close = () => useHover.setState({ press: null });
  * @param props.level 0-based level the numbers are shown at (the build's last level).
  * @param props.rules Rules view of the build on screen (its damage boosts, for a power's info).
  */
-export function PhoneTipLayer({ gd, skin, at, level, rules }: { gd: GameData; skin: Skin; at: Archetype; level: number; rules: BuildRules }) {
+export function PhoneTipLayer({
+  gd,
+  skin,
+  at,
+  level,
+  rules,
+}: {
+  gd: GameData;
+  skin: Skin;
+  at: Archetype;
+  level: number;
+  rules: BuildRules;
+}) {
   const press = useHover((h) => h.press);
   if (!press || press.kind === 'set') return null; // a set's bonuses: the picker's own layer
   return <PhoneTip gd={gd} skin={skin} at={at} level={level} rules={rules} press={press} />;
@@ -48,7 +60,21 @@ export function PhoneSetTipLayer({ gd, skin }: { gd: GameData; skin: Skin }) {
   );
 }
 
-function PhoneTip({ gd, skin, at, level, rules, press }: { gd: GameData; skin: Skin; at: Archetype; level: number; rules: BuildRules; press: PressTip }) {
+function PhoneTip({
+  gd,
+  skin,
+  at,
+  level,
+  rules,
+  press,
+}: {
+  gd: GameData;
+  skin: Skin;
+  at: Archetype;
+  level: number;
+  rules: BuildRules;
+  press: PressTip;
+}) {
   let body;
   if (press.kind === 'power') {
     body = (
@@ -91,7 +117,9 @@ function PhoneTipBox({ skin, press, children }: { skin: Skin; press: { x: number
   const r = wrap?.getBoundingClientRect();
   const y = r && r.height ? ((press.y - r.top) / r.height) * stage.h : stage.h / 2;
   const below = y < stage.h / 2;
-  const place = below ? { top: y + GAP, maxHeight: stage.h - (y + GAP) - MARGIN } : { bottom: stage.h - (y - GAP), maxHeight: y - GAP - MARGIN };
+  const place = below
+    ? { top: y + GAP, maxHeight: stage.h - (y + GAP) - MARGIN }
+    : { bottom: stage.h - (y - GAP), maxHeight: y - GAP - MARGIN };
   return (
     <>
       {/* a tap anywhere closes it, and does nothing else */}
@@ -100,7 +128,21 @@ function PhoneTipBox({ skin, press, children }: { skin: Skin; press: { x: number
         className="abs scroll-y"
         role="tooltip"
         onClick={close}
-        style={{ left: MARGIN, width: stage.w - 2 * MARGIN, ...place, zIndex: 67, boxSizing: 'border-box', padding: `${PX * 0.6}px ${PX * 0.8}px`, background: skin.panel, border: `2px solid ${skin.panelBorder}`, borderRadius: PX * 0.6, fontFamily: "'Montreal'", fontSize: PX, lineHeight: 1.3, color: '#ffffff' }}
+        style={{
+          left: MARGIN,
+          width: stage.w - 2 * MARGIN,
+          ...place,
+          zIndex: 67,
+          boxSizing: 'border-box',
+          padding: `${PX * 0.6}px ${PX * 0.8}px`,
+          background: skin.panel,
+          border: `2px solid ${skin.panelBorder}`,
+          borderRadius: PX * 0.6,
+          fontFamily: "'Montreal'",
+          fontSize: PX,
+          lineHeight: 1.3,
+          color: '#ffffff',
+        }}
       >
         {children}
       </div>

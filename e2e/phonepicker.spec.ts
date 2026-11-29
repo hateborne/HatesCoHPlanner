@@ -23,7 +23,14 @@ async function longPress(l: Locator): Promise<void> {
   await l.scrollIntoViewIfNeeded();
   await l.evaluate(async (el, ms) => {
     const r = el.getBoundingClientRect();
-    const at = { bubbles: true, pointerType: 'touch', pointerId: 7, isPrimary: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+    const at = {
+      bubbles: true,
+      pointerType: 'touch',
+      pointerId: 7,
+      isPrimary: true,
+      clientX: r.left + r.width / 2,
+      clientY: r.top + r.height / 2,
+    };
     el.dispatchEvent(new PointerEvent('pointerdown', at));
     await new Promise((done) => setTimeout(done, ms));
     el.dispatchEvent(new PointerEvent('pointerup', at));

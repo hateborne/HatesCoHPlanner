@@ -5,7 +5,17 @@ import { readPetsFile } from './pets.ts';
 import { dataRoot, DEFAULT_SERVER, type GameServer } from './servers.ts';
 import type { GameVersion } from './versions.ts';
 import type { Watch } from './watch.ts';
-import type { Archetype, BoostSet, BoostsFile, Core, HenchmenFile, InfoFile, PetsFile, Power, Powerset } from './types.ts';
+import type {
+  Archetype,
+  BoostSet,
+  BoostsFile,
+  Core,
+  HenchmenFile,
+  InfoFile,
+  PetsFile,
+  Power,
+  Powerset,
+} from './types.ts';
 
 /** Where an enhancement sits inside an IO set. */
 export interface BoostSetRef {
@@ -301,7 +311,11 @@ export class GameData {
     const fromPets = this.pets?.classes[cls]?.[t];
     const fromHenchmen = this.henchmen?.classes[cls]?.mod[t];
     const vals =
-      fromPets !== undefined ? this.pets?.tables[fromPets] : fromHenchmen !== undefined ? this.henchmen?.tables[fromHenchmen] : undefined;
+      fromPets !== undefined
+        ? this.pets?.tables[fromPets]
+        : fromHenchmen !== undefined
+          ? this.henchmen?.tables[fromHenchmen]
+          : undefined;
     if (fromPets !== undefined || fromHenchmen !== undefined) {
       if (!Array.isArray(vals) || vals.length === 0) return 0;
       const v = vals[Math.max(0, Math.min(vals.length - 1, level))];
@@ -347,19 +361,29 @@ export const HENCHMEN_FOLDER = 'henchmen';
  *   giving it up fails the load at once. The extra files are not under it.
  * @return Indexed game data.
  */
-export async function loadGameData(server: GameServer, base: string, version: GameVersion, watch?: Watch): Promise<GameData> {
+export async function loadGameData(
+  server: GameServer,
+  base: string,
+  version: GameVersion,
+  watch?: Watch,
+): Promise<GameData> {
   const data = dataRoot(server, base);
   const root = `${data}${version.id}/`;
   const q = version.hash ? `?v=${version.hash}` : '';
   // the four files every build opens on: by their brotli copies where the site has them (packed.ts)
-  const get = async <T,>(f: string): Promise<T> => {
+  const get = async <T>(f: string): Promise<T> => {
     const r = await fetchJson(root + f, q, /*copies=*/ undefined, watch);
     if (!r.ok) throw new Error(`game data ${version.id}/${f} is missing (HTTP ${r.status})`);
     return (await r.json()) as T;
   };
   let files: [Core, Powerset[], Power[], BoostsFile];
   try {
-    files = await Promise.all([get<Core>('core.json'), get<Powerset[]>('powersets.json'), get<Power[]>('powers.json'), get<BoostsFile>('boosts.json')]);
+    files = await Promise.all([
+      get<Core>('core.json'),
+      get<Powerset[]>('powersets.json'),
+      get<Power[]>('powers.json'),
+      get<BoostsFile>('boosts.json'),
+    ]);
   } catch (e) {
     // one file failed, so the load has: the others are not left under way with nobody waiting
     watch?.cancel();
@@ -379,7 +403,11 @@ export async function loadGameData(server: GameServer, base: string, version: Ga
       .catch(() => undefined)
       .finally(() => done?.());
   };
-  extra(PETS_FOLDER, (raw) => gd.setPets(raw), () => gd.settlePets());
+  extra(
+    PETS_FOLDER,
+    (raw) => gd.setPets(raw),
+    () => gd.settlePets(),
+  );
   extra(INFO_FOLDER, (raw) => gd.setInfo(raw, version.id));
   // the real pets file only once a build asks for it (requestHenchmen); a fetch the network fails
   // is armed again for the next ask (a missing, refused or unreadable file is not)

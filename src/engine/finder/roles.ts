@@ -127,7 +127,10 @@ export function rolesOf(gd: GameData, p: Power): PowerRoles {
     const first = attr('DamageType00') ?? 0;
     const hp = attr('HitPoints') ?? 80;
     // the damage types sit before HitPoints in the attribute list
-    const dealt = findMod(p, (m) => m.asp === 'Absolute' && m.tg !== 'Caster' && m.a.some((a) => a >= first && a < hp && a !== heal));
+    const dealt = findMod(
+      p,
+      (m) => m.asp === 'Absolute' && m.tg !== 'Caster' && m.a.some((a) => a >= first && a < hp && a !== heal),
+    );
     const out = dealt ? dealt.a.filter((a) => a >= first && a < hp && a !== heal).slice(0, 1) : [first];
     roles.push({ role: AREAS.has(p.area ?? '') || (p.maxT ?? 1) > 1 ? 'aoe' : 'st', out });
   }

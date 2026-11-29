@@ -41,6 +41,8 @@ describe('saved builds', () => {
     // no IndexedDB here: the check fails safe, and quickly
     expect(await isSavedHere(build('Nova'))).toBe(false);
     expect(await saveFirstText(build('Nova'))).toBe(' Save it first if you want to keep it.');
-    expect(await saveFirstText(build('Nova'), 'Saved builds / Import')).toBe(' Save it first (Saved builds / Import) if you want to keep it.');
+    expect(await saveFirstText(build('Nova'), 'Saved builds / Import')).toBe(
+      ' Save it first (Saved builds / Import) if you want to keep it.',
+    );
   });
 });

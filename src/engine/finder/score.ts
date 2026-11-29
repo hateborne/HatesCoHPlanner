@@ -94,11 +94,14 @@ export class Scorer {
     for (const e of base.st.entries) {
       if (!base.rules.slottable(e.power)) continue;
       const roles = this.rolesOf(e).roles;
-      const n = roles.some((r) => r.role !== 'ctrl' && r.role !== 'other') ? powerInfo(gd, base.at, e.power, base.level, null).numbers : undefined;
+      const n = roles.some((r) => r.role !== 'ctrl' && r.role !== 'other')
+        ? powerInfo(gd, base.at, e.power, base.level, null).numbers
+        : undefined;
       const cycle = e.power.type === 'Click' ? (n?.cast ?? 0) + (n?.recharge.base ?? 0) : (e.power.ap ?? 0);
       for (const r of roles) {
         this.counts[r.role]++;
-        const amount = r.role === 'heal' ? (n?.heal.base ?? 0) : r.role === 'st' || r.role === 'aoe' ? (n?.damage.base ?? 0) : 1;
+        const amount =
+          r.role === 'heal' ? (n?.heal.base ?? 0) : r.role === 'st' || r.role === 'aoe' ? (n?.damage.base ?? 0) : 1;
         const perSec = r.role === 'ctrl' || r.role === 'other' ? 1 : amount / Math.max(0.5, cycle);
         output.set(`${e.key}|${r.role}`, perSec);
         totals[r.role] += perSec;
@@ -147,7 +150,8 @@ export class Scorer {
     for (const [key, change] of lines) {
       const real = base.cappedChange(key, change);
       const cap = base.cap(key);
-      if (cap !== undefined && base.value(key) >= cap - 1e-9 && base.value(key) + change < cap - 1e-9) capLost.push(key);
+      if (cap !== undefined && base.value(key) >= cap - 1e-9 && base.value(key) + change < cap - 1e-9)
+        capLost.push(key);
       const w = (real < 0 ? weights.statLoss : weights.stat).get(key);
       const unit = weights.unit.get(key);
       if (w && unit) score += (w * real) / unit;
@@ -216,10 +220,14 @@ export class Scorer {
  *   the statistics name it at all, is held to KNOCKBACK_NEED whatever amount they give. Knockup
  *   protection is left to knockback's entry: the same enhancements give both.
  */
-export function needsFor(needs: Record<string, Record<string, { typical: number }>>, names: string[]): Map<string, number> {
+export function needsFor(
+  needs: Record<string, Record<string, { typical: number }>>,
+  names: string[],
+): Map<string, number> {
   const out = new Map<string, number>();
   for (const name of names) {
-    for (const [stat, need] of Object.entries(needs[name] ?? {})) out.set(stat, Math.max(out.get(stat) ?? 0, need.typical));
+    for (const [stat, need] of Object.entries(needs[name] ?? {}))
+      out.set(stat, Math.max(out.get(stat) ?? 0, need.typical));
   }
   if (out.has('mezprot.Knock')) {
     out.set('mezprot.Knock', KNOCKBACK_NEED);

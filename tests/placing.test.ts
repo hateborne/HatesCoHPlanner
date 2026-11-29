@@ -6,7 +6,12 @@ import { placements, type PlacingRules } from '../src/engine/placing.ts';
 const piece = (boost: number): SlottedEnh => ({ boost, ioLevel: 49, rel: 0, boosters: 0 });
 
 /** @return Rules for a click on `slot` with these targets: the lists hold the pieces in id order, each its own row. */
-function rules(slot: number, targets: number[], current?: SlottedEnh, row: (b: number) => number = (b) => b): PlacingRules {
+function rules(
+  slot: number,
+  targets: number[],
+  current?: SlottedEnh,
+  row: (b: number) => number = (b) => b,
+): PlacingRules {
   return { slot, targets, current, order: (b) => b, row };
 }
 

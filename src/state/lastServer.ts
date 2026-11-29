@@ -28,7 +28,10 @@ export function lastServer(storage: () => Pick<Storage, 'getItem'> = () => local
  * @param id The server's id.
  * @param storage Where it is kept (localStorage; tests pass their own).
  */
-export function rememberServer(id: string, storage: () => Pick<Storage, 'getItem' | 'setItem'> = () => localStorage): void {
+export function rememberServer(
+  id: string,
+  storage: () => Pick<Storage, 'getItem' | 'setItem'> = () => localStorage,
+): void {
   if (!serverById(id)) return;
   try {
     const s = storage();

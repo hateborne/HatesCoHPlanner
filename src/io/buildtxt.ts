@@ -23,7 +23,15 @@ import type { GameData } from '../data/gamedata.ts';
 import { DEFAULT_SERVER } from '../data/servers.ts';
 import type { Power } from '../data/types.ts';
 import { slotsFor } from '../engine/actions.ts';
-import { cleanName, cloneBuild, MIN_REL_LEVEL, type Alignment, type Build, type Slot, type SlottedEnh } from '../engine/build.ts';
+import {
+  cleanName,
+  cloneBuild,
+  MIN_REL_LEVEL,
+  type Alignment,
+  type Build,
+  type Slot,
+  type SlottedEnh,
+} from '../engine/build.ts';
 import { BuildRules, respecOnlyNote } from '../engine/rules.ts';
 import { leveledSlotShortfall, lowestFreeLevels } from '../engine/schedule.ts';
 import { ImportProblem, READABLE, readable, readablePower, tooLong } from './importProblem.ts';
@@ -70,7 +78,11 @@ export interface TxtImport {
 const LIMITS = IMPORT_LIMITS.buildTxt;
 
 /** @return The problem for a file listing more powers or slots than any build holds. */
-const TOO_MANY = () => new ImportProblem('it lists more powers or slots than a build can hold', 'Save the build again in game with /build_save, then import the new build.txt.');
+const TOO_MANY = () =>
+  new ImportProblem(
+    'it lists more powers or slots than a build can hold',
+    'Save the build again in game with /build_save, then import the new build.txt.',
+  );
 
 const HEADER = /^([^:]+): Level (\d+) (\S+) (\S+)$/;
 const POWER = /^Level (-?\d+): (\S+) (\S+) (\S+)$/;
@@ -94,7 +106,12 @@ export function isBuildTxt(text: string): boolean {
   if (text.length > IMPORT_LIMITS.text) return false;
   const lines = text.split(/\r?\n/);
   const head = HEADER.exec(firstLine(lines));
-  return !!head && /^Class_/i.test(head[4]!) && lines.some((l) => l.trim() === 'Character Profile:') && !/\|(MBD|MxDz);/.test(text);
+  return (
+    !!head &&
+    /^Class_/i.test(head[4]!) &&
+    lines.some((l) => l.trim() === 'Character Profile:') &&
+    !/\|(MBD|MxDz);/.test(text)
+  );
 }
 
 /**
@@ -111,7 +128,14 @@ export function parseBuildTxt(text: string): BuildTxt {
   const lines = text.split(/\r?\n/);
   const head = HEADER.exec(firstLine(lines));
   if (!head) throw new ImportProblem("it isn't a /build_save file", READABLE);
-  const out: BuildTxt = { name: head[1]!.trim(), level: Number(head[2]), origin: head[3]!, archetype: head[4]!, powers: [], skipped: [] };
+  const out: BuildTxt = {
+    name: head[1]!.trim(),
+    level: Number(head[2]),
+    origin: head[3]!,
+    archetype: head[4]!,
+    powers: [],
+    skipped: [],
+  };
   let inList = false;
   for (const raw of lines) {
     const line = raw.trim();
@@ -133,14 +157,20 @@ export function parseBuildTxt(text: string): BuildTxt {
     const e = ENH.exec(line);
     if (indented && last && (line === 'EMPTY' || e)) {
       if (last.slots.length >= LIMITS.slots) throw TOO_MANY();
-      last.slots.push(line === 'EMPTY' || !e ? null : { name: e[1]!, level: Number(e[2]), boosters: Number(e[3] ?? 0) });
+      last.slots.push(
+        line === 'EMPTY' || !e ? null : { name: e[1]!, level: Number(e[2]), boosters: Number(e[3] ?? 0) },
+      );
     } else {
       // a real file has none: this many lines the reader can't place is some other text
       if (out.skipped.length >= LIMITS.skipped) throw new ImportProblem("it isn't a /build_save file", READABLE);
       out.skipped.push(line);
     }
   }
-  if (!out.powers.length) throw new ImportProblem('the file lists no powers', 'Save the build again in game with /build_save, then import the new build.txt.');
+  if (!out.powers.length)
+    throw new ImportProblem(
+      'the file lists no powers',
+      'Save the build again in game with /build_save, then import the new build.txt.',
+    );
   return out;
 }
 
@@ -161,13 +191,19 @@ export function readBuildTxt(gd: GameData, text: string): TxtImport {
   const warn = txt.skipped.map((l) => `A line couldn't be read and was skipped: "${l}"`);
   const newer = 'It may come from a newer patch than the planner has.';
   const at = gd.archetypeByName.get(txt.archetype.toLowerCase());
-  if (!at) throw new ImportProblem(`its archetype (${readable(txt.archetype.replace(/^Class_/i, ''))}) isn't one the planner has`, newer);
+  if (!at)
+    throw new ImportProblem(
+      `its archetype (${readable(txt.archetype.replace(/^Class_/i, ''))}) isn't one the planner has`,
+      newer,
+    );
   const origin = gd.core.origins.find((o) => o.n.toLowerCase() === txt.origin.toLowerCase());
   if (!origin) throw new ImportProblem(`its origin (${readable(txt.origin)}) isn't one the planner has`, newer);
   const found = txt.powers.map((p) => ({ p, power: gd.powerByName.get(p.name.toLowerCase()) }));
   // the primary and secondary: the AT's own sets in those categories (a VEAT's branches are others)
   const mainSet = (cat: string) =>
-    found.map((f) => (f.power ? gd.setOfPower.get(f.power.id)?.set : undefined)).find((s) => s && !s.spa && gd.categoryOfSet.get(s.id) === cat);
+    found
+      .map((f) => (f.power ? gd.setOfPower.get(f.power.id)?.set : undefined))
+      .find((s) => s && !s.spa && gd.categoryOfSet.get(s.id) === cat);
   const pri = mainSet(at.cats.pri);
   const sec = mainSet(at.cats.sec);
   if (!pri || !sec) throw new ImportProblem("the planner can't find its primary or secondary power set", newer);
@@ -191,7 +227,9 @@ export function readBuildTxt(gd: GameData, text: string): TxtImport {
   const toEnh = (s: TxtEnh, where: string): SlottedEnh | undefined => {
     const bp = gd.powerByName.get(`boosts.${s.name}.${s.name}`.toLowerCase());
     if (!bp || bp.type !== 'Boost') {
-      warn.push(`${where}: an enhancement (${readable(s.name)}) isn't in the planner's game data, so its slot is empty`);
+      warn.push(
+        `${where}: an enhancement (${readable(s.name)}) isn't in the planner's game data, so its slot is empty`,
+      );
       return undefined;
     }
     const out: SlottedEnh = { boost: bp.id };
@@ -217,7 +255,8 @@ export function readBuildTxt(gd: GameData, text: string): TxtImport {
   for (const { p, power } of found) {
     if (!power) {
       const ours = buildCats.includes(p.name.split('.')[0]!.toLowerCase());
-      if (ours || p.slots.some((s) => s)) warn.push(`${readablePower(p.name)} isn't in the planner's game data, so it was left out`);
+      if (ours || p.slots.some((s) => s))
+        warn.push(`${readablePower(p.name)} isn't in the planner's game data, so it was left out`);
       continue;
     }
     const ref = gd.setOfPower.get(power.id);
@@ -240,7 +279,8 @@ export function readBuildTxt(gd: GameData, text: string): TxtImport {
   for (const { p, power } of grants) {
     const lvl = granted.get(power.id);
     if (lvl === undefined) {
-      if (p.slots.some((s) => s)) warn.push(`${power.dn} isn't part of a build in the planner, so its enhancements were left out`);
+      if (p.slots.some((s) => s))
+        warn.push(`${power.dn} isn't part of a build in the planner, so its enhancements were left out`);
       continue;
     }
     if (p.slots.length > 1 || p.slots.some((s) => s)) b.granted[power.id] = { slots: toSlots(p, lvl, power.dn) };
@@ -256,7 +296,9 @@ export function readBuildTxt(gd: GameData, text: string): TxtImport {
     const late = entries.filter((e) => e.level >= short.level && e.slots.length > 1);
     const from = short.level + 1;
     const who =
-      late.length === 1 ? `${late[0]!.power.dn} (taken at level ${late[0]!.level + 1}) has ${short.need} added slots` : `Powers taken at level ${from} or later have ${short.need} added slots`;
+      late.length === 1
+        ? `${late[0]!.power.dn} (taken at level ${late[0]!.level + 1}) has ${short.need} added slots`
+        : `Powers taken at level ${from} or later have ${short.need} added slots`;
     leveledBlock = `${who}, but leveling gives only ${short.have} slots from level ${from} on.`;
   }
   // an archetype planned as Respec only (Arachnos Soldier and Widow) is never imported as leveling

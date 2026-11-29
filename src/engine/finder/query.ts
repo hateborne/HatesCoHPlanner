@@ -97,13 +97,25 @@ export function chosenGoals(q: Pick<FinderQuery, 'goals'>): ChosenGoal[] {
  * @param patch The row's new goal (null empties it) and/or its new importance.
  * @return MAX_GOALS rows.
  */
-export function setGoalAt(goals: readonly GoalPick[], i: number, patch: { goal?: GoalId | null; importance?: Importance }): GoalPick[] {
+export function setGoalAt(
+  goals: readonly GoalPick[],
+  i: number,
+  patch: { goal?: GoalId | null; importance?: Importance },
+): GoalPick[] {
   const rows = Array.from({ length: MAX_GOALS }, (_, k): GoalPick => goals[k] ?? { importance: 'medium' });
   const cur = rows[i];
   if (!cur) return rows;
   const goal = patch.goal === undefined ? cur.goal : (patch.goal ?? undefined);
   const importance = patch.importance ?? cur.importance;
-  return rows.map((r, k) => (k === i ? (goal ? { goal, importance } : { importance }) : goal && r.goal === goal ? { importance: r.importance } : r));
+  return rows.map((r, k) =>
+    k === i
+      ? goal
+        ? { goal, importance }
+        : { importance }
+      : goal && r.goal === goal
+        ? { importance: r.importance }
+        : r,
+  );
 }
 
 /**

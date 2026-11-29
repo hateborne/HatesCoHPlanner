@@ -16,7 +16,15 @@ import type { Build, Slot } from '../build.ts';
 import { powerStrength } from '../enhance.ts';
 import type { BuildEntry, BuildRules } from '../rules.ts';
 import { earnedBonuses, RULE_OF_FIVE } from '../setbonus.ts';
-import { computeTotals, lineCap, runningLines, totalsState, workingPieces, type Totals, type TotalsState } from '../totals.ts';
+import {
+  computeTotals,
+  lineCap,
+  runningLines,
+  totalsState,
+  workingPieces,
+  type Totals,
+  type TotalsState,
+} from '../totals.ts';
 import { addLines, BonusVecs, type Vec } from './bonusVec.ts';
 
 // Defense past this buys nothing against an enemy of the character's level: its base chance to hit

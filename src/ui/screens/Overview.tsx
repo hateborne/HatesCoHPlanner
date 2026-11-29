@@ -1,4 +1,13 @@
-import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactElement, type ReactNode, type SyntheticEvent } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactElement,
+  type ReactNode,
+  type SyntheticEvent,
+} from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { GameData } from '../../data/gamedata.ts';
 import { DEFAULT_SERVER } from '../../data/servers.ts';
@@ -14,11 +23,29 @@ import { respecUnfinished, useStore, useTipLevel } from '../../state/store.ts';
 import { CheckBar, OnSwitch } from '../components/CheckBar.tsx';
 import { FINDER_NAME, FinderIcon } from '../components/FinderIcon.tsx';
 import { SET_FINDER } from '../flags.ts';
-import { InfoButton, MenuFrame, NextButton, PHONE_LEVEL_SCALE, SetFrame, SetTitle, SlotRing, TitleBar, type TitleAlt, type TitleEdit } from '../components/Chrome.tsx';
+import {
+  InfoButton,
+  MenuFrame,
+  NextButton,
+  PHONE_LEVEL_SCALE,
+  SetFrame,
+  SetTitle,
+  SlotRing,
+  TitleBar,
+  type TitleAlt,
+  type TitleEdit,
+} from '../components/Chrome.tsx';
 import { GameScroll } from '../components/GameScroll.tsx';
 import { GameText } from '../components/GameText.tsx';
 import { PatchNotesBar, PatchNotesBox, patchNotesHeight } from '../components/PatchNotes.tsx';
-import { PHONE_SET_GAP, phoneGeom, phoneMenuButton, phonePanel, PhoneTabs, phoneTopRowY } from '../components/Phone.tsx';
+import {
+  PHONE_SET_GAP,
+  phoneGeom,
+  phoneMenuButton,
+  phonePanel,
+  PhoneTabs,
+  phoneTopRowY,
+} from '../components/Phone.tsx';
 import { PhoneTipLayer } from '../components/PhoneTip.tsx';
 import { changeOrigin, ORIGIN_PANE_H, OriginAlignPane } from '../components/OriginAlign.tsx';
 import { DescTip, EnhTip, SlotTip, usePointer, useShiftHint } from '../components/PowerTip.tsx';
@@ -104,7 +131,13 @@ function PickGuard({ on, children }: { on: boolean; children: ReactNode }) {
   // Enter and Space press what a click would (pressKeys); Tab and Escape pass
   const keys = (e: KeyboardEvent) => (e.key === 'Enter' || e.key === ' ' ? stop(e) : undefined);
   return (
-    <div className={on ? 'pick-guard' : undefined} style={{ display: 'contents' }} onClickCapture={stop} onContextMenuCapture={stop} onKeyDownCapture={keys}>
+    <div
+      className={on ? 'pick-guard' : undefined}
+      style={{ display: 'contents' }}
+      onClickCapture={stop}
+      onContextMenuCapture={stop}
+      onKeyDownCapture={keys}
+    >
       {children}
     </div>
   );
@@ -122,7 +155,19 @@ const NAME_MAX = 40;
  * @param props.shown The build's level steps (up to its stop level).
  * @param props.entries The overview's power entries (for the slots placed at each level).
  */
-function LevelLog({ gd, skin, build, shown, entries }: { gd: GameData; skin: Skin; build: Build; shown: LevelStep[]; entries: BuildEntry[] }) {
+function LevelLog({
+  gd,
+  skin,
+  build,
+  shown,
+  entries,
+}: {
+  gd: GameData;
+  skin: Skin;
+  build: Build;
+  shown: LevelStep[];
+  entries: BuildEntry[];
+}) {
   const { editPick, editSlots } = useStore(useShallow((s) => ({ editPick: s.editPick, editSlots: s.editSlots })));
   const [open, setOpen] = useState(false);
   useEscape(() => setOpen(false), open);
@@ -148,11 +193,38 @@ function LevelLog({ gd, skin, build, shown, entries }: { gd: GameData; skin: Ski
       const pk = build.picks[k];
       if (pk) {
         const pw = gd.power(pk.power);
-        rows.push(<CheckBar key={`p${k}`} skin={skin} x={56} y={y + ROW / 2 - 6} wd={paneW - 100} icon={icon('powers', pw.icon || 'power_missing')} text={pw.dn} state="standard" onClick={() => swap(k)} />);
+        rows.push(
+          <CheckBar
+            key={`p${k}`}
+            skin={skin}
+            x={56}
+            y={y + ROW / 2 - 6}
+            wd={paneW - 100}
+            icon={icon('powers', pw.icon || 'power_missing')}
+            text={pw.dn}
+            state="standard"
+            onClick={() => swap(k)}
+          />,
+        );
         y += ROW;
       } else {
         rows.push(
-          <div key={`p${k}`} className="abs body-text" onClick={() => swap(k)} {...pressKeys(() => swap(k))} style={{ left: 30, top: y, width: paneW - 60, height: 34, lineHeight: '34px', fontSize: 19, color: '#ff6060', cursor: 'pointer' }}>
+          <div
+            key={`p${k}`}
+            className="abs body-text"
+            onClick={() => swap(k)}
+            {...pressKeys(() => swap(k))}
+            style={{
+              left: 30,
+              top: y,
+              width: paneW - 60,
+              height: 34,
+              lineHeight: '34px',
+              fontSize: 19,
+              color: '#ff6060',
+              cursor: 'pointer',
+            }}
+          >
             Choose a power
           </div>,
         );
@@ -161,7 +233,9 @@ function LevelLog({ gd, skin, build, shown, entries }: { gd: GameData; skin: Ski
     }
     if (st.slots > 0) {
       const placed = new Map<string, number>();
-      for (const e of entries) for (const sl of e.slots.slice(1)) if (sl.level === st.level) placed.set(e.power.dn, (placed.get(e.power.dn) ?? 0) + 1);
+      for (const e of entries)
+        for (const sl of e.slots.slice(1))
+          if (sl.level === st.level) placed.set(e.power.dn, (placed.get(e.power.dn) ?? 0) + 1);
       const left = st.slots - [...placed.values()].reduce((a, b) => a + b, 0);
       const lines = [...placed].map(([n, c]) => ({ text: `${n} +${c}`, red: false }));
       if (left > 0) lines.push({ text: `${left} slot${left > 1 ? 's' : ''} to place`, red: true });
@@ -170,7 +244,21 @@ function LevelLog({ gd, skin, build, shown, entries }: { gd: GameData; skin: Ski
         editSlots(st.level);
       };
       rows.push(
-        <div key={`s${st.level}`} className="abs body-text" onClick={reopen} {...pressKeys(reopen, undefined, `Level ${st.level + 1} slots`)} style={{ left: 30, top: y, width: paneW - 60, fontSize: 19, lineHeight: `${LINE}px`, color: '#cfe8ff', cursor: 'pointer' }}>
+        <div
+          key={`s${st.level}`}
+          className="abs body-text"
+          onClick={reopen}
+          {...pressKeys(reopen, undefined, `Level ${st.level + 1} slots`)}
+          style={{
+            left: 30,
+            top: y,
+            width: paneW - 60,
+            fontSize: 19,
+            lineHeight: `${LINE}px`,
+            color: '#cfe8ff',
+            cursor: 'pointer',
+          }}
+        >
           {lines.map((l, i) => (
             <div key={i} style={{ color: l.red ? '#ff6060' : undefined }}>
               {l.text}
@@ -200,7 +288,12 @@ function LevelLog({ gd, skin, build, shown, entries }: { gd: GameData; skin: Ski
       />
       {open ? (
         <>
-          <div {...POPUP_LAYER} className="abs" style={{ left: 0, top: 0, width: stage.w, height: stage.h, zIndex: 70 }} onClick={() => setOpen(false)} />
+          <div
+            {...POPUP_LAYER}
+            className="abs"
+            style={{ left: 0, top: 0, width: stage.w, height: stage.h, zIndex: 70 }}
+            onClick={() => setOpen(false)}
+          />
           {/* on whole device pixels, so the bars inside tile without seams */}
           <div className="abs" style={{ left: snap(8), top: snap(paneTop), width: paneW, height: paneH, zIndex: 71 }}>
             <MenuFrame x={0} y={0} w={paneW} h={paneH} skin={skin} style={{ background: skin.panel }} />
@@ -248,7 +341,20 @@ function geom(width: number, unit: number, phone = false): Geom {
   const ring = phone ? PHONE_RING : RING;
   const ringStep = phone ? PHONE_RING_STEP : RING_STEP;
   const ringX = phone ? barCX + 48 - ringStep : barCX - 2 * SX;
-  return { barCX, barW, ringX, ring, ringStep, ringDy: phone ? PHONE_RING_DY : 20 * S, sw, boxW: barW - 10 * SX, start: phone ? -10 * unit : -19 * unit, row: phone ? PHONE_ROW : POWER_SPEC_HT * unit, unit, phone };
+  return {
+    barCX,
+    barW,
+    ringX,
+    ring,
+    ringStep,
+    ringDy: phone ? PHONE_RING_DY : 20 * S,
+    sw,
+    boxW: barW - 10 * SX,
+    start: phone ? -10 * unit : -19 * unit,
+    row: phone ? PHONE_ROW : POWER_SPEC_HT * unit,
+    unit,
+    phone,
+  };
 }
 
 /**
@@ -265,7 +371,25 @@ function OrbLight({ level, style }: { level: number; style: CSSProperties }) {
  * It shows `face` (the powers picked there, or the slots added) and the level number while hovered;
  * a `bare` face (power icons) is drawn without the orb's ring and fill.
  */
-function LevelOrb({ level, className, style, title, onClick, face, bare, children }: { level: number; className: string; style: CSSProperties; title: string; onClick: () => void; face: ReactNode; bare?: boolean; children: ReactNode }) {
+function LevelOrb({
+  level,
+  className,
+  style,
+  title,
+  onClick,
+  face,
+  bare,
+  children,
+}: {
+  level: number;
+  className: string;
+  style: CSSProperties;
+  title: string;
+  onClick: () => void;
+  face: ReactNode;
+  bare?: boolean;
+  children: ReactNode;
+}) {
   const blinking = useHover((h) => h.blink === level);
   const hovered = useHover((h) => h.orb === level);
   return (
@@ -281,23 +405,74 @@ function LevelOrb({ level, className, style, title, onClick, face, bare, childre
       {/* what it shows takes no pointer: hovering swaps the face for the number, and a press landing
           on a part that swap removes would lose its click (the pointer arriving and pressing at once) */}
       {/* under the number, so the number stays readable while the orb lights */}
-      {blinking ? <div className="abs hover-light orb-blink" style={{ left: 0, top: 0, right: 0, bottom: 0, borderRadius: '50%', zIndex: hovered ? 0 : 2, pointerEvents: 'none' }} /> : null}
-      {hovered ? <span style={{ position: 'relative', zIndex: 1, pointerEvents: 'none' }}>{children}</span> : <span style={{ display: 'contents', pointerEvents: 'none' }}>{face}</span>}
+      {blinking ? (
+        <div
+          className="abs hover-light orb-blink"
+          style={{
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+            borderRadius: '50%',
+            zIndex: hovered ? 0 : 2,
+            pointerEvents: 'none',
+          }}
+        />
+      ) : null}
+      {hovered ? (
+        <span style={{ position: 'relative', zIndex: 1, pointerEvents: 'none' }}>{children}</span>
+      ) : (
+        <span style={{ display: 'contents', pointerEvents: 'none' }}>{face}</span>
+      )}
     </div>
   );
 }
 
 /** The power / enhancement hover boxes; the only part of the overview that follows the pointer. */
-function OverviewTips({ gd, skin, build, rules, end }: { gd: GameData; skin: Skin; build: Build; rules: BuildRules; end: number }) {
+function OverviewTips({
+  gd,
+  skin,
+  build,
+  rules,
+  end,
+}: {
+  gd: GameData;
+  skin: Skin;
+  build: Build;
+  rules: BuildRules;
+  end: number;
+}) {
   const { tip, ringTip } = useHover(useShallow((h) => ({ tip: h.tip, ringTip: h.ringTip })));
   const tipLevel = useTipLevel();
   const hint = useShiftHint();
   return (
     <>
-      {ringTip && tipLevel !== 'off' ? <EnhTip key={`${ringTip.entry.key}:${ringTip.slot}`} gd={gd} skin={skin} at={gd.archetype(build.at)} slots={ringTip.entry.slots} slot={ringTip.slot} level={end} x={ringTip.x} y={ringTip.y} /> : null}
-      {tip && tipLevel === 'basic' ? <DescTip skin={skin} power={tip.entry.power} x={tip.x} y={tip.y} avoid={tip.at} hint={hint} /> : null}
+      {ringTip && tipLevel !== 'off' ? (
+        <EnhTip
+          key={`${ringTip.entry.key}:${ringTip.slot}`}
+          gd={gd}
+          skin={skin}
+          at={gd.archetype(build.at)}
+          slots={ringTip.entry.slots}
+          slot={ringTip.slot}
+          level={end}
+          x={ringTip.x}
+          y={ringTip.y}
+        />
+      ) : null}
+      {tip && tipLevel === 'basic' ? (
+        <DescTip skin={skin} power={tip.entry.power} x={tip.x} y={tip.y} avoid={tip.at} hint={hint} />
+      ) : null}
       {tip && tipLevel === 'advanced' ? (
-        <SlotTip gd={gd} skin={skin} power={tip.entry.power} x={tip.x} y={tip.y} avoid={tip.at} advanced={<AdvancedInfo gd={gd} at={gd.archetype(build.at)} entry={tip.entry} level={end} rules={rules} />} />
+        <SlotTip
+          gd={gd}
+          skin={skin}
+          power={tip.entry.power}
+          x={tip.x}
+          y={tip.y}
+          avoid={tip.at}
+          advanced={<AdvancedInfo gd={gd} at={gd.archetype(build.at)} entry={tip.entry} level={end} rules={rules} />}
+        />
       ) : null}
     </>
   );
@@ -315,8 +490,32 @@ function OverviewTips({ gd, skin, build, rules, end }: { gd: GameData; skin: Ski
  */
 export function Overview({ skin }: { skin: Skin }) {
   // only the fields drawn here: a store change elsewhere (Shift, a notice) must not redraw the screen
-  const { gd, build, steps, editPick, editSlots, toSetup, setBuild, setMenu, continueLeveling, lockFlash, flashLocked } = useStore(
-    useShallow((s) => ({ gd: s.gd, build: s.build, steps: s.steps, editPick: s.editPick, editSlots: s.editSlots, toSetup: s.toSetup, setBuild: s.setBuild, setMenu: s.setMenu, continueLeveling: s.continueLeveling, lockFlash: s.lockFlash, flashLocked: s.flashLocked })),
+  const {
+    gd,
+    build,
+    steps,
+    editPick,
+    editSlots,
+    toSetup,
+    setBuild,
+    setMenu,
+    continueLeveling,
+    lockFlash,
+    flashLocked,
+  } = useStore(
+    useShallow((s) => ({
+      gd: s.gd,
+      build: s.build,
+      steps: s.steps,
+      editPick: s.editPick,
+      editSlots: s.editSlots,
+      toSetup: s.toSetup,
+      setBuild: s.setBuild,
+      setMenu: s.setMenu,
+      continueLeveling: s.continueLeveling,
+      lockFlash: s.lockFlash,
+      flashLocked: s.flashLocked,
+    })),
   );
   // for the room it takes: the list itself is drawn by PatchNotesBox / PatchNotesBar
   const notes = useStore((s) => s.patchNotes);
@@ -346,11 +545,15 @@ export function Overview({ skin }: { skin: Skin }) {
   const { phone } = stage;
   const rules = useMemo(() => (gd && build ? new BuildRules(gd, build) : null), [gd, build]);
   const outOfCombat = useCombat((s) => s.outOfCombat);
-  const totals = useMemo(() => (gd && build && rules ? computeTotals(gd, rules, build, undefined, outOfCombat) : null), [gd, build, rules, outOfCombat]);
+  const totals = useMemo(
+    () => (gd && build && rules ? computeTotals(gd, rules, build, undefined, outOfCombat) : null),
+    [gd, build, rules, outOfCombat],
+  );
   // the pets the build makes, at the totals' level (computeTotals' default)
   const pets = usePetCards(gd, rules, build, build ? (build.exemplar ?? build.endLevel ?? 49) : 49);
   // the pet pane's switch: whether a pet power counts in the pets' stats (its default stored as none)
-  const switchPet = (p: Power, on: boolean) => !picking && build && setBuild(setPetOn(build, p.n, gd && on === petPowerDefault(gd, p) ? undefined : on));
+  const switchPet = (p: Power, on: boolean) =>
+    !picking && build && setBuild(setPetOn(build, p.n, gd && on === petPowerDefault(gd, p) ? undefined : on));
   const issues = useMemo(() => (rules ? rules.issues() : []), [rules]);
   // an older build whose power sets can't go together: its title alternates with INVALID_TITLE
   const pairInvalid = useMemo(() => !!(gd && build && buildPairProblem(gd, build)), [gd, build]);
@@ -358,9 +561,13 @@ export function Overview({ skin }: { skin: Skin }) {
   // each power's default on/off and the toggles that switch each other off (as computeTotals
   // works them out, over the whole build)
   const onState = useMemo(() => {
-    if (!gd || !build || !rules) return { defaults: new Map<string, boolean>(), groupOf: new Map<string, BuildEntry[]>() };
+    if (!gd || !build || !rules)
+      return { defaults: new Map<string, boolean>(), groupOf: new Map<string, BuildEntry[]>() };
     const counted = rules.entries();
-    return { defaults: defaultsOf(gd, counted), groupOf: new Map(exclusiveGroups(counted).flatMap((g) => g.map((e) => [e.key, g] as const))) };
+    return {
+      defaults: defaultsOf(gd, counted),
+      groupOf: new Map(exclusiveGroups(counted).flatMap((g) => g.map((e) => [e.key, g] as const))),
+    };
   }, [gd, build, rules]);
 
   // last pointer position in stage px, for placing the hover box
@@ -370,13 +577,22 @@ export function Overview({ skin }: { skin: Skin }) {
   // every pick (even unslottable ones such as Adaptation), granted powers the game lets you slot,
   // and the archetype's inherent
   const inherent = rules.inherentShown();
-  const entries = rules.entries().filter((e) => e.source === 'pick' || (e.power.sm !== 0 && rules.slottable(e.power)) || inherent.has(e.key));
+  const entries = rules
+    .entries()
+    .filter((e) => e.source === 'pick' || (e.power.sm !== 0 && rules.slottable(e.power)) || inherent.has(e.key));
   const originIndex = gd.core.origins.findIndex((o) => o.id === build.origin);
   const end = build.endLevel ?? 49;
-  const who = `${gd.core.origins.find((o) => o.id === build.origin)?.dn ?? ''} ${gd.archetype(build.at).dn}`.trim().toUpperCase();
+  const who = `${gd.core.origins.find((o) => o.id === build.origin)?.dn ?? ''} ${gd.archetype(build.at).dn}`
+    .trim()
+    .toUpperCase();
   const title = build.name ? build.name.toUpperCase() : 'BUILD OVERVIEW';
   // the title bar's dot (or the bar) renames the build in place
-  const rename: TitleEdit = { value: build.name, maxLength: NAME_MAX, label: 'Rename this build', onCommit: (name) => setBuild({ ...build, name }) };
+  const rename: TitleEdit = {
+    value: build.name,
+    maxLength: NAME_MAX,
+    label: 'Rename this build',
+    onCommit: (name) => setBuild({ ...build, name }),
+  };
 
   /** Entries of one panel grouped by powerset, sets in order of their first power. */
   const groups = (column: number): Group[] => {
@@ -400,7 +616,13 @@ export function Overview({ skin }: { skin: Skin }) {
     }));
   };
 
-  const renderPanel = (view: { left: number; top: number; width: number; height: number }, bar: { x: number; top: number; height: number }, g: Geom, list: Group[], key: number) => {
+  const renderPanel = (
+    view: { left: number; top: number; width: number; height: number },
+    bar: { x: number; top: number; height: number },
+    g: Geom,
+    list: Group[],
+    key: number,
+  ) => {
     const items: ReactElement[] = [];
     const u = g.unit;
     let primY = g.start;
@@ -410,7 +632,18 @@ export function Overview({ skin }: { skin: Skin }) {
       primY += g.phone && grp !== list[0] ? PHONE_SET_GAP : g.row;
       const top = primY;
       const boxAt = items.length;
-      items.push(<GameText key={`h${grp.set?.id ?? 'x'}`} font="title_12" scale={S} x={g.barCX + g.boxW / 2} y={top - 23 * u} align="center" colors={skin.heading} text={grp.title} />);
+      items.push(
+        <GameText
+          key={`h${grp.set?.id ?? 'x'}`}
+          font="title_12"
+          scale={S}
+          x={g.barCX + g.boxW / 2}
+          y={top - 23 * u}
+          align="center"
+          colors={skin.heading}
+          text={grp.title}
+        />,
+      );
       for (const e of grp.entries) {
         const y = primY;
         const members = groupsOf.get(e.power.id);
@@ -422,19 +655,27 @@ export function Overview({ skin }: { skin: Skin }) {
         const SELECT_W = 150;
         const barW = members ? g.barW + g.sw + 4 - SELECT_W - 8 : g.barW;
         // phones: a long press shows the power's tooltip (with the rule it breaks, if any)
-        const longBar = g.phone ? (pt: { x: number; y: number }) => useHover.setState({ press: { kind: 'power', entry: e, notes: flagged.map((f) => f.message), ...pt } }) : undefined;
+        const longBar = g.phone
+          ? (pt: { x: number; y: number }) =>
+              useHover.setState({ press: { kind: 'power', entry: e, notes: flagged.map((f) => f.message), ...pt } })
+          : undefined;
         const toggleOn = () => {
           // the archetype's inherent always runs: its switch stays on (and no switch moves while the set finder's powers are picked)
           if (e.inherent || picking) return;
           let nb = setOn(build, e.key, !on === dflt ? undefined : !on);
           // as in the game, switching on one of toggles that exclude each other switches the rest off
           if (!on) {
-            for (const o of onState.groupOf.get(e.key) ?? []) if (o.key !== e.key) nb = setOn(nb, o.key, onState.defaults.get(o.key) ? false : undefined);
+            for (const o of onState.groupOf.get(e.key) ?? [])
+              if (o.key !== e.key) nb = setOn(nb, o.key, onState.defaults.get(o.key) ? false : undefined);
           }
           setBuild(nb);
         };
         // the set finder's powers to consider: a power a set can go into is picked by its bar, and lit while picked
-        const pickable = picking && rules.slottable(e.power) && e.level <= rules.lastLevel() && e.slots.some((s) => s.level <= rules.lastLevel());
+        const pickable =
+          picking &&
+          rules.slottable(e.power) &&
+          e.level <= rules.lastLevel() &&
+          e.slots.some((s) => s.level <= rules.lastLevel());
         const isPicked = picking && picked.some((x) => x.key === e.key && x.power === e.power.id);
         if (isPicked) {
           items.push(
@@ -442,13 +683,37 @@ export function Overview({ skin }: { skin: Skin }) {
               key={`${e.key}:picked`}
               data-testid={`picked:${e.key}`}
               className="abs"
-              style={{ left: g.barCX - 19 * S, top: y - 16 * S, width: barW + 17 * S, height: 32 * S, borderRadius: 16 * S, zIndex: 21, pointerEvents: 'none', border: '2px solid #ffd24a', boxShadow: '0 0 10px #ffd24a, inset 0 0 8px rgba(255, 210, 74, 0.6)', boxSizing: 'border-box' }}
+              style={{
+                left: g.barCX - 19 * S,
+                top: y - 16 * S,
+                width: barW + 17 * S,
+                height: 32 * S,
+                borderRadius: 16 * S,
+                zIndex: 21,
+                pointerEvents: 'none',
+                border: '2px solid #ffd24a',
+                boxShadow: '0 0 10px #ffd24a, inset 0 0 8px rgba(255, 210, 74, 0.6)',
+                boxSizing: 'border-box',
+              }}
             />,
           );
         }
         if (e.source === 'pick') {
           // picked at the hovered orb's level: the bar lit half-white (LockFlash's shape)
-          items.push(<OrbLight key={`${e.key}:light`} level={e.level} style={{ left: g.barCX - 19 * S, top: y - 16 * S, width: barW + 17 * S, height: 32 * S, borderRadius: 16 * S, zIndex: 20 }} />);
+          items.push(
+            <OrbLight
+              key={`${e.key}:light`}
+              level={e.level}
+              style={{
+                left: g.barCX - 19 * S,
+                top: y - 16 * S,
+                width: barW + 17 * S,
+                height: 32 * S,
+                borderRadius: 16 * S,
+                zIndex: 20,
+              }}
+            />,
+          );
         }
         items.push(
           <CheckBar
@@ -463,8 +728,24 @@ export function Overview({ skin }: { skin: Skin }) {
             state={flagged.length ? 'unselectable' : on ? 'selected' : 'standard'}
             icon={icon('powers', e.power.icon || 'power_missing')}
             // while picking, the bar says what a press does (the gold ring is a picture only)
-            title={picking ? (!pickable ? 'Takes no sets' : isPicked ? 'Picked for the set finder: press to let it go' : 'Press to pick it for the set finder') : flagged.map((f) => f.message).join('\n') || undefined}
-            onClick={picking ? (pickable ? () => togglePickedPower({ key: e.key, power: e.power.id }) : () => flashLocked(e.key, 'Takes No Sets')) : e.pickIndex !== undefined ? () => editPick(e.pickIndex!) : undefined}
+            title={
+              picking
+                ? !pickable
+                  ? 'Takes no sets'
+                  : isPicked
+                    ? 'Picked for the set finder: press to let it go'
+                    : 'Press to pick it for the set finder'
+                : flagged.map((f) => f.message).join('\n') || undefined
+            }
+            onClick={
+              picking
+                ? pickable
+                  ? () => togglePickedPower({ key: e.key, power: e.power.id })
+                  : () => flashLocked(e.key, 'Takes No Sets')
+                : e.pickIndex !== undefined
+                  ? () => editPick(e.pickIndex!)
+                  : undefined
+            }
             // a refused bar has the refusal's own sound (flashLocked), not the click's as well
             clickSounds={picking && !pickable ? [] : undefined}
             // a pick flagged in red still opens on a click, so the rule it breaks can be fixed
@@ -473,11 +754,24 @@ export function Overview({ skin }: { skin: Skin }) {
             onHover={(h, at) => hoverOn(e, h, at)}
           />,
         );
-        if (lockFlash?.key === e.key) items.push(<LockFlash key={`${e.key}:flash-${lockFlash.id}`} flashKey={e.key} x={g.barCX} y={y} w={barW} s={S} />);
+        if (lockFlash?.key === e.key)
+          items.push(
+            <LockFlash key={`${e.key}:flash-${lockFlash.id}`} flashKey={e.key} x={g.barCX} y={y} w={barW} s={S} />,
+          );
         // the level the power was taken, left of its icon (not for what every character starts with)
         if (!(e.source === 'grant' && e.level <= 4)) {
           items.push(
-            <GameText key={`${e.key}:lv`} font="title_9" scale={S} x={g.barCX - 22 * S - 4} y={y} centerY align="right" colors={[skin.standard.text, skin.standard.text2]} text={String(e.level + 1)} />,
+            <GameText
+              key={`${e.key}:lv`}
+              font="title_9"
+              scale={S}
+              x={g.barCX - 22 * S - 4}
+              y={y}
+              centerY
+              align="right"
+              colors={[skin.standard.text, skin.standard.text2]}
+              text={String(e.level + 1)}
+            />,
           );
         }
         if (members) {
@@ -492,9 +786,29 @@ export function Overview({ skin }: { skin: Skin }) {
               onChange={(ev) => {
                 const v = ev.target.value;
                 play('powerselect2');
-                setBuild(setExclusive(build, members.map((m) => m.id), v ? Number(v) : undefined));
+                setBuild(
+                  setExclusive(
+                    build,
+                    members.map((m) => m.id),
+                    v ? Number(v) : undefined,
+                  ),
+                );
               }}
-              style={{ left: g.barCX + barW + 8, top: y - (g.phone ? 24 : 16), width: SELECT_W, height: g.phone ? 48 : 32, fontFamily: "'Montreal'", fontSize: 15, color: '#fff', background: `linear-gradient(${skin.select[0]}, ${skin.select[1]})`, border: `2px solid ${skin.menuBorder}`, borderRadius: 16, padding: '0 6px 0 10px', cursor: 'pointer', zIndex: 9 }}
+              style={{
+                left: g.barCX + barW + 8,
+                top: y - (g.phone ? 24 : 16),
+                width: SELECT_W,
+                height: g.phone ? 48 : 32,
+                fontFamily: "'Montreal'",
+                fontSize: 15,
+                color: '#fff',
+                background: `linear-gradient(${skin.select[0]}, ${skin.select[1]})`,
+                border: `2px solid ${skin.menuBorder}`,
+                borderRadius: 16,
+                padding: '0 6px 0 10px',
+                cursor: 'pointer',
+                zIndex: 9,
+              }}
             >
               <option value="">Off</option>
               {members.map((m) => (
@@ -509,11 +823,40 @@ export function Overview({ skin }: { skin: Skin }) {
             <div
               key={`${e.key}:on`}
               className="abs switch-hover"
-              title={e.inherent ? 'Always counted in totals' : on ? 'Counted in totals (click to exclude)' : 'Not counted in totals (click to include)'}
+              title={
+                e.inherent
+                  ? 'Always counted in totals'
+                  : on
+                    ? 'Counted in totals (click to exclude)'
+                    : 'Not counted in totals (click to include)'
+              }
               onClick={toggleOn}
               {...pressKeys(toggleOn, undefined, on ? 'Counted in totals' : 'Not counted in totals')}
-              {...longPress(g.phone ? (pt) => useHover.setState({ press: { kind: 'text', text: e.inherent ? 'Always counted in the totals.' : on ? 'Counted in the totals (tap to leave it out).' : 'Not counted in the totals (tap to count it).', ...pt } }) : undefined)}
-              style={{ left: g.barCX + g.barW + g.sw / 2 + 4, top: y - g.sw / 2, width: g.sw, height: g.sw, borderRadius: g.sw / 2, cursor: e.inherent ? 'default' : 'pointer', zIndex: 9 }}
+              {...longPress(
+                g.phone
+                  ? (pt) =>
+                      useHover.setState({
+                        press: {
+                          kind: 'text',
+                          text: e.inherent
+                            ? 'Always counted in the totals.'
+                            : on
+                              ? 'Counted in the totals (tap to leave it out).'
+                              : 'Not counted in the totals (tap to count it).',
+                          ...pt,
+                        },
+                      })
+                  : undefined,
+              )}
+              style={{
+                left: g.barCX + g.barW + g.sw / 2 + 4,
+                top: y - g.sw / 2,
+                width: g.sw,
+                height: g.sw,
+                borderRadius: g.sw / 2,
+                cursor: e.inherent ? 'default' : 'pointer',
+                zIndex: 9,
+              }}
             >
               <OnSwitch skin={skin} on={on} size={g.sw} />
             </div>,
@@ -525,7 +868,20 @@ export function Overview({ skin }: { skin: Skin }) {
           const orbLevel = i > 0 || e.source === 'pick' ? s.level : null;
           if (i > 0) {
             // placed at the hovered orb's level: the ring lit half-white
-            items.push(<OrbLight key={`${e.key}:${i}:light`} level={s.level} style={{ left: g.ringX + (i + 1) * g.ringStep - g.ring / 2, top: y + g.ringDy - g.ring / 2, width: g.ring, height: g.ring, borderRadius: g.ring / 2, zIndex: 10 }} />);
+            items.push(
+              <OrbLight
+                key={`${e.key}:${i}:light`}
+                level={s.level}
+                style={{
+                  left: g.ringX + (i + 1) * g.ringStep - g.ring / 2,
+                  top: y + g.ringDy - g.ring / 2,
+                  width: g.ring,
+                  height: g.ring,
+                  borderRadius: g.ring / 2,
+                  zIndex: 10,
+                }}
+              />,
+            );
           }
           items.push(
             <SlotRing
@@ -547,14 +903,28 @@ export function Overview({ skin }: { skin: Skin }) {
                   : (h) =>
                       useHover.setState((st) => ({
                         // the enhancement's tooltip (filled slots), and the orb of the slot's level blinks
-                        ringTip: h && boost ? { entry: e, slot: i, x: mouse.current.x, y: mouse.current.y } : st.ringTip?.entry.key === e.key && st.ringTip.slot === i ? null : st.ringTip,
+                        ringTip:
+                          h && boost
+                            ? { entry: e, slot: i, x: mouse.current.x, y: mouse.current.y }
+                            : st.ringTip?.entry.key === e.key && st.ringTip.slot === i
+                              ? null
+                              : st.ringTip,
                         blink: h ? orbLevel : st.blink === orbLevel ? null : st.blink,
                       }))
               }
               onClick={() => (picking ? undefined : setPicker({ entry: e, slot: i, on: build }))}
               onLongPress={
                 g.phone
-                  ? (pt) => useHover.setState({ press: boost ? { kind: 'enh', entry: e, slot: i, ...pt } : { kind: 'text', text: `Empty slot (level ${s.level + 1}).\nTap it to choose an enhancement.`, ...pt } })
+                  ? (pt) =>
+                      useHover.setState({
+                        press: boost
+                          ? { kind: 'enh', entry: e, slot: i, ...pt }
+                          : {
+                              kind: 'text',
+                              text: `Empty slot (level ${s.level + 1}).\nTap it to choose an enhancement.`,
+                              ...pt,
+                            },
+                      })
                   : undefined
               }
               onRightClick={
@@ -578,7 +948,17 @@ export function Overview({ skin }: { skin: Skin }) {
           const noteTop = g.phone ? y + g.ringDy + g.ring / 2 + 2 : rowBottom + 2;
           bottom = Math.max(bottom, noteTop + noteH);
           items.push(
-            <div key={`${e.key}:issue`} className="abs body-text" style={{ left: g.barCX, top: noteTop, fontSize: g.phone ? 16 : 13, color: '#ff6060', whiteSpace: 'nowrap' }}>
+            <div
+              key={`${e.key}:issue`}
+              className="abs body-text"
+              style={{
+                left: g.barCX,
+                top: noteTop,
+                fontSize: g.phone ? 16 : 13,
+                color: '#ff6060',
+                whiteSpace: 'nowrap',
+              }}
+            >
               {flagged[0]!.message}
             </div>,
           );
@@ -587,31 +967,65 @@ export function Overview({ skin }: { skin: Skin }) {
         }
       }
       // the set's frame from the bar's x, as specMenu draws it
-      items.splice(boxAt, 0, <SetFrame key={`b${grp.set?.id ?? 'x'}`} skin={skin} x={g.barCX} y={top - 30 * u} w={g.boxW} h={primY - top - 35 * u} />);
+      items.splice(
+        boxAt,
+        0,
+        <SetFrame
+          key={`b${grp.set?.id ?? 'x'}`}
+          skin={skin}
+          x={g.barCX}
+          y={top - 30 * u}
+          w={g.boxW}
+          h={primY - top - 35 * u}
+        />,
+      );
     }
     // the column ends as far under its last row as the first set's frame starts below the top, so a
     // column that fits doesn't scroll through empty space
     const colEnd = bottom + (g.start + g.row - 30 * u);
     return (
-      <GameScroll key={key} skin={skin} left={view.left} top={view.top} width={view.width} height={view.height} barX={bar.x} barTop={bar.top} barHeight={bar.height}>
+      <GameScroll
+        key={key}
+        skin={skin}
+        left={view.left}
+        top={view.top}
+        width={view.width}
+        height={view.height}
+        barX={bar.x}
+        barTop={bar.top}
+        barHeight={bar.height}
+      >
         <div style={{ position: 'relative', height: list.length ? Math.max(0, Math.ceil(colEnd)) : 0 }}>{items}</div>
       </GameScroll>
     );
   };
 
   const desktopPanel = (c: (typeof COLS)[number]) =>
-    renderPanel({ left: c.x + 2, top: TOP + 6, width: c.w - 4, height: H - 12 }, { x: c.x + c.w, top: TOP + 18, height: H - 36 }, geom(c.w - 4, SY), groups(c.column), c.column);
+    renderPanel(
+      { left: c.x + 2, top: TOP + 6, width: c.w - 4, height: H - 12 },
+      { x: c.x + c.w, top: TOP + 18, height: H - 36 },
+      geom(c.w - 4, SY),
+      groups(c.column),
+      c.column,
+    );
 
   const shown = steps.filter((s) => s.level <= end);
   /** The orb's hover text: the power(s) picked there ("Flight: Fly"), or the slots placed there. */
   const orbTitle = (s: (typeof steps)[number]) => {
     if (s.picks.length) {
-      const names = s.picks.map((k) => build.picks[k]).filter((p) => !!p).map((p) => `${gd.setOfPower.get(p!.power)?.set.dn ?? ''}: ${gd.power(p!.power).dn}`);
+      const names = s.picks
+        .map((k) => build.picks[k])
+        .filter((p) => !!p)
+        .map((p) => `${gd.setOfPower.get(p!.power)?.set.dn ?? ''}: ${gd.power(p!.power).dn}`);
       return names.length ? names.join('\n') : `Level ${s.level + 1}: choose a power`;
     }
     const placed = new Map<string, number>();
-    for (const e of entries) for (const sl of e.slots.slice(1)) if (sl.level === s.level) placed.set(e.power.dn, (placed.get(e.power.dn) ?? 0) + 1);
-    return placed.size ? [...placed].map(([n, c]) => `${n} +${c} slot${c > 1 ? 's' : ''}`).join('\n') : `Level ${s.level + 1}: ${s.slots} enhancement slots`;
+    for (const e of entries)
+      for (const sl of e.slots.slice(1))
+        if (sl.level === s.level) placed.set(e.power.dn, (placed.get(e.power.dn) ?? 0) + 1);
+    return placed.size
+      ? [...placed].map(([n, c]) => `${n} +${c} slot${c > 1 ? 's' : ''}`).join('\n')
+      : `Level ${s.level + 1}: ${s.slots} enhancement slots`;
   };
   const levelStrip = (x0: number, y0: number, perRow: number, size: number) =>
     shown.map((s, i) => {
@@ -630,7 +1044,15 @@ export function Overview({ skin }: { skin: Skin }) {
       const bare = icons.some((n) => n);
       const face = bare ? (
         icons.map((n, j) => {
-          const at: CSSProperties = { position: 'absolute', left: (j ? inner - one : 0) - 2, top: (j ? inner - one : 0) - 2, width: one, height: one, borderRadius: '50%', zIndex: 1 - j };
+          const at: CSSProperties = {
+            position: 'absolute',
+            left: (j ? inner - one : 0) - 2,
+            top: (j ? inner - one : 0) - 2,
+            width: one,
+            height: one,
+            borderRadius: '50%',
+            zIndex: 1 - j,
+          };
           return n ? (
             <img key={j} src={icon('powers', n)} alt="" draggable={false} style={at} />
           ) : (
@@ -655,7 +1077,22 @@ export function Overview({ skin }: { skin: Skin }) {
           face={face}
           bare={bare}
           className="abs body-text"
-          style={{ left: x0 + (i % perRow) * (size + 4), top: y0 + Math.floor(i / perRow) * (size + 6), width: size, height: size, borderRadius: size / 2, cursor: 'pointer', fontSize: size * 0.38, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', border: `2px solid ${isPick ? orb.pickRing : orb.slotRing}`, background: filled ? (isPick ? orb.pickFill : orb.slotFill) : '#300', boxShadow: filled ? 'none' : '0 0 6px #f33' }}
+          style={{
+            left: x0 + (i % perRow) * (size + 4),
+            top: y0 + Math.floor(i / perRow) * (size + 6),
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+            cursor: 'pointer',
+            fontSize: size * 0.38,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: '#fff',
+            border: `2px solid ${isPick ? orb.pickRing : orb.slotRing}`,
+            background: filled ? (isPick ? orb.pickFill : orb.slotFill) : '#300',
+            boxShadow: filled ? 'none' : '0 0 6px #f33',
+          }}
         >
           {s.level + 1}
         </LevelOrb>
@@ -679,12 +1116,38 @@ export function Overview({ skin }: { skin: Skin }) {
     const POP = 0.75;
     return (
       <>
-        <InfoButton skin={skin} x={oaX} y={cy} w={w} h={h} text="Origin / Alignment" onClick={() => setOaOpen(!oaOpen)} />
-        {canContinue ? <InfoButton skin={skin} x={cx + w / 2 + 8} y={cy} w={w} h={h} text={respecLeft ? 'Continue Respec' : 'Continue Leveling'} onClick={continueLeveling} /> : null}
+        <InfoButton
+          skin={skin}
+          x={oaX}
+          y={cy}
+          w={w}
+          h={h}
+          text="Origin / Alignment"
+          onClick={() => setOaOpen(!oaOpen)}
+        />
+        {canContinue ? (
+          <InfoButton
+            skin={skin}
+            x={cx + w / 2 + 8}
+            y={cy}
+            w={w}
+            h={h}
+            text={respecLeft ? 'Continue Respec' : 'Continue Leveling'}
+            onClick={continueLeveling}
+          />
+        ) : null}
         {oaOpen ? (
           <>
-            <div {...POPUP_LAYER} className="abs" style={{ left: 0, top: 0, width: stage.w, height: stage.h, zIndex: 70 }} onClick={() => setOaOpen(false)} />
-            <div className="abs" style={{ left: oaX - (PW * POP) / 2, top: cy + h / 2 + 6, width: PW * POP, height: PH * POP, zIndex: 71 }}>
+            <div
+              {...POPUP_LAYER}
+              className="abs"
+              style={{ left: 0, top: 0, width: stage.w, height: stage.h, zIndex: 70 }}
+              onClick={() => setOaOpen(false)}
+            />
+            <div
+              className="abs"
+              style={{ left: oaX - (PW * POP) / 2, top: cy + h / 2 + 6, width: PW * POP, height: PH * POP, zIndex: 71 }}
+            >
               <div className="abs" style={{ left: 0, top: 0, width: PW, height: PH, zoom: POP }}>
                 <MenuFrame x={0} y={0} w={PW} h={PH} skin={skin} style={{ background: skin.panel }} />
                 <OriginAlignPane
@@ -745,16 +1208,41 @@ export function Overview({ skin }: { skin: Skin }) {
     const P = phonePanel(pg, notes ? NOTES_BAR : 0);
     return (
       <PickGuard on={picking}>
-        <TitleBar skin={skin} text={title} reserve={LOG_RESERVE} edit={rename} alt={pairInvalid ? INVALID_TITLE : undefined} />
+        <TitleBar
+          skin={skin}
+          text={title}
+          reserve={LOG_RESERVE}
+          edit={rename}
+          alt={pairInvalid ? INVALID_TITLE : undefined}
+        />
         <LevelLog gd={gd} skin={skin} build={build} shown={shown} entries={entries} />
-        <PhoneTabs skin={skin} labels={['Primary', 'Secondary', 'Pools', 'Totals']} active={tab} onChange={setTab} y={pg.tabsY} />
+        <PhoneTabs
+          skin={skin}
+          labels={['Primary', 'Secondary', 'Pools', 'Totals']}
+          active={tab}
+          onChange={setTab}
+          y={pg.tabsY}
+        />
         <MenuFrame x={P.x} y={P.y} w={P.w} h={P.h} skin={skin} />
         {tab < 3 ? (
-          renderPanel({ left: P.x + 2, top: P.y + 6, width: P.w - 4, height: P.h - 12 }, { x: P.x + P.w, top: P.y + 18, height: P.h - 36 }, geom(P.w - 4, S, true), groups(COLS[tab]!.column), tab)
+          renderPanel(
+            { left: P.x + 2, top: P.y + 6, width: P.w - 4, height: P.h - 12 },
+            { x: P.x + P.w, top: P.y + 18, height: P.h - 36 },
+            geom(P.w - 4, S, true),
+            groups(COLS[tab]!.column),
+            tab,
+          )
         ) : (
           <>
             <CombatSwitch skin={skin} left={P.x + 16} top={P.y + 10} width={P.w - 50} scale={TOTALS_ZOOM} />
-            <GameScroll skin={skin} left={P.x + 16} top={P.y + 10 + COMBAT_ROW * TOTALS_ZOOM} width={P.w - 32} height={P.h - 24 - COMBAT_ROW * TOTALS_ZOOM} barX={P.x + P.w}>
+            <GameScroll
+              skin={skin}
+              left={P.x + 16}
+              top={P.y + 10 + COMBAT_ROW * TOTALS_ZOOM}
+              width={P.w - 32}
+              height={P.h - 24 - COMBAT_ROW * TOTALS_ZOOM}
+              barX={P.x + P.w}
+            >
               {/* a little larger text than the desktop panel; its spacing keeps it readable */}
               <div style={{ zoom: TOTALS_ZOOM }}>
                 <TotalsPanel gd={gd} t={totals} width={(P.w - 50) / TOTALS_ZOOM} pets={pets} />
@@ -778,7 +1266,15 @@ export function Overview({ skin }: { skin: Skin }) {
   return (
     <PickGuard on={picking}>
       <TitleBar skin={skin} text={title} limit={titleEnd} edit={rename} alt={pairInvalid ? INVALID_TITLE : undefined} />
-      <GameText font="title_14" scale={S} x={TOP_LABEL_RIGHT} y={vy(38)} align="right" colors={skin.heading} text={who} />
+      <GameText
+        font="title_14"
+        scale={S}
+        x={TOP_LABEL_RIGHT}
+        y={vy(38)}
+        align="right"
+        colors={skin.heading}
+        text={who}
+      />
       {/* the set finder's button, right of the origin and archetype (Homecoming builds; see flags.ts) */}
       {SET_FINDER && gd.server === DEFAULT_SERVER ? (
         <button
@@ -787,7 +1283,17 @@ export function Overview({ skin }: { skin: Skin }) {
           aria-label={FINDER_NAME}
           title={FINDER_NAME}
           onClick={openSetFinder}
-          style={{ left: TOP_LABEL_RIGHT + 8, top: 20, width: 36, height: 36, padding: 0, borderRadius: 18, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          style={{
+            left: TOP_LABEL_RIGHT + 8,
+            top: 20,
+            width: 36,
+            height: 36,
+            padding: 0,
+            borderRadius: 18,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
         >
           <FinderIcon size={20} />
         </button>
@@ -805,7 +1311,14 @@ export function Overview({ skin }: { skin: Skin }) {
       <PatchNotesBox skin={skin} x={1521} y={TOP + 16} w={420} />
       {/* the Out of Combat switch at the box's top right (under any patch notes), the totals below it */}
       <CombatSwitch skin={skin} left={1515} top={TOP + 12 + notesH} width={420} />
-      <GameScroll skin={skin} left={1515} top={TOP + 12 + notesH + COMBAT_ROW} width={444} height={H - 30 - notesH - COMBAT_ROW} barX={1503 + 464}>
+      <GameScroll
+        skin={skin}
+        left={1515}
+        top={TOP + 12 + notesH + COMBAT_ROW}
+        width={444}
+        height={H - 30 - notesH - COMBAT_ROW}
+        barX={1503 + 464}
+      >
         <TotalsPanel gd={gd} t={totals} width={420} pets={pets} />
       </GameScroll>
       <OverviewTips gd={gd} skin={skin} build={build} rules={rules} end={end} />

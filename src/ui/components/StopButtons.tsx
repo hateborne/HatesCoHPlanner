@@ -17,5 +17,7 @@ export function StopButtons({ skin }: { skin: Skin }) {
   if (stage.phone || level?.mode !== 'wizard') return null;
   // a respec draws "Current Respec Level" at the top center and a long slot-screen title: sit right of both
   const x = level.flow ? vx(700) : stage.w / 2;
-  return <InfoButton skin={skin} x={x} y={vy(22)} w={vx(110)} h={vy(26)} text="View Build" onClick={() => stopHere(false)} />;
+  return (
+    <InfoButton skin={skin} x={x} y={vy(22)} w={vx(110)} h={vy(26)} text="View Build" onClick={() => stopHere(false)} />
+  );
 }

@@ -34,7 +34,9 @@ function recipesOf(gd: GameData): Promise<RecipeData | null> {
   let p = asked.get(key);
   if (!p) {
     const s = serverById(gd.server);
-    p = (s ? loadRecipes(dataRoot(s, import.meta.env.BASE_URL), gd.core.manifest.dataVersion) : Promise.resolve(null)).then(
+    p = (
+      s ? loadRecipes(dataRoot(s, import.meta.env.BASE_URL), gd.core.manifest.dataVersion) : Promise.resolve(null)
+    ).then(
       (r) => {
         arrived.set(key, r);
         return r;

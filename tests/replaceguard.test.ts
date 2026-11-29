@@ -29,7 +29,12 @@ vi.setConfig({ testTimeout: 30_000 }); // some tests load both servers' game dat
 /** @return A Storage stand-in backed by a map. */
 function memory(init: Record<string, string> = {}) {
   const m = new Map(Object.entries(init));
-  return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k), m };
+  return {
+    getItem: (k: string) => m.get(k) ?? null,
+    setItem: (k: string, v: string) => void m.set(k, v),
+    removeItem: (k: string) => void m.delete(k),
+    m,
+  };
 }
 
 /** @return A Blaster build on a server's data with one power picked (a build with work in it). */
@@ -50,7 +55,8 @@ function blaster(gd: GameData, name: string, power = 'Blaster_Ranged.Fire_Blast.
 }
 
 /** @return The name of the build a storage remembers ('' for none). */
-const remembered = (s: ReturnType<typeof memory>) => (JSON.parse(s.getItem('hcp.current') ?? '{"name":""}') as Build).name;
+const remembered = (s: ReturnType<typeof memory>) =>
+  (JSON.parse(s.getItem('hcp.current') ?? '{"name":""}') as Build).name;
 
 // timers a test's store left running (the address sync, a notice's fade) are stopped after it, so
 // they can't write a later test's address
@@ -123,7 +129,10 @@ async function visit(opts: { build?: Build; lastUsed?: number; path?: string; ha
   const mod = await import('../src/state/store.ts');
   const { useStore } = mod;
   const done = useStore.getState().load();
-  await vi.waitFor(() => expect(useStore.getState().serverAsk !== null || useStore.getState().view !== 'loading').toBe(true), LOADED);
+  await vi.waitFor(
+    () => expect(useStore.getState().serverAsk !== null || useStore.getState().view !== 'loading').toBe(true),
+    LOADED,
+  );
   const fire = (type: string) => handlers.get(type)?.forEach((f) => f());
   return { ...mod, loc, history, local, session, net, done, fire };
 }
@@ -147,7 +156,11 @@ describe('hasWork', () => {
     expect(hasWork(b)).toBe(false);
     b.granted = { 1: { slots: [{ level: 0 }, { level: 2, enh: { boost: 5 } }] } };
     expect(hasWork(b)).toBe(true);
-    for (const junk of [{ picks: 'x', granted: null }, { picks: [null], granted: { 1: null } }, { granted: { 1: { slots: 'x' } } }]) {
+    for (const junk of [
+      { picks: 'x', granted: null },
+      { picks: [null], granted: { 1: null } },
+      { granted: { 1: { slots: 'x' } } },
+    ]) {
       expect(hasWork(junk as unknown as Build)).toBe(false);
     }
   });
@@ -186,7 +199,9 @@ describe('a build the browser still remembers while none is open', () => {
     let p = ask();
     await vi.waitFor(() => expect(v.useStore.getState().confirm?.title).toBe('Replace your last build?'));
     const c = v.useStore.getState().confirm!;
-    expect(c.text).toBe('This browser still remembers your last build "Fire Guy". Loading "Other" replaces it. Open your last build to keep working on it, or to save it first (Saved builds / Import).');
+    expect(c.text).toBe(
+      'This browser still remembers your last build "Fire Guy". Loading "Other" replaces it. Open your last build to keep working on it, or to save it first (Saved builds / Import).',
+    );
     expect([c.okLabel, c.altLabel, c.cancelLabel]).toEqual(['Replace', 'Open it', undefined]);
     v.useStore.getState().closeConfirm(false);
     expect(await p).toBe('cancel');
@@ -201,7 +216,11 @@ describe('a build the browser still remembers while none is open', () => {
     await vi.waitFor(() => expect(v.useStore.getState().confirm).not.toBeNull());
     v.useStore.getState().closeConfirm('alt');
     expect(await p).toBe('opened');
-    expect([v.useStore.getState().view, v.useStore.getState().build?.name, v.useStore.getState().server]).toEqual(['overview', 'Fire Guy', 'homecoming']);
+    expect([v.useStore.getState().view, v.useStore.getState().build?.name, v.useStore.getState().server]).toEqual([
+      'overview',
+      'Fire Guy',
+      'homecoming',
+    ]);
     // with a build open, the open build's own question is the caller's
     expect(await ask()).toBe('go');
     expect(v.useStore.getState().confirm).toBeNull();
@@ -251,7 +270,11 @@ describe('a build the browser still remembers while none is open', () => {
     await vi.waitFor(() => expect(v.useStore.getState().confirm?.title).toBe('Something else'));
     await new Promise((r) => setTimeout(r, 50));
     // nothing was decided: the link is still there, and the build still remembered
-    expect([v.loc.hash, remembered(v.local), v.useStore.getState().build]).toEqual([`#b=${other}`, 'Fire Guy', undefined]);
+    expect([v.loc.hash, remembered(v.local), v.useStore.getState().build]).toEqual([
+      `#b=${other}`,
+      'Fire Guy',
+      undefined,
+    ]);
     v.useStore.getState().closeConfirm(true);
     await told;
   });
@@ -262,11 +285,20 @@ describe('starting a build', () => {
     const v = await visit({ path: `${BASE}Thunderspy/` });
     expect([v.useStore.getState().view, v.useStore.getState().server]).toEqual(['setup', 'thunderspy']);
     const at = ts.archetypeByName.get('class_blaster')!;
-    const ok = { name: 'n', at: at.id, origin: ts.core.origins[0]!.id, alignment: 'Hero' as const, primary: sid(ts, 'Blaster_Ranged.Fire_Blast'), secondary: sid(ts, 'Blaster_Support.Fire_Manipulation') };
+    const ok = {
+      name: 'n',
+      at: at.id,
+      origin: ts.core.origins[0]!.id,
+      alignment: 'Hero' as const,
+      primary: sid(ts, 'Blaster_Ranged.Fire_Blast'),
+      secondary: sid(ts, 'Blaster_Support.Fire_Manipulation'),
+    };
     for (const bad of [{ at: 999_999 }, { primary: ok.secondary }, { secondary: ok.primary }, { origin: 999_999 }]) {
       v.useStore.getState().startBuild({ ...ok, ...bad });
       expect(v.useStore.getState().view).toBe('setup');
-      expect(v.useStore.getState().notice?.text).toBe('The game data changed while you chose: pick the archetype and power sets again.');
+      expect(v.useStore.getState().notice?.text).toBe(
+        'The game data changed while you chose: pick the archetype and power sets again.',
+      );
     }
     v.useStore.getState().startBuild(ok);
     expect([v.useStore.getState().view, v.useStore.getState().build?.server]).toEqual(['level', 'thunderspy']);
@@ -276,7 +308,9 @@ describe('starting a build', () => {
     const v = await visit({ path: `${BASE}Homecoming/` });
     v.net.failing = /^data\/thunderspy\//;
     expect(await v.useStore.getState().selectServer('thunderspy')).toBe(false);
-    expect(v.useStore.getState().notice?.text).toBe("Couldn't load Thunderspy's game data. Check your connection, then try again.");
+    expect(v.useStore.getState().notice?.text).toBe(
+      "Couldn't load Thunderspy's game data. Check your connection, then try again.",
+    );
     expect(v.useStore.getState().server).toBe('homecoming');
   });
 });
@@ -292,7 +326,11 @@ describe('a page load whose link fails', () => {
     v.net.failing = undefined;
     v.useStore.setState({ view: 'loading' });
     await v.useStore.getState().load();
-    expect([v.useStore.getState().view, v.useStore.getState().server, v.useStore.getState().build?.name]).toEqual(['overview', 'thunderspy', 'Spy']);
+    expect([v.useStore.getState().view, v.useStore.getState().server, v.useStore.getState().build?.name]).toEqual([
+      'overview',
+      'thunderspy',
+      'Spy',
+    ]);
     await vi.waitFor(() => expect(v.loc.pathname).toBe(`${BASE}Thunderspy/`), LOADED);
   });
 

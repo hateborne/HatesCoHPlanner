@@ -41,7 +41,16 @@ function madeUp(gd: GameData, eff: Effect[]): Power {
 /** @return A group dealing 1 x Ranged_Damage fire damage (Blaster: 62.5631 at 50), with these fields. */
 const fireGroup = (gd: GameData, g: Omit<Effect, 'm'>): Effect => ({
   ...g,
-  m: [{ a: [gd.attribByName.get('DamageType02')!], asp: 'Absolute', t: 'Magnitude', tg: 'Affected', tbl: 'Ranged_Damage', sc: 1 }],
+  m: [
+    {
+      a: [gd.attribByName.get('DamageType02')!],
+      asp: 'Absolute',
+      t: 'Magnitude',
+      tg: 'Affected',
+      tbl: 'Ranged_Damage',
+      sc: 1,
+    },
+  ],
 });
 
 describe('tag modes on Homecoming', () => {
@@ -68,16 +77,24 @@ describe('tag modes on Homecoming', () => {
   it("shows Hail of Bullets' stand-in chances by the client's rule: the group's without a duration, else the tick's", () => {
     const { lines } = info(gd, 'Class_Sentinel', 'Sentinel_Ranged.Dual_Pistols.Hail_of_Bullets');
     // HailofBulletsKnockdown (0.05) has a duration, so its 0.1 tick chance shows
-    expect(lines).toContain('10.00% chance for 0.40 magnitude knock for 2.30s on target / Only using Standard Ammo / Within 20ft radius');
+    expect(lines).toContain(
+      '10.00% chance for 0.40 magnitude knock for 2.30s on target / Only using Standard Ammo / Within 20ft radius',
+    );
     // HailofBulletsEndKnockback (0.4) has none
-    expect(lines).toContain('40.00% chance for 0.40 magnitude knock on target after 2.30s delay / Only using Standard Ammo / Within 20ft radius');
+    expect(lines).toContain(
+      '40.00% chance for 0.40 magnitude knock on target after 2.30s delay / Only using Standard Ammo / Within 20ft radius',
+    );
     // HailofBulletsLethal reads 1 ("Lethal" first), so the 0.6 tick chance shows
-    expect(lines).toContain('60.00% chance for 12 Ticks of 8.01 lethal damage over 2.30s on target / Only using Standard Ammo / Within 20ft radius');
+    expect(lines).toContain(
+      '60.00% chance for 12 Ticks of 8.01 lethal damage over 2.30s on target / Only using Standard Ammo / Within 20ft radius',
+    );
   });
 
   it("gives ASTeamCrit its note and a chance of 0 (the client's chance table has no entry for it)", () => {
     const { stats, lines } = info(gd, 'Class_Stalker', 'Stalker_Melee.Brawling.Crushing_Uppercut');
-    expect(lines).toContain('0.00% chance for 176.85 smashing damage on target / Chance increases the more allies are nearby');
+    expect(lines).toContain(
+      '0.00% chance for 176.85 smashing damage on target / Chance increases the more allies are nearby',
+    );
     expect(lines.filter((l) => l.includes('allies'))).toHaveLength(1);
     // the total keeps the group's own 0.07: 3.18 x 55.6117 x (1 + 0.07)
     expect(stats['Average Damage:']).toBe('189.22');
@@ -102,12 +119,27 @@ describe('tag modes on Homecoming', () => {
   it("reads the template's own Duration field for the rule, not a duration from a table", () => {
     // a stun of type Duration: its duration comes from Ranged_Stun, its Duration field is 0, so the
     // client shows the group's (the mode's 0.6) chance rather than the 0.5 tick chance
-    const stun = { a: [gd.attribByName.get('Stunned')!], asp: 'Current', t: 'Duration', tg: 'Affected', tbl: 'Ranged_Stun', sc: 1, mag: 3, tc: 0.5 };
+    const stun = {
+      a: [gd.attribByName.get('Stunned')!],
+      asp: 'Current',
+      t: 'Duration',
+      tg: 'Affected',
+      tbl: 'Ranged_Stun',
+      sc: 1,
+      mag: 3,
+      tc: 0.5,
+    };
     const lines = info(gd, 'Class_Blaster', madeUp(gd, [{ tag: ['HailofBulletsFire'], m: [stun] }])).lines;
     expect(lines).toHaveLength(1);
-    expect(lines[0]).toMatch(/^60\.00% chance for 3\.00 magnitude stun for .* on target \/ Only using Incendiary Ammo$/);
+    expect(lines[0]).toMatch(
+      /^60\.00% chance for 3\.00 magnitude stun for .* on target \/ Only using Incendiary Ammo$/,
+    );
     // with a Duration field of its own, the tick chance shows
-    const timed = info(gd, 'Class_Blaster', madeUp(gd, [{ tag: ['HailofBulletsFire'], m: [{ ...stun, dur: 2 }] }])).lines;
+    const timed = info(
+      gd,
+      'Class_Blaster',
+      madeUp(gd, [{ tag: ['HailofBulletsFire'], m: [{ ...stun, dur: 2 }] }]),
+    ).lines;
     expect(timed[0]).toMatch(/^50\.00% chance for /);
   });
 
@@ -136,7 +168,9 @@ describe("tag modes on Thunderspy (its client reads a group's own first tag only
   it("doesn't read a parent's tag (Homecoming's does)", () => {
     const groups = (d: GameData): Effect[] => [{ tag: ['FieryEmbrace'], sub: [fireGroup(d, { tag: ['SentCrit'] })] }];
     expect(info(gd, 'Class_Blaster', madeUp(gd, groups(gd))).lines).toEqual(['62.56 fire damage on target']);
-    expect(info(hc, 'Class_Blaster', madeUp(hc, groups(hc))).lines).toEqual(['62.56 fire damage on target / Only using Fiery Embrace']);
+    expect(info(hc, 'Class_Blaster', madeUp(hc, groups(hc))).lines).toEqual([
+      '62.56 fire damage on target / Only using Fiery Embrace',
+    ]);
   });
 
   it('has no ASTeamCrit mode', () => {

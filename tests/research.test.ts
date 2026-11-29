@@ -3,7 +3,18 @@ import { delimiter, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { groupBy, needsOf, pieceUsage, setUsage, spendShares, summarize } from '../research/aggregate.ts';
 import { corpusPaths, htmlToText, shareCodes, tagsOf } from '../research/corpus.ts';
-import { bonusContext, bonusSpend, family, measure, median, offerFor, setsFor, signature, type BuildFacts, type Offer } from '../research/measure.ts';
+import {
+  bonusContext,
+  bonusSpend,
+  family,
+  measure,
+  median,
+  offerFor,
+  setsFor,
+  signature,
+  type BuildFacts,
+  type Offer,
+} from '../research/measure.ts';
 import { statLabel, warningKind } from '../research/report.ts';
 import { BuildRules } from '../src/engine/rules.ts';
 import { bonusLines, computeTotals } from '../src/engine/totals.ts';
@@ -59,7 +70,8 @@ describe('reading the build folder', () => {
   });
 
   it('finds every share code in a saved forum page', () => {
-    const page = '<p>| Copy &amp; Paste |<br>\n|MxDz;10;8;16;HEX;|<br>\n|78DA0102|<br>\n|-----|<br></p><p>second<br>|MBD;5;4;8;BASE64;|<br>|QUJD|</p>';
+    const page =
+      '<p>| Copy &amp; Paste |<br>\n|MxDz;10;8;16;HEX;|<br>\n|78DA0102|<br>\n|-----|<br></p><p>second<br>|MBD;5;4;8;BASE64;|<br>|QUJD|</p>';
     const codes = shareCodes(htmlToText(page));
     expect(codes).toHaveLength(2);
     expect(codes[0]!.startsWith('|MxDz;10;8;16;HEX;|')).toBe(true);
@@ -100,14 +112,17 @@ describe('what set bonuses add', () => {
     expect(f.picks).toBe(24);
     expect(f.filled).toBeGreaterThan(60);
     expect(Object.keys(f.fromBonus).length).toBeGreaterThan(3);
-    for (const [key, v] of Object.entries(f.fromBonus)) expect(f.fromIo[key] ?? 0).toBeGreaterThanOrEqual(v + (f.fromGlobal[key] ?? 0) - 1e-9);
+    for (const [key, v] of Object.entries(f.fromBonus))
+      expect(f.fromIo[key] ?? 0).toBeGreaterThanOrEqual(v + (f.fromGlobal[key] ?? 0) - 1e-9);
     expect(f.sets.some((s) => s.pieces >= 2)).toBe(true);
     expect(f.signature).toBe(signature({ ...build, name: 'another name' }));
-    expect(signature({ ...build, picks: [...build.picks.slice(0, 5), null, ...build.picks.slice(6)] })).not.toBe(f.signature);
+    expect(signature({ ...build, picks: [...build.picks.slice(0, 5), null, ...build.picks.slice(6)] })).not.toBe(
+      f.signature,
+    );
   });
 });
 
-describe('the game\'s offer', () => {
+describe("the game's offer", () => {
   const at = gd.archetypeByName.get('class_blaster')!;
   const offer = offerFor(gd, at);
 
@@ -122,7 +137,15 @@ describe('the game\'s offer', () => {
   it("offers an archetype every open set and its own archetype sets, not another archetype's", () => {
     const names = (n: string) => setsFor(gd, gd.archetypeByName.get(n)!).map((s) => s.n);
     const blaster = names('class_blaster');
-    expect(blaster).toEqual(expect.arrayContaining(['Luck_of_the_Gambler', 'Hecatomb', 'Blasters_Wrath', 'Superior_Blasters_Wrath', 'Shield_Wall']));
+    expect(blaster).toEqual(
+      expect.arrayContaining([
+        'Luck_of_the_Gambler',
+        'Hecatomb',
+        'Blasters_Wrath',
+        'Superior_Blasters_Wrath',
+        'Shield_Wall',
+      ]),
+    );
     expect(blaster).not.toContain('Brutes_Fury');
     expect(blaster).not.toContain('Superior_Kheldians_Grace');
     // a set shared by two archetypes is open to both
@@ -190,18 +213,36 @@ describe('aggregating builds', () => {
   });
 
   it('lists what a group raises with enhancements, at a quarter of its builds and up', () => {
-    const list = [facts({ fromIo: { 'mezprot.Knock': 4, rech: 0.1 } }), facts({ fromIo: { 'mezprot.Knock': 8 } }), facts({}), facts({ fromIo: { 'mezprot.Held': 1 } }), facts({})];
+    const list = [
+      facts({ fromIo: { 'mezprot.Knock': 4, rech: 0.1 } }),
+      facts({ fromIo: { 'mezprot.Knock': 8 } }),
+      facts({}),
+      facts({ fromIo: { 'mezprot.Held': 1 } }),
+      facts({}),
+    ];
     expect(needsOf(list, (k) => k.startsWith('mezprot.'))).toEqual({ 'mezprot.Knock': { share: 0.4, typical: 6 } });
   });
 
   it('counts sets slotted for a bonus and unique pieces, as shares of builds', () => {
     const list = [
-      facts({ at: 1, sets: [{ set: 7, pieces: 6 }, { set: 7, pieces: 2 }, { set: 9, pieces: 1 }], globals: [100] }),
+      facts({
+        at: 1,
+        sets: [
+          { set: 7, pieces: 6 },
+          { set: 7, pieces: 2 },
+          { set: 9, pieces: 1 },
+        ],
+        globals: [100],
+      }),
       facts({ at: 2, sets: [{ set: 7, pieces: 2 }], globals: [100, 200] }),
       facts({ at: 2 }),
       facts({ at: 2 }),
     ];
-    const sets = setUsage(list, (id) => `Set_${id}`, (id) => `Class_${id}`);
+    const sets = setUsage(
+      list,
+      (id) => `Set_${id}`,
+      (id) => `Class_${id}`,
+    );
     expect(sets).toEqual({ Set_7: { builds: 0.5, pieces: [2, 0, 0, 0, 1], at: { Class_1: 1, Class_2: 0.3333 } } });
     expect(pieceUsage(list, (id) => `Boost_${id}`)).toEqual({ Boost_100: 0.5, Boost_200: 0.25 });
     expect([...groupBy(list, (f) => [`at${f.at}`])].map(([k, v]) => [k, v.length])).toEqual([
@@ -213,12 +254,18 @@ describe('aggregating builds', () => {
 
 describe('the report', () => {
   it('sorts import warnings by what they are about', () => {
-    expect(warningKind("Hasten: an enhancement (Crafted_Foo_A) isn't in the planner's game data, so its slot is empty")).toEqual({
+    expect(
+      warningKind("Hasten: an enhancement (Crafted_Foo_A) isn't in the planner's game data, so its slot is empty"),
+    ).toEqual({
       category: 'an enhancement is not in the game data',
       item: 'Crafted_Foo_A',
     });
-    expect(warningKind("Pool.Flight.Afterburner isn't in the planner's game data, so it was left out").item).toBe('Pool.Flight.Afterburner');
-    expect(warningKind('Hasten was taken at level 51, which has no free power pick, so it was left out').item).toBe('Hasten');
+    expect(warningKind("Pool.Flight.Afterburner isn't in the planner's game data, so it was left out").item).toBe(
+      'Pool.Flight.Afterburner',
+    );
+    expect(warningKind('Hasten was taken at level 51, which has no free power pick, so it was left out').item).toBe(
+      'Hasten',
+    );
     expect(warningKind("A power couldn't be identified (Fast Snipe), so it was left out").item).toBe('Fast Snipe');
     expect(warningKind('something 12 new')).toEqual({ category: 'other', item: 'something N new' });
   });
