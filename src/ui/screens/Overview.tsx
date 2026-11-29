@@ -571,16 +571,19 @@ export function Overview({ skin }: { skin: Skin }) {
         });
         primY += g.row;
         // its slot rings, or the bar itself (CheckBar's 19s half height) for a power with no slots
-        bottom = Math.max(bottom, e.slots.length ? y + g.ringDy + g.ring / 2 : y + 19 * S);
+        const rowBottom = e.slots.length ? y + g.ringDy + g.ring / 2 : y + 19 * S;
+        bottom = Math.max(bottom, rowBottom);
         if (flagged.length) {
-          const noteTop = g.phone ? y + g.ringDy + g.ring / 2 + 2 : primY - 30 * u + 30 * S;
-          bottom = Math.max(bottom, noteTop + (g.phone ? 22 : 18));
+          const noteH = g.phone ? 22 : 18;
+          const noteTop = g.phone ? y + g.ringDy + g.ring / 2 + 2 : rowBottom + 2;
+          bottom = Math.max(bottom, noteTop + noteH);
           items.push(
             <div key={`${e.key}:issue`} className="abs body-text" style={{ left: g.barCX, top: noteTop, fontSize: g.phone ? 16 : 13, color: '#ff6060', whiteSpace: 'nowrap' }}>
               {flagged[0]!.message}
             </div>,
           );
-          primY += g.phone ? 22 : 18;
+          // desktop: the next bar (its top 19s above its center) moves down only as far as the note needs
+          primY += g.phone ? noteH : Math.max(0, noteTop + noteH + 2 - (primY - 19 * S));
         }
       }
       // the set's frame from the bar's x, as specMenu draws it
