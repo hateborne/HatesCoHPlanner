@@ -512,7 +512,9 @@ function SearchForm({ skin, sections, groups, phone }: { skin: Skin; sections: S
       {/* a set type and picked powers take each other's place: said where the powers would be lost */}
       {query.powers ? (
         <div data-testid="finder:powersnote" style={{ color: MUTED, fontSize: phone ? 16 : 13 }}>
-          Only the {query.powers.length === 1 ? 'power' : `${query.powers.length} powers`} you picked {query.powers.length === 1 ? 'is' : 'are'} searched. Choosing a set type searches every power again.
+          Only the {query.powers.length === 1 ? 'power' : `${query.powers.length} powers`}
+          {' you picked '}
+          {query.powers.length === 1 ? 'is' : 'are'} searched. Choosing a set type searches every power again.
         </div>
       ) : null}
     </div>
@@ -671,7 +673,9 @@ function ResultList({ gd, phone, hasSlots }: { gd: GameData; phone: boolean; has
         {row(g.best)}
         {g.others.length ? (
           <div className="body-text" data-testid={`finder:more:${g.set}`} onClick={() => fold(g.set)} {...pressKeys(() => fold(g.set))} style={{ ...small, color: MUTED, cursor: 'pointer', padding: phone ? '8px 46px' : '0 38px 4px' }}>
-            {more.has(g.set) ? 'Hide' : 'Show'} {g.others.length} other {g.others.length === 1 ? 'placement' : 'placements'}
+            {more.has(g.set) ? 'Hide' : 'Show'} {g.others.length}
+            {' other '}
+            {g.others.length === 1 ? 'placement' : 'placements'}
           </div>
         ) : null}
         {more.has(g.set) ? <div style={{ marginLeft: phone ? 16 : 24 }}>{g.others.map(row)}</div> : null}
@@ -788,7 +792,8 @@ function Detail({ gd, build, rules, skin, phone, summary, width }: { gd: GameDat
     return (
       <div className="desc-text">
         {summary ? <Note /> : null}
-        {phone ? 'Tap a result to see its net gains and losses. Tick its box to keep it.' : 'Point at a result to see its net gains and losses. Tick its box to keep it.'} Kept swaps change nothing until you apply them.
+        {phone ? 'Tap a result to see its net gains and losses. Tick its box to keep it.' : 'Point at a result to see its net gains and losses. Tick its box to keep it.'}
+        {' Kept swaps change nothing until you apply them.'}
       </div>
     );
   }

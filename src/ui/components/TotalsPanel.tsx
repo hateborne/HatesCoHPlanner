@@ -210,7 +210,8 @@ export function CombatSwitch({ skin, left, top, width, scale = 1 }: { skin: Skin
   return (
     <div className="abs" style={{ left, top, width, height: COMBAT_ROW * scale, display: 'flex', justifyContent: 'flex-end', zIndex: 2 }}>
       <label className="body-text" style={{ zoom: scale, height: COMBAT_ROW, display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 16, cursor: 'pointer', color: PLAIN }}>
-        Out of Combat <SwitchBox skin={skin} on={on} size={COMBAT_SW} onChange={toggleOutOfCombat} testId="totals:outofcombat" />
+        {'Out of Combat '}
+        <SwitchBox skin={skin} on={on} size={COMBAT_SW} onChange={toggleOutOfCombat} testId="totals:outofcombat" />
       </label>
     </div>
   );

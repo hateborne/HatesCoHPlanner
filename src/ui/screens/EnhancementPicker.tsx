@@ -552,7 +552,8 @@ export function EnhancementPicker({ gd, skin, entry, entries, bonusLevel, slot, 
           </label>
           {phone ? (
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', minHeight: 32 }}>
-              Select several <SwitchBox skin={skin} on={several} size={capSw} onChange={() => setSeveral(!several)} testId="picker:several" />
+              {'Select several '}
+              <SwitchBox skin={skin} on={several} size={capSw} onChange={() => setSeveral(!several)} testId="picker:several" />
             </label>
           ) : null}
         </div>
@@ -685,7 +686,8 @@ export function EnhancementPicker({ gd, skin, entry, entries, bonusLevel, slot, 
                 ) : null}
                 {withAlt.length ? (
                   <label style={{ display: 'inline-flex', alignItems: 'center', gap: phone ? 8 : 6, minHeight: phone ? 44 : undefined, cursor: 'pointer' }}>
-                    <SwitchBox skin={skin} on={attuned} size={phone ? 30 : 20} onChange={toggleAttuned} testId="picker:attuned" /> Attuned
+                    <SwitchBox skin={skin} on={attuned} size={phone ? 30 : 20} onChange={toggleAttuned} testId="picker:attuned" />
+                    {' Attuned'}
                   </label>
                 ) : null}
                 {boosted ? (
