@@ -20,7 +20,7 @@ import { defaultServer, serverById, serverHref, serverOf } from '../data/servers
 import { LEGACY_GAME_VERSION } from '../data/versions.ts';
 import { MIN_REL_LEVEL, toAlignment, type Build, type Slot } from '../engine/build.ts';
 import { ByteReader, ByteWriter, fromBase64Url, streamBytes, toBase64Url } from './binary.ts';
-import { ImportProblem } from './importProblem.ts';
+import { ImportProblem } from './importproblem.ts';
 import { IMPORT_LIMITS } from './limits.ts';
 
 const VERSION = 1;

@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NAME_MAX, newBuild, type Build } from '../src/engine/build.ts';
 import { encodeShare } from '../src/io/share.ts';
-import { LAST_USED_KEY, markUsed, RETURN_AFTER, returning, trackUse } from '../src/state/lastUsed.ts';
+import { LAST_USED_KEY, markUsed, RETURN_AFTER, returning, trackUse } from '../src/state/lastused.ts';
 import { loadData, pid, sid } from './helpers/data.ts';
 import { memory, visit } from './helpers/visit.ts';
 

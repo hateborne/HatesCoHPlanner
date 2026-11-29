@@ -122,7 +122,7 @@ the project)
 - A version's recipe file sits beside its folder in the same way (`public/data/recipes/<id>.json`,
   made by `python -m pipeline.recipes` from the very client the version was made from). Only the
   set finder's shopping list reads it, and the overview's copy of one slotted enhancement's list
-  (`src/ui/copyEnh.ts`): no link, saved build or loader does. `recipes` and `finder`
+  (`src/ui/copyenh.ts`): no link, saved build or loader does. `recipes` and `finder`
   are never version ids either.
 - Game servers (`SERVERS` in `src/data/servers.ts`) keep their `id` (stored in builds) and `path`
   (the address segment) forever. A build or link that names no server is Homecoming's, and
@@ -140,7 +140,7 @@ the project)
 - Builds from outside the app (links, browser storage, saved builds, imports) always pass
   through `checkBuild` (`src/engine/validate.ts`) against their own version's data before use.
 - A Mids import opens on the patch it was made on (`docs/architecture.md`, "Imports and
-  patches"). The table of Mids database versions (`MIDS_DB_PATCHES` in `src/io/midsPatches.ts`)
+  patches"). The table of Mids database versions (`MIDS_DB_PATCHES` in `src/io/midspatches.ts`)
   only gets entries the owner has confirmed.
 
 **Rules are flagged, not silently fixed**
@@ -187,11 +187,11 @@ src/engine/     pure build rules: rules.ts (BuildRules), totals.ts, enhance.ts, 
                 actions.ts, migrate.ts,
                 petcards.ts and petstats.ts (the totals' Pets and Minions rows and pet pane);
                 finder/ (the set finder's engine: ranked swaps of sets into existing slots)
-src/io/         share.ts (#b= links), mids.ts, midsPatches.ts, buildtxt.ts, importProblem.ts,
-                library.ts (IndexedDB), binary.ts, limits.ts (IMPORT_LIMITS), fileName.ts,
+src/io/         share.ts (#b= links), mids.ts, midspatches.ts, buildtxt.ts, importproblem.ts,
+                library.ts (IndexedDB), binary.ts, limits.ts (IMPORT_LIMITS), filename.ts,
                 shopping.ts (the set finder's shopping list in localStorage)
 src/state/      store.ts (zustand: data, build, level-up flow, dialogs); finder.ts and
-                finderOpen.ts (the set finder's own state)
+                finderopen.ts (the set finder's own state)
 src/ui/         screens/, components/ (game chrome), skin/metrics.ts, hover.ts, escape.ts
 tests/          vitest (helpers/data.ts loads public/data); fixtures/builds/ for the e2e tests;
                 fixtures/golden/ for the golden numbers (the engine's figures for whole builds);
@@ -250,7 +250,7 @@ Rules from those areas that hold for every change:
 - Hover state (tooltips, glows) lives in `src/ui/hover.ts`, so a hover redraws only the piece it
   affects, never a whole screen.
 - The desktop stage is 2000x1125; narrow or portrait windows get the phone layout
-  (`src/ui/stageLayout.ts`, `src/ui/components/Phone.tsx`). Phones have no hover: a long press
+  (`src/ui/stagelayout.ts`, `src/ui/components/Phone.tsx`). Phones have no hover: a long press
   shows the tooltip.
 - Pipeline: never run anything from an old install (copy the files, read the copy), and export
   each Thunderspy release while it is live (a superseded one can't be fetched again).
@@ -406,7 +406,7 @@ it, and the full list of what counts: `docs/releases.md`.
   plain words for players, with no internals (file names, pull request numbers, engine terms). The
   deploy puts the new lines at the top of the release's notes, then moves them under the version's
   own heading on main by itself (`docs/releases.md`, "The changelog"): no pull request does that.
-- Generated files (`public/data`, `public/assets`, `src/ui/skin/skinVariants.ts`,
+- Generated files (`public/data`, `public/assets`, `src/ui/skin/skinvariants.ts`,
   `pipeline/report.md`, `pipeline/report-<id>.md`, `pipeline/report-<server>-diff.md`, `pipeline/report-mids-<id>.md`, `pipeline/ids.json`) change only through a
   pipeline run, never by hand. The same goes for the build research's `public/data/finder/stats.json`
   and `pipeline/report-finder.md` (`npm run research`).

@@ -6,7 +6,7 @@
 import type { GameData } from '../../data/gamedata.ts';
 import type { Archetype, Effect, Power } from '../../data/types.ts';
 import type { Slot } from '../build.ts';
-import type { SlottedNumbers } from './powerNumbers.ts';
+import type { SlottedNumbers } from './powernumbers.ts';
 
 // the least and the most a PPM proc's chance can be: 5% plus 1.5% per PPM, and 90%
 const CHANCE_FLOOR = 0.05;

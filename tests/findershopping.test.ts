@@ -20,7 +20,7 @@ import {
   type ShopItem,
 } from '../src/engine/finder/shopping.ts';
 import { MAX_SHOP_ITEMS, readShopping, SHOPPING_KEY, writeShopping } from '../src/io/shopping.ts';
-import { slotSearch } from '../src/ui/copyEnh.ts';
+import { slotSearch } from '../src/ui/copyenh.ts';
 import { dataDir, loadData, pid } from './helpers/data.ts';
 
 const gd = loadData();

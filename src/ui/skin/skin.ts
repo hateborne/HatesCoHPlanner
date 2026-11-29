@@ -1,5 +1,5 @@
 import { serverById } from '../../data/servers.ts';
-import { SKIN_VARIANTS } from './skinVariants.ts';
+import { SKIN_VARIANTS } from './skinvariants.ts';
 
 /**
  * In-game UI skins. Colors are the client's own (Game/src/UI/uiUtil.h + setupUIColors in

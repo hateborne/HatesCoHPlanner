@@ -10,7 +10,7 @@ import { computeTotals, type StatLine, type Totals } from '../totals.ts';
 import { DEFENSE_SOFT_CAP } from './core.ts';
 import { damageTypesDealt } from './dealt.ts';
 import { damageKind } from './goals.ts';
-import { slottedNumbers } from './powerNumbers.ts';
+import { slottedNumbers } from './powernumbers.ts';
 import { isDamageProc, procFigures } from './procs.ts';
 
 /** One figure before and after. */

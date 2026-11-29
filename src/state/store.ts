@@ -42,12 +42,12 @@ import { cleanName, cloneBuild, hasWork, newBuild, type Alignment, type Build } 
 import { BuildRules, buildPairProblem, levelUpRespec, MAX_LEVEL } from '../engine/rules.ts';
 import { checkBuild, type Checked } from '../engine/validate.ts';
 import { levelSteps, lowestFreeLevels, respecSteps, stepSlotLevels, type LevelStep } from '../engine/schedule.ts';
-import { describeImportFailure, ImportProblem, refusedBuild, unknownServer, wrongServer } from '../io/importProblem.ts';
+import { describeImportFailure, ImportProblem, refusedBuild, unknownServer, wrongServer } from '../io/importproblem.ts';
 import { saveFirstText } from '../io/library.ts';
 import { decodeShare, encodeShare } from '../io/share.ts';
-import { lastServer, rememberServer } from './lastServer.ts';
-import { returning, trackUse } from './lastUsed.ts';
-import { tabTitle } from './tabTitle.ts';
+import { lastServer, rememberServer } from './lastserver.ts';
+import { returning, trackUse } from './lastused.ts';
+import { tabTitle } from './tabtitle.ts';
 
 export type View = 'loading' | 'error' | 'setup' | 'level' | 'overview';
 

@@ -152,7 +152,7 @@ describe('a share link pasted into the address while the page still loads', () =
 describe('a build the player asked to continue', () => {
   it("stops on the error screen when its server's version list fails, so Try again continues it", async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const { RETURN_AFTER } = await import('../src/state/lastUsed.ts');
+    const { RETURN_AFTER } = await import('../src/state/lastused.ts');
     const page = await visit({
       build: thunderspy('Spy Guy'),
       lastUsed: Date.now() - RETURN_AFTER - 60_000,

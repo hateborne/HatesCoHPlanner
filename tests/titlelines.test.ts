@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { wrapTitle } from '../src/ui/titleLines.ts';
+import { wrapTitle } from '../src/ui/titlelines.ts';
 
 // the first line holds 25 characters (the app measures the font instead)
 const fits25 = (s: string) => s.length <= 25;

@@ -32,7 +32,7 @@ import { corpusPaths, readCorpus } from '../research/corpus.ts';
 import { HENCHMEN_FOLDER, type GameData } from '../src/data/gamedata.ts';
 import { serverById } from '../src/data/servers.ts';
 import { checkBuild } from '../src/engine/validate.ts';
-import { ImportProblem } from '../src/io/importProblem.ts';
+import { ImportProblem } from '../src/io/importproblem.ts';
 import { importParsed, parseMidsText, type MidsMap } from '../src/io/mids.ts';
 import { decodeShare, encodeShare } from '../src/io/share.ts';
 import { buildDigest } from './helpers/corpus.ts';

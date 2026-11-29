@@ -19,7 +19,7 @@ import {
   slotIds,
   type Swap,
 } from '../src/engine/finder/pending.ts';
-import { slottedNumbers } from '../src/engine/finder/powerNumbers.ts';
+import { slottedNumbers } from '../src/engine/finder/powernumbers.ts';
 import { queryProblem, type FinderQuery } from '../src/engine/finder/query.ts';
 import { isSelfHeal, rolesOf } from '../src/engine/finder/roles.ts';
 import { needsFor, Scorer } from '../src/engine/finder/score.ts';

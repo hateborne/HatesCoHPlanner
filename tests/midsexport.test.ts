@@ -24,7 +24,7 @@ import {
   mbdToChunk,
   type Mbd,
 } from '../src/io/mids.ts';
-import { PLANNER_APP } from '../src/io/midsPatches.ts';
+import { PLANNER_APP } from '../src/io/midspatches.ts';
 import { decodeShare, encodeShare } from '../src/io/share.ts';
 import { loadData, loadMidsMapFile, pid, sid } from './helpers/data.ts';
 

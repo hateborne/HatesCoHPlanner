@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { APP_TITLE, tabTitle } from '../src/state/tabTitle.ts';
+import { APP_TITLE, tabTitle } from '../src/state/tabtitle.ts';
 
 describe('tabTitle: the browser tab follows the build name', () => {
   it('names a named build "HCP: <name>", exactly as typed', () => {

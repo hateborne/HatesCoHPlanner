@@ -1,9 +1,9 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { setDevPx } from '../skin/metrics.ts';
 import { ui, type Skin } from '../skin/skin.ts';
-import { DESKTOP, stageLayout, type StageDims } from '../stageLayout.ts';
+import { DESKTOP, stageLayout, type StageDims } from '../stagelayout.ts';
 
-export { DESKTOP, PHONE_BREAKPOINT, type StageDims } from '../stageLayout.ts';
+export { DESKTOP, PHONE_BREAKPOINT, type StageDims } from '../stagelayout.ts';
 
 // devPx: stage px per device pixel; scale: CSS zoom from stage px to window px
 export type StageInfo = StageDims & { devPx: number; scale: number };

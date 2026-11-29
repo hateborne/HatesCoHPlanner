@@ -25,7 +25,7 @@ import {
 } from '../src/engine/rules.ts';
 import { computeTotals } from '../src/engine/totals.ts';
 import { checkBuild } from '../src/engine/validate.ts';
-import { ImportProblem, noBuildSave, READABLE, readableOn, wrongServer } from '../src/io/importProblem.ts';
+import { ImportProblem, noBuildSave, READABLE, readableOn, wrongServer } from '../src/io/importproblem.ts';
 import { loadMidsMap, midsUnavailable, notReadableOn } from '../src/io/mids.ts';
 import { decodeShare, encodeShare } from '../src/io/share.ts';
 import { icon } from '../src/ui/skin/skin.ts';

@@ -9,7 +9,7 @@ import { buildDiff, type DiffRow } from '../src/engine/finder/diff.ts';
 import { weightsFor } from '../src/engine/finder/goals.ts';
 import { replacedLines, shortPiece, statLabel, warningText } from '../src/engine/finder/labels.ts';
 import { applySwap } from '../src/engine/finder/pending.ts';
-import { slottedNumbers } from '../src/engine/finder/powerNumbers.ts';
+import { slottedNumbers } from '../src/engine/finder/powernumbers.ts';
 import { areaFactor, isDamageProc, procChance, procFigures } from '../src/engine/finder/procs.ts';
 import {
   chosenGoals,
@@ -32,7 +32,7 @@ import {
   stopPickingPowers,
   togglePickedPower,
   useFinderOpen,
-} from '../src/state/finderOpen.ts';
+} from '../src/state/finderopen.ts';
 import { computeTotals } from '../src/engine/totals.ts';
 import { importMidsText } from '../src/io/mids.ts';
 import { loadData, loadMidsMapFile, pid, sid, withHenchmen } from './helpers/data.ts';

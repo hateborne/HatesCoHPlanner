@@ -9,7 +9,7 @@ import { describe, it } from 'vitest';
 import type { FinderNeed, FinderStats } from '../src/data/finderStats.ts';
 import { serverById } from '../src/data/servers.ts';
 import { checkBuild } from '../src/engine/validate.ts';
-import { ImportProblem } from '../src/io/importProblem.ts';
+import { ImportProblem } from '../src/io/importproblem.ts';
 import { importParsed, parseMidsText } from '../src/io/mids.ts';
 import { loadData, loadMidsMapFile } from '../tests/helpers/data.ts';
 import { groupBy, MIN_GROUP, needsOf, pieceUsage, setUsage, summarize } from './aggregate.ts';

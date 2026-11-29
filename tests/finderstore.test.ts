@@ -17,7 +17,7 @@ import { importMidsText } from '../src/io/mids.ts';
 import { decodeShare } from '../src/io/share.ts';
 import { readShopping, SHOPPING_KEY, writeShopping } from '../src/io/shopping.ts';
 import { shopItems, shoppingChangedElsewhere, swapId, useFinder } from '../src/state/finder.ts';
-import { openSetFinder, useFinderOpen } from '../src/state/finderOpen.ts';
+import { openSetFinder, useFinderOpen } from '../src/state/finderopen.ts';
 import { useStore } from '../src/state/store.ts';
 import { loadData, loadMidsMapFile, pid } from './helpers/data.ts';
 

@@ -16,7 +16,7 @@ import { CheckBar } from '../components/CheckBar.tsx';
 import { SlotRing } from '../components/Chrome.tsx';
 import { TitleText } from '../components/GameText.tsx';
 import { rarityStyle } from '../components/PowerTip.tsx';
-import { listenCopy } from '../copyEnh.ts';
+import { listenCopy } from '../copyenh.ts';
 import { useHover } from '../hover.ts';
 import { icon, type Skin } from '../skin/skin.ts';
 import { EnhIcon } from './EnhancementPicker.tsx';

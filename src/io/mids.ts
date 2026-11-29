@@ -29,9 +29,9 @@ import {
   toBase64,
   TooLarge,
 } from './binary.ts';
-import { ImportProblem, noMids, READABLE, readable, readableOn, readablePower, tooLong } from './importProblem.ts';
+import { ImportProblem, noMids, READABLE, readable, readableOn, readablePower, tooLong } from './importproblem.ts';
 import { IMPORT_LIMITS } from './limits.ts';
-import { PLANNER_APP } from './midsPatches.ts';
+import { PLANNER_APP } from './midspatches.ts';
 import { decodeShare } from './share.ts';
 import { numericVersion } from '../version.ts';
 

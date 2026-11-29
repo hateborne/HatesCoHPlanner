@@ -15,7 +15,7 @@ import { ALIGNMENTS, cleanName, hasWork, toAlignment, type Build } from '../../e
 import { fitToPatch } from '../../engine/migrate.ts';
 import type { Issue } from '../../engine/rules.ts';
 import { finishBuildTxt, isBuildTxt, readBuildTxt } from '../../io/buildtxt.ts';
-import { describeImportFailure, noBuildSave, readBuildFile, unknownServer } from '../../io/importProblem.ts';
+import { describeImportFailure, noBuildSave, readBuildFile, unknownServer } from '../../io/importproblem.ts';
 import { deleteBuild, listBuilds, saveBuild, savedName, saveFirstText, type SavedBuild } from '../../io/library.ts';
 import {
   buildToMxDz,
@@ -26,7 +26,7 @@ import {
   notReadableOn,
   parseMidsText,
 } from '../../io/mids.ts';
-import { midsMadeOn } from '../../io/midsPatches.ts';
+import { midsMadeOn } from '../../io/midspatches.ts';
 import { decodeShare, shareLink } from '../../io/share.ts';
 import { askOverRemembered, shareServer, useStore } from '../../state/store.ts';
 import { useEscape } from '../escape.ts';
@@ -34,7 +34,7 @@ import { MenuFrame, SetTitle } from '../components/Chrome.tsx';
 import type { Skin } from '../skin/skin.ts';
 import { useStage } from '../components/Stage.tsx';
 import { TitleText } from '../components/GameText.tsx';
-import { safeFileName } from '../../io/fileName.ts';
+import { safeFileName } from '../../io/filename.ts';
 
 const btn = (left: number, top: number) => ({ left, top, position: 'absolute' as const });
 

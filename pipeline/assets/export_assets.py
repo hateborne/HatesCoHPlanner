@@ -145,7 +145,7 @@ def _write(img, rel_out: str, webp: bool = False) -> str:
     return out.relative_to(config.ASSETS_OUT).as_posix()
 
 
-SKIN_TS = config.REPO / "src" / "ui" / "skin" / "skinVariants.ts"
+SKIN_TS = config.REPO / "src" / "ui" / "skin" / "skinvariants.ts"
 
 
 def write_skin_variants(ui_paths: list[str]) -> None:

@@ -20,7 +20,7 @@ import {
   readBuildFile,
   refusedBuild,
   unknownServer,
-} from '../src/io/importProblem.ts';
+} from '../src/io/importproblem.ts';
 import { exportMbd, importMbd, importMidsText, MIDS_EPIC_POOLS, parseMidsText, type Mbd } from '../src/io/mids.ts';
 import { decodeShare, encodeShare } from '../src/io/share.ts';
 import { loadData, loadMidsMapFile, loadVersionIndex, pid, sid } from './helpers/data.ts';
