@@ -142,7 +142,12 @@ export class TooLarge extends Error {}
  * @return The output bytes.
  * @raise TooLarge when the output passes `limit`.
  */
-export async function streamBytes(data: Uint8Array, format: 'deflate' | 'deflate-raw', compress: boolean, limit = compress ? Infinity : IMPORT_LIMITS.inflated): Promise<Uint8Array> {
+export async function streamBytes(
+  data: Uint8Array,
+  format: 'deflate' | 'deflate-raw',
+  compress: boolean,
+  limit = compress ? Infinity : IMPORT_LIMITS.inflated,
+): Promise<Uint8Array> {
   const stream = compress ? new CompressionStream(format) : new DecompressionStream(format);
   const reader = new Blob([data]).stream().pipeThrough(stream).getReader();
   const chunks: Uint8Array[] = [];

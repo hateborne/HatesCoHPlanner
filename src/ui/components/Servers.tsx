@@ -50,7 +50,19 @@ async function switchServer(): Promise<void> {
  * archetype and power sets may not exist on another one. Desktop draws it in the bottom bar beside
  * the planner's switches, phones at the top of the menu pane.
  */
-export function ServerLogo({ x, y, w, h, onPick }: { x: number; y: number; w: number; h: number; onPick?: () => void }) {
+export function ServerLogo({
+  x,
+  y,
+  w,
+  h,
+  onPick,
+}: {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  onPick?: () => void;
+}) {
   const server = useStore((s) => serverById(s.server) ?? defaultServer());
   const active = useStore((s) => s.view === 'setup');
   const open = () => {
@@ -65,7 +77,12 @@ export function ServerLogo({ x, y, w, h, onPick }: { x: number; y: number; w: nu
       {...(active ? { onClick: open, ...pressKeys(open, undefined, help) } : { role: 'img', 'aria-label': help })}
       style={{ left: x, top: y, width: w, height: h, cursor: active ? 'pointer' : 'default', zIndex: 40 }}
     >
-      <img src={logoSrc(server)} alt={server.label} draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
+      <img
+        src={logoSrc(server)}
+        alt={server.label}
+        draggable={false}
+        style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
+      />
     </div>
   );
 }
@@ -90,21 +107,41 @@ const PHONE_TILE_H = 170;
  */
 export function ServerDialog() {
   const ask = useStore(
-    useShallow((s) => (s.serverAsk ? { cancellable: s.serverAsk.cancellable, preselect: s.serverAsk.preselect, resume: s.serverAsk.resume } : null)),
+    useShallow((s) =>
+      s.serverAsk
+        ? { cancellable: s.serverAsk.cancellable, preselect: s.serverAsk.preselect, resume: s.serverAsk.resume }
+        : null,
+    ),
   );
   return ask ? <ServerList cancellable={ask.cancellable} preselect={ask.preselect} resume={ask.resume} /> : null;
 }
 
 /** The open server list (mounted per opening, so each starts on its own highlighted server). */
-function ServerList({ cancellable, preselect, resume }: { cancellable: boolean; preselect: string; resume?: ResumeLabel }) {
+function ServerList({
+  cancellable,
+  preselect,
+  resume,
+}: {
+  cancellable: boolean;
+  preselect: string;
+  resume?: ResumeLabel;
+}) {
   const { close, shown, alignment, hasBuild } = useStore(
-    useShallow((s) => ({ close: s.closeServerAsk, shown: s.server, alignment: s.build?.alignment, hasBuild: !!s.build && hasWork(s.build) })),
+    useShallow((s) => ({
+      close: s.closeServerAsk,
+      shown: s.server,
+      alignment: s.build?.alignment,
+      hasBuild: !!s.build && hasWork(s.build),
+    })),
   );
   const stage = useStage();
   const n = SERVERS.length;
   // the highlight: a tile's index, or n for the Continue button (a return after a long break)
   const items = resume ? n + 1 : n;
-  const first = Math.max(0, SERVERS.findIndex((s) => s.id === preselect));
+  const first = Math.max(
+    0,
+    SERVERS.findIndex((s) => s.id === preselect),
+  );
   const [hi, setHi] = useState(resume ? n : first);
   // the server this browser last showed, named in a first visit's list (read once per opening)
   const [last] = useState(() => lastServer()?.id);
@@ -166,17 +203,43 @@ function ServerList({ cancellable, preselect, resume }: { cancellable: boolean; 
   const rowLeft = phone ? x + pad : x + (w - (n * TILE.w + (n - 1) * TILE.gap)) / 2;
   const btnW = Math.min(170, (w - 72) / 2);
   return (
-    <div {...POPUP_LAYER} ref={root} className="abs" role="dialog" aria-label="Choose a server" style={{ left: 0, top: 0, width: stage.w, height: stage.h, zIndex: 106, background: 'rgba(0,0,0,0.55)' }}>
+    <div
+      {...POPUP_LAYER}
+      ref={root}
+      className="abs"
+      role="dialog"
+      aria-label="Choose a server"
+      style={{ left: 0, top: 0, width: stage.w, height: stage.h, zIndex: 106, background: 'rgba(0,0,0,0.55)' }}
+    >
       <MenuFrame x={x} y={y} w={w} h={h} r25 skin={skin} style={{ background: skin.panel }} />
       <SetTitle skin={skin} x={x + (phone ? 22 : 36)} y={y + 26} size={phone ? 26 : 28} text="Choose a Server" />
-      <div className="abs body-text" style={{ left: x + pad, top: y + textTop, width: w - 2 * pad, fontSize: 19, lineHeight: 1.35, color: '#cfe8ff', whiteSpace: 'pre-line' }}>
+      <div
+        className="abs body-text"
+        style={{
+          left: x + pad,
+          top: y + textTop,
+          width: w - 2 * pad,
+          fontSize: 19,
+          lineHeight: 1.35,
+          color: '#cfe8ff',
+          whiteSpace: 'pre-line',
+        }}
+      >
         {text}
       </div>
       {SERVERS.map((s, i) => {
         const tx = phone ? rowLeft : rowLeft + i * (TILE.w + TILE.gap);
         const ty = phone ? rowTop + i * (tileH + labelH + 16) : rowTop;
         const on = i === hi;
-        const note = cancellable ? (s.id === shown ? ' (current)' : '') : s.id === (last ?? DEFAULT_SERVER) ? (last ? ' (last used)' : ' (default)') : '';
+        const note = cancellable
+          ? s.id === shown
+            ? ' (current)'
+            : ''
+          : s.id === (last ?? DEFAULT_SERVER)
+            ? last
+              ? ' (last used)'
+              : ' (default)'
+            : '';
         return (
           <div key={s.id}>
             <div
@@ -192,18 +255,40 @@ function ServerList({ cancellable, preselect, resume }: { cancellable: boolean; 
               onFocus={() => setHi(i)}
               style={{ left: tx, top: ty, width: tileW, height: tileH }}
             >
-              <img src={logoSrc(s)} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
+              <img
+                src={logoSrc(s)}
+                alt=""
+                draggable={false}
+                style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
+              />
             </div>
-            <div className="abs body-text" style={{ left: tx, top: ty + tileH + 8, width: tileW, textAlign: 'center', fontSize: 19, color: on ? '#ffffff' : '#8fa1b8' }}>
+            <div
+              className="abs body-text"
+              style={{
+                left: tx,
+                top: ty + tileH + 8,
+                width: tileW,
+                textAlign: 'center',
+                fontSize: 19,
+                color: on ? '#ffffff' : '#8fa1b8',
+              }}
+            >
               {s.label}
               {note}
             </div>
           </div>
         );
       })}
-      <div className="abs" style={{ left: x, top: y + h - (phone ? 84 : 72), width: w, display: 'flex', justifyContent: 'center' }}>
+      <div
+        className="abs"
+        style={{ left: x, top: y + h - (phone ? 84 : 72), width: w, display: 'flex', justifyContent: 'center' }}
+      >
         {cancellable ? (
-          <button className="info-button" style={{ position: 'static', width: btnW, padding: 0 }} onClick={() => close(null)}>
+          <button
+            className="info-button"
+            style={{ position: 'static', width: btnW, padding: 0 }}
+            onClick={() => close(null)}
+          >
             Cancel
           </button>
         ) : resume ? (
@@ -222,7 +307,12 @@ function ServerList({ cancellable, preselect, resume }: { cancellable: boolean; 
             <span className="server-continue-server">{resume.server}</span>
           </button>
         ) : (
-          <button className="info-button" data-testid="server:ok" style={{ position: 'static', width: btnW, padding: 0 }} onClick={() => pick(hi)}>
+          <button
+            className="info-button"
+            data-testid="server:ok"
+            style={{ position: 'static', width: btnW, padding: 0 }}
+            onClick={() => pick(hi)}
+          >
             OK
           </button>
         )}

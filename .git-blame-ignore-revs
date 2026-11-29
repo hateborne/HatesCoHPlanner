@@ -1,0 +1,10 @@
+# Commits that only ran a formatter over the code, so `git blame` looks past them.
+# GitHub reads this file by itself. Locally, once:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# A later run over the whole code is added here the same way (AGENTS.md, "Formatting").
+
+# Prettier 3.9.10 over the TypeScript, the scripts and the CSS
+ef754cffd372d5cbcf5ece3a7a8791b7ea00d26e
+
+# ruff 0.17.5 over the Python
+d85ecb7177ecf0978a8b024b9bc3cc3d03a50bf5

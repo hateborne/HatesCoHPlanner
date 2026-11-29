@@ -19,7 +19,15 @@ import { useStage } from './Stage.tsx';
  * @return The entry.
  */
 export function pickEntry(entries: BuildEntry[], power: Power, level: number): BuildEntry {
-  return entries.find((e) => e.power.id === power.id) ?? { key: `power:${power.id}`, power, level, slots: [], source: 'pick' };
+  return (
+    entries.find((e) => e.power.id === power.id) ?? {
+      key: `power:${power.id}`,
+      power,
+      level,
+      slots: [],
+      source: 'pick',
+    }
+  );
 }
 
 /**
@@ -31,8 +39,21 @@ export function pickEntry(entries: BuildEntry[], power: Power, level: number): B
  * @param pt The press point (window px).
  * @param why Why it can't be picked, if it can't (shown in red at the top).
  */
-export function pressPickTip(rules: BuildRules, power: Power, pick: number, pt: { x: number; y: number }, why?: string): void {
-  useHover.setState({ press: { kind: 'power', entry: pickEntry(rules.entries(), power, rules.pickLevel(pick)), notes: why ? [why] : [], ...pt } });
+export function pressPickTip(
+  rules: BuildRules,
+  power: Power,
+  pick: number,
+  pt: { x: number; y: number },
+  why?: string,
+): void {
+  useHover.setState({
+    press: {
+      kind: 'power',
+      entry: pickEntry(rules.entries(), power, rules.pickLevel(pick)),
+      notes: why ? [why] : [],
+      ...pt,
+    },
+  });
 }
 
 /**
@@ -59,5 +80,15 @@ export function PickTip({ gd, skin, rules, pick }: { gd: GameData; skin: Skin; r
   if (!power || tipLevel !== 'advanced' || phone) return null;
   const level = rules.pickLevel(pick);
   const entry = pickEntry(entries, power, level);
-  return <SlotTip gd={gd} skin={skin} power={power} x={mouse.current.x} y={mouse.current.y} avoid={desc?.at} advanced={<AdvancedInfo gd={gd} at={rules.at} entry={entry} level={level} rules={rules} />} />;
+  return (
+    <SlotTip
+      gd={gd}
+      skin={skin}
+      power={power}
+      x={mouse.current.x}
+      y={mouse.current.y}
+      avoid={desc?.at}
+      advanced={<AdvancedInfo gd={gd} at={rules.at} entry={entry} level={level} rules={rules} />}
+    />
+  );
 }

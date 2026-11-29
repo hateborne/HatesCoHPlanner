@@ -27,8 +27,10 @@ export interface Visit {
   hash?: string; // the address's hash ("#b=...")
   lastServer?: string; // the server last shown
   failing?: RegExp; // files (paths under public/) whose download fails
-  gate?: (rel: string) => Promise<void> | undefined; // a download waits for what this returns, if anything (and fails if given up meanwhile)
-  answer?: (rel: string, text: string, signal: AbortSignal | undefined) => Response | undefined; // an answer of the test's own for a file (a body that stalls part way), else the file
+  // a download waits for what this returns, if anything (and fails if given up meanwhile)
+  gate?: (rel: string) => Promise<void> | undefined;
+  // an answer of the test's own for a file (a body that stalls part way), else the file
+  answer?: (rel: string, text: string, signal: AbortSignal | undefined) => Response | undefined;
   settle?: boolean; // wait for the load to settle or ask (default true; false when a gate holds it)
   before?: () => void; // run before the store is imported (vi.doMock)
 }
@@ -89,6 +91,9 @@ export async function visit(opts: Visit) {
   const { STALLED_MS, EXTRA_ASKS } = await import('../../src/data/watch.ts');
   const done = useStore.getState().load();
   // wait for the load to settle or to ask
-  if (opts.settle !== false) await vi.waitFor(() => expect(useStore.getState().serverAsk !== null || useStore.getState().view !== 'loading').toBe(true));
+  if (opts.settle !== false)
+    await vi.waitFor(() =>
+      expect(useStore.getState().serverAsk !== null || useStore.getState().view !== 'loading').toBe(true),
+    );
   return { useStore, CONTINUE_BUILD, STALLED_MS, EXTRA_ASKS, local, history, done, fetched, signals, caches };
 }

@@ -40,7 +40,12 @@ function request() {
   for (const server of readdirSync(GOLDEN)) {
     for (const version of readdirSync(join(GOLDEN, server))) {
       const builds = JSON.parse(readFileSync(join(GOLDEN, server, version, 'builds.json'), 'utf-8'));
-      versions[`${server}/${version}`] = { server, data: server === DEFAULT_SERVER ? 'data/' : `data/${server}/`, version, builds };
+      versions[`${server}/${version}`] = {
+        server,
+        data: server === DEFAULT_SERVER ? 'data/' : `data/${server}/`,
+        version,
+        builds,
+      };
     }
   }
   // the default server's builds are the ones with Mids exports: only it has a Mids map
@@ -48,7 +53,9 @@ function request() {
   const names = [...new Set(ofDefault.flatMap((asked) => Object.keys(asked.builds)))];
   // the builds recorded in full, as tests/recordedcorpus.test.ts tells them (recordedInFull)
   const inFull = names.filter((name) => !name.startsWith('pair/') && !name.startsWith('pool/'));
-  const henchmen = JSON.parse(readFileSync(join(ROOT, 'public', 'data', 'henchmen', `${ofDefault[0].version}.json`), 'utf-8'));
+  const henchmen = JSON.parse(
+    readFileSync(join(ROOT, 'public', 'data', 'henchmen', `${ofDefault[0].version}.json`), 'utf-8'),
+  );
   return {
     versions,
     mids: inFull,
@@ -69,13 +76,19 @@ function request() {
  */
 function record(tag, askedPath, rawDir) {
   const lock = (ref) => git(ROOT, 'rev-parse', `${ref}:package-lock.json`);
-  if (lock(tag) !== lock('HEAD')) throw new Error(`${tag} has other dependencies than this checkout: install them in a checkout of ${tag} and record there`);
+  if (lock(tag) !== lock('HEAD'))
+    throw new Error(
+      `${tag} has other dependencies than this checkout: install them in a checkout of ${tag} and record there`,
+    );
   mkdirSync(CHECKOUTS, { recursive: true });
   const checkout = mkdtempSync(join(CHECKOUTS, `corpus-${tag}-`));
   git(ROOT, 'worktree', 'add', '--detach', checkout, tag);
   try {
     mkdirSync(join(checkout, 'tests', 'corpus'), { recursive: true });
-    copyFileSync(join(ROOT, 'tests', 'corpus', 'recordrelease.ts'), join(checkout, 'tests', 'corpus', 'recordrelease.test.ts'));
+    copyFileSync(
+      join(ROOT, 'tests', 'corpus', 'recordrelease.ts'),
+      join(checkout, 'tests', 'corpus', 'recordrelease.test.ts'),
+    );
     execFileSync(process.execPath, [VITEST, 'run', 'tests/corpus/recordrelease.test.ts'], {
       cwd: checkout,
       stdio: 'inherit',
@@ -98,7 +111,11 @@ const askedPath = join(work, 'asked.json');
 writeFileSync(askedPath, JSON.stringify(request()));
 try {
   for (const tag of tags) record(tag, askedPath, rawDir);
-  execFileSync(process.execPath, [VITEST, 'run', '--config', 'tests/corpuswrite.config.ts'], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, HCP_CORPUS_RAW: rawDir } });
+  execFileSync(process.execPath, [VITEST, 'run', '--config', 'tests/corpuswrite.config.ts'], {
+    cwd: ROOT,
+    stdio: 'inherit',
+    env: { ...process.env, HCP_CORPUS_RAW: rawDir },
+  });
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

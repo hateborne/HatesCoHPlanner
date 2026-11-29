@@ -48,7 +48,10 @@ export function readInfoFile(raw: unknown, version: string): InfoFile | null {
   if (!isRec(notes) || !Object.values(notes).every((n) => isRec(n) && isNodes(n.e) && isNodes(n.a))) return null;
   if (!Array.isArray(hiddenGrants) || !hiddenGrants.every(isStr)) return null;
   if (!isStrMap(aggro) || !isStrMap(attr) || !isStrMap(text)) return null;
-  if (groups !== undefined && !(isRec(groups) && Object.values(groups).every((g) => isRec(g) && isEffects(g.eff) && isEffects(g.act))))
+  if (
+    groups !== undefined &&
+    !(isRec(groups) && Object.values(groups).every((g) => isRec(g) && isEffects(g.eff) && isEffects(g.act)))
+  )
     return null;
   const file: InfoFile = {
     notes: bare(notes),

@@ -86,8 +86,12 @@ describe('a pet power switch', () => {
   const maneuvers = gd.henchmen!.powers['Mastermind_Pets.Thug_Lt.Maneuvers']!;
 
   it('starts on for autos, toggles and click buffs a pet can keep up, and stores only a change', () => {
-    const howl = gd.henchmen!.powers['Mastermind_Pets.Howler_Wolf_2.Howl'] ?? gd.power(pid(gd, 'Mastermind_Pets.Howler_Wolf_2.Howl'));
-    const stimulant = gd.henchmen!.powers['Mastermind_Pets.Medic_3.Stimulant'] ?? gd.power(pid(gd, 'Mastermind_Pets.Medic_3.Stimulant'));
+    const howl =
+      gd.henchmen!.powers['Mastermind_Pets.Howler_Wolf_2.Howl'] ??
+      gd.power(pid(gd, 'Mastermind_Pets.Howler_Wolf_2.Howl'));
+    const stimulant =
+      gd.henchmen!.powers['Mastermind_Pets.Medic_3.Stimulant'] ??
+      gd.power(pid(gd, 'Mastermind_Pets.Medic_3.Stimulant'));
     expect(petPowerDefault(gd, maneuvers)).toBe(true); // an auto
     expect(petPowerDefault(gd, shield)).toBe(true); // 240 s, recharging in 8 s
     expect(petPowerDefault(gd, stimulant)).toBe(true); // 90 s, recharging in 30 s
@@ -99,8 +103,10 @@ describe('a pet power switch', () => {
   });
 });
 
-describe('a pet upgrade\'s switch', () => {
-  const map = JSON.parse(readFileSync(join(process.cwd(), 'public', 'data', gd.core.manifest.dataVersion, 'mids-map.json'), 'utf-8')) as MidsMap;
+describe("a pet upgrade's switch", () => {
+  const map = JSON.parse(
+    readFileSync(join(process.cwd(), 'public', 'data', gd.core.manifest.dataVersion, 'mids-map.json'), 'utf-8'),
+  ) as MidsMap;
   const equip = pid(gd, 'Mastermind_Summon.Robotics.Equip_Robot');
 
   it('is on by default, and a Mids import keeps it so', () => {

@@ -92,9 +92,25 @@ export function statAmount(key: string, value: number, signed = false): string {
   return `${signed && value > 0 ? '+' : ''}${text}${plain ? '' : '%'}`;
 }
 
-const ROLE_OUTPUT: Record<Role, string> = { st: 'damage', aoe: 'damage', heal: 'healing', ctrl: 'control duration', other: 'effect' };
-const ROLE_NAME: Record<Role, string> = { st: 'single-target attack', aoe: 'area attack', heal: 'self heal', ctrl: 'control', other: 'power of its kind' };
-const ASPECT_NAME: Record<Exclude<Aspect, 'out'>, string> = { acc: 'accuracy', rech: 'recharge', end: 'endurance reduction' };
+const ROLE_OUTPUT: Record<Role, string> = {
+  st: 'damage',
+  aoe: 'damage',
+  heal: 'healing',
+  ctrl: 'control duration',
+  other: 'effect',
+};
+const ROLE_NAME: Record<Role, string> = {
+  st: 'single-target attack',
+  aoe: 'area attack',
+  heal: 'self heal',
+  ctrl: 'control',
+  other: 'power of its kind',
+};
+const ASPECT_NAME: Record<Exclude<Aspect, 'out'>, string> = {
+  acc: 'accuracy',
+  rech: 'recharge',
+  end: 'endurance reduction',
+};
 
 /**
  * A warning as a sentence for the player.
@@ -119,7 +135,9 @@ export function warningText(gd: GameData, w: Warning): string {
     case 'overFive':
       return `The build already counts ${gd.powerById.get(w.bonus)?.dn ?? 'this bonus'} five times, so this copy adds nothing.`;
     case 'capLost':
-      return familyOf(w.stat) === 'def' ? `${statLabel(gd, w.stat)} drops below the 45% soft cap.` : `${statLabel(gd, w.stat)} drops below its cap.`;
+      return familyOf(w.stat) === 'def'
+        ? `${statLabel(gd, w.stat)} drops below the 45% soft cap.`
+        : `${statLabel(gd, w.stat)} drops below its cap.`;
   }
 }
 
@@ -176,7 +194,10 @@ export function shortPiece(name: string): string {
     .join('/');
 }
 
-/** @return What an enhancement of no set enhances, from its name: after "Invention: ", or between the brackets of an origin's. */
+/**
+ * @return What an enhancement of no set enhances, from its name: after "Invention: ", or between
+ *   the brackets of an origin's.
+ */
 function plainName(b: Power): string {
   const bracket = /\(([^)]+)\)\s*$/.exec(b.dn);
   if (bracket) return bracket[1]!;
@@ -222,8 +243,8 @@ export function replacedLines(gd: GameData, ids: readonly number[]): string[] {
     else if (!ref) {
       const kind = KIND[enhKind(gd, b)];
       last.push(kind ? `${kind}: ${shortPiece(plainName(b))}` : b.dn);
-    }
-    else if (bySet.get(ref.set.id)!.pieces.length === 1) last.push(`${ref.set.dn}: ${shortPiece(pieceName(b, ref.set.dn))}`);
+    } else if (bySet.get(ref.set.id)!.pieces.length === 1)
+      last.push(`${ref.set.dn}: ${shortPiece(pieceName(b, ref.set.dn))}`);
   }
   return [...whole, ...part, ...(last.length ? [last.join(', ')] : [])];
 }

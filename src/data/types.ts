@@ -88,7 +88,9 @@ export interface Power {
   slot?: [number, number]; // min/max character level (0-based) this enhancement may be slotted
   maxBL?: number;
   redir?: { p: number; req: string[] }[];
-  life?: number; // a pet's power (real pets file): it lasts this long once the pet has it (Materialization's spawn shield)
+  // a pet's power (real pets file): it lasts this long once the pet has it (Materialization's spawn
+  // shield)
+  life?: number;
   eff?: Effect[];
   act?: Effect[];
   // enhancement-only
@@ -207,7 +209,9 @@ export interface PetCreation {
   mods?: number; // 1: CopyCreatorMods (its mod's or its villain def's), the pet takes the caster's strength buffs
   pseudo?: number; // 1: PseudoPet, the pet runs with its caster's class
   cls?: string; // otherwise the class it runs with (the mod's Class, else its villain def's)
-  hid?: number; // 1: the client lists none of its effects (Homecoming's, for a mod under a HideFromInfo group); its damage counts
+  // 1: the client lists none of its effects (Homecoming's, for a mod under a HideFromInfo group);
+  // its damage counts
+  hid?: number;
 }
 
 /** A pet's power: what its damage total needs. */

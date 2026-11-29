@@ -12,7 +12,9 @@ import { fixtureText as fixture, mbdFromChunk } from './helpers/fixtures.ts';
  * the browser run. The Sentinel is here for its save format alone; no browser test rebuilds it.
  */
 const gd = loadData();
-const map = JSON.parse(readFileSync(join(process.cwd(), 'public', 'data', gd.core.manifest.dataVersion, 'mids-map.json'), 'utf-8')) as MidsMap;
+const map = JSON.parse(
+  readFileSync(join(process.cwd(), 'public', 'data', gd.core.manifest.dataVersion, 'mids-map.json'), 'utf-8'),
+) as MidsMap;
 
 describe('forum build fixtures import', () => {
   it('Symphony / Dark Dominator (legacy |MxDz; chunk)', async () => {
@@ -61,7 +63,9 @@ describe('forum build fixtures import', () => {
 
   /** The Hero Plan lines of a retail post: level and display name (the plan lists powers by display name). */
   const planOf = (text: string) =>
-    [...text.matchAll(/^Level (\d+): ([^\n]*?)(?: --.*)?\s*$/gm)].map((m) => ({ level: Number(m[1]), name: m[2]!.trim() })).filter((e) => e.name);
+    [...text.matchAll(/^Level (\d+): ([^\n]*?)(?: --.*)?\s*$/gm)]
+      .map((m) => ({ level: Number(m[1]), name: m[2]!.trim() }))
+      .filter((e) => e.name);
 
   /** Every imported pick's display name is the plan's name at that level (a shared level: each name used once). */
   const expectPicksMatchPlan = (text: string, build: ReturnType<typeof importMbd>['build']) => {
@@ -69,7 +73,8 @@ describe('forum build fixtures import', () => {
     for (const p of build.picks) {
       if (!p) continue;
       const pw = gd.power(p.power);
-      // a power the game renamed since (Afterburner is Evasive Maneuvers now) still has its old name in its internal name; every other pick matches by display name
+      // a power the game renamed since (Afterburner is Evasive Maneuvers now) still has its old
+      // name in its internal name; every other pick matches by display name
       const old = (pw.n.split('.').pop() ?? '').replace(/_/g, ' ');
       const at = plan.findIndex((e) => e.level === p.level + 1 && (e.name === pw.dn || e.name === old));
       expect(at, `${pw.dn} at level ${p.level + 1}`).toBeGreaterThanOrEqual(0);
@@ -101,7 +106,9 @@ describe('forum build fixtures import', () => {
     expect(gd.powerset(build.secondary).n).toBe('Tanker_Melee.Super_Strength');
     expect(build.picks.filter(Boolean)).toHaveLength(24);
     expect(warnings).toEqual([]);
-    const unyielding = build.picks.find((p) => p?.power === pid(gd, 'Tanker_Defense.Invulnerability.Unyeilding_Stance'));
+    const unyielding = build.picks.find(
+      (p) => p?.power === pid(gd, 'Tanker_Defense.Invulnerability.Unyeilding_Stance'),
+    );
     expect(unyielding?.level).toBe(7); // level 8
     expectPicksMatchPlan(text, build);
     // Knockout Blow at level 20 is flagged: Homecoming moved it to level 24 (the build is legal on retail)
@@ -115,7 +122,10 @@ describe('forum build fixtures import', () => {
     // Mids save version 3.10: a power has ProcInclude but not the inherent-slot fields of 3.20
     const parsed = await parseMidsText(text);
     if (parsed.kind !== 'mxdz') throw new Error('not a legacy chunk');
-    expect(new DataView(parsed.raw.buffer, parsed.raw.byteOffset).getFloat32(4, /*littleEndian=*/ true)).toBeCloseTo(3.1, 5);
+    expect(new DataView(parsed.raw.buffer, parsed.raw.byteOffset).getFloat32(4, /*littleEndian=*/ true)).toBeCloseTo(
+      3.1,
+      5,
+    );
     const { build, warnings } = await importMidsText(gd, map, text);
     expect(gd.archetype(build.at).n).toBe('Class_Sentinel');
     expect(gd.powerset(build.primary).n).toBe('Sentinel_Ranged.Archery');
@@ -125,9 +135,14 @@ describe('forum build fixtures import', () => {
     // the last powers of the code still read true: a reader a field out of step is lost long before them
     const dominate = build.picks.find((p) => p?.power === pid(gd, 'Epic.Sentinel_Psionic_Mastery.Dominate'));
     expect(dominate?.slots.map((s) => (s.enh ? gd.power(s.enh.boost).n : null))).toEqual(
-      ['Gladiators_Net', 'Unbreakable_Constraint', 'Neuronic_Shutdown', 'Ghost_Widows_Embrace', 'Gladiators_Javelin', 'Decimation'].map(
-        (set) => `Boosts.Crafted_${set}_F.Crafted_${set}_F`,
-      ),
+      [
+        'Gladiators_Net',
+        'Unbreakable_Constraint',
+        'Neuronic_Shutdown',
+        'Ghost_Widows_Embrace',
+        'Gladiators_Javelin',
+        'Decimation',
+      ].map((set) => `Boosts.Crafted_${set}_F.Crafted_${set}_F`),
     );
     expect(build.picks[23]?.power).toBe(pid(gd, 'Pool.Flight.Fly'));
     expect(warnings).toEqual([]);

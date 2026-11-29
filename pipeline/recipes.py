@@ -29,6 +29,7 @@ its first to its last that exist; "lv" lists them when they are not every level 
 recipe is so today). A salvage index names an entry of "salvage" and is repeated when the recipe
 takes more than one. Rarity is 1 common, 2 uncommon, 3 rare, 4 very rare.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -68,21 +69,39 @@ def decode() -> dict:
     salvage_table = P.pick_table("MinReverseEngineerLevel", {"Name", "DisplayName", "Rarity", "Type", "Icon"})
     health: dict = {}
     out: dict = {"health": health}
-    for key, member, table in (("recipes", "bin/baserecipes.bin", recipe_table),
-                               ("salvage", "bin/salvage.bin", salvage_table)):
+    for key, member, table in (
+        ("recipes", "bin/baserecipes.bin", recipe_table),
+        ("salvage", "bin/salvage.bin", salvage_table),
+    ):
         res = P.decode_earray(P.load_member(config.BIN_PIGG, member), table, inline_links=True)
-        health[member] = {"records": len(res.records), "clean": res.clean, "partial": len(res.partial),
-                          "partial_examples": res.partial[:5]}
+        health[member] = {
+            "records": len(res.records),
+            "clean": res.clean,
+            "partial": len(res.partial),
+            "partial_examples": res.partial[:5],
+        }
         out[key] = res.records
-    sets = P.decode_earray(P.load_member(config.BIN_PIGG, "bin/boostsets.bin"),
-                           P.pick_table("ConversionGroups", {"Name", "DisplayName", "Powers"}), inline_links=True)
-    health["bin/boostsets.bin"] = {"records": len(sets.records), "clean": sets.clean, "partial": len(sets.partial),
-                                   "partial_examples": sets.partial[:5]}
-    out["set_pieces"] = {(b or "").lower() for s in sets.records for lst in s.get("BoostLists") or []
-                         for b in lst.get("Boosts") or []}
+    sets = P.decode_earray(
+        P.load_member(config.BIN_PIGG, "bin/boostsets.bin"),
+        P.pick_table("ConversionGroups", {"Name", "DisplayName", "Powers"}),
+        inline_links=True,
+    )
+    health["bin/boostsets.bin"] = {
+        "records": len(sets.records),
+        "clean": sets.clean,
+        "partial": len(sets.partial),
+        "partial_examples": sets.partial[:5],
+    }
+    out["set_pieces"] = {
+        (b or "").lower() for s in sets.records for lst in s.get("BoostLists") or [] for b in lst.get("Boosts") or []
+    }
     out["messages"] = decode_messages(P.load_member(config.BIN_PIGG, "bin/clientmessages-en.bin"))
-    out["enums"] = {"recipe.Type": P.enum_of(recipe_table, "Type"), "recipe.Rarity": P.enum_of(recipe_table, "Rarity"),
-                    "salvage.Type": P.enum_of(salvage_table, "Type"), "salvage.Rarity": P.enum_of(salvage_table, "Rarity")}
+    out["enums"] = {
+        "recipe.Type": P.enum_of(recipe_table, "Type"),
+        "recipe.Rarity": P.enum_of(recipe_table, "Rarity"),
+        "salvage.Type": P.enum_of(salvage_table, "Type"),
+        "salvage.Rarity": P.enum_of(salvage_table, "Rarity"),
+    }
     return out
 
 
@@ -180,8 +199,16 @@ def build(decoded: dict, version: str) -> tuple[dict, dict]:
             problems.append(f"salvage {n!r} is not invention salvage")
         icon = icon_name(d.get("Icon") or "")
         if not ICON_NAME.fullmatch(icon):
-            problems.append(f"salvage {n!r}: the app takes no icon named {icon!r} (lower-case letters, digits and _ only)")
-        salvage_out.append([text(d.get("DisplayName"), f"salvage {n}"), rarity("salvage.Rarity", d.get("Rarity"), f"salvage {n}"), icon])
+            problems.append(
+                f"salvage {n!r}: the app takes no icon named {icon!r} (lower-case letters, digits and _ only)"
+            )
+        salvage_out.append(
+            [
+                text(d.get("DisplayName"), f"salvage {n}"),
+                rarity("salvage.Rarity", d.get("Rarity"), f"salvage {n}"),
+                icon,
+            ]
+        )
 
     recipes_out: dict[str, dict] = {}
     for enh in sorted(by_enh):
@@ -194,23 +221,37 @@ def build(decoded: dict, version: str) -> tuple[dict, dict]:
             problems.append(f"{enh}: its recipes disagree on their name or rarity")
         tiers: list[list] = []
         for lv in order:
-            need = [index[s.get("Salvage") or ""] for s in levels[lv].get("Salvage") or []
-                    for _ in range(max(1, s.get("Amount") or 1))]
+            need = [
+                index[s.get("Salvage") or ""]
+                for s in levels[lv].get("Salvage") or []
+                for _ in range(max(1, s.get("Amount") or 1))
+            ]
             if tiers and tiers[-1][2] == need:
                 tiers[-1][1] = lv
             else:
                 tiers.append([lv, lv, need])
-        entry: dict = {"dn": text(first.get("DisplayName"), enh), "r": rarity("recipe.Rarity", first.get("Rarity"), enh), "t": tiers}
+        entry: dict = {
+            "dn": text(first.get("DisplayName"), enh),
+            "r": rarity("recipe.Rarity", first.get("Rarity"), enh),
+            "t": tiers,
+        }
         if order != list(range(order[0], order[-1] + 1)):
             entry["lv"] = order
         recipes_out[enh] = entry
 
     if not recipes_out:
-        problems.append(f"no dropped recipe makes a set piece ({len(set_pieces)} set pieces read, {not_set} recipes for other "
-                        "enhancements): the set list or the recipes were not read as they should be")
+        problems.append(
+            f"no dropped recipe makes a set piece ({len(set_pieces)} set pieces read, {not_set} recipes for other "
+            "enhancements): the set list or the recipes were not read as they should be"
+        )
     data = {"v": FORMAT, "dataVersion": version, "salvage": salvage_out, "recipes": recipes_out}
-    return data, {"recipes": kept, "enhancements": len(recipes_out), "salvage": len(salvage_out), "not_set": not_set,
-                  "problems": problems}
+    return data, {
+        "recipes": kept,
+        "enhancements": len(recipes_out),
+        "salvage": len(salvage_out),
+        "not_set": not_set,
+        "problems": problems,
+    }
 
 
 def write(data: dict, version: str) -> int:
@@ -326,23 +367,31 @@ def main() -> int:
         print(f"error: {rel} is an approximate version: its client files are gone, so it has no recipe file")
         return 2
     config.preflight()
-    source = {"exe": live.sha1(config.EXE), "bin.pigg": live.sha1(config.BIN_PIGG),
-              "bin_powers.pigg": live.sha1(config.POWERS_PIGG)}
+    source = {
+        "exe": live.sha1(config.EXE),
+        "bin.pigg": live.sha1(config.BIN_PIGG),
+        "bin_powers.pigg": live.sha1(config.POWERS_PIGG),
+    }
     if made.get("source") != source:
-        print(f"error: {rel} was made from a different client (exe or pigg hashes differ); point the "
-              f"{config.SERVER.env} setting at a copy of the client it was made from. Nothing was written.")
+        print(
+            f"error: {rel} was made from a different client (exe or pigg hashes differ); point the "
+            f"{config.SERVER.env} setting at a copy of the client it was made from. Nothing was written."
+        )
         return 2
 
-    # the default version's client draws the shared icons; with no version list to name it, the one the patch record names
+    # the default version's client draws the shared icons; with no version list to name it, the one
+    # the patch record names
     summary, notes = export_version(version, replace_icons=version == (default or run.default_game_version()[0]))
     for n in notes:
         print(n)
     if summary is None:
         return 1
-    print(f"wrote {export.data_rel(config.RECIPES_FOLDER, version + '.json')}: {summary['recipes']} dropped recipes "
-          f"for {summary['enhancements']} set enhancements, {summary['salvage']} salvage items ({summary['bytes']} bytes; "
-          f"{summary['not_set']} recipes for other enhancements left out); salvage icons written: "
-          f"{len(summary['icons']['added'])}")
+    print(
+        f"wrote {export.data_rel(config.RECIPES_FOLDER, version + '.json')}: {summary['recipes']} dropped recipes "
+        f"for {summary['enhancements']} set enhancements, {summary['salvage']} salvage items ({summary['bytes']} bytes; "
+        f"{summary['not_set']} recipes for other enhancements left out); salvage icons written: "
+        f"{len(summary['icons']['added'])}"
+    )
     return 0
 
 

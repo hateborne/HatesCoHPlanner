@@ -39,7 +39,8 @@ describe.each(SERVERS.map((s) => [s.label, s.id] as const))('%s', (_, server) =>
     const blank: string[] = [];
     for (const bs of gd.boostSets) {
       if (!bs.dn.trim()) blank.push(`set ${bs.n}`);
-      for (const variants of bs.slots) for (const id of variants) if (!gd.power(id).dn.trim()) blank.push(`piece ${gd.power(id).n}`);
+      for (const variants of bs.slots)
+        for (const id of variants) if (!gd.power(id).dn.trim()) blank.push(`piece ${gd.power(id).n}`);
     }
     expect(blank).toEqual([]);
   });

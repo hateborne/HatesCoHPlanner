@@ -61,7 +61,8 @@ export function releaseNotes(current, previous) {
   // not just looked up, so a line that repeats an earlier release's ("Small fixes.") is still new
   const extra = new Map();
   const count = (text, by) => {
-    for (const s of read(text)) for (const g of s.groups) for (const i of g.items) extra.set(same(i), (extra.get(same(i)) ?? 0) + by);
+    for (const s of read(text))
+      for (const g of s.groups) for (const i of g.items) extra.set(same(i), (extra.get(same(i)) ?? 0) + by);
   };
   count(current, 1);
   count(previous, -1);
@@ -72,7 +73,8 @@ export function releaseNotes(current, previous) {
       extra.set(same(i), left - 1);
       return left > 0;
     });
-    if (items.length) blocks.push([...(g.title ? [`### ${g.title}`, ''] : []), ...items.map((i) => `- ${same(i)}`)].join('\n'));
+    if (items.length)
+      blocks.push([...(g.title ? [`### ${g.title}`, ''] : []), ...items.map((i) => `- ${same(i)}`)].join('\n'));
   }
   return blocks.length ? `${blocks.join('\n\n')}\n` : '';
 }
@@ -80,7 +82,8 @@ export function releaseNotes(current, previous) {
 /** The command line: reads the new lines and hands them to the workflow ($GITHUB_OUTPUT). */
 function main() {
   const previous = process.argv[2] ?? '';
-  if (!TAG.test(previous)) throw new Error(`Name the release before this one (vX.Y.Z) to read the changelog since (got "${previous}").`);
+  if (!TAG.test(previous))
+    throw new Error(`Name the release before this one (vX.Y.Z) to read the changelog since (got "${previous}").`);
   const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
   // the deploy's checkout holds main's tip only: the previous release's commit is fetched to read
   // its copy of the file
@@ -95,7 +98,10 @@ function main() {
     appendFileSync(process.env.GITHUB_OUTPUT, `notes<<${end}\n${notes}${end}\n`);
   }
   if (notes) console.log(`Changelog lines new since ${previous}:\n\n${notes}`);
-  else console.log(`${process.env.GITHUB_ACTIONS ? '::notice::' : ''}${CHANGELOG} has no lines new since ${previous}: the release notes list the pull requests only.`);
+  else
+    console.log(
+      `${process.env.GITHUB_ACTIONS ? '::notice::' : ''}${CHANGELOG} has no lines new since ${previous}: the release notes list the pull requests only.`,
+    );
 }
 
 // run as a script, not when a test imports it

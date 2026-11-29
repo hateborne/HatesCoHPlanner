@@ -23,6 +23,7 @@ parse_bin.BinReader consumes a column straight from this word.
 A StaticDefineInt table is a 3-qword header then stride-24 {char* name, s64
 value, pad} entries, terminated by a null/!string name.
 """
+
 import struct
 import os
 from parse_bin import Column
@@ -31,7 +32,7 @@ from parse_bin import Column
 DEFAULT_EXE = os.environ.get("COH_EXE", "cityofheroes.exe")
 STRIDE = 48
 TOK_END = 0x02
-TOK_STRUCT = 0x1d
+TOK_STRUCT = 0x1D
 
 
 class CohExe:
@@ -46,13 +47,16 @@ class CohExe:
     # -- PE plumbing --------------------------------------------------------
     def _parse_pe(self):
         d = self.d
-        pe = struct.unpack_from("<I", d, 0x3c)[0]
-        assert d[pe:pe + 4] == b"PE\x00\x00", "not a PE"
+        pe = struct.unpack_from("<I", d, 0x3C)[0]
+        assert d[pe : pe + 4] == b"PE\x00\x00", "not a PE"
         nsec = struct.unpack_from("<H", d, pe + 6)[0]
         optsz = struct.unpack_from("<H", d, pe + 20)[0]
         magic = struct.unpack_from("<H", d, pe + 24)[0]
-        imgbase = (struct.unpack_from("<Q", d, pe + 24 + 24)[0] if magic == 0x20b
-                   else struct.unpack_from("<I", d, pe + 24 + 28)[0])
+        imgbase = (
+            struct.unpack_from("<Q", d, pe + 24 + 24)[0]
+            if magic == 0x20B
+            else struct.unpack_from("<I", d, pe + 24 + 28)[0]
+        )
         imgsize = struct.unpack_from("<I", d, pe + 24 + 56)[0]  # SizeOfImage (same place in PE32 and PE32+)
         secbase = pe + 24 + optsz
         secs = []
@@ -81,7 +85,7 @@ class CohExe:
         return None
 
     def cstr(self, off):
-        return self.d[off:self.d.index(0, off)].decode("latin1")
+        return self.d[off : self.d.index(0, off)].decode("latin1")
 
     def _str_at(self, va):
         if not self.in_image(va):
@@ -104,7 +108,7 @@ class CohExe:
         entry (name pointer doesn't resolve to a string)."""
         if self._str_at(self._q(va)) is None:
             return None
-        return struct.unpack_from("<Q", self.d, self.va2off(va) + 8)[0] & 0xff
+        return struct.unpack_from("<Q", self.d, self.va2off(va) + 8)[0] & 0xFF
 
     TOK_START = 0x01
 
@@ -176,21 +180,25 @@ class CohExe:
         if key in self._tbl_cache:
             return self._tbl_cache[key]
         cols = []
-        self._tbl_cache[key] = cols                 # break cycles
+        self._tbl_cache[key] = cols  # break cycles
         d = self.d
         for i in range(500):
             eoff = self.va2off(table_va) + i * STRIDE
             name_va = struct.unpack_from("<Q", d, eoff)[0]
             nm = self._str_at(name_va)
-            if nm is None and anonymous and self._empty_name(name_va) \
-                    and struct.unpack_from("<Q", d, eoff + 8)[0] & 0xffffffff:
+            if (
+                nm is None
+                and anonymous
+                and self._empty_name(name_va)
+                and struct.unpack_from("<Q", d, eoff + 8)[0] & 0xFFFFFFFF
+            ):
                 nm = ""
             if nm is None:
                 break
-            typ = struct.unpack_from("<Q", d, eoff + 8)[0] & 0xffffffff
+            typ = struct.unpack_from("<Q", d, eoff + 8)[0] & 0xFFFFFFFF
             param = struct.unpack_from("<q", d, eoff + 24)[0]
             subva = struct.unpack_from("<Q", d, eoff + 32)[0]
-            base = typ & 0xff
+            base = typ & 0xFF
             if base == TOK_END:
                 break
             sub = enum = None
@@ -236,7 +244,7 @@ def basepower_table(exe):
     """The BasePower parse table (the one with the Effect/AttribMod structs)."""
     for va in exe.entry_va_for_field("FullName"):
         cols = exe.extract(exe.find_table_start(va))
-        if any(c.name == "Effect" and (c.type & 0xff) == TOK_STRUCT for c in cols):
+        if any(c.name == "Effect" and (c.type & 0xFF) == TOK_STRUCT for c in cols):
             return cols
     raise RuntimeError("BasePower table not found")
 
@@ -267,7 +275,6 @@ def powercat_table(exe):
 if __name__ == "__main__":
     exe = load()
     bp = basepower_table(exe)
-    print(f"BasePower: {len(bp)} columns; struct earrays:",
-          [c.name for c in bp if (c.type & 0xff) == TOK_STRUCT])
+    print(f"BasePower: {len(bp)} columns; struct earrays:", [c.name for c in bp if (c.type & 0xFF) == TOK_STRUCT])
     am = attribmod_inner_table(exe)
     print(f"inner AttribMod: {len(am)} columns")

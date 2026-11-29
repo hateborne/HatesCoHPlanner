@@ -137,7 +137,8 @@ main's tip with the newest version's commit, file by file (`affectsSite` in
   with their configuration; `.github/` (CI and the deploy workflow); `scripts/`; `hosting/` (the web
   server settings of the site's own domain); the pipeline's and
   the build research's own code, ids files and reports (`pipeline/`, `tools/`, `research/`: what
-  they make lands in `public/`, which counts); `.claude/`; the lint configuration, `.gitignore`, `.gitattributes`, `LICENSE`.
+  they make lands in `public/`, which counts); `.claude/`; the lint configuration, `.gitignore`, `.gitattributes`, `LICENSE`;
+  the formatters' settings (`.prettierrc.json`, `.prettierignore`, `ruff.toml`) and `.git-blame-ignore-revs`.
 - With only such changes since the newest version, the deploy publishes main under that version
   again: the run says so, the bump picked is ignored, and the `release` job is skipped. The pull
   requests show up in the next real release's notes.

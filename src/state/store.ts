@@ -4,10 +4,39 @@
  */
 import { create } from 'zustand';
 import { loadGameData, type GameData } from '../data/gamedata.ts';
-import { dataRoot, DEFAULT_SERVER, defaultServer, serverById, serverFromPath, serverHref, serverOf, SERVERS, versionServer, withServer, type GameServer } from '../data/servers.ts';
-import { loadVersions, missingVersionNote, normalizeVersion, resolveVersion, type GameVersion, type GameVersions } from '../data/versions.ts';
+import {
+  dataRoot,
+  DEFAULT_SERVER,
+  defaultServer,
+  serverById,
+  serverFromPath,
+  serverHref,
+  serverOf,
+  SERVERS,
+  versionServer,
+  withServer,
+  type GameServer,
+} from '../data/servers.ts';
+import {
+  loadVersions,
+  missingVersionNote,
+  normalizeVersion,
+  resolveVersion,
+  type GameVersion,
+  type GameVersions,
+} from '../data/versions.ts';
 import { STALLED_MS, Watch } from '../data/watch.ts';
-import { addSlot, laterPick, moveLater, raiseToCap, rebookRespecSlots, setPick, swapPick, takeEarlier, type SwapPiece } from '../engine/actions.ts';
+import {
+  addSlot,
+  laterPick,
+  moveLater,
+  raiseToCap,
+  rebookRespecSlots,
+  setPick,
+  swapPick,
+  takeEarlier,
+  type SwapPiece,
+} from '../engine/actions.ts';
 import { pieceName } from '../engine/enhance.ts';
 import { cleanName, cloneBuild, hasWork, newBuild, type Alignment, type Build } from '../engine/build.ts';
 import { BuildRules, buildPairProblem, levelUpRespec, MAX_LEVEL } from '../engine/rules.ts';
@@ -45,7 +74,10 @@ export interface DialogSection {
   lines: string[]; // one item per line, drawn as a bullet
 }
 
-/** A phrase in a dialog's text that opens a page in a new tab (an address in the planner's own code, never one from a build or file). */
+/**
+ * A phrase in a dialog's text that opens a page in a new tab (an address in the planner's own code,
+ * never one from a build or file).
+ */
 export interface DialogLink {
   phrase: string; // the words in the text to link (the first time they appear)
   href: string; // https address
@@ -79,7 +111,12 @@ interface Store {
    * @return Whether it is shown (the build is cleared only then).
    */
   selectServer(id: string): Promise<boolean>;
-  serverAsk: { cancellable: boolean; preselect: string; resume?: ResumeLabel; resolve: (id: string | null) => void } | null; // the server list dialog, while open
+  serverAsk: {
+    cancellable: boolean;
+    preselect: string;
+    resume?: ResumeLabel;
+    resolve: (id: string | null) => void;
+  } | null; // the server list dialog, while open
   /**
    * Ask which game server to use, in the server list dialog.
    *
@@ -102,7 +139,9 @@ interface Store {
   view: View;
   build?: Build;
   level?: LevelCtx;
-  muted: boolean; // the Sound switch, off is muted (this tab's; new tabs start from the last change in any tab; off until switched on)
+  // the Sound switch, off is muted (this tab's; new tabs start from the last change in any tab; off
+  // until switched on)
+  muted: boolean;
   musicOn: boolean; // the login-screen music switch (this tab's, like muted; off until switched on)
   setupAlign: Alignment; // the alignment picked on the setup screen (its skin and backdrop)
   tips: TipMode; // hover tooltip setting (the browser's: open tabs follow a change in any tab)
@@ -127,11 +166,22 @@ interface Store {
     choices?: DialogChoice[];
     alert?: boolean; // a message with one OK button (tell)
     link?: DialogLink; // a phrase in the text that opens a page
-    waitUntil?: number; // a countdown message: it can't be closed before this time (performance.now() ms, which a clock change can't move)
-    resolve: (answer: boolean | 'alt', picked?: string[], replaced?: boolean) => void; // replaced: by a newer dialog, unanswered
+    // a countdown message: it can't be closed before this time (performance.now() ms, which a clock
+    // change can't move)
+    waitUntil?: number;
+    // replaced: by a newer dialog, unanswered
+    resolve: (answer: boolean | 'alt', picked?: string[], replaced?: boolean) => void;
   } | null;
   /** Ask a yes / no question in the planner's dialog (with an optional list under it); resolves true on Proceed. */
-  askConfirm(q: { title: string; text: string; okLabel?: string; cancelLabel?: string; lines?: string[]; sections?: DialogSection[]; highlight?: string[] }): Promise<boolean>;
+  askConfirm(q: {
+    title: string;
+    text: string;
+    okLabel?: string;
+    cancelLabel?: string;
+    lines?: string[];
+    sections?: DialogSection[];
+    highlight?: string[];
+  }): Promise<boolean>;
   /**
    * Ask a question with two ways forward and Cancel in the planner's dialog.
    *
@@ -141,7 +191,13 @@ interface Store {
    * @return 'ok' or 'alt' for the first two buttons, 'cancel' for Cancel and Escape, 'replaced'
    *   when a newer dialog took its place before the player answered.
    */
-  askThreeWay(q: { title: string; text: string; okLabel: string; altLabel: string; cancelLabel?: string }): Promise<'ok' | 'alt' | 'cancel' | 'replaced'>;
+  askThreeWay(q: {
+    title: string;
+    text: string;
+    okLabel: string;
+    altLabel: string;
+    cancelLabel?: string;
+  }): Promise<'ok' | 'alt' | 'cancel' | 'replaced'>;
   /**
    * Ask for one option in each of several rows in the planner's dialog.
    *
@@ -172,7 +228,15 @@ interface Store {
    */
   retryLoad(): void;
   /** Start a new build's wizard; `respecTo` (0-based) makes it a Respec: every power first, then the slots. */
-  startBuild(args: { name: string; at: number; origin: number; alignment: Alignment; primary: number; secondary: number; respecTo?: number }): void;
+  startBuild(args: {
+    name: string;
+    at: number;
+    origin: number;
+    alignment: Alignment;
+    primary: number;
+    secondary: number;
+    respecTo?: number;
+  }): void;
   setBuild(b: Build): void;
   toSetup(): void;
   toOverview(): void;
@@ -198,9 +262,13 @@ interface Store {
   setMusicOn(on: boolean): void;
   menuOpen: boolean;
   setMenu(open: boolean): void;
-  advancedRespec: boolean; // Advanced Respec (browser setting): a Respec build's power picks advance on a click, and swaps ask nothing
+  // Advanced Respec (browser setting): a Respec build's power picks advance on a click, and swaps
+  // ask nothing
+  advancedRespec: boolean;
   setAdvancedRespec(on: boolean): void;
-  enhAtCap: boolean; // Max Slot/Build Level (browser setting): pieces go in at the highest level the build can use, and rise with it
+  // Max Slot/Build Level (browser setting): pieces go in at the highest level the build can use,
+  // and rise with it
+  enhAtCap: boolean;
   setEnhAtCap(on: boolean): void;
   /**
    * Open a build from outside (link, saved, import) with its own game version's data.
@@ -293,7 +361,12 @@ const underWay = new Set<UnderWay>();
  * @param retry Whether a cached download that has stalled is given up and started anew.
  * @return The cached download, or the one just started.
  */
-function kept<T>(cache: Map<string, Promise<T>>, key: string, start: (watch: Watch) => Promise<T>, retry: boolean): Promise<T> {
+function kept<T>(
+  cache: Map<string, Promise<T>>,
+  key: string,
+  start: (watch: Watch) => Promise<T>,
+  retry: boolean,
+): Promise<T> {
   const have = cache.get(key);
   if (have) {
     const stalled = retry ? [...underWay].find((u) => u.made === have && u.watch.quiet(STALLED_MS)) : undefined;
@@ -492,7 +565,11 @@ export function rememberedBuild(): Build | undefined {
  *   player stayed; 'opened' when the remembered build was opened instead; 'replaced' when a newer
  *   dialog took the question's place before any answer (nothing was decided).
  */
-export async function askOverRemembered(title: string, what: string, okLabel: string): Promise<'go' | 'cancel' | 'opened' | 'replaced'> {
+export async function askOverRemembered(
+  title: string,
+  what: string,
+  okLabel: string,
+): Promise<'go' | 'cancel' | 'opened' | 'replaced'> {
   if (useStore.getState().build) return 'go';
   const old = rememberedBuild();
   if (!old) return 'go';
@@ -529,7 +606,10 @@ async function isRemembered(code: string, server: string): Promise<boolean> {
   return false;
 }
 
-/** @return Whether a remembered build has a power picked (one with none is nothing to continue: checkBuild drops it). */
+/**
+ * @return Whether a remembered build has a power picked (one with none is nothing to continue:
+ *   checkBuild drops it).
+ */
 function hasPicks(b: Build): boolean {
   return Array.isArray(b.picks) && b.picks.some((p) => p);
 }
@@ -583,8 +663,14 @@ export function previewBuild(gd: GameData, steps: LevelStep[], l: LevelCtx): Bui
     const pending = l.pendingSlots.map((key) => entries.find((x) => x.key === key));
     const span = new Set(step.slotLevels ?? []);
     // a freed-slot screen offers exactly the freed levels: other slots at those levels aren't its own
-    const taken = l.freed ? [] : entries.flatMap((x) => x.slots.filter((sl, i) => i > 0 && span.has(sl.level)).map((sl) => sl.level));
-    const levels = spreadSlots(step, pending.map((e) => e?.level ?? 0), taken);
+    const taken = l.freed
+      ? []
+      : entries.flatMap((x) => x.slots.filter((sl, i) => i > 0 && span.has(sl.level)).map((sl) => sl.level));
+    const levels = spreadSlots(
+      step,
+      pending.map((e) => e?.level ?? 0),
+      taken,
+    );
     pending.forEach((e, i) => {
       if (e) b = addSlot(b, e.key, levels[i]!, e.level);
     });
@@ -601,7 +687,9 @@ export function previewBuild(gd: GameData, steps: LevelStep[], l: LevelCtx): Bui
   }
   const later = laterPick(l.orig, pick, l.pendingPower);
   if (later < 0) return swapPick(gd, l.orig, pick, l.pendingPower).build;
-  return l.orig.picks[pick] && !inRespec(gd, l.orig, later) ? moveLater(gd, l.orig, pick, later).result.build : takeEarlier(gd, l.orig, pick, later).build;
+  return l.orig.picks[pick] && !inRespec(gd, l.orig, later)
+    ? moveLater(gd, l.orig, pick, later).result.build
+    : takeEarlier(gd, l.orig, pick, later).build;
 }
 
 /**
@@ -624,7 +712,15 @@ export function previewBuild(gd: GameData, steps: LevelStep[], l: LevelCtx): Bui
 function booked(gd: GameData, steps: LevelStep[], l: LevelCtx, b: Build): Build {
   const step = stepsOf(steps, l)[l.step];
   const top = b.respecTo;
-  if (l.sub !== 'slots' || !l.flow || l.step !== l.flow.length - 1 || !step || top === undefined || !l.pendingSlots.length) return b;
+  if (
+    l.sub !== 'slots' ||
+    !l.flow ||
+    l.step !== l.flow.length - 1 ||
+    !step ||
+    top === undefined ||
+    !l.pendingSlots.length
+  )
+    return b;
   return stepSlotLevels(step).some((lv) => lv <= top) ? rebookRespecSlots(gd, b) : b;
 }
 
@@ -635,7 +731,14 @@ function booked(gd: GameData, steps: LevelStep[], l: LevelCtx, b: Build): Build 
  *   placed and locked; only empty slots can be moved).
  * @param order Pick indices in the order the flow asks them (default: index order).
  */
-function withoutLevel(b: Build, step: LevelStep, pick: number | null, dropLater: boolean, keepEnhanced = false, order?: number[]): Build {
+function withoutLevel(
+  b: Build,
+  step: LevelStep,
+  pick: number | null,
+  dropLater: boolean,
+  keepEnhanced = false,
+  order?: number[],
+): Build {
   const nb = cloneBuild(b);
   const levels = stepSlotLevels(step);
   const first = Math.min(...levels);
@@ -644,7 +747,8 @@ function withoutLevel(b: Build, step: LevelStep, pick: number | null, dropLater:
   if (pick !== null) nb.picks = nb.picks.map((p, i) => (i === pick || (dropLater && rank(i) > rank(pick)) ? null : p));
   else if (dropLater) nb.picks = nb.picks.map((p) => (p && p.level > step.level ? null : p));
   const drop = (lvl: number) => (dropLater ? lvl >= first : levels.includes(lvl));
-  const filt = <T extends { level: number; enh?: unknown }>(slots: T[]) => slots.filter((s, i) => i === 0 || !drop(s.level) || (keepEnhanced && !!s.enh));
+  const filt = <T extends { level: number; enh?: unknown }>(slots: T[]) =>
+    slots.filter((s, i) => i === 0 || !drop(s.level) || (keepEnhanced && !!s.enh));
   for (const p of nb.picks) if (p) p.slots = filt(p.slots);
   for (const g of Object.values(nb.granted)) g.slots = filt(g.slots);
   return nb;
@@ -662,9 +766,17 @@ function slotKeysAt(gd: GameData, b: Build, levels: number[], emptyOnly = false)
 }
 
 /** @return Whether undoing a level (and, with dropLater, everything after it) would discard an enhancement. */
-function dropsEnhancements(gd: GameData, b: Build, step: LevelStep, pick: number | null, dropLater: boolean, order?: number[]): boolean {
+function dropsEnhancements(
+  gd: GameData,
+  b: Build,
+  step: LevelStep,
+  pick: number | null,
+  dropLater: boolean,
+  order?: number[],
+): boolean {
   const after = withoutLevel(b, step, pick, dropLater, false, order);
-  const count = (x: Build) => new BuildRules(gd, x).entries().reduce((n, e) => n + e.slots.filter((s) => s.enh).length, 0);
+  const count = (x: Build) =>
+    new BuildRules(gd, x).entries().reduce((n, e) => n + e.slots.filter((s) => s.enh).length, 0);
   return count(after) < count(b);
 }
 
@@ -681,13 +793,19 @@ function dropsEnhancements(gd: GameData, b: Build, step: LevelStep, pick: number
  * @param power The power it held, if any.
  * @return The flow's pending power, and its set when the screen wouldn't list it.
  */
-function offerAgain(gd: GameData, base: Build, pick: number, power: number | undefined): Pick<LevelCtx, 'pendingPower' | 'pendingSet'> {
+function offerAgain(
+  gd: GameData,
+  base: Build,
+  pick: number,
+  power: number | undefined,
+): Pick<LevelCtx, 'pendingPower' | 'pendingSet'> {
   const set = power !== undefined ? gd.setOfPower.get(power)?.set : undefined;
   if (!set) return { pendingPower: power };
   const rules = new BuildRules(gd, base);
   const kind = rules.setKind(set);
   // setOptions lists a pool or epic set exactly when the build owns it at the pick without the pick
-  const listed = (kind !== 'pool' && kind !== 'epic') || rules.ownedSets(rules.ownedAt(rules.pickLevel(pick), pick)).has(set.id);
+  const listed =
+    (kind !== 'pool' && kind !== 'epic') || rules.ownedSets(rules.ownedAt(rules.pickLevel(pick), pick)).has(set.id);
   return listed ? { pendingPower: power } : { pendingPower: power, pendingSet: set.id };
 }
 
@@ -711,7 +829,10 @@ function writeSwitch(key: string, on: boolean): void {
   }
 }
 
-/** @return The build as it reaches the overview from leveling: its pieces raised to the cap when Max Slot/Build Level is on. */
+/**
+ * @return The build as it reaches the overview from leveling: its pieces raised to the cap when Max
+ *   Slot/Build Level is on.
+ */
 function atOverview(gd: GameData, b: Build): Build {
   return useStore.getState().enhAtCap ? raiseToCap(gd, b) : b;
 }
@@ -734,11 +855,23 @@ function swapPieceLabel(gd: GameData, b: Build, p: SwapPiece, pickKey: string): 
   // a set piece's name drops its set's ("Resistance"); others carry their kind ("Invention: Damage")
   const name = ref ? `${ref.set.dn}: ${pieceName(boost, ref.set.dn) || boost.dn}` : boost.dn;
   const rel = p.enh.rel ?? 0;
-  const label = boost.bup ? 'Attuned' : boost.bie ? (p.enh.ioLevel !== undefined ? String(p.enh.ioLevel + 1) : '') : rel > 0 ? `+${rel}` : rel < 0 ? String(rel) : '';
-  const where = p.key === pickKey ? '' : ` (in ${new BuildRules(gd, b).entries().find((e) => e.key === p.key)?.power.dn ?? 'a granted power'})`;
+  const label = boost.bup
+    ? 'Attuned'
+    : boost.bie
+      ? p.enh.ioLevel !== undefined
+        ? String(p.enh.ioLevel + 1)
+        : ''
+      : rel > 0
+        ? `+${rel}`
+        : rel < 0
+          ? String(rel)
+          : '';
+  const where =
+    p.key === pickKey
+      ? ''
+      : ` (in ${new BuildRules(gd, b).entries().find((e) => e.key === p.key)?.power.dn ?? 'a granted power'})`;
   return `${name}${label ? ` (${label})` : ''}${where}`;
 }
-
 
 /**
  * Whether Sound starts off (muted) for what the browser has stored for it.
@@ -772,7 +905,11 @@ function stepDone(rules: BuildRules, b: Build, s: LevelStep): boolean {
  * @return The respec flow (undefined when leveling), the step's index in it and the step; null
  *   when every step is done.
  */
-export function continueTarget(gd: GameData, b: Build, steps: LevelStep[]): { flow: LevelStep[] | undefined; step: number; target: LevelStep } | null {
+export function continueTarget(
+  gd: GameData,
+  b: Build,
+  steps: LevelStep[],
+): { flow: LevelStep[] | undefined; step: number; target: LevelStep } | null {
   const rules = new BuildRules(gd, b);
   const rflow = b.respecTo !== undefined ? respecSteps(steps, b.respecTo) : undefined;
   const ri = rflow ? rflow.findIndex((s) => !stepDone(rules, b, s)) : -1;
@@ -828,7 +965,15 @@ function flaggedSection(lines: string[]): DialogSection[] {
  *   of the same swap), so its answer may still act.
  */
 function sameScreen(a: LevelCtx | undefined, b: LevelCtx): boolean {
-  return !!a && a.orig === b.orig && a.base === b.base && a.step === b.step && a.pickInStep === b.pickInStep && a.sub === b.sub && a.pendingPower === b.pendingPower;
+  return (
+    !!a &&
+    a.orig === b.orig &&
+    a.base === b.base &&
+    a.step === b.step &&
+    a.pickInStep === b.pickInStep &&
+    a.sub === b.sub &&
+    a.pendingPower === b.pendingPower
+  );
 }
 
 /** Say how many enhancements a swap that asked nothing (Advanced Respec) dropped. */
@@ -874,13 +1019,19 @@ async function finishSwap(gd: GameData, steps: LevelStep[], level: LevelCtx): Pr
     const intro = `Changing ${from} to ${to} for the level ${(gd.core.schedule.power[pick] ?? 0) + 1} power choice`;
     const sections = [
       ...(sw.dropped.length ? [{ heading: '', lines: sw.dropped.map(label) }] : []),
-      ...(sw.dropped.length && sw.kept.length ? [{ heading: 'The following enhancements will be kept:', lines: sw.kept.map(keptLabel) }] : []),
+      ...(sw.dropped.length && sw.kept.length
+        ? [{ heading: 'The following enhancements will be kept:', lines: sw.kept.map(keptLabel) }]
+        : []),
       ...(sw.dropped.length && n ? [{ heading: `It also frees ${frees}`, lines: [] }] : []),
       ...flaggedSection(flagged),
     ];
     const ok = await st.askConfirm({
       title: 'Change power?',
-      text: sw.dropped.length ? `${intro} will drop the following enhancements:` : n ? `${intro} frees ${frees}` : `${intro}.`,
+      text: sw.dropped.length
+        ? `${intro} will drop the following enhancements:`
+        : n
+          ? `${intro} frees ${frees}`
+          : `${intro}.`,
       sections: sections.length ? sections : undefined,
       highlight: [from, to],
       okLabel: 'OK',
@@ -906,7 +1057,20 @@ function finishWith(orig: Build, b: Build, freed: number[], then?: number[]): vo
     // one screen for the freed slots, each keeping its own level (previewBuild spreads them)
     const levels = [...freed].sort((x, y) => x - y);
     const step: LevelStep = { level: Math.max(...levels), picks: [], slots: levels.length, slotLevels: levels };
-    useStore.setState({ level: { step: 0, pickInStep: 0, mode: 'edit', sub: 'slots', base: b, orig, pendingSlots: [], flow: [step], freed: true, ...(then?.length ? { then } : {}) } });
+    useStore.setState({
+      level: {
+        step: 0,
+        pickInStep: 0,
+        mode: 'edit',
+        sub: 'slots',
+        base: b,
+        orig,
+        pendingSlots: [],
+        flow: [step],
+        freed: true,
+        ...(then?.length ? { then } : {}),
+      },
+    });
     return;
   }
   persist(b);
@@ -943,7 +1107,13 @@ function openNext(then: readonly number[] | undefined): void {
  * @param pick The earlier pick (E).
  * @param later The later pick holding B (L).
  */
-async function takeEarlierFlow(gd: GameData, steps: LevelStep[], level: LevelCtx, pick: number, later: number): Promise<void> {
+async function takeEarlierFlow(
+  gd: GameData,
+  steps: LevelStep[],
+  level: LevelCtx,
+  pick: number,
+  later: number,
+): Promise<void> {
   // the build the move starts from: a pick being chosen again (a chain) moves within the swap so far,
   // and Undo Swap still goes back to the build before it all (level.orig)
   const orig = level.chain ? level.base : level.orig;
@@ -959,12 +1129,20 @@ async function takeEarlierFlow(gd: GameData, steps: LevelStep[], level: LevelCtx
     // leveling: more guardrails. A must be legal at L, else nothing changes
     const { result: put, refusal } = moveLater(gd, orig, pick, later);
     if (refusal) {
-      await st.tell({ title: "Can't swap these powers", text: `Taking ${b} at level ${atE} would move ${a} to level ${atL}, but ${a} can't be taken there: ${refusal}.` });
+      await st.tell({
+        title: "Can't swap these powers",
+        text: `Taking ${b} at level ${atE} would move ${a} to level ${atL}, but ${a} can't be taken there: ${refusal}.`,
+      });
       return;
     }
     const n = put.freed.length;
-    const frees = n ? ` It frees ${n} enhancement slot${n > 1 ? 's' : ''} gained before level ${atL}; you'll place ${n > 1 ? 'them' : 'it'} next.` : '';
-    const sections = [...(put.dropped.length ? [{ heading: '', lines: put.dropped.map(label) }] : []), ...flaggedSection(newlyFlagged(gd, orig, put.build, [pick, later]))];
+    const frees = n
+      ? ` It frees ${n} enhancement slot${n > 1 ? 's' : ''} gained before level ${atL}; you'll place ${n > 1 ? 'them' : 'it'} next.`
+      : '';
+    const sections = [
+      ...(put.dropped.length ? [{ heading: '', lines: put.dropped.map(label) }] : []),
+      ...flaggedSection(newlyFlagged(gd, orig, put.build, [pick, later])),
+    ];
     const ok = await st.askConfirm({
       title: 'Change power?',
       text: `Taking ${b} at level ${atE} moves ${a} to level ${atL}.${frees}${put.dropped.length ? ' The following enhancements will be dropped:' : ''}`,
@@ -982,7 +1160,9 @@ async function takeEarlierFlow(gd: GameData, steps: LevelStep[], level: LevelCtx
   if (!advanced) {
     const slotsAt = moved.freed.length ? ', as well as reinserting enhancement slots' : '';
     const sections = [
-      ...(moved.dropped.length ? [{ heading: 'The following enhancements will be dropped:', lines: moved.dropped.map(label) }] : []),
+      ...(moved.dropped.length
+        ? [{ heading: 'The following enhancements will be dropped:', lines: moved.dropped.map(label) }]
+        : []),
       ...flaggedSection(newlyFlagged(gd, orig, moved.build, [pick, later])),
     ];
     const ok = await st.askConfirm({
@@ -999,9 +1179,23 @@ async function takeEarlierFlow(gd: GameData, steps: LevelStep[], level: LevelCtx
   const step = steps.findIndex((s) => s.picks.includes(later));
   if (step < 0) return;
   // A offered first at L when it can be taken there
-  const offer = old && new BuildRules(gd, moved.build).powerOption(old.power, later).state === 'available' ? offerAgain(gd, moved.build, later, old.power) : {};
+  const offer =
+    old && new BuildRules(gd, moved.build).powerOption(old.power, later).state === 'available'
+      ? offerAgain(gd, moved.build, later, old.power)
+      : {};
   useStore.setState({
-    level: { step, pickInStep: steps[step]!.picks.indexOf(later), mode: 'edit', sub: 'power', base: moved.build, orig: level.orig, ...offer, pendingSlots: [], chain: { freed: [...(level.chain?.freed ?? []), ...moved.freed] }, ...(level.then?.length ? { then: level.then } : {}) },
+    level: {
+      step,
+      pickInStep: steps[step]!.picks.indexOf(later),
+      mode: 'edit',
+      sub: 'power',
+      base: moved.build,
+      orig: level.orig,
+      ...offer,
+      pendingSlots: [],
+      chain: { freed: [...(level.chain?.freed ?? []), ...moved.freed] },
+      ...(level.then?.length ? { then: level.then } : {}),
+    },
   });
 }
 
@@ -1025,7 +1219,9 @@ export function autoAdvanceReady(): boolean {
 
 export const useStore = create<Store>((set, get) => ({
   // the address's server from the start, so the logo and footer don't show another one while loading
-  server: (typeof location !== 'undefined' ? serverFromPath(location.pathname, import.meta.env.BASE_URL).server : undefined)?.id ?? defaultServer().id,
+  server:
+    (typeof location !== 'undefined' ? serverFromPath(location.pathname, import.meta.env.BASE_URL).server : undefined)
+      ?.id ?? defaultServer().id,
   serverAsk: null,
   askServer(cancellable, preselect, resume) {
     get().serverAsk?.resolve(null); // a newer question replaces an unanswered one
@@ -1049,7 +1245,15 @@ export const useStore = create<Store>((set, get) => ({
       if (get().view !== 'setup' || seq !== serverSeq) return false;
       forget(get().build);
       persistNotes(null, undefined);
-      set({ server: s.id, versions, gd, steps: levelSteps(gd.core), build: undefined, patchNotes: null, menuOpen: false });
+      set({
+        server: s.id,
+        versions,
+        gd,
+        steps: levelSteps(gd.core),
+        build: undefined,
+        patchNotes: null,
+        menuOpen: false,
+      });
       return true;
     } catch (e) {
       if (seq !== serverSeq) return false; // a switch already replaced: nothing to say
@@ -1100,14 +1304,22 @@ export const useStore = create<Store>((set, get) => ({
     // a newer question replaces an unanswered one (a countdown message: once it closes)
     return afterCountdown(() => {
       get().confirm?.resolve(false, undefined, /*replaced=*/ true);
-      return new Promise<boolean>((resolve) => set({ confirm: { ...q, resolve: (answer) => resolve(answer === true) } }));
+      return new Promise<boolean>((resolve) =>
+        set({ confirm: { ...q, resolve: (answer) => resolve(answer === true) } }),
+      );
     });
   },
   askThreeWay(q) {
     return afterCountdown(() => {
       get().confirm?.resolve(false, undefined, /*replaced=*/ true);
       return new Promise<'ok' | 'alt' | 'cancel' | 'replaced'>((resolve) =>
-        set({ confirm: { ...q, resolve: (answer, _picked, replaced) => resolve(answer === true ? 'ok' : answer === 'alt' ? 'alt' : replaced ? 'replaced' : 'cancel') } }),
+        set({
+          confirm: {
+            ...q,
+            resolve: (answer, _picked, replaced) =>
+              resolve(answer === true ? 'ok' : answer === 'alt' ? 'alt' : replaced ? 'replaced' : 'cancel'),
+          },
+        }),
       );
     });
   },
@@ -1115,7 +1327,13 @@ export const useStore = create<Store>((set, get) => ({
     return afterCountdown(() => {
       get().confirm?.resolve(false, undefined, /*replaced=*/ true);
       return new Promise<string[] | null>((resolve) =>
-        set({ confirm: { ...q, choices: q.choices.map((c) => ({ ...c })), resolve: (answer, picked) => resolve(answer === true ? (picked ?? []) : null) } }),
+        set({
+          confirm: {
+            ...q,
+            choices: q.choices.map((c) => ({ ...c })),
+            resolve: (answer, picked) => resolve(answer === true ? (picked ?? []) : null),
+          },
+        }),
       );
     });
   },
@@ -1123,7 +1341,9 @@ export const useStore = create<Store>((set, get) => ({
     return afterCountdown(() => {
       get().confirm?.resolve(false, undefined, /*replaced=*/ true);
       const waitUntil = wait ? performance.now() + wait * 1000 : undefined;
-      return new Promise<void>((resolve) => set({ confirm: { ...q, alert: true, okLabel: 'OK', waitUntil, resolve: () => resolve() } }));
+      return new Promise<void>((resolve) =>
+        set({ confirm: { ...q, alert: true, okLabel: 'OK', waitUntil, resolve: () => resolve() } }),
+      );
     });
   },
   setConfirmChoice(row, id) {
@@ -1138,7 +1358,10 @@ export const useStore = create<Store>((set, get) => ({
     if (c.waitUntil !== undefined && performance.now() < c.waitUntil) return; // a countdown can't be skipped
     if (answer === 'alt' && c.altLabel === undefined) return; // only askThreeWay has a second way
     set({ confirm: null });
-    c.resolve(answer, c.choices?.map((x) => x.value));
+    c.resolve(
+      answer,
+      c.choices?.map((x) => x.value),
+    );
   },
   flashLocked(key, label = 'Remove Enhancements First!') {
     const id = (get().lockFlash?.id ?? 0) + 1;
@@ -1217,7 +1440,19 @@ export const useStore = create<Store>((set, get) => ({
     if (fixes.length) console.warn('build repaired:', fixes);
     persist(nb);
     persistNotes(null, undefined);
-    set({ server: server.id, versions, gd, steps: levelSteps(gd.core), build: nb, view: 'overview', level: undefined, menuOpen: false, poolsBlinked: false, epicBlinked: false, patchNotes: null });
+    set({
+      server: server.id,
+      versions,
+      gd,
+      steps: levelSteps(gd.core),
+      build: nb,
+      view: 'overview',
+      level: undefined,
+      menuOpen: false,
+      poolsBlinked: false,
+      epicBlinked: false,
+      patchNotes: null,
+    });
     warnInvalidPair();
     const note = missingNote(missing, version);
     if (note) get().notify(note);
@@ -1285,7 +1520,11 @@ export const useStore = create<Store>((set, get) => ({
       // a bad link falls back to the remembered build, then says so
       const tellLink = (opened: boolean) => {
         if (linkFailed === undefined) return;
-        const f = describeImportFailure(linkFailed, "The share link in the page's address couldn't be opened", "Couldn't open the share link");
+        const f = describeImportFailure(
+          linkFailed,
+          "The share link in the page's address couldn't be opened",
+          "Couldn't open the share link",
+        );
         void get().tell({ title: f.title, text: opened ? `${f.text}\nYour last build is open instead.` : f.text });
       };
       let linkFor: string | undefined; // the server the address's link was decoded for, when it was
@@ -1311,17 +1550,30 @@ export const useStore = create<Store>((set, get) => ({
         // after a long break the player's own build (this browser's remembered one, or the link a
         // reloaded tab keeps in its address) doesn't reopen unannounced: the server list asks first,
         // with a button that continues it. A link someone sent opens as always.
-        if (AWAY_AT_LOAD && !asked && SERVERS.length > 1 && hasPicks(raw) && (k === 1 || (await isRemembered(link?.[1] ?? '', server.id)))) {
+        if (
+          AWAY_AT_LOAD &&
+          !asked &&
+          SERVERS.length > 1 &&
+          hasPicks(raw) &&
+          (k === 1 || (await isRemembered(link?.[1] ?? '', server.id)))
+        ) {
           if (stale()) return; // a newer load asks for itself
           asked = true;
           prefetch(server, raw.dataVersion); // what Continue opens
-          const id = returnAnswer ?? (await get().askServer(/*cancellable=*/ false, (named.server ?? lastServer() ?? server).id, resumeLabel(raw, server)));
+          const id =
+            returnAnswer ??
+            (await get().askServer(
+              /*cancellable=*/ false,
+              (named.server ?? lastServer() ?? server).id,
+              resumeLabel(raw, server),
+            ));
           if (id === null) return; // a newer load() asked again (React's dev double mount): it carries on
           returnAnswer = id;
           if (id !== CONTINUE_BUILD) {
             fresh = serverById(id);
             // New Build: the address no longer carries the build (it stays remembered until a new one starts)
-            if (k === 0 && typeof history !== 'undefined') history.replaceState(history.state, '', `${location.pathname}${location.search}`);
+            if (k === 0 && typeof history !== 'undefined')
+              history.replaceState(history.state, '', `${location.pathname}${location.search}`);
             break;
           }
           continued = server;
@@ -1342,7 +1594,10 @@ export const useStore = create<Store>((set, get) => ({
           continue;
         }
         if (stale()) return;
-        const { version, missing } = resolveVersion(versions, typeof raw.dataVersion === 'string' ? raw.dataVersion : undefined);
+        const { version, missing } = resolveVersion(
+          versions,
+          typeof raw.dataVersion === 'string' ? raw.dataVersion : undefined,
+        );
         let gd: GameData;
         try {
           gd = await dataFor(server, version);
@@ -1380,7 +1635,15 @@ export const useStore = create<Store>((set, get) => ({
         }
         if (c.fixes.length) console.warn('saved build repaired:', c.fixes);
         persist(c.build);
-        set({ server: server.id, versions, gd, steps: levelSteps(gd.core), build: c.build, view: 'overview', patchNotes: restoreNotes(c.build) });
+        set({
+          server: server.id,
+          versions,
+          gd,
+          steps: levelSteps(gd.core),
+          build: c.build,
+          view: 'overview',
+          patchNotes: restoreNotes(c.build),
+        });
         warnInvalidPair();
         const note = missingNote(missing, version);
         if (note) get().notify(note);
@@ -1391,7 +1654,11 @@ export const useStore = create<Store>((set, get) => ({
       // read at all: say so (a link already says why), and show New Build on its server rather than
       // asking again
       if ((continued || lastUnreadable) && linkFailed === undefined && lastFailed !== undefined) {
-        const f = describeImportFailure(lastFailed, "Your last build couldn't be opened", "Couldn't open your last build");
+        const f = describeImportFailure(
+          lastFailed,
+          "Your last build couldn't be opened",
+          "Couldn't open your last build",
+        );
         void get().tell({ title: f.title, text: f.text });
       }
       // no build: New Build on the server picked above, else the one the address names; else, for a
@@ -1403,7 +1670,8 @@ export const useStore = create<Store>((set, get) => ({
       // won't load leaves the other servers a click away; else the only one
       // (an address naming a server the site doesn't carry is never opened as another's: it asks)
       const refused = linkFailed instanceof ImportProblem && !named.unknown;
-      let picked = fresh ?? continued ?? named.server ?? (refused ? (serverById(linkFor ?? '') ?? defaultServer()) : undefined);
+      let picked =
+        fresh ?? continued ?? named.server ?? (refused ? (serverById(linkFor ?? '') ?? defaultServer()) : undefined);
       if (!picked && SERVERS.length > 1) {
         const likely = lastServer() ?? defaultServer();
         prefetch(likely);
@@ -1421,9 +1689,14 @@ export const useStore = create<Store>((set, get) => ({
       // server's address, so the reload reads it for that server (a damaged code names none, and
       // stays only on the default server, where a link at the root is read).
       if (linkFailed !== undefined && typeof history !== 'undefined') {
-        if (linkFor && linkFor !== picked.id) history.replaceState(history.state, '', `${location.pathname}${location.search}`);
+        if (linkFor && linkFor !== picked.id)
+          history.replaceState(history.state, '', `${location.pathname}${location.search}`);
         else if (linkFor && link && !named.server && !named.unknown) {
-          history.replaceState(history.state, '', `${serverHref(picked, import.meta.env.BASE_URL)}${location.search}${location.hash}`);
+          history.replaceState(
+            history.state,
+            '',
+            `${serverHref(picked, import.meta.env.BASE_URL)}${location.search}${location.hash}`,
+          );
         }
       }
       set({ server: picked.id, versions, gd, steps: levelSteps(gd.core), build: undefined, view: 'setup' });
@@ -1451,7 +1724,12 @@ export const useStore = create<Store>((set, get) => ({
     // or version's data that replaced it meanwhile (each server numbers its archetypes and sets)
     const at = gd.archetypeById.get(args.at);
     const inCat = (cat: string | undefined, id: number) => !!cat && gd.setsInCategory(cat).some((s) => s.id === id);
-    if (!at || !inCat(at.cats.pri, args.primary) || !inCat(at.cats.sec, args.secondary) || !gd.core.origins.some((o) => o.id === args.origin)) {
+    if (
+      !at ||
+      !inCat(at.cats.pri, args.primary) ||
+      !inCat(at.cats.sec, args.secondary) ||
+      !gd.core.origins.some((o) => o.id === args.origin)
+    ) {
       get().notify('The game data changed while you chose: pick the archetype and power sets again.');
       return;
     }
@@ -1459,7 +1737,13 @@ export const useStore = create<Store>((set, get) => ({
     // Respec build only, to that level at least (respecOnlyNote)
     const forced = levelUpRespec(gd, at);
     const respecTo = forced === undefined ? args.respecTo : Math.max(args.respecTo ?? MAX_LEVEL, forced);
-    const b = newBuild({ ...args, respecTo, server: gd.server, dataVersion: gd.core.manifest.dataVersion, pickCount: gd.core.schedule.power.length });
+    const b = newBuild({
+      ...args,
+      respecTo,
+      server: gd.server,
+      dataVersion: gd.core.manifest.dataVersion,
+      pickCount: gd.core.schedule.power.length,
+    });
     persist(b);
     persistNotes(null, undefined);
     const flow = respecTo !== undefined ? respecSteps(get().steps, respecTo) : undefined;
@@ -1503,7 +1787,8 @@ export const useStore = create<Store>((set, get) => ({
     const { level, gd } = get();
     if (!level || !gd) return;
     // A new pool/epic set stays shown only while the chosen power belongs to it.
-    const keepSet = power !== undefined && level.pendingSet !== undefined && gd.setOfPower.get(power)?.set.id === level.pendingSet;
+    const keepSet =
+      power !== undefined && level.pendingSet !== undefined && gd.setOfPower.get(power)?.set.id === level.pendingSet;
     set({ level: { ...level, pendingPower: power, pendingSet: keepSet ? level.pendingSet : undefined } });
   },
 
@@ -1554,7 +1839,10 @@ export const useStore = create<Store>((set, get) => ({
     if (level.sub !== 'slots' && cur && pickInStep + 1 < cur.picks.length) {
       pickInStep++;
     } else if (level.sub !== 'slots' && cur && cur.slots > 0) {
-      set({ build: b, level: { ...level, base: b, sub: 'slots', pendingPower: undefined, pendingSet: undefined, pendingSlots: [] } });
+      set({
+        build: b,
+        level: { ...level, base: b, sub: 'slots', pendingPower: undefined, pendingSet: undefined, pendingSlots: [] },
+      });
       return;
     } else {
       step++;
@@ -1621,12 +1909,28 @@ export const useStore = create<Store>((set, get) => ({
     if (sub === 'slots') {
       const pending = slotKeysAt(gd, committed, stepSlotLevels(target));
       const base = withoutLevel(committed, target, null, true);
-      set({ build: base, level: { step, pickInStep, mode: 'wizard', sub, base, orig: base, pendingSlots: pending, flow: level.flow } });
+      set({
+        build: base,
+        level: { step, pickInStep, mode: 'wizard', sub, base, orig: base, pendingSlots: pending, flow: level.flow },
+      });
     } else {
       const pick = target.picks[pickInStep]!;
       const base = withoutLevel(committed, target, pick, true, false, order);
       const offer = offerAgain(gd, base, pick, committed.picks[pick]?.power);
-      set({ build: base, level: { step, pickInStep, mode: 'wizard', sub, base, orig: base, ...offer, pendingSlots: [], flow: level.flow } });
+      set({
+        build: base,
+        level: {
+          step,
+          pickInStep,
+          mode: 'wizard',
+          sub,
+          base,
+          orig: base,
+          ...offer,
+          pendingSlots: [],
+          flow: level.flow,
+        },
+      });
     }
   },
 
@@ -1678,7 +1982,10 @@ export const useStore = create<Store>((set, get) => ({
     if (step < 0) return;
     const pending = slotKeysAt(gd, build, [lvl], true);
     const base = withoutLevel(build, steps[step]!, null, false, true);
-    set({ view: 'level', level: { step, pickInStep: 0, mode: 'edit', sub: 'slots', base, orig: build, pendingSlots: pending } });
+    set({
+      view: 'level',
+      level: { step, pickInStep: 0, mode: 'edit', sub: 'slots', base, orig: build, pendingSlots: pending },
+    });
   },
 
   stopHere(openMenu) {
@@ -1690,7 +1997,10 @@ export const useStore = create<Store>((set, get) => ({
     if (!step) return;
     const now = previewBuild(gd, steps, level);
     // a respec stopped on its slot screens has every power: it ends at its respec level
-    const b = atOverview(gd, { ...now, endLevel: level.flow && !step.picks.length ? (now.respecTo ?? 49) : step.level });
+    const b = atOverview(gd, {
+      ...now,
+      endLevel: level.flow && !step.picks.length ? (now.respecTo ?? 49) : step.level,
+    });
     persist(b);
     set({ build: b, view: 'overview', level: undefined, menuOpen: openMenu });
   },
@@ -1763,7 +2073,8 @@ if (typeof window !== 'undefined') {
           if (useStore.getState().build !== b) return;
           const want = `${addressPath(useStore.getState())}${location.search}#b=${code}`;
           // replaceState fires no hashchange, so this doesn't reload the build
-          if (`${location.pathname}${location.search}${location.hash}` !== want) history.replaceState(history.state, '', want);
+          if (`${location.pathname}${location.search}${location.hash}` !== want)
+            history.replaceState(history.state, '', want);
         })
         .catch(() => undefined);
     }, 300);
@@ -1783,7 +2094,8 @@ if (typeof window !== 'undefined') {
     const was = serverFromPath(location.pathname, import.meta.env.BASE_URL);
     const same = !was.unknown && (was.server?.id ?? DEFAULT_SERVER) === s.server;
     const hash = cleared || !same ? '' : location.hash;
-    if (location.pathname !== path || location.hash !== hash) history.replaceState(history.state, '', `${path}${location.search}${hash}`);
+    if (location.pathname !== path || location.hash !== hash)
+      history.replaceState(history.state, '', `${path}${location.search}${hash}`);
   });
 }
 
@@ -1865,17 +2177,24 @@ export function readPastedLink(): void {
         });
         if (!ok) {
           // keep the address on the build that stays open (on its own server's address)
-          void encodeShare(current).then((code) => history.replaceState(history.state, '', `${addressPath(useStore.getState())}${location.search}#b=${code}`));
+          void encodeShare(current).then((code) =>
+            history.replaceState(history.state, '', `${addressPath(useStore.getState())}${location.search}#b=${code}`),
+          );
           return;
         }
       } else if (!current) {
-        const answer = await askOverRemembered('Replace your last build?', `Opening the link's build ${incoming}`, 'Replace');
+        const answer = await askOverRemembered(
+          'Replace your last build?',
+          `Opening the link's build ${incoming}`,
+          'Replace',
+        );
         if (answer !== 'go') {
           // Cancel stays on New Build, and the declined link leaves the address so a reload
           // doesn't open it, unless the address has moved on to another link since. A question a
           // newer dialog replaced decided nothing: the link stays. Opening the remembered build
           // instead writes that build's code.
-          if (answer === 'cancel' && location.hash === `#b=${m[1]}`) history.replaceState(history.state, '', `${addressPath(useStore.getState())}${location.search}`);
+          if (answer === 'cancel' && location.hash === `#b=${m[1]}`)
+            history.replaceState(history.state, '', `${addressPath(useStore.getState())}${location.search}`);
           return;
         }
       }
@@ -1919,7 +2238,8 @@ if (typeof window !== 'undefined') {
 // Shift held anywhere switches Enabled tooltips to their Advanced view
 if (typeof window !== 'undefined') {
   const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Shift' && useStore.getState().shift !== (e.type === 'keydown')) useStore.setState({ shift: e.type === 'keydown' });
+    if (e.key === 'Shift' && useStore.getState().shift !== (e.type === 'keydown'))
+      useStore.setState({ shift: e.type === 'keydown' });
   };
   window.addEventListener('keydown', onKey);
   window.addEventListener('keyup', onKey);
@@ -1960,7 +2280,10 @@ if (import.meta.env.DEV && typeof window !== 'undefined') {
       }
       const pick = currentPick(s.steps, l);
       const rules = new BuildRules(s.gd, l.base);
-      let chosen = rules.setOptions(pick).flatMap((o) => o.powers).find((o) => o.state === 'available')?.power.id;
+      let chosen = rules
+        .setOptions(pick)
+        .flatMap((o) => o.powers)
+        .find((o) => o.state === 'available')?.power.id;
       if (chosen === undefined) {
         for (const c of rules.newSetChoices('pool', pick).filter((c) => !c.block)) {
           chosen = c.set.p.map((pid) => rules.powerOption(pid, pick)).find((o) => o.state === 'available')?.power.id;
@@ -2021,7 +2344,14 @@ export function warnInvalidPair(): void {
   }
   if (!problem || !build) return;
   const r = reopening;
-  if (r && serverOf(r) === serverOf(build) && r.at === build.at && r.primary === build.primary && r.secondary === build.secondary) return;
+  if (
+    r &&
+    serverOf(r) === serverOf(build) &&
+    r.at === build.at &&
+    r.primary === build.primary &&
+    r.secondary === build.secondary
+  )
+    return;
   const text = `${problem}. The game won't start a character with these two sets, so this build's level 1 powers can't be picked (they're flagged in red). The build is kept as it is. To play it, start a new build with sets that go together.`;
   const seq = ++pairWarnings;
   // already up: React's dev double mount opens the same build twice
@@ -2032,7 +2362,14 @@ export function warnInvalidPair(): void {
   const show = () => {
     const s = useStore.getState();
     // a later open warns for itself
-    if (seq !== pairWarnings || shown() || s.build?.at !== build.at || s.build.primary !== build.primary || s.build.secondary !== build.secondary) return;
+    if (
+      seq !== pairWarnings ||
+      shown() ||
+      s.build?.at !== build.at ||
+      s.build.primary !== build.primary ||
+      s.build.secondary !== build.secondary
+    )
+      return;
     void s.tell({ title: PAIR_WARNING_TITLE, text, wait: PAIR_WARNING_WAIT });
   };
   setTimeout(() => {

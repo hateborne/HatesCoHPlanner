@@ -14,7 +14,11 @@ const SOUNDS = join(process.cwd(), 'public', 'assets', 'sounds');
 /** @return A Storage stand-in backed by a map. */
 function memory(init: Record<string, string> = {}) {
   const m = new Map(Object.entries(init));
-  return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
+  return {
+    getItem: (k: string) => m.get(k) ?? null,
+    setItem: (k: string, v: string) => void m.set(k, v),
+    removeItem: (k: string) => void m.delete(k),
+  };
 }
 
 afterEach(() => {
@@ -28,7 +32,10 @@ afterEach(() => {
  * @param stored The browser's stored switches (hcp.muted, hcp.music).
  * @return The module, the store and the sound files asked for so far.
  */
-async function page(stored: Record<string, string> = {}, opts: { browser?: boolean; fetch?: (file: string) => Promise<unknown> } = {}) {
+async function page(
+  stored: Record<string, string> = {},
+  opts: { browser?: boolean; fetch?: (file: string) => Promise<unknown> } = {},
+) {
   const asked: string[] = [];
   const played: string[] = []; // what each sound played was made from
   vi.stubGlobal('localStorage', memory(stored));
@@ -57,7 +64,12 @@ async function page(stored: Record<string, string> = {}, opts: { browser?: boole
   });
   // a browser's window, for the module to hook its switches up to (vitest's own has none)
   if (opts.browser) {
-    vi.stubGlobal('window', { addEventListener: () => undefined, removeEventListener: () => undefined, setTimeout, clearTimeout });
+    vi.stubGlobal('window', {
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      setTimeout,
+      clearTimeout,
+    });
     // and the address and session the store keeps in step once it has a window
     vi.stubGlobal('location', { pathname: '/', hash: '', search: '' });
     vi.stubGlobal('history', { state: null, replaceState: () => undefined });
@@ -102,7 +114,12 @@ describe('the interface sounds', () => {
     const files = readdirSync(SOUNDS).filter((f) => f.endsWith('.ogg'));
     const music = files.filter((f) => f.includes('menumusic'));
     expect(music.length).toBe(3);
-    expect([...sound.UI_SOUNDS].sort()).toEqual(files.filter((f) => !music.includes(f)).map((f) => f.slice(0, -4)).sort());
+    expect([...sound.UI_SOUNDS].sort()).toEqual(
+      files
+        .filter((f) => !music.includes(f))
+        .map((f) => f.slice(0, -4))
+        .sort(),
+    );
     for (const n of sound.UI_SOUNDS) expect(existsSync(join(SOUNDS, `${n}.ogg`)), n).toBe(true);
   });
 

@@ -349,8 +349,9 @@ const INFO_BINARY_FIRST = new Set(['%', '*', '+', '-', '/', '>', '?']);
 export function infoRequires(tokens: readonly string[], cls: string, owner: string | null, pvp = false): boolean {
   const st: number[] = [];
   const pop = (): number => (st.length ? st.pop()! : 0);
-  const is = (a: string | undefined, b: string | null): boolean => a !== undefined && b !== null && a.toLowerCase() === b.toLowerCase();
-  for (let i = 0; i < tokens.length; ) {
+  const is = (a: string | undefined, b: string | null): boolean =>
+    a !== undefined && b !== null && a.toLowerCase() === b.toLowerCase();
+  for (let i = 0; i < tokens.length;) {
     const t = tokens[i]!;
     const lt = t.toLowerCase();
     if (lt === 'arch') {

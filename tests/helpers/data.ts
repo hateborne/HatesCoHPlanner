@@ -27,13 +27,15 @@ export function loadData(version?: string, server: string = DEFAULT_SERVER): Gam
   const root = dataDir(server);
   const id =
     version ??
-    (JSON.parse(readFileSync(join(root, 'latest.json'), 'utf-8')) as {
-      dataVersion: string;
-    }).dataVersion;
+    (
+      JSON.parse(readFileSync(join(root, 'latest.json'), 'utf-8')) as {
+        dataVersion: string;
+      }
+    ).dataVersion;
   const key = `${server}/${id}`;
   const hit = cached.get(key);
   if (hit) return hit;
-  const read = <T,>(f: string): T => JSON.parse(readFileSync(join(root, id, f), 'utf-8')) as T;
+  const read = <T>(f: string): T => JSON.parse(readFileSync(join(root, id, f), 'utf-8')) as T;
   const gd = new GameData(
     {
       core: read<Core>('core.json'),

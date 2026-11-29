@@ -61,7 +61,9 @@ describe('Arachnos branches (open at level 24)', () => {
     expect(respecOnlyNote(gd, gd.archetypeByName.get('class_arachnos_widow')!)!.text).toBe(
       'Arachnos Widows must Respec at level 24 to select their archetype path, Night Widow or Fortunata. To avoid confusion, Arachnos Widow builds will only be planned as a Respec build.',
     );
-    expect(respecOnlyNote(gd, gd.archetypeByName.get('class_arachnos_soldier')!)!.text).toContain('path, Bane Spider or Crab Spider.');
+    expect(respecOnlyNote(gd, gd.archetypeByName.get('class_arachnos_soldier')!)!.text).toContain(
+      'path, Bane Spider or Crab Spider.',
+    );
     expect(respecOnlyNote(gd, gd.archetypeByName.get('class_blaster')!)).toBeNull();
   });
 
@@ -78,7 +80,15 @@ describe('Arachnos branches (open at level 24)', () => {
     const start = (atName: string, respecTo?: number) => {
       const at = gd.archetypeByName.get(atName)!;
       useStore.setState({ gd, steps, build: undefined, level: undefined, view: 'setup', confirm: null });
-      useStore.getState().startBuild({ name: 'x', at: at.id, origin: gd.core.origins[0]!.id, alignment: 'Villain', primary: startingSets(gd, at.cats.pri, at)[0]!.id, secondary: startingSets(gd, at.cats.sec, at)[0]!.id, respecTo });
+      useStore.getState().startBuild({
+        name: 'x',
+        at: at.id,
+        origin: gd.core.origins[0]!.id,
+        alignment: 'Villain',
+        primary: startingSets(gd, at.cats.pri, at)[0]!.id,
+        secondary: startingSets(gd, at.cats.sec, at)[0]!.id,
+        respecTo,
+      });
       return useStore.getState();
     };
     const leveling = start('class_arachnos_widow');
@@ -126,7 +136,12 @@ describe('Arachnos branches (open at level 24)', () => {
 
   it('stay shut in a leveling walk short of 24, until it gets there', () => {
     // the wizard's build holds only the picks before the one being made, and no stop level
-    const walk = setPick(gd, arachnos('class_arachnos_soldier'), 0, pid(gd, 'Arachnos_Soldiers.Arachnos_Soldier.Single_Shot'));
+    const walk = setPick(
+      gd,
+      arachnos('class_arachnos_soldier'),
+      0,
+      pid(gd, 'Arachnos_Soldiers.Arachnos_Soldier.Single_Shot'),
+    );
     const at22 = pickAt(21);
     expect(state(walk, CHANNELGUN, at22).reason).toBe('Available at level 24');
     expect(new BuildRules(gd, walk).slotsAnyPower(4)).toBe(false);
@@ -142,7 +157,9 @@ describe('Arachnos branches (open at level 24)', () => {
   it('take the path from the first branch power: the other branch closes, and is no longer listed', () => {
     const fresh = new BuildRules(gd, arachnos('class_arachnos_soldier', 49));
     // both listed, as the game lists every branch the character may still take
-    expect(listed(fresh, 0)).toEqual(expect.arrayContaining(['Arachnos_Soldiers.Bane_Spider_Soldier', 'Arachnos_Soldiers.Crab_Spider_Soldier']));
+    expect(listed(fresh, 0)).toEqual(
+      expect.arrayContaining(['Arachnos_Soldiers.Bane_Spider_Soldier', 'Arachnos_Soldiers.Crab_Spider_Soldier']),
+    );
     const b = setPick(gd, arachnos('class_arachnos_soldier', 49), 0, pid(gd, CHANNELGUN));
     const later = pickAt(1);
     expect(state(b, 'Arachnos_Soldiers.Crab_Spider_Soldier.Longfang', later).state).toBe('available');
@@ -160,7 +177,10 @@ describe('Arachnos branches (open at level 24)', () => {
 
   it('pass the build checks with a branch power at level 1 in a build past 24, and flag it in one stopped before', () => {
     const power = pid(gd, CHANNELGUN);
-    for (const b of [setPick(gd, arachnos('class_arachnos_soldier', 49), 0, power), trained(setPick(gd, arachnos('class_arachnos_soldier'), 0, power))]) {
+    for (const b of [
+      setPick(gd, arachnos('class_arachnos_soldier', 49), 0, power),
+      trained(setPick(gd, arachnos('class_arachnos_soldier'), 0, power)),
+    ]) {
       expect(new BuildRules(gd, b).issues().filter((i) => i.key === 'pick:0')).toEqual([]);
       expect(checkBuild(gd, b).build?.picks[0]?.power).toBe(power);
     }
@@ -183,7 +203,14 @@ describe('a power offered again', () => {
   const blaster = () => {
     useStore.setState({ gd, steps, build: undefined, level: undefined, view: 'setup', confirm: null });
     const at = gd.archetypeByName.get('class_blaster')!;
-    useStore.getState().startBuild({ name: 'Blaster', at: at.id, origin: gd.core.origins[0]!.id, alignment: 'Hero', primary: startingSets(gd, at.cats.pri, at)[0]!.id, secondary: startingSets(gd, at.cats.sec, at)[0]!.id });
+    useStore.getState().startBuild({
+      name: 'Blaster',
+      at: at.id,
+      origin: gd.core.origins[0]!.id,
+      alignment: 'Hero',
+      primary: startingSets(gd, at.cats.pri, at)[0]!.id,
+      secondary: startingSets(gd, at.cats.sec, at)[0]!.id,
+    });
   };
 
   it('brings its pool along on Back and on a level reopened from the overview, when it was the only one from it', () => {
@@ -197,7 +224,12 @@ describe('a power offered again', () => {
         continue;
       }
       const r = new BuildRules(gd, l.base);
-      useStore.getState().choosePower(r.setOptions(currentPick(steps, l)).flatMap((o) => o.powers).find((o) => o.state === 'available')!.power.id);
+      useStore.getState().choosePower(
+        r
+          .setOptions(currentPick(steps, l))
+          .flatMap((o) => o.powers)
+          .find((o) => o.state === 'available')!.power.id,
+      );
       useStore.getState().finishLevel();
     }
     // the walk stopped on the level-4 pick's power screen

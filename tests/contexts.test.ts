@@ -17,7 +17,11 @@ const NOT_ON_CASTER = [...ON_CASTER, '!'];
 describe('nobody', () => {
   it('owns nothing, answers 0 for every property unless told, and has no target', () => {
     const ctx = nobody();
-    expect([ctx.ownsPower('Pool.Leaping.Combat_Jumping'), ctx.ownsSet('Pool.Leaping'), ctx.prop('level')]).toEqual([false, false, 0]);
+    expect([ctx.ownsPower('Pool.Leaping.Combat_Jumping'), ctx.ownsSet('Pool.Leaping'), ctx.prop('level')]).toEqual([
+      false,
+      false,
+      0,
+    ]);
     expect(Object.keys(ctx).sort()).toEqual(['ownsPower', 'ownsSet', 'prop']);
     expect(nobody((n) => (n === 'level' ? 1 : 0)).prop('level')).toBe(1);
     // with no target named, a power lands on a foe that is not the caster
@@ -28,7 +32,12 @@ describe('nobody', () => {
 
 describe('aimedAt', () => {
   it('names the target: its type, whether it is the caster, its villain def and its properties', () => {
-    const pet = aimedAt(nobody(), { type: 'critter', isSource: false, villain: (n) => n === 'MastermindPets_Droid', prop: (n) => (n === 'group' ? 'Robots' : undefined) });
+    const pet = aimedAt(nobody(), {
+      type: 'critter',
+      isSource: false,
+      villain: (n) => n === 'MastermindPets_Droid',
+      prop: (n) => (n === 'group' ? 'Robots' : undefined),
+    });
     expect(evalRequires(NOT_ON_CASTER, pet)).toBe(true);
     expect(evalRequires(ON_CASTER, pet)).toBe(false);
     expect(evalRequires(['enttype', 'target>', 'critter', 'eq'], pet)).toBe(true);
@@ -56,18 +65,36 @@ describe('aimedAt', () => {
   });
 
   it('leaves everything that is not about the target as it was', () => {
-    const who: EvalContext = { ...nobody((n) => (n === 'level' ? 50 : 0)), ownsPower: (n) => n === 'x', inMode: () => true, boostsSlotted: () => 2 };
+    const who: EvalContext = {
+      ...nobody((n) => (n === 'level' ? 50 : 0)),
+      ownsPower: (n) => n === 'x',
+      inMode: () => true,
+      boostsSlotted: () => 2,
+    };
     const aimed = aimedAt(who, { type: 'critter', isSource: false });
-    expect([aimed.ownsPower('x'), aimed.prop('level'), aimed.inMode?.('kMode'), aimed.boostsSlotted?.('Crafted_Aegis_F')]).toEqual([true, 50, true, 2]);
+    expect([
+      aimed.ownsPower('x'),
+      aimed.prop('level'),
+      aimed.inMode?.('kMode'),
+      aimed.boostsSlotted?.('Crafted_Aegis_F'),
+    ]).toEqual([true, 50, true, 2]);
   });
 });
 
 describe('the other parts', () => {
   it('withProps answers the named properties anew and the rest as before', () => {
-    const ctx = withProps(nobody((n) => (n === 'level' ? 12 : n === 'archetype' ? 'Class_Brute' : 0)), (n) => (n === 'level' ? 50 : undefined));
+    const ctx = withProps(
+      nobody((n) => (n === 'level' ? 12 : n === 'archetype' ? 'Class_Brute' : 0)),
+      (n) => (n === 'level' ? 50 : undefined),
+    );
     expect([ctx.prop('level'), ctx.prop('archetype'), ctx.prop('origin')]).toEqual([50, 'Class_Brute', 0]);
     // 0 is an answer, not "keep the old one"
-    expect(withProps(nobody(() => 7), (n) => (n === 'level' ? 0 : undefined)).prop('level')).toBe(0);
+    expect(
+      withProps(
+        nobody(() => 7),
+        (n) => (n === 'level' ? 0 : undefined),
+      ).prop('level'),
+    ).toBe(0);
   });
 
   it('withSlotted sets the counts given and keeps the one left out', () => {
@@ -82,7 +109,10 @@ describe('the other parts', () => {
   });
 
   it('withModes and withOwner add the modes and the creator', () => {
-    const ctx = withOwner(withModes(nobody(), (n) => n === 'kDefensiveAdaptation'), (n) => (n === 'arch' ? 'Class_Brute' : 0));
+    const ctx = withOwner(
+      withModes(nobody(), (n) => n === 'kDefensiveAdaptation'),
+      (n) => (n === 'arch' ? 'Class_Brute' : 0),
+    );
     expect(evalRequires(['kDefensiveAdaptation', 'Source.Mode?'], ctx)).toBe(true);
     expect(evalRequires(['kOffensiveAdaptation', 'Source.Mode?'], ctx)).toBe(false);
     expect(evalRequires(['arch', 'source.owner>', 'Class_Brute', 'eq'], ctx)).toBe(true);
@@ -91,11 +121,23 @@ describe('the other parts', () => {
 
 describe('the engine', () => {
   /** @return Every source file under a folder. */
-  const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []));
-  const src = files(join(process.cwd(), 'src')).map((f) => ({ name: f.replace(/\\/g, '/').replace(/^.*\/src\//, 'src/'), text: readFileSync(f, 'utf8') }));
+  const files = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? files(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : [],
+    );
+  const src = files(join(process.cwd(), 'src')).map((f) => ({
+    name: f.replace(/\\/g, '/').replace(/^.*\/src\//, 'src/'),
+    text: readFileSync(f, 'utf8'),
+  }));
 
   it('sets a target nowhere but in aimedAt', () => {
-    const byHand = src.filter((f) => f.name !== 'src/engine/context.ts' && /\b(targetEntType|targetIsSource|targetVillain|targetProp)\s*:\s*[^;]*,/.test(f.text.replace(/^\s*(\/\/|\*|\/\*).*$/gm, '')));
+    const byHand = src.filter(
+      (f) =>
+        f.name !== 'src/engine/context.ts' &&
+        /\b(targetEntType|targetIsSource|targetVillain|targetProp)\s*:\s*[^;]*,/.test(
+          f.text.replace(/^\s*(\/\/|\*|\/\*).*$/gm, ''),
+        ),
+    );
     expect(byHand.map((f) => f.name)).toEqual([]);
   });
 

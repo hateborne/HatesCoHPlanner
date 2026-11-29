@@ -54,34 +54,52 @@ describe('import problems: what the user gave the planner', () => {
   it('says when there is nothing to import, or nothing it recognizes', async () => {
     expect(await reason(parseMidsText('   '))).toBe("there's nothing to import");
     expect(await reason(parseMidsText('hello, here is my build!'))).toBe("it isn't a build the planner recognizes");
-    expect(await reason(parseMidsText('QUJDREVGR0hJSktMTU5PUFFSU1RVVldY'))).toBe("it isn't a build the planner recognizes");
-    expect(await reason(parseMidsText('MxD\u0000\u0001\u0002 binary'))).toBe("it isn't a text file the planner can read");
+    expect(await reason(parseMidsText('QUJDREVGR0hJSktMTU5PUFFSU1RVVldY'))).toBe(
+      "it isn't a build the planner recognizes",
+    );
+    expect(await reason(parseMidsText('MxD\u0000\u0001\u0002 binary'))).toBe(
+      "it isn't a text file the planner can read",
+    );
   });
 
   it('tells a damaged .mbd file from JSON that is no build at all', async () => {
-    expect(await reason(parseMidsText('{"Class": "Class_Blaster", "PowerEnt'))).toMatch(/^it isn't valid Mids build data/);
+    expect(await reason(parseMidsText('{"Class": "Class_Blaster", "PowerEnt'))).toMatch(
+      /^it isn't valid Mids build data/,
+    );
     expect(await reason(parseMidsText('{"name": "my-package"}'))).toBe("it isn't a Mids build");
   });
 
   it('says when a Mids share code is cut short, changed in transit, or damaged', async () => {
     expect((await parseMidsText(MBD_POST)).kind).toBe('mbd');
-    expect(await reason(parseMidsText(editChunk(MBD_POST, (d) => d.slice(0, -3))))).toBe('part of the Mids share code is missing');
-    // a forum or chat app turning a character into something else
-    expect(await reason(parseMidsText(editChunk(MBD_POST, (d) => [d[0]!.replace(/[A-Za-z]/, '’'), ...d.slice(1)])))).toBe(
-      "the Mids share code has characters a share code can't have",
+    expect(await reason(parseMidsText(editChunk(MBD_POST, (d) => d.slice(0, -3))))).toBe(
+      'part of the Mids share code is missing',
     );
+    // a forum or chat app turning a character into something else
+    expect(
+      await reason(parseMidsText(editChunk(MBD_POST, (d) => [d[0]!.replace(/[A-Za-z]/, '’'), ...d.slice(1)]))),
+    ).toBe("the Mids share code has characters a share code can't have");
     // valid characters, wrong data
-    const flipped = (d: string[]) => [d[0]!, d[1]!.slice(0, 10) + (d[1]![10] === 'A' ? 'B' : 'A') + d[1]!.slice(11), ...d.slice(2)];
+    const flipped = (d: string[]) => [
+      d[0]!,
+      d[1]!.slice(0, 10) + (d[1]![10] === 'A' ? 'B' : 'A') + d[1]!.slice(11),
+      ...d.slice(2),
+    ];
     expect(await reason(parseMidsText(editChunk(MBD_POST, flipped)))).toBe('the Mids share code is damaged');
   });
 
   it('says the same for a legacy |MxDz; code', async () => {
     expect((await parseMidsText(MXDZ_POST)).kind).toBe('mxdz');
-    expect(await reason(parseMidsText(editChunk(MXDZ_POST, (d) => d.slice(0, -2))))).toBe('part of the Mids share code is missing');
-    expect(await reason(parseMidsText(editChunk(MXDZ_POST, (d) => [d[0]!.replace(/[0-9A-F]/, 'G'), ...d.slice(1)])))).toBe(
-      "the Mids share code has characters a share code can't have",
+    expect(await reason(parseMidsText(editChunk(MXDZ_POST, (d) => d.slice(0, -2))))).toBe(
+      'part of the Mids share code is missing',
     );
-    const flipped = (d: string[]) => [d[0]!, d[1]!.slice(0, 20) + (d[1]![20] === '0' ? '1' : '0') + d[1]!.slice(21), ...d.slice(2)];
+    expect(
+      await reason(parseMidsText(editChunk(MXDZ_POST, (d) => [d[0]!.replace(/[0-9A-F]/, 'G'), ...d.slice(1)]))),
+    ).toBe("the Mids share code has characters a share code can't have");
+    const flipped = (d: string[]) => [
+      d[0]!,
+      d[1]!.slice(0, 20) + (d[1]![20] === '0' ? '1' : '0') + d[1]!.slice(21),
+      ...d.slice(2),
+    ];
     expect(await reason(importMidsText(gd, map, editChunk(MXDZ_POST, flipped)))).toBe('the Mids share code is damaged');
   });
 
@@ -97,7 +115,9 @@ describe('import problems: what the user gave the planner', () => {
       expect(p.fix).toMatch(/Rebirth database, for another server/);
     }
     const sets = { ...base, PowerSets: ['Blaster_Ranged.Made_Up_Blast', base.PowerSets[1]!] };
-    expect(() => importMbd(gd, map, sets)).toThrow(/power sets \(Made Up Blast \/ .+\) aren't ones the planner has. It may come from a newer patch/);
+    expect(() => importMbd(gd, map, sets)).toThrow(
+      /power sets \(Made Up Blast \/ .+\) aren't ones the planner has. It may come from a newer patch/,
+    );
   });
 
   it('says when a share link is damaged, cut short, or from a newer planner', async () => {
@@ -112,7 +132,9 @@ describe('import problems: what the user gave the planner', () => {
   it('checks opened and dropped files', async () => {
     expect(await readBuildFile(new Blob(['{"Class":"Class_Blaster"}']))).toBe('{"Class":"Class_Blaster"}');
     expect(await reason(readBuildFile(new Blob([' \n '])))).toBe('the file is empty');
-    expect(await reason(readBuildFile(new Blob([new Uint8Array(IMPORT_LIMITS.text + 1)])))).toBe("it's too big to be a build file (over 2 MB)");
+    expect(await reason(readBuildFile(new Blob([new Uint8Array(IMPORT_LIMITS.text + 1)])))).toBe(
+      "it's too big to be a build file (over 2 MB)",
+    );
   });
 
   it('words a build the checks refuse', () => {
@@ -123,8 +145,15 @@ describe('import problems: what the user gave the planner', () => {
 
 describe('import problems: the message the user sees', () => {
   it('names what was imported, what is wrong and what to do', () => {
-    const f = describeImportFailure(new ImportProblem('part of the Mids share code is missing', 'Copy the whole code again.'), 'Couldn\'t import "Tank.mbd"');
-    expect(f).toEqual({ title: 'Import failed', text: 'Couldn\'t import "Tank.mbd": part of the Mids share code is missing.\nCopy the whole code again.', ours: false });
+    const f = describeImportFailure(
+      new ImportProblem('part of the Mids share code is missing', 'Copy the whole code again.'),
+      'Couldn\'t import "Tank.mbd"',
+    );
+    expect(f).toEqual({
+      title: 'Import failed',
+      text: 'Couldn\'t import "Tank.mbd": part of the Mids share code is missing.\nCopy the whole code again.',
+      ours: false,
+    });
   });
 
   it('gives a fault on our side a calm generic message, and logs the details', () => {
@@ -150,7 +179,9 @@ describe('import problems: the message the user sees', () => {
     expect(shown.length).toBeLessThanOrEqual(60);
     expect(shown).not.toContain('\u202e');
     expect(shown.endsWith('...')).toBe(true);
-    expect(unknownServer('Rebirth').reason).toBe('it was made for a game server the planner doesn\'t carry ("Rebirth")');
+    expect(unknownServer('Rebirth').reason).toBe(
+      'it was made for a game server the planner doesn\'t carry ("Rebirth")',
+    );
   });
 });
 
@@ -190,7 +221,8 @@ describe('Mids epic pools under their own names', () => {
     expect(MIDS_EPIC_POOLS.map(([m]) => m).sort()).toEqual(Object.keys(FOR).sort());
     for (const v of loadVersionIndex().versions) {
       const data = loadData(v.id);
-      for (const [, game] of MIDS_EPIC_POOLS) expect(data.setByName.has(game.toLowerCase()), `${game} in ${v.id}`).toBe(true);
+      for (const [, game] of MIDS_EPIC_POOLS)
+        expect(data.setByName.has(game.toLowerCase()), `${game} in ${v.id}`).toBe(true);
     }
   });
 
@@ -199,9 +231,16 @@ describe('Mids epic pools under their own names', () => {
       const set = gd.setById.get(sid(gd, game))!;
       const first = set.p.find((p, i) => (set.av[i] ?? 99) <= 34 && !gd.power(p).auto)!;
       for (const cls of FOR[mids]!) {
-        const b = starter(cls, Array.from({ length: EPIC_PICK + 1 }, (_, i) => (i === EPIC_PICK ? { power: first, level: 34, slots: [] } : null)));
+        const b = starter(
+          cls,
+          Array.from({ length: EPIC_PICK + 1 }, (_, i) =>
+            i === EPIC_PICK ? { power: first, level: 34, slots: [] } : null,
+          ),
+        );
         const opt = new BuildRules(gd, b).powerOption(first, EPIC_PICK);
-        expect(opt.state === 'owned' || opt.state === 'available', `${cls} taking ${game}: ${opt.reason ?? ''}`).toBe(true);
+        expect(opt.state === 'owned' || opt.state === 'available', `${cls} taking ${game}: ${opt.reason ?? ''}`).toBe(
+          true,
+        );
         const probe = new BuildRules(gd, { ...b, picks: b.picks.map(() => null) }).powerOption(first, EPIC_PICK);
         expect(probe.state, `${cls} taking ${game}: ${probe.reason ?? ''}`).toBe('available');
       }
@@ -210,7 +249,12 @@ describe('Mids epic pools under their own names', () => {
 
   it('imports and exports a Defender with Ice Mastery under the Mids name', () => {
     const frozen = pid(gd, 'Epic.Defender_Ice_Mastery.Frozen_Armor');
-    const b = starter('Class_Defender', Array.from({ length: EPIC_PICK + 1 }, (_, i) => (i === EPIC_PICK ? { power: frozen, level: 34, slots: [] } : null)));
+    const b = starter(
+      'Class_Defender',
+      Array.from({ length: EPIC_PICK + 1 }, (_, i) =>
+        i === EPIC_PICK ? { power: frozen, level: 34, slots: [] } : null,
+      ),
+    );
     const out = exportMbd(gd, map, b).mbd;
     expect(out.PowerEntries[EPIC_PICK]!.PowerName).toBe('Epic.Ice_Mastery_DefCorr.Frozen_Armor');
     expect(out.PowerSets).toContain('Epic.Ice_Mastery_DefCorr');

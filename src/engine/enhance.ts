@@ -92,15 +92,7 @@ export function canSlot(gd: GameData, power: Power, boost: Power, originIndex: n
 
 /** IO set rarity tiers, one per Enhancement Converter group. */
 export type RarityKind =
-  | 'uncommon'
-  | 'rare'
-  | 'veryRare'
-  | 'pvp'
-  | 'archetype'
-  | 'superiorArchetype'
-  | 'winter'
-  | 'superiorWinter'
-  | 'event';
+  'uncommon' | 'rare' | 'veryRare' | 'pvp' | 'archetype' | 'superiorArchetype' | 'winter' | 'superiorWinter' | 'event';
 
 /** An IO set's rarity: its tier and the name the tooltip shows for it. */
 export interface SetRarity {
@@ -294,7 +286,8 @@ export function enhLevelLabel(gd: GameData, boost: Power, e: SlottedEnh, charLev
   const level = boostLevel(boost, e, charLevel) + 1;
   const boosters = boost.bb ? (e.boosters ?? 0) : 0;
   const eff = effectiveness(gd, boost, e, charLevel);
-  const tone: EnhLevelTone = eff === 0 ? 'unusable' : boost.bie ? 'paragon' : eff < 1 ? 'below' : eff > 1 ? 'above' : 'even';
+  const tone: EnhLevelTone =
+    eff === 0 ? 'unusable' : boost.bie ? 'paragon' : eff < 1 ? 'below' : eff > 1 ? 'above' : 'even';
   return { text: boosters > 0 ? `${level}+${boosters}` : String(level), top: !!boost.bie, tone };
 }
 
@@ -344,11 +337,29 @@ export function enhValues(
 // Labels are the client's messages for the type keys ("Damage_Boost" -> "Damage",
 // "Recharge_Boost" -> "Recharge Time", ...).
 const BOOST_LINES: { attrib: string; type1: string; type2?: string; label1: string; label2?: string }[] = [
-  { attrib: 'DamageType00', type1: 'Damage_Boost', type2: 'Res_Damage_Boost', label1: 'Damage', label2: 'Resist Damage' },
+  {
+    attrib: 'DamageType00',
+    type1: 'Damage_Boost',
+    type2: 'Res_Damage_Boost',
+    label1: 'Damage',
+    label2: 'Resist Damage',
+  },
   { attrib: 'DamageType07', type1: 'Heal_Boost', label1: 'Heal' },
-  { attrib: 'Endurance', type1: 'Recovery_Boost', type2: 'Endurance_Drain_Boost', label1: 'Endurance', label2: 'Endurance Drain' },
+  {
+    attrib: 'Endurance',
+    type1: 'Recovery_Boost',
+    type2: 'Endurance_Drain_Boost',
+    label1: 'Endurance',
+    label2: 'Endurance Drain',
+  },
   { attrib: 'ToHit', type1: 'Buff_ToHit_Boost', type2: 'Debuff_ToHit_Boost', label1: 'To Hit', label2: 'To Hit' },
-  { attrib: 'Defense', type1: 'Buff_Defense_Boost', type2: 'Debuff_Defense_Boost', label1: 'Defense', label2: 'Defense Debuff' },
+  {
+    attrib: 'Defense',
+    type1: 'Buff_Defense_Boost',
+    type2: 'Debuff_Defense_Boost',
+    label1: 'Defense',
+    label2: 'Defense Debuff',
+  },
   { attrib: 'SpeedRunning', type1: 'SpeedRunning_Boost', type2: 'Slow_Boost', label1: 'Run Speed', label2: 'Slow Run' },
   { attrib: 'SpeedFlying', type1: 'SpeedFlying_Boost', type2: 'Slow_Boost', label1: 'Fly Speed', label2: 'Slow Fly' },
   { attrib: 'SpeedJumping', type1: 'Jump_Boost', type2: 'Slow_Boost', label1: 'Jump Speed', label2: 'Slow Jump' },
@@ -363,10 +374,22 @@ const BOOST_LINES: { attrib: string; type1: string; type2?: string; label1: stri
   { attrib: 'Knock', type1: 'Knockback_Boost', label1: 'KnockBack' },
   { attrib: 'Accuracy', type1: 'Accuracy_Boost', label1: 'Accuracy' },
   { attrib: 'Range', type1: 'Range_Boost', label1: 'Range' },
-  { attrib: 'RechargeTime', type1: 'Recharge_Boost', type2: 'Slow_Boost', label1: 'Recharge Time', label2: 'Slow Attack Speed' },
+  {
+    attrib: 'RechargeTime',
+    type1: 'Recharge_Boost',
+    type2: 'Slow_Boost',
+    label1: 'Recharge Time',
+    label2: 'Slow Attack Speed',
+  },
   { attrib: 'InterruptTime', type1: 'Interrupt_Boost', label1: 'Interrupt Time' },
   { attrib: 'EnduranceDiscount', type1: 'EnduranceDiscount_Boost', label1: 'Endurance Discount' },
-  { attrib: 'Recovery', type1: 'Recovery_Boost', type2: 'Endurance_Drain_Boost', label1: 'Endurance', label2: 'Endurance Drain' },
+  {
+    attrib: 'Recovery',
+    type1: 'Recovery_Boost',
+    type2: 'Endurance_Drain_Boost',
+    label1: 'Endurance',
+    label2: 'Endurance Drain',
+  },
 ];
 
 /**
@@ -380,9 +403,16 @@ const BOOST_LINES: { attrib: string; type1: string; type2?: string; label1: stri
  * @param charLevel 0-based character level (attuned pieces follow it).
  * @return Lines in the game's order, each label once.
  */
-export function enhLines(gd: GameData, at: Archetype, power: Power, e: SlottedEnh, charLevel: number): { label: string; value: number }[] {
+export function enhLines(
+  gd: GameData,
+  at: Archetype,
+  power: Power,
+  e: SlottedEnh,
+  charLevel: number,
+): { label: string; value: number }[] {
   const byAttrib = new Map<number, number>();
-  for (const c of enhValues(gd, at, power, e, charLevel)) byAttrib.set(c.attrib, (byAttrib.get(c.attrib) ?? 0) + c.value);
+  for (const c of enhValues(gd, at, power, e, charLevel))
+    byAttrib.set(c.attrib, (byAttrib.get(c.attrib) ?? 0) + c.value);
   return strengthLines(gd, power, byAttrib);
 }
 
@@ -395,10 +425,16 @@ export function enhLines(gd: GameData, at: Archetype, power: Power, e: SlottedEn
  * @param byAttrib Strength per attribute offset (0.95 = +95%).
  * @return Lines in the game's order, each label once.
  */
-export function strengthLines(gd: GameData, power: Power, byAttrib: Map<number, number>): { label: string; value: number }[] {
+export function strengthLines(
+  gd: GameData,
+  power: Power,
+  byAttrib: Map<number, number>,
+): { label: string; value: number }[] {
   // getEffectiveString: a line shows only when the power accepts one of its types, named by the
   // type the power accepts (both names when it accepts both)
-  const allowed = new Set((power.ba ?? []).filter((v) => v >= ORIGIN_COUNT).map((v) => gd.core.attribNames.Boost[v - ORIGIN_COUNT]?.n));
+  const allowed = new Set(
+    (power.ba ?? []).filter((v) => v >= ORIGIN_COUNT).map((v) => gd.core.attribNames.Boost[v - ORIGIN_COUNT]?.n),
+  );
   const byName = new Map<string, number>();
   for (const [a, v] of byAttrib) {
     const n = gd.attribName.get(a) ?? '';
@@ -616,7 +652,8 @@ export function boostHelpText(gd: GameData, at: Archetype, e: SlottedEnh, charLe
   const eff = Math.max(0, effectiveness(gd, boost, e, charLevel)) || 1;
   const lvl = boostLevel(boost, e, charLevel);
   const value = (m: Mod) => (m.tbl ? gd.table(at, m.tbl, lvl) * m.sc * eff : m.sc);
-  const named = (mods: Mod[]) => mods.flatMap((m) => m.a.map((a) => ({ name: (gd.attribName.get(a) ?? '').toLowerCase(), v: value(m) })));
+  const named = (mods: Mod[]) =>
+    mods.flatMap((m) => m.a.map((a) => ({ name: (gd.attribName.get(a) ?? '').toLowerCase(), v: value(m) })));
   // The game looks the placeholder up by template name among all of the piece's effects
   // (commonLangUtil.c formatHandlerP, basepower_GetAttribByName). The data keeps no template
   // names, so: the piece's enhancement values first, then its other effects, then the "Null"
@@ -659,4 +696,3 @@ export function boostPog(gd: GameData, boost: Power): string | undefined {
   const name = v !== undefined ? gd.core.attribNames.Boost[v - ORIGIN_COUNT]?.icon : undefined;
   return name ? name.replace(/\.tga$/i, '') : undefined;
 }
-

@@ -59,7 +59,10 @@ export interface DeployReport {
  * @return The report; `ok` is false when a target the run was for failed, was not seen live, was
  *   not checked, or could not be done at all, or when a new version's changelog was not stamped.
  */
-export declare function deployReport(needs: Record<string, NeededJob> | null | undefined, target?: 'both' | 'pages' | 'domain'): DeployReport;
+export declare function deployReport(
+  needs: Record<string, NeededJob> | null | undefined,
+  target?: 'both' | 'pages' | 'domain',
+): DeployReport;
 
 /**
  * Write a report out for GitHub.

@@ -13,64 +13,89 @@ TOK_REDUNDANTNAME in the source are omitted -- the engine skips them on read.
 
 from parse_bin import (
     Column,
-    TOK_INT_X, TOK_INT64_X, TOK_F32_X, TOK_BOOL_X, TOK_U8_X, TOK_CONDRGB_X,
-    TOK_STRING_X, TOK_CURRENTFILE_X, TOK_FILENAME_X, TOK_STRUCT_X, TOK_IGNORE,
-    TOK_EARRAY, TOK_FIXED_ARRAY, TOK_INDIRECT,
+    TOK_INT_X,
+    TOK_INT64_X,
+    TOK_F32_X,
+    TOK_BOOL_X,
+    TOK_U8_X,
+    TOK_CONDRGB_X,
+    TOK_STRING_X,
+    TOK_CURRENTFILE_X,
+    TOK_FILENAME_X,
+    TOK_STRUCT_X,
+    TOK_IGNORE,
+    TOK_EARRAY,
+    TOK_FIXED_ARRAY,
+    TOK_INDIRECT,
 )
 
+
 # ---- concise column builders (mirror the TOK_* macros) --------------------
-def I(name, enum=None, minv=0):                 # TOK_INT
+def I(name, enum=None, minv=0):  # TOK_INT
     return Column(name, TOK_INT_X, enum=enum, minversion=minv)
 
-def F(name, minv=0):                            # TOK_F32
+
+def F(name, minv=0):  # TOK_F32
     return Column(name, TOK_F32_X, minversion=minv)
 
-def B(name, enum=None, minv=0):                 # TOK_BOOL (u8 on disk, 4 bytes)
+
+def B(name, enum=None, minv=0):  # TOK_BOOL (u8 on disk, 4 bytes)
     return Column(name, TOK_BOOL_X, enum=enum, minversion=minv)
 
-def S(name, minv=0):                            # TOK_STRING
+
+def S(name, minv=0):  # TOK_STRING
     return Column(name, TOK_INDIRECT | TOK_STRING_X, minversion=minv)
 
-def CURFILE(name):                              # TOK_CURRENTFILE
+
+def CURFILE(name):  # TOK_CURRENTFILE
     return Column(name, TOK_INDIRECT | TOK_CURRENTFILE_X)
 
-def FNAME(name, minv=0):                        # TOK_FILENAME
+
+def FNAME(name, minv=0):  # TOK_FILENAME
     return Column(name, TOK_INDIRECT | TOK_FILENAME_X, minversion=minv)
 
-def IGNORE(name):                               # TOK_IGNORE (no bytes)
+
+def IGNORE(name):  # TOK_IGNORE (no bytes)
     return Column(name, TOK_IGNORE)
 
-def SARR(name, minv=0):                         # TOK_STRINGARRAY
-    return Column(name, TOK_INDIRECT | TOK_EARRAY | TOK_STRING_X,
-                  minversion=minv)
 
-def IARR(name, enum=None, minv=0):              # TOK_INTARRAY
+def SARR(name, minv=0):  # TOK_STRINGARRAY
+    return Column(name, TOK_INDIRECT | TOK_EARRAY | TOK_STRING_X, minversion=minv)
+
+
+def IARR(name, enum=None, minv=0):  # TOK_INTARRAY
     return Column(name, TOK_EARRAY | TOK_INT_X, enum=enum, minversion=minv)
 
-def FARR(name, minv=0):                         # TOK_F32ARRAY
+
+def FARR(name, minv=0):  # TOK_F32ARRAY
     return Column(name, TOK_EARRAY | TOK_F32_X, minversion=minv)
 
-def AUTOINT(name, enum=None):                   # TOK_AUTOINT (int-sized field)
+
+def AUTOINT(name, enum=None):  # TOK_AUTOINT (int-sized field)
     return Column(name, TOK_INT_X, enum=enum)
 
-def AUTOINTEARRAY(name):                        # TOK_AUTOINTEARRAY (ptr earray)
+
+def AUTOINTEARRAY(name):  # TOK_AUTOINTEARRAY (ptr earray)
     # Elements are resolved pointers (8 bytes on the 64-bit build); in the
     # shipped bins these are written pre-resolution so the count is 0 and the
     # element width is irrelevant. datasum validation confirms.
     return Column(name, TOK_EARRAY | TOK_INT64_X)
 
-def VEC3(name):                                 # TOK_VEC3
+
+def VEC3(name):  # TOK_VEC3
     return Column(name, TOK_FIXED_ARRAY | TOK_F32_X, param=3)
 
-def RGBA(name):                                 # TOK_RGBA
+
+def RGBA(name):  # TOK_RGBA
     return Column(name, TOK_FIXED_ARRAY | TOK_U8_X, param=4)
 
-def CONDRGB(name):                              # TOK_CONDRGB
+
+def CONDRGB(name):  # TOK_CONDRGB
     return Column(name, TOK_FIXED_ARRAY | TOK_CONDRGB_X, param=4)
 
-def STRUCT(name, subtable, minv=0):             # TOK_STRUCT (earray of structs)
-    return Column(name, TOK_INDIRECT | TOK_EARRAY | TOK_STRUCT_X,
-                  subtable=subtable, minversion=minv)
+
+def STRUCT(name, subtable, minv=0):  # TOK_STRUCT (earray of structs)
+    return Column(name, TOK_INDIRECT | TOK_EARRAY | TOK_STRUCT_X, subtable=subtable, minversion=minv)
 
 
 # ---- ParsePowerCategory (powers_load.c:2265) ------------------------------
@@ -80,7 +105,7 @@ ParsePowerCategory = [
     S("DisplayName"),
     S("DisplayHelp"),
     S("DisplayShortHelp"),
-    SARR("PowerSets"),          # ppPowerSetNames
+    SARR("PowerSets"),  # ppPowerSetNames
     AUTOINTEARRAY("ppPowerSets"),
     IGNORE("Available"),
 ]
@@ -108,7 +133,7 @@ ParseBasePowerSet = [
     B("ShowInInfo"),
     I("SpecializeAt"),
     SARR("SpecializeRequires"),
-    SARR("Powers"),             # ppPowerNames
+    SARR("Powers"),  # ppPowerNames
     AUTOINTEARRAY("ppPowers"),
     IARR("Available"),
     IARR("AIMaxLevel"),
@@ -134,32 +159,57 @@ ParseSuppressPair = [
     B("Always"),
 ]
 
+
 # ---- ParsePowerFX macro (powers_load.c:1965) ------------------------------
 # Flattened identically into BasePower and PowerCustomFX. REDUNDANTNAME rows
 # are dropped (engine skips them on read); duplicate-target and TOK_IGNORE
 # rows are kept because the engine still (de)serializes them in order.
 def power_fx_columns():
     return [
-        IARR("AttackBits"), IARR("BlockBits"), IARR("WindUpBits"),
-        IARR("HitBits"), IARR("DeathBits"), IARR("ActivationBits"),
-        IARR("DeactivationBits"), IARR("InitialAttackBits"),
-        IARR("ContinuingBits"), IARR("ConditionalBits"),
-        FNAME("ActivationFX"), FNAME("DeactivationFX"), FNAME("AttackFX"),
-        FNAME("HitFX"), FNAME("WindUpFX"), FNAME("BlockFX"), FNAME("DeathFX"),
+        IARR("AttackBits"),
+        IARR("BlockBits"),
+        IARR("WindUpBits"),
+        IARR("HitBits"),
+        IARR("DeathBits"),
+        IARR("ActivationBits"),
+        IARR("DeactivationBits"),
+        IARR("InitialAttackBits"),
+        IARR("ContinuingBits"),
+        IARR("ConditionalBits"),
+        FNAME("ActivationFX"),
+        FNAME("DeactivationFX"),
+        FNAME("AttackFX"),
+        FNAME("HitFX"),
+        FNAME("WindUpFX"),
+        FNAME("BlockFX"),
+        FNAME("DeathFX"),
         FNAME("InitialAttackFX"),
-        FNAME("ContinuingFX"), FNAME("ContinuingFX1"), FNAME("ContinuingFX2"),
-        FNAME("ContinuingFX3"), FNAME("ContinuingFX4"),
-        FNAME("ConditionalFX"), FNAME("ConditionalFX1"),
-        FNAME("ConditionalFX2"), FNAME("ConditionalFX3"),
+        FNAME("ContinuingFX"),
+        FNAME("ContinuingFX1"),
+        FNAME("ContinuingFX2"),
+        FNAME("ContinuingFX3"),
+        FNAME("ContinuingFX4"),
+        FNAME("ConditionalFX"),
+        FNAME("ConditionalFX1"),
+        FNAME("ConditionalFX2"),
+        FNAME("ConditionalFX3"),
         FNAME("ConditionalFX4"),
-        IARR("ModeBits"), I("FramesBeforeHit"),
-        B("DelayedHit"), IGNORE("TogglePower"),
+        IARR("ModeBits"),
+        I("FramesBeforeHit"),
+        B("DelayedHit"),
+        IGNORE("TogglePower"),
         I("AttackFrames"),
-        I("InitialFramesBeforeHit"), I("InitialAttackFXFrameDelay"),
-        F("ProjectileSpeed"), I("InitialFramesBeforeBlock"),
-        S("IgnoreAttackTimeErrors"), I("FramesBeforeBlock"), B("FXImportant"),
-        CONDRGB("PrimaryTint"), CONDRGB("SecondaryTint"),
+        I("InitialFramesBeforeHit"),
+        I("InitialAttackFXFrameDelay"),
+        F("ProjectileSpeed"),
+        I("InitialFramesBeforeBlock"),
+        S("IgnoreAttackTimeErrors"),
+        I("FramesBeforeBlock"),
+        B("FXImportant"),
+        CONDRGB("PrimaryTint"),
+        CONDRGB("SecondaryTint"),
     ]
+
 
 # ---- ParsePowerCustomFX (powers_load.c:2038) ------------------------------
 ParsePowerCustomFX = [
@@ -326,7 +376,7 @@ ParseBasePower = [
     IARR("GroupMembership"),
     IARR("ModesRequired"),
     IARR("ModesDisallowed"),
-    IARR("FreeBoostSlotsOnPower", minv=1),     # PARSE_VERSION_V23
+    IARR("FreeBoostSlotsOnPower", minv=1),  # PARSE_VERSION_V23
     SARR("AIGroups"),
     STRUCT("AttribMod", ParseAttribModTemplate),
     B("IgnoreStrength"),

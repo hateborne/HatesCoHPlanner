@@ -1,4 +1,5 @@
 """Tests for pipeline/patch-history.json, the patch timeline (python -m unittest pipeline.patch_history_test; run by CI)."""
+
 from __future__ import annotations
 
 import datetime

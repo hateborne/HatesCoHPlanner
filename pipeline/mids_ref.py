@@ -5,6 +5,7 @@ so nothing the planner ships is taken from it. It is read for two things only: t
 lets the planner import and export Mids files, and the validation report's comparisons. Both are
 skipped (the existing map is kept) when no Mids data folder is configured (config.COH_MIDS).
 """
+
 from __future__ import annotations
 
 import hashlib

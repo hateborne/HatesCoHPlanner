@@ -46,7 +46,10 @@ export function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map((item) => canonical(item ?? null)).join(',')}]`;
   if (typeof value !== 'object' || value === null) return JSON.stringify(value ?? null);
   const fields = Object.entries(value as Record<string, unknown>).filter(([, item]) => item !== undefined);
-  return `{${fields.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([key, item]) => `${JSON.stringify(key)}:${canonical(item)}`).join(',')}}`;
+  return `{${fields
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([key, item]) => `${JSON.stringify(key)}:${canonical(item)}`)
+    .join(',')}}`;
 }
 
 /**
@@ -79,7 +82,10 @@ export function readCorpus<Variant>(file: string): Corpus<Variant> {
  */
 export function writeCorpus<Variant>(file: string, corpus: Corpus<Variant>): void {
   const versions = Object.entries(corpus).map(([version, builds]) => {
-    const names = Object.entries(builds).map(([name, variants]) => `  ${JSON.stringify(name)}: [\n${variants.map((variant) => `   ${JSON.stringify(variant)}`).join(',\n')}\n  ]`);
+    const names = Object.entries(builds).map(
+      ([name, variants]) =>
+        `  ${JSON.stringify(name)}: [\n${variants.map((variant) => `   ${JSON.stringify(variant)}`).join(',\n')}\n  ]`,
+    );
     return ` ${JSON.stringify(version)}: {\n${names.join(',\n')}\n }`;
   });
   const path = join(CORPUS_DIR, file);

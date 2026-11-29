@@ -27,7 +27,15 @@ import { affectsSelf, attribLines, finishTotals, lineBook, type ClassTables, typ
 // mod targets that reach the caster's (or the affected's) owner and every pet it has: a pet is among them
 const OWNER_AND_PETS = new Set(['CastersOwnerAndAllPets', 'AffectedsOwnerAndAllPets', 'FocusOwnerAndAllPets']);
 // what a power aimed at friends may reach that a pet of the build is
-const FRIENDLY = ['Friend', 'Teammate', 'Leaguemate', 'Any', 'DeadOrAliveAny', 'DeadOrAliveLeaguemate', 'DeadOrAliveTeammate'];
+const FRIENDLY = [
+  'Friend',
+  'Teammate',
+  'Leaguemate',
+  'Any',
+  'DeadOrAliveAny',
+  'DeadOrAliveLeaguemate',
+  'DeadOrAliveTeammate',
+];
 // ... from another pet, and from the creator (whose "MyPet" powers reach its pets)
 const FROM_PET = new Set(FRIENDLY);
 const FROM_OWNER = new Set([...FRIENDLY, 'MyPet']);
@@ -132,7 +140,8 @@ function walkLanding(effs: Effect[] | undefined, ctx: EvalContext, main: boolean
     if (e.fl?.includes(main ? 'SecondaryTargetsOnly' : 'MainTargetOnly')) continue;
     if (!evalRequires(e.req, ctx)) continue;
     // a mod's own delayed requirement is tested as it lands (Supremacy's low-level henchmen, its leash)
-    for (const m of e.m ?? []) if (standing(m) && !(m.sup && ctx.suppressed?.(m.sup, m.a)) && evalRequires(m.dreq, ctx)) fn(m);
+    for (const m of e.m ?? [])
+      if (standing(m) && !(m.sup && ctx.suppressed?.(m.sup, m.a)) && evalRequires(m.dreq, ctx)) fn(m);
     walkLanding(e.sub, ctx, main, fn);
   }
 }
@@ -183,20 +192,32 @@ function reaches(p: Power, m: Mod, from: ReadonlySet<string>): boolean {
  */
 export function buffsPets(gd: GameData, p: Power): boolean {
   if (p.life) return false;
-  const any = (effs: Effect[] | undefined): boolean => (effs ?? []).some((e) => (e.m ?? []).some((m) => movesStat(gd, p, m)) || any(e.sub));
+  const any = (effs: Effect[] | undefined): boolean =>
+    (effs ?? []).some((e) => (e.m ?? []).some((m) => movesStat(gd, p, m)) || any(e.sub));
   return any(p.eff) || any(p.act);
 }
 
 /** @return Whether a mod of a pet's power moves a totals line of its caster, its owner and pets, or friends. */
 function movesStat(gd: GameData, p: Power, m: Mod): boolean {
   // either sign: a status protection only moves its line when its magnitude is negative
-  return (affectsSelf(p, m) || reaches(p, m, FROM_PET)) && (attribLines(gd, m, 1, null).length > 0 || attribLines(gd, m, -1, null).length > 0);
+  return (
+    (affectsSelf(p, m) || reaches(p, m, FROM_PET)) &&
+    (attribLines(gd, m, 1, null).length > 0 || attribLines(gd, m, -1, null).length > 0)
+  );
 }
 
 /** @return A class's attribute tables: a pet class's from the real pets file, an archetype's, else none. */
 export function classTables(gd: GameData, file: HenchmenFile, cls: string): ClassTables {
   const c = file.classes[cls];
-  if (c?.max) return { base: c.base ?? {}, min: c.min ?? {}, max: c.max, maxMax: c.maxMax ?? {}, strMax: c.strMax ?? {}, resMax: c.resMax ?? {} };
+  if (c?.max)
+    return {
+      base: c.base ?? {},
+      min: c.min ?? {},
+      max: c.max,
+      maxMax: c.maxMax ?? {},
+      strMax: c.strMax ?? {},
+      resMax: c.resMax ?? {},
+    };
   return gd.archetypeByName.get(cls.toLowerCase()) ?? NO_TABLES;
 }
 
@@ -223,7 +244,8 @@ export function petStats(input: PetStatsInput, pet: StatPet): Totals {
       type: 'critter',
       isSource: own,
       villain: (n) => n.toLowerCase() === vd,
-      prop: (n) => (n === 'group' ? (pet.grp ?? '') : n === 'combatlevel' ? level + 1 : isClass(n) ? pet.cls : undefined),
+      prop: (n) =>
+        n === 'group' ? (pet.grp ?? '') : n === 'combatlevel' ? level + 1 : isClass(n) ? pet.cls : undefined,
     });
   const collective = (p: Power, m: Mod) => !!file.collective?.[p.n]?.includes(placeOf(p, m));
   // collective mods already counted, by power and place: a second caster adds nothing
@@ -236,7 +258,8 @@ export function petStats(input: PetStatsInput, pet: StatPet): Totals {
   };
   /** Add a mod at a caster's table and strength, `copies` times, under one source. */
   const take = (m: Mod, p: Power, table: number, strength: Map<number, number>, copies: number, src: string) => {
-    for (const l of attribLines(gd, m, table * m.sc, p.ign ? null : strength)) book.add(l.key, l.label, l.value * copies, src);
+    for (const l of attribLines(gd, m, table * m.sc, p.ign ? null : strength))
+      book.add(l.key, l.label, l.value * copies, src);
   };
 
   // its own powers: what lands on itself
@@ -252,7 +275,12 @@ export function petStats(input: PetStatsInput, pet: StatPet): Totals {
     };
     walkLanding(p.eff, self, /*main=*/ true, own);
     walkLanding(p.act, self, /*main=*/ true, own);
-    if (p.type === 'Toggle' && p.end && p.ap) toggles.push({ name: p.dn, perSec: p.end / p.ap, slotted: pet.strength.get(gd.attribByName.get('EnduranceDiscount') ?? 368) ?? 0 });
+    if (p.type === 'Toggle' && p.end && p.ap)
+      toggles.push({
+        name: p.dn,
+        perSec: p.end / p.ap,
+        slotted: pet.strength.get(gd.attribByName.get('EnduranceDiscount') ?? 368) ?? 0,
+      });
   }
 
   // other pets' powers that reach it: one copy per caster (the same kind: the others of it)
@@ -266,7 +294,15 @@ export function petStats(input: PetStatsInput, pet: StatPet): Totals {
       const other = (m: Mod) => {
         if (!reaches(p, m, FROM_PET)) return;
         const copies = collective(p, m) ? (firstCopy(p, m) ? 1 : 0) : casters;
-        if (copies) take(m, p, gd.classTable(f.cls, m.tbl, level), f.strength, copies, `${p.dn} (${f.name}${copies > 1 ? ` x${copies}` : ''})`);
+        if (copies)
+          take(
+            m,
+            p,
+            gd.classTable(f.cls, m.tbl, level),
+            f.strength,
+            copies,
+            `${p.dn} (${f.name}${copies > 1 ? ` x${copies}` : ''})`,
+          );
       };
       walkLanding(p.eff, ctx, main, other);
       walkLanding(p.act, ctx, main, other);
@@ -286,7 +322,8 @@ export function petStats(input: PetStatsInput, pet: StatPet): Totals {
 
   // the build's pet aura IOs: the piece's own power, unenhanced
   for (const { name, mod } of auras) {
-    for (const l of attribLines(gd, mod, gd.table(at, mod.tbl, level) * mod.sc, null)) book.add(l.key, l.label, l.value, name);
+    for (const l of attribLines(gd, mod, gd.table(at, mod.tbl, level) * mod.sc, null))
+      book.add(l.key, l.label, l.value, name);
   }
 
   // its toggles' cost, as computeTotals works a character's out
@@ -296,5 +333,11 @@ export function petStats(input: PetStatsInput, pet: StatPet): Totals {
     endUse += cost;
     book.add('enduse', 'End use', -cost, t.name);
   }
-  return { ...finishTotals(gd, classTables(gd, file, pet.cls), level, book), setGroups: [], bonusesOver5: 0, endUsePerSec: endUse, bonuses: [] };
+  return {
+    ...finishTotals(gd, classTables(gd, file, pet.cls), level, book),
+    setGroups: [],
+    bonusesOver5: 0,
+    endUsePerSec: endUse,
+    bonuses: [],
+  };
 }

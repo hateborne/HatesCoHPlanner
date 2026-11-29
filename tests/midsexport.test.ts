@@ -15,7 +15,15 @@ vi.mock('brotli-wasm', async () => {
 });
 import { newBuild, type Build, type Slot } from '../src/engine/build.ts';
 import { checkBuild } from '../src/engine/validate.ts';
-import { buildToMxDz, exportMbd, importMbd, importMidsText, linkedBuild, mbdToChunk, type Mbd } from '../src/io/mids.ts';
+import {
+  buildToMxDz,
+  exportMbd,
+  importMbd,
+  importMidsText,
+  linkedBuild,
+  mbdToChunk,
+  type Mbd,
+} from '../src/io/mids.ts';
 import { PLANNER_APP } from '../src/io/midsPatches.ts';
 import { decodeShare, encodeShare } from '../src/io/share.ts';
 import { loadData, loadMidsMapFile, pid, sid } from './helpers/data.ts';
@@ -32,7 +40,9 @@ const REPORTED =
 /** @return Every pick's slotted pieces, by full name, in order ('-' for an empty slot). */
 const slotted = (b: Build): string[][] =>
   // a pick stored without slots still has its base slot (the link's Kick), which Mids writes out
-  b.picks.filter((p) => p).map((p) => (p!.slots.length ? p!.slots.map((s) => (s.enh ? gd.power(s.enh.boost).n : '-')) : ['-']));
+  b.picks
+    .filter((p) => p)
+    .map((p) => (p!.slots.length ? p!.slots.map((s) => (s.enh ? gd.power(s.enh.boost).n : '-')) : ['-']));
 
 /** @return The pick holding a power. */
 const pickOf = (b: Build, name: string) => b.picks.find((p) => p?.power === pid(gd, name))!;
@@ -51,7 +61,8 @@ const asMids = (m: Mbd): Mbd => {
 const copyOf = (m: Mbd): Mbd => JSON.parse(JSON.stringify(m)) as Mbd;
 
 /** @return The planner's .mbd export of a build, with its share link in the comment as the menu writes it. */
-const exported = async (b: Build) => exportMbd(gd, map, b, `https://hateborne.github.io/HatesCoHPlanner/Homecoming/#b=${await encodeShare(b)}`);
+const exported = async (b: Build) =>
+  exportMbd(gd, map, b, `https://hateborne.github.io/HatesCoHPlanner/Homecoming/#b=${await encodeShare(b)}`);
 
 /** @return A .mbd read as the planner's import reads a file: with the build behind its comment's link. */
 const reopen = async (m: Mbd) => importMbd(gd, map, m, { link: await linkedBuild(gd, m) });
@@ -60,7 +71,14 @@ const reopen = async (m: Mbd) => importMbd(gd, map, m, { link: await linkedBuild
  * A build of an archetype with the given powers picked (in order, each at its pick's level) and
  * the given pieces slotted in the first.
  */
-function build(at: string, primary: string, secondary: string, powers: string[], pieces: string[] = [], origin = 'Science'): Build {
+function build(
+  at: string,
+  primary: string,
+  secondary: string,
+  powers: string[],
+  pieces: string[] = [],
+  origin = 'Science',
+): Build {
   const a = gd.archetypeByName.get(at.toLowerCase())!;
   const b = newBuild({
     dataVersion: gd.core.manifest.dataVersion,
@@ -73,7 +91,8 @@ function build(at: string, primary: string, secondary: string, powers: string[],
   });
   powers.forEach((n, i) => {
     const level = gd.core.schedule.power[i]!;
-    const slots: Slot[] = i === 0 && pieces.length ? pieces.map((x) => ({ level, enh: { boost: pid(gd, x) } })) : [{ level }];
+    const slots: Slot[] =
+      i === 0 && pieces.length ? pieces.map((x) => ({ level, enh: { boost: pid(gd, x) } })) : [{ level }];
     b.picks[i] = { power: pid(gd, n), level, slots };
   });
   return b;
@@ -85,7 +104,9 @@ describe('Mids export of set pieces', () => {
     const { mbd } = exportMbd(gd, map, b);
     const uids = mbd.PowerEntries.flatMap((p) => p.SlotEntries.map((s) => s.Enhancement?.Uid));
     expect(uids).toContain('Crafted_Shrapnel_A');
-    expect(slotted(importMbd(gd, map, asMids(mbd)).build).flat()).toContain('Boosts.Crafted_Artillery_A.Crafted_Artillery_A');
+    expect(slotted(importMbd(gd, map, asMids(mbd)).build).flat()).toContain(
+      'Boosts.Crafted_Artillery_A.Crafted_Artillery_A',
+    );
   });
 
   it('exports an attuned piece of an ordinary set as crafted, with the share link in the comment', async () => {
@@ -94,7 +115,9 @@ describe('Mids export of set pieces', () => {
     expect(warnings.filter((w) => /no such enhancement/.test(w))).toEqual([]);
     const moon = mbd.PowerEntries.find((p) => p.PowerName === 'Blaster_Ranged.Dark_Blast.Moonbeam')!;
     expect(moon.SlotEntries[0]!.Enhancement).toMatchObject({ Uid: 'Crafted_Thunderstrike_A', IoLevel: 49 });
-    expect(mbd.Comment).toBe(`Hate's CoH Planner build: https://hateborne.github.io/HatesCoHPlanner/Homecoming/#b=${await encodeShare(b)}\r\ni28p4`);
+    expect(mbd.Comment).toBe(
+      `Hate's CoH Planner build: https://hateborne.github.io/HatesCoHPlanner/Homecoming/#b=${await encodeShare(b)}\r\ni28p4`,
+    );
     expect(JSON.stringify(mbd)).not.toMatch(/Planner(Enh|Power)/);
     // one warning per set, naming how many pieces
     expect(warnings.filter((w) => w.startsWith('Thunderstrike:'))).toEqual([
@@ -126,7 +149,11 @@ describe('Mids export of set pieces', () => {
     const edited = copyOf(mbd);
     const moon = edited.PowerEntries.find((p) => p.PowerName === 'Blaster_Ranged.Dark_Blast.Moonbeam')!;
     // a piece swapped in Mids, and a slot emptied
-    moon.SlotEntries[0]!.Enhancement = { ...moon.SlotEntries[0]!.Enhancement!, Uid: 'Crafted_Apocalypse_A', IoLevel: 49 };
+    moon.SlotEntries[0]!.Enhancement = {
+      ...moon.SlotEntries[0]!.Enhancement!,
+      Uid: 'Crafted_Apocalypse_A',
+      IoLevel: 49,
+    };
     moon.SlotEntries[1]!.Enhancement = null;
     const back = pickOf((await reopen(edited)).build, 'Blaster_Ranged.Dark_Blast.Moonbeam');
     const was = pickOf(b, 'Blaster_Ranged.Dark_Blast.Moonbeam');
@@ -140,8 +167,12 @@ describe('Mids export of set pieces', () => {
     const b = await reported();
     const { mbd } = await exported(b);
     const label = "Hate's CoH Planner build: ";
-    const gloom = build('Class_Blaster', 'Blaster_Ranged.Dark_Blast', 'Blaster_Support.Ice_Manipulation', ['Blaster_Ranged.Dark_Blast.Gloom']);
-    const flares = build('Class_Blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Ice_Manipulation', ['Blaster_Ranged.Fire_Blast.Flares']);
+    const gloom = build('Class_Blaster', 'Blaster_Ranged.Dark_Blast', 'Blaster_Support.Ice_Manipulation', [
+      'Blaster_Ranged.Dark_Blast.Gloom',
+    ]);
+    const flares = build('Class_Blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Ice_Manipulation', [
+      'Blaster_Ranged.Fire_Blast.Flares',
+    ]);
     const comments = [
       `${label}#b=${await encodeShare({ ...gloom, dataVersion: 'i28p3' })}`,
       `${label}#b=${await encodeShare(flares)}`,
@@ -161,7 +192,10 @@ describe('Mids export of set pieces', () => {
   it('opens the same file without the link with the stand-ins', async () => {
     const { mbd } = await exported(await reported());
     const moon = pickOf(importMbd(gd, map, asMids(mbd)).build, 'Blaster_Ranged.Dark_Blast.Moonbeam');
-    expect(moon.slots[0]!.enh).toEqual({ boost: pid(gd, 'Boosts.Crafted_Thunderstrike_A.Crafted_Thunderstrike_A'), ioLevel: 49 });
+    expect(moon.slots[0]!.enh).toEqual({
+      boost: pid(gd, 'Boosts.Crafted_Thunderstrike_A.Crafted_Thunderstrike_A'),
+      ioLevel: 49,
+    });
   });
 
   it('a legacy MxDz code keeps the pieces as crafted, no slot left empty', async () => {
@@ -172,12 +206,25 @@ describe('Mids export of set pieces', () => {
     expect(moon.slots.slice(0, 3).map((s) => gd.power(s.enh!.boost).n)).toEqual(
       ['A', 'B', 'E'].map((x) => `Boosts.Crafted_Thunderstrike_${x}.Crafted_Thunderstrike_${x}`),
     );
-    expect(slotted(back).flat().filter((n) => n === '-').length).toBe(slotted(b).flat().filter((n) => n === '-').length);
+    expect(
+      slotted(back)
+        .flat()
+        .filter((n) => n === '-').length,
+    ).toBe(
+      slotted(b)
+        .flat()
+        .filter((n) => n === '-').length,
+    );
   });
 
   it('exports dual-origin pieces as DOs, and a Mids DO comes back as one of its origin', () => {
-    const b = build('Class_Blaster', 'Blaster_Ranged.Dark_Blast', 'Blaster_Support.Ice_Manipulation', ['Blaster_Ranged.Dark_Blast.Gloom'],
-      ['Boosts.Mutation_Science_Accuracy.Mutation_Science_Accuracy', 'Boosts.Science_Accuracy.Science_Accuracy']);
+    const b = build(
+      'Class_Blaster',
+      'Blaster_Ranged.Dark_Blast',
+      'Blaster_Support.Ice_Manipulation',
+      ['Blaster_Ranged.Dark_Blast.Gloom'],
+      ['Boosts.Mutation_Science_Accuracy.Mutation_Science_Accuracy', 'Boosts.Science_Accuracy.Science_Accuracy'],
+    );
     const { mbd, warnings } = exportMbd(gd, map, b);
     expect(warnings).toEqual([]);
     expect(mbd.PowerEntries[0]!.SlotEntries.map((s) => s.Enhancement?.Grade)).toEqual(['DualO', 'SingleO']);
@@ -187,10 +234,21 @@ describe('Mids export of set pieces', () => {
   });
 
   it('a superior purple goes to Mids as its crafted piece; a pre-order piece leaves the Mids slot empty', async () => {
-    const b = build('Class_Blaster', 'Blaster_Ranged.Dark_Blast', 'Blaster_Support.Ice_Manipulation', ['Blaster_Ranged.Dark_Blast.Gloom'],
-      ['Boosts.Superior_Attuned_Apocalypse_A.Superior_Attuned_Apocalypse_A', 'Boosts.Generic_Might_of_the_Empire.Generic_Might_of_the_Empire']);
+    const b = build(
+      'Class_Blaster',
+      'Blaster_Ranged.Dark_Blast',
+      'Blaster_Support.Ice_Manipulation',
+      ['Blaster_Ranged.Dark_Blast.Gloom'],
+      [
+        'Boosts.Superior_Attuned_Apocalypse_A.Superior_Attuned_Apocalypse_A',
+        'Boosts.Generic_Might_of_the_Empire.Generic_Might_of_the_Empire',
+      ],
+    );
     const { mbd, warnings } = exportMbd(gd, map, b);
-    expect(mbd.PowerEntries[0]!.SlotEntries.map((s) => s.Enhancement?.Uid ?? null)).toEqual(['Crafted_Apocalypse_A', null]);
+    expect(mbd.PowerEntries[0]!.SlotEntries.map((s) => s.Enhancement?.Uid ?? null)).toEqual([
+      'Crafted_Apocalypse_A',
+      null,
+    ]);
     expect(warnings).toEqual([
       'Apocalypse: Mids has no superior version of this set, so its superior piece goes to Mids as crafted at level 50',
       'Might of the Empire (Damage/Recharge/Chance for Knockdown): Mids has no such enhancement, so its slot is empty in Mids (the planner keeps it)',
@@ -215,7 +273,9 @@ describe('Mids power names', () => {
     ]);
 
   it('exports a power under the name Mids gives what players see', () => {
-    const names = exportMbd(gd, map, stalker()).mbd.PowerEntries.slice(0, 4).map((p) => p.PowerName);
+    const names = exportMbd(gd, map, stalker())
+      .mbd.PowerEntries.slice(0, 4)
+      .map((p) => p.PowerName);
     expect(names).toEqual([
       'Stalker_Melee.Broad_Sword.Hack',
       'Stalker_Defense.Shield_Defense.Deflection',
@@ -247,12 +307,17 @@ describe('Mids power names', () => {
     saved.PowerEntries[1] = { ...mbd.PowerEntries[1]!, PowerName: 'Controller_Control.Mind_Control.Levitate' };
     const res = await reopen(saved);
     expect(res.build.picks[1]?.power).toBe(pid(gd, 'Controller_Control.Mind_Control.Levitate'));
-    expect(res.warnings).toContain("Protective Beam, which Mids doesn't have, was left out: the build has another power in its place");
+    expect(res.warnings).toContain(
+      "Protective Beam, which Mids doesn't have, was left out: the build has another power in its place",
+    );
     // Mids leaving the entry out altogether: the later picks still come back from the link
     const shifted = copyOf(mbd);
     shifted.PowerEntries.splice(1, 1);
     const back = (await reopen(shifted)).build;
-    expect(back.picks.slice(0, 2).map((p) => p && gd.power(p.power).n)).toEqual(['Controller_Control.Mind_Control.Mesmerize', 'Controller_Buff.Light_Affinity.Protective_Beam']);
+    expect(back.picks.slice(0, 2).map((p) => p && gd.power(p.power).n)).toEqual([
+      'Controller_Control.Mind_Control.Mesmerize',
+      'Controller_Buff.Light_Affinity.Protective_Beam',
+    ]);
   });
 
   it("keeps the link's respec only while the picks are the link's", async () => {
@@ -271,16 +336,27 @@ describe('Mids power names', () => {
     // what Mids did to a planner export when it saved it (checked with MidsReborn 3.8.0): its own
     // BuiltWith, every StatInclude on, an SO's unused IoLevel as 1, a power it lacks as an empty
     // entry, its own inherent powers in its own order; the comment kept as written
-    const b = build('Class_Stalker', 'Stalker_Melee.Broad_Sword', 'Stalker_Defense.Shield_Defense', [
-      'Stalker_Melee.Broad_Sword.Hack',
-      'Stalker_Defense.Shield_Defense.Hide',
-      'Stalker_Melee.Broad_Sword.Slice',
-      'Stalker_Melee.Broad_Sword.Boomerang_Slice',
-      'Stalker_Defense.Shield_Defense.Deflection',
-    ], ['Boosts.Science_Damage.Science_Damage', 'Boosts.Science_Damage.Science_Damage']);
+    const b = build(
+      'Class_Stalker',
+      'Stalker_Melee.Broad_Sword',
+      'Stalker_Defense.Shield_Defense',
+      [
+        'Stalker_Melee.Broad_Sword.Hack',
+        'Stalker_Defense.Shield_Defense.Hide',
+        'Stalker_Melee.Broad_Sword.Slice',
+        'Stalker_Melee.Broad_Sword.Boomerang_Slice',
+        'Stalker_Defense.Shield_Defense.Deflection',
+      ],
+      ['Boosts.Science_Damage.Science_Damage', 'Boosts.Science_Damage.Science_Damage'],
+    );
     const { mbd } = await exported(b);
     const saved = copyOf(mbd);
-    saved.BuiltWith = { App: 'Mids Reborn', Version: '3.8.0.0', Database: 'Homecoming', DatabaseVersion: '2026.1.1242' };
+    saved.BuiltWith = {
+      App: 'Mids Reborn',
+      Version: '3.8.0.0',
+      Database: 'Homecoming',
+      DatabaseVersion: '2026.1.1242',
+    };
     for (const p of saved.PowerEntries) {
       p.StatInclude = true;
       for (const s of p.SlotEntries) if (s.Enhancement && s.Enhancement.Grade !== 'None') s.Enhancement.IoLevel = 1;
@@ -291,10 +367,15 @@ describe('Mids power names', () => {
   });
 
   it('names the powers of one set Mids lacks in one warning', () => {
-    const b = build('Class_Peacebringer', 'Peacebringer_Offensive.Luminous_Blast', 'Peacebringer_Defensive.Luminous_Aura', [
-      'Peacebringer_Defensive.Luminous_Aura.White_Dwarf_Flare',
-      'Peacebringer_Defensive.Luminous_Aura.White_Dwarf_Smite',
-    ]);
+    const b = build(
+      'Class_Peacebringer',
+      'Peacebringer_Offensive.Luminous_Blast',
+      'Peacebringer_Defensive.Luminous_Aura',
+      [
+        'Peacebringer_Defensive.Luminous_Aura.White_Dwarf_Flare',
+        'Peacebringer_Defensive.Luminous_Aura.White_Dwarf_Smite',
+      ],
+    );
     expect(exportMbd(gd, map, b).warnings.filter((w) => w.includes('White Dwarf'))).toEqual([
       'Luminous Aura: Mids has no White Dwarf Flare, White Dwarf Smite, so Mids leaves them out with their enhancements (the planner keeps them)',
     ]);
@@ -306,12 +387,16 @@ describe('Mids power names', () => {
     old.BuiltWith = { App: PLANNER_APP, Version: '1.3.0' };
     old.PowerEntries[1]!.PowerName = 'Stalker_Defense.Shield_Defense.Active_Defense';
     old.PowerEntries[3]!.PowerName = 'Stalker_Defense.Shield_Defense.Deflection';
-    const powers = importMbd(gd, map, old).build.picks.slice(0, 4).map((p) => gd.power(p!.power).n);
+    const powers = importMbd(gd, map, old)
+      .build.picks.slice(0, 4)
+      .map((p) => gd.power(p!.power).n);
     expect(powers[1]).toBe('Stalker_Defense.Shield_Defense.Active_Defense');
     expect(powers[3]).toBe('Stalker_Defense.Shield_Defense.Deflection');
     // the same names from Mids are its powers of those names
     const fromMids = asMids(old);
-    const theirs = importMbd(gd, map, fromMids).build.picks.slice(0, 4).map((p) => gd.power(p!.power).n);
+    const theirs = importMbd(gd, map, fromMids)
+      .build.picks.slice(0, 4)
+      .map((p) => gd.power(p!.power).n);
     expect(theirs[1]).toBe('Stalker_Defense.Shield_Defense.Battle_Agility');
     expect(theirs[3]).toBe('Stalker_Defense.Shield_Defense.Active_Defense');
   });

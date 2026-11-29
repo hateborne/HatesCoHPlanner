@@ -139,7 +139,10 @@ export async function decodeShare(payload: string): Promise<Build> {
     if (e instanceof ImportProblem) throw e;
     // bad Base64, a stream that won't inflate (or inflates past IMPORT_LIMITS.inflated), bytes that run out
     // or counts no build has: all a damaged link
-    throw new ImportProblem('the share link is damaged or cut short', 'Copy the whole link again (it ends with the long code after #b=) and paste it.');
+    throw new ImportProblem(
+      'the share link is damaged or cut short',
+      'Copy the whole link again (it ends with the long code after #b=) and paste it.',
+    );
   }
 }
 
@@ -147,7 +150,11 @@ async function readShare(payload: string): Promise<Build> {
   if (payload.length > LIMITS.payload) throw new RangeError(`link ${payload.length} characters long`);
   const r = new ByteReader(await streamBytes(fromBase64Url(payload), 'deflate', false));
   const v = r.u8();
-  if (v !== VERSION) throw new ImportProblem('the share link was made by a newer version of the planner', 'Reload the page to get the newest version, then try again.');
+  if (v !== VERSION)
+    throw new ImportProblem(
+      'the share link was made by a newer version of the planner',
+      'Reload the page to get the newest version, then try again.',
+    );
   const at = r.varint();
   const origin = r.varint();
   const alignment = toAlignment(SHARE_ALIGN[r.varint()]);

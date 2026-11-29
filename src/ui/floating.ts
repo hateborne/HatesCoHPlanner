@@ -138,7 +138,10 @@ export function routeWheel<B>(
  * @param box The box's scroll position and sizes.
  * @return Whether the turn is swallowed, and whether it scrolls the box.
  */
-export function lockedTurn(e: { deltaY: number; ctrlKey: boolean }, box: BoxScroll): { swallow: boolean; scroll: boolean } {
+export function lockedTurn(
+  e: { deltaY: number; ctrlKey: boolean },
+  box: BoxScroll,
+): { swallow: boolean; scroll: boolean } {
   if (e.ctrlKey || !isCut(box)) return { swallow: false, scroll: false };
   return { swallow: true, scroll: wheelScrollsBox(e, box) };
 }
@@ -192,7 +195,13 @@ const POP_GAP = 16;
  * @param top The highest its top may go (the screen's own panels start there).
  * @return The pane's box (stage px).
  */
-export function placePopOut(row: StageRect | undefined, stage: { w: number; h: number }, w: number, h: number, top: number): StageRect {
+export function placePopOut(
+  row: StageRect | undefined,
+  stage: { w: number; h: number },
+  w: number,
+  h: number,
+  top: number,
+): StageRect {
   const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
   const x = row ? row.x - w - POP_GAP : (stage.w - w) / 2;
   const y = row ? row.y + row.h / 2 - h / 2 : top;
@@ -213,7 +222,11 @@ export function placePopOut(row: StageRect | undefined, stage: { w: number; h: n
  * @param bar The hovered bar (stage px), if known.
  * @return The box's top-left corner.
  */
-export function placeFloating(p: { x: number; y: number; w: number; h: number; gap: number; left: number; pad: number }, stage: { w: number; h: number }, bar?: StageRect): { x: number; y: number } {
+export function placeFloating(
+  p: { x: number; y: number; w: number; h: number; gap: number; left: number; pad: number },
+  stage: { w: number; h: number },
+  bar?: StageRect,
+): { x: number; y: number } {
   const { x, y, w, h, gap, left, pad } = p;
   const minX = 8 + pad;
   const maxX = stage.w - w - 8;

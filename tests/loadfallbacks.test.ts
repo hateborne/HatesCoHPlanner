@@ -69,7 +69,10 @@ describe("a build whose server's files won't download", () => {
 
   it("shows the error screen in plain words when the address's own server won't load", async () => {
     const said = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const { useStore, done } = await visit({ path: `${import.meta.env.BASE_URL}Thunderspy/`, failing: /^data\/thunderspy\/versions\.json$/ });
+    const { useStore, done } = await visit({
+      path: `${import.meta.env.BASE_URL}Thunderspy/`,
+      failing: /^data\/thunderspy\/versions\.json$/,
+    });
     await done;
     const { LOAD_FAILED } = await import('../src/state/store.ts');
     expect(useStore.getState().view).toBe('error');
@@ -116,12 +119,20 @@ describe('a share link pasted into the address while the page still loads', () =
     let release = (): void => undefined;
     const held = new Promise<void>((r) => (release = r));
     // the remembered build's game data is still downloading
-    const page = await visit({ build: homecoming('Mine'), gate: (rel) => (rel.endsWith('powers.json') ? held : undefined), settle: false });
+    const page = await visit({
+      build: homecoming('Mine'),
+      gate: (rel) => (rel.endsWith('powers.json') ? held : undefined),
+      settle: false,
+    });
     const { useStore, fetched } = page;
     await vi.waitFor(() => expect(fetched.some((f) => f.endsWith('powers.json'))).toBe(true));
     expect(useStore.getState().view).toBe('loading');
     const theirs = homecoming('Theirs');
-    theirs.picks[1] = { power: pid(gd, 'Blaster_Support.Fire_Manipulation.Ring_of_Fire'), level: 0, slots: [{ level: 0 }] };
+    theirs.picks[1] = {
+      power: pid(gd, 'Blaster_Support.Fire_Manipulation.Ring_of_Fire'),
+      level: 0,
+      slots: [{ level: 0 }],
+    };
     const { encodeShare } = await import('../src/io/share.ts');
     const { readPastedLink } = await import('../src/state/store.ts');
     (location as { hash: string }).hash = `#b=${await encodeShare(theirs)}`;
@@ -131,7 +142,9 @@ describe('a share link pasted into the address while the page still loads', () =
     await page.done;
     expect(useStore.getState().build?.name).toBe('Mine'); // the load opened what it had read
     // and then the pasted link is read: it asks before replacing a build with work
-    await vi.waitFor(() => expect(useStore.getState().confirm?.title).toBe('Replace the current build?'), { timeout: 4000 });
+    await vi.waitFor(() => expect(useStore.getState().confirm?.title).toBe('Replace the current build?'), {
+      timeout: 4000,
+    });
     expect(useStore.getState().confirm?.text).toContain('"Theirs"');
   });
 });
@@ -140,7 +153,11 @@ describe('a build the player asked to continue', () => {
   it("stops on the error screen when its server's version list fails, so Try again continues it", async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { RETURN_AFTER } = await import('../src/state/lastUsed.ts');
-    const page = await visit({ build: thunderspy('Spy Guy'), lastUsed: Date.now() - RETURN_AFTER - 60_000, failing: /^data\/thunderspy\/versions\.json$/ });
+    const page = await visit({
+      build: thunderspy('Spy Guy'),
+      lastUsed: Date.now() - RETURN_AFTER - 60_000,
+      failing: /^data\/thunderspy\/versions\.json$/,
+    });
     const { useStore, CONTINUE_BUILD, done } = page;
     expect(useStore.getState().serverAsk?.resume).toBeDefined(); // the return question
     useStore.getState().closeServerAsk(CONTINUE_BUILD);
@@ -154,7 +171,10 @@ describe('two quick picks of a game version on New Build', () => {
   it('ends on the one picked last, however slowly the first one loads', async () => {
     let release = (): void => undefined;
     const held = new Promise<void>((r) => (release = r));
-    const page = await visit({ path: `${import.meta.env.BASE_URL}Homecoming/`, gate: (rel) => (rel.startsWith('data/i28p3/') ? held : undefined) });
+    const page = await visit({
+      path: `${import.meta.env.BASE_URL}Homecoming/`,
+      gate: (rel) => (rel.startsWith('data/i28p3/') ? held : undefined),
+    });
     await page.done;
     const { useStore } = page;
     const shown = () => useStore.getState().gd?.core.manifest.dataVersion;
@@ -238,7 +258,10 @@ describe('a download that stalls', () => {
     return { answer, rest: () => rest() };
   }
 
-  /** @return A page whose first download of powers.json has arrived half and stalled, and what lets the rest through. */
+  /**
+   * @return A page whose first download of powers.json has arrived half and stalled, and what lets
+   *   the rest through.
+   */
   async function halfWay() {
     const stall = stallingHalfWay(POWERS);
     const page = await visit({ build: homecoming('Fire Guy'), answer: stall.answer, settle: false });
@@ -256,7 +279,11 @@ describe('a download that stalls', () => {
       const held = new Promise<void>((r) => (release = r));
       const state = { hold: true };
       // the page's first downloads never answer
-      const page = await visit({ build: homecoming('Fire Guy'), gate: () => (state.hold ? held : undefined), settle: false });
+      const page = await visit({
+        build: homecoming('Fire Guy'),
+        gate: () => (state.hold ? held : undefined),
+        settle: false,
+      });
       const { useStore, fetched } = page;
       await vi.waitFor(() => expect(fetched.length).toBeGreaterThan(0));
       expect(useStore.getState().view).toBe('loading');
@@ -268,7 +295,8 @@ describe('a download that stalls', () => {
       expect(page.signals.slice(0, first).map((s) => s?.aborted)).toEqual(Array.from({ length: first }, () => true));
       await vi.waitFor(() => expect(useStore.getState().view).toBe('overview'));
       expect(fetched.length).toBeGreaterThan(first);
-      for (let i = 0; i < first; i++) expect(page.caches[fetched.indexOf(fetched[i]!, first)], fetched[i]).toBe('reload');
+      for (let i = 0; i < first; i++)
+        expect(page.caches[fetched.indexOf(fetched[i]!, first)], fetched[i]).toBe('reload');
       expect(useStore.getState().build?.name).toBe('Fire Guy');
       // the first load ends late: it shows nothing over what is on screen now
       useStore.setState({ view: 'setup', build: undefined });
@@ -282,7 +310,11 @@ describe('a download that stalls', () => {
       let release = (): void => undefined;
       const held = new Promise<void>((r) => (release = r));
       // one file has no answer yet; the others have arrived
-      const page = await visit({ build: homecoming('Fire Guy'), gate: (rel) => (POWERS.test(rel) ? held : undefined), settle: false });
+      const page = await visit({
+        build: homecoming('Fire Guy'),
+        gate: (rel) => (POWERS.test(rel) ? held : undefined),
+        settle: false,
+      });
       const { useStore, fetched, signals } = page;
       await vi.waitFor(() => expect(fetched.filter((f) => FOUR.test(f)).length).toBe(4));
       await new Promise((r) => setTimeout(r, 30));
@@ -344,7 +376,11 @@ describe('a download that stalls', () => {
         let release = (): void => undefined;
         const held = new Promise<void>((r) => (release = r));
         // one file gets no answer; the others arrive
-        const page = await visit({ build: homecoming('Fire Guy'), gate: (rel) => (POWERS.test(rel) ? held : undefined), settle: false });
+        const page = await visit({
+          build: homecoming('Fire Guy'),
+          gate: (rel) => (POWERS.test(rel) ? held : undefined),
+          settle: false,
+        });
         const { useStore, fetched, signals, caches } = page;
         await vi.waitFor(() => expect(asks(fetched).length).toBe(1));
         await vi.waitFor(() => expect(fetched.filter((f) => FOUR.test(f)).length).toBe(4));
@@ -382,7 +418,11 @@ describe('a download that stalls', () => {
         const held = new Promise<void>((r) => (release = r));
         const state = { hold: true };
         // the version list arrives; then none of the four files gets an answer
-        const page = await visit({ build: homecoming('Fire Guy'), gate: (rel) => (state.hold && FOUR.test(rel) ? held : undefined), settle: false });
+        const page = await visit({
+          build: homecoming('Fire Guy'),
+          gate: (rel) => (state.hold && FOUR.test(rel) ? held : undefined),
+          settle: false,
+        });
         const { useStore, fetched, signals, caches } = page;
         const four = (): number[] => fetched.flatMap((f, i) => (FOUR.test(f) ? [i] : []));
         await vi.waitFor(() => expect(four().length).toBe(4));
@@ -399,7 +439,11 @@ describe('a download that stalls', () => {
         useStore.getState().retryLoad();
         expect(four().map((i) => signals[i]?.aborted)).toEqual(Array.from({ length: 12 }, () => true));
         await vi.waitFor(() => expect(useStore.getState().view).toBe('overview'));
-        expect(four().slice(12).map((i) => caches[i])).toEqual(['reload', 'reload', 'reload', 'reload']);
+        expect(
+          four()
+            .slice(12)
+            .map((i) => caches[i]),
+        ).toEqual(['reload', 'reload', 'reload', 'reload']);
         release();
       } finally {
         vi.useRealTimers();

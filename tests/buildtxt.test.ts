@@ -55,7 +55,8 @@ const SAMPLE = [
 ].join('\r\n');
 
 /** @return SAMPLE with Aim's single slot replaced by these slot lines. */
-const withAimSlots = (lines: string[]) => SAMPLE.replace('Blaster_Ranged Fire_Blast Aim\r\n\tEMPTY', ['Blaster_Ranged Fire_Blast Aim', ...lines].join('\r\n'));
+const withAimSlots = (lines: string[]) =>
+  SAMPLE.replace('Blaster_Ranged Fire_Blast Aim\r\n\tEMPTY', ['Blaster_Ranged Fire_Blast Aim', ...lines].join('\r\n'));
 
 describe('build.txt (/build_save)', () => {
   it('recognises the file and nothing else', () => {
@@ -70,7 +71,13 @@ describe('build.txt (/build_save)', () => {
 
   it('parses the header, powers and slots, and stops at the badges', () => {
     const t = parseBuildTxt(SAMPLE);
-    expect(t).toMatchObject({ name: 'Example Guy', level: 12, origin: 'Science', archetype: 'Class_Blaster', skipped: [] });
+    expect(t).toMatchObject({
+      name: 'Example Guy',
+      level: 12,
+      origin: 'Science',
+      archetype: 'Class_Blaster',
+      skipped: [],
+    });
     expect(t.powers.map((p) => p.name)).toContain('Pool.Leaping.Double_Jump');
     expect(t.powers.find((p) => p.name === 'Blaster_Ranged.Fire_Blast.Flares')).toEqual({
       level: 1,
@@ -81,7 +88,10 @@ describe('build.txt (/build_save)', () => {
         { name: 'Attuned_Far_Strike_C', level: 12, boosters: 0 },
       ],
     });
-    expect(t.powers.find((p) => p.name === 'Blaster_Ranged.Fire_Blast.Fire_Blast')?.slots).toEqual([{ name: 'Crafted_Accuracy', level: 10, boosters: 0 }, null]);
+    expect(t.powers.find((p) => p.name === 'Blaster_Ranged.Fire_Blast.Fire_Blast')?.slots).toEqual([
+      { name: 'Crafted_Accuracy', level: 10, boosters: 0 },
+      null,
+    ]);
     expect(t.powers.some((p) => p.name.startsWith('Level10'))).toBe(false);
     expect(() => parseBuildTxt('not a build')).toThrow(/build_save/);
   });
@@ -102,10 +112,16 @@ describe('build.txt (/build_save)', () => {
     expect(b.picks[7]?.power).toBe(pid(gd, 'Blaster_Ranged.Fire_Blast.Aim'));
     expect(b.picks.filter(Boolean)).toHaveLength(8);
     const flares = b.picks[0]!.slots.map((s) => s.enh);
-    expect(flares[0]).toEqual({ boost: pid(gd, 'Boosts.Crafted_Far_Strike_A.Crafted_Far_Strike_A'), ioLevel: 11, boosters: 2 });
+    expect(flares[0]).toEqual({
+      boost: pid(gd, 'Boosts.Crafted_Far_Strike_A.Crafted_Far_Strike_A'),
+      ioLevel: 11,
+      boosters: 2,
+    });
     expect(flares[1]).toEqual({ boost: pid(gd, 'Boosts.Crafted_Far_Strike_B.Crafted_Far_Strike_B'), ioLevel: 11 });
-    expect(flares[2]).toEqual({ boost: pid(gd, 'Boosts.Attuned_Far_Strike_C.Attuned_Far_Strike_C') }); // attuned: follows the character
-    expect(b.picks[1]!.slots[0]!.enh).toEqual({ boost: pid(gd, 'Boosts.Science_Damage.Science_Damage'), rel: 1 }); // an SO one level above the character
+    // attuned: follows the character
+    expect(flares[2]).toEqual({ boost: pid(gd, 'Boosts.Attuned_Far_Strike_C.Attuned_Far_Strike_C') });
+    // an SO one level above the character
+    expect(b.picks[1]!.slots[0]!.enh).toEqual({ boost: pid(gd, 'Boosts.Science_Damage.Science_Damage'), rel: 1 });
     const stamina = b.granted[pid(gd, 'Inherent.Fitness.Stamina')]!;
     expect(stamina.slots).toHaveLength(2);
     expect(stamina.slots[0]!.enh?.boost).toBe(pid(gd, 'Boosts.Crafted_Recovery.Crafted_Recovery'));
@@ -128,7 +144,10 @@ describe('build.txt (/build_save)', () => {
   it('keeps an outleveled SO unflagged, at most 8 levels below (what a share link holds)', () => {
     // Caltrops' SO bought at level 2 on a level-12 character: 10 below, kept at 8 below
     const imp = readBuildTxt(gd, SAMPLE.replace('\tScience_Damage (13)', '\tScience_Damage (2)'));
-    expect(imp.build.picks[1]!.slots[0]!.enh).toEqual({ boost: pid(gd, 'Boosts.Science_Damage.Science_Damage'), rel: -8 });
+    expect(imp.build.picks[1]!.slots[0]!.enh).toEqual({
+      boost: pid(gd, 'Boosts.Science_Damage.Science_Damage'),
+      rel: -8,
+    });
     expect(new BuildRules(gd, imp.build).issues().filter((x) => x.key === 'pick:1')).toEqual([]);
     // 3 below is kept as it is
     const near = readBuildTxt(gd, SAMPLE.replace('\tScience_Damage (13)', '\tScience_Damage (9)'));
@@ -179,7 +198,9 @@ describe('build.txt (/build_save)', () => {
 
   it('rules out leveling when the slots could not have come from it', () => {
     const imp = readBuildTxt(gd, withAimSlots(['\tEMPTY', '\tEMPTY', '\tEMPTY', '\tEMPTY']));
-    expect(imp.leveledBlock).toBe('Aim (taken at level 12) has 3 added slots, but leveling gives only 0 slots from level 12 on.');
+    expect(imp.leveledBlock).toBe(
+      'Aim (taken at level 12) has 3 added slots, but leveling gives only 0 slots from level 12 on.',
+    );
     const b = finishBuildTxt(gd, imp, { alignment: 'Hero', respec: true });
     expect(new BuildRules(gd, b).issues()).toEqual([]); // a respec may put any slot on any power
   });
@@ -208,8 +229,24 @@ describe('build.txt (/build_save)', () => {
 describe('slot level schedule helpers', () => {
   it('finds the level a leveled history runs out of slots', () => {
     const sched = [2, 2, 4, 48, 48, 48];
-    expect(leveledSlotShortfall([{ level: 0, count: 3 }, { level: 47, count: 3 }], sched)).toBeNull();
-    expect(leveledSlotShortfall([{ level: 0, count: 2 }, { level: 47, count: 4 }], sched)).toEqual({ level: 47, need: 4, have: 3 });
+    expect(
+      leveledSlotShortfall(
+        [
+          { level: 0, count: 3 },
+          { level: 47, count: 3 },
+        ],
+        sched,
+      ),
+    ).toBeNull();
+    expect(
+      leveledSlotShortfall(
+        [
+          { level: 0, count: 2 },
+          { level: 47, count: 4 },
+        ],
+        sched,
+      ),
+    ).toEqual({ level: 47, need: 4, have: 3 });
     expect(leveledSlotShortfall([{ level: 3, count: 5 }], sched)).toEqual({ level: 3, need: 5, have: 4 });
   });
 

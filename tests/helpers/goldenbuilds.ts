@@ -85,7 +85,8 @@ export function sweepBuilds(gd: GameData): SweepBuild[] {
   for (const archetype of gd.core.archetypes) {
     const pairs = startingPairs(gd, archetype);
     pairs.forEach((pair, index) => {
-      const name = index === 0 ? `archetype/${archetype.n}` : `pair/${archetype.n}/${pair.primary.n}/${pair.secondary.n}`;
+      const name =
+        index === 0 ? `archetype/${archetype.n}` : `pair/${archetype.n}/${pair.primary.n}/${pair.secondary.n}`;
       add({ name, archetype, ...pair, prefer: [] });
     });
     if (pairs.length === 0) continue;
@@ -110,7 +111,9 @@ function startingPairs(gd: GameData, archetype: Archetype): PowersetPair[] {
   const pairs = new Map<string, PowersetPair>();
   for (let index = 0; index < Math.max(primaries.length, secondaries.length) && primaries.length > 0; index++) {
     const primary = primaries[index % primaries.length]!;
-    const secondary = secondaries.map((_, step) => secondaries[(index + step) % secondaries.length]!).find((candidate) => setsGoTogether(gd, archetype, primary, candidate));
+    const secondary = secondaries
+      .map((_, step) => secondaries[(index + step) % secondaries.length]!)
+      .find((candidate) => setsGoTogether(gd, archetype, primary, candidate));
     if (secondary) pairs.set(`${primary.id}/${secondary.id}`, { primary, secondary });
   }
   return [...pairs.values()];
@@ -127,18 +130,42 @@ function startingPairs(gd: GameData, archetype: Archetype): PowersetPair[] {
  */
 function preferredSets(gd: GameData, archetype: Archetype, pair: PowersetPair): Powerset[][] {
   const pickCount = gd.core.schedule.power.length;
-  const blank = newBuild({ dataVersion: gd.core.manifest.dataVersion, at: archetype.id, origin: gd.core.origins[0]!.id, alignment: 'Hero', primary: pair.primary.id, secondary: pair.secondary.id, pickCount });
+  const blank = newBuild({
+    dataVersion: gd.core.manifest.dataVersion,
+    at: archetype.id,
+    origin: gd.core.origins[0]!.id,
+    alignment: 'Hero',
+    primary: pair.primary.id,
+    secondary: pair.secondary.id,
+    pickCount,
+  });
   const rules = new BuildRules(gd, blank);
   // what the last pick of a character with no pool yet could add
-  const offered = (kind: 'pool' | 'epic') => rules.newSetChoices(kind, pickCount - 1).filter((choice) => choice.block === null).map((choice) => choice.set);
+  const offered = (kind: 'pool' | 'epic') =>
+    rules
+      .newSetChoices(kind, pickCount - 1)
+      .filter((choice) => choice.block === null)
+      .map((choice) => choice.set);
   const pools = offered('pool');
   const epics = offered('epic');
-  const branches = [archetype.cats.pri, archetype.cats.sec].map((category) => gd.setsInCategory(category).filter((powerset) => powerset.spa));
-  const inTurn = (powersets: Powerset[], index: number) => (powersets.length > 0 ? [powersets[index % powersets.length]!] : []);
-  const builds = Math.max(Math.ceil(pools.length / POOLS_PER_BUILD), epics.length, ...branches.map((list) => list.length));
+  const branches = [archetype.cats.pri, archetype.cats.sec].map((category) =>
+    gd.setsInCategory(category).filter((powerset) => powerset.spa),
+  );
+  const inTurn = (powersets: Powerset[], index: number) =>
+    powersets.length > 0 ? [powersets[index % powersets.length]!] : [];
+  const builds = Math.max(
+    Math.ceil(pools.length / POOLS_PER_BUILD),
+    epics.length,
+    ...branches.map((list) => list.length),
+  );
   const out: Powerset[][] = [];
   for (let index = 0; index < builds; index++) {
-    const prefer = [...branches.flatMap((list) => inTurn(list, index)), ...inTurn(pools, POOLS_PER_BUILD * index), ...inTurn(pools, POOLS_PER_BUILD * index + 1), ...inTurn(epics, index)];
+    const prefer = [
+      ...branches.flatMap((list) => inTurn(list, index)),
+      ...inTurn(pools, POOLS_PER_BUILD * index),
+      ...inTurn(pools, POOLS_PER_BUILD * index + 1),
+      ...inTurn(epics, index),
+    ];
     out.push([...new Set(prefer)]);
   }
   return out;
@@ -152,7 +179,14 @@ function preferredSets(gd: GameData, archetype: Archetype, pair: PowersetPair): 
  * @return The build.
  */
 export function makeSweepBuild(gd: GameData, sweep: SweepBuild): Build {
-  const walked = walkTo50(gd, sweep.archetype.n, sweep.primary.id, sweep.secondary.id, 'Hero', sweep.prefer.map((powerset) => powerset.id));
+  const walked = walkTo50(
+    gd,
+    sweep.archetype.n,
+    sweep.primary.id,
+    sweep.secondary.id,
+    'Hero',
+    sweep.prefer.map((powerset) => powerset.id),
+  );
   return slotEverything(gd, walked);
 }
 
@@ -198,7 +232,8 @@ export function slotEverything(gd: GameData, start: Build): Build {
         break;
       }
     }
-    if (first.power.type === 'Click' && powerIndex % CLICK_ON_EVERY === 0) build = setOn(build, first.key, /*on=*/ true);
+    if (first.power.type === 'Click' && powerIndex % CLICK_ON_EVERY === 0)
+      build = setOn(build, first.key, /*on=*/ true);
   });
   return build;
 }
@@ -216,7 +251,14 @@ export function slotEverything(gd: GameData, start: Build): Build {
  *   start that moves with the power and the slot (origin enhancements first for an odd slot, common
  *   IOs first for an even one); made one at a time, as most slots take the first.
  */
-function* candidates(gd: GameData, commons: readonly CommonBoost[], power: Power, powerIndex: number, slotIndex: number, lastLevel: number): Generator<SlottedEnh> {
+function* candidates(
+  gd: GameData,
+  commons: readonly CommonBoost[],
+  power: Power,
+  powerIndex: number,
+  slotIndex: number,
+  lastLevel: number,
+): Generator<SlottedEnh> {
   const boostsets = setsOfPower(gd, power.id);
   if (boostsets.length > 0 && powerIndex % COMMONS_EVERY !== COMMONS_EVERY - 1) {
     const pieces = powerIndex % SPLIT_EVERY === 1 ? HALF_BOOSTSET : WHOLE_BOOSTSET;
@@ -252,13 +294,19 @@ function* candidates(gd: GameData, commons: readonly CommonBoost[], power: Power
 export function unslottedBoostsets(gd: GameData, builds: readonly Build[]): string[] {
   const held = new Set<number>();
   for (const build of builds) {
-    const slots = [...build.picks.flatMap((pick) => pick?.slots ?? []), ...Object.values(build.granted).flatMap((granted) => granted.slots)];
+    const slots = [
+      ...build.picks.flatMap((pick) => pick?.slots ?? []),
+      ...Object.values(build.granted).flatMap((granted) => granted.slots),
+    ];
     for (const slot of slots) {
       const boostset = slot.enh ? gd.boostSetOf.get(slot.enh.boost)?.set : undefined;
       if (boostset) held.add(boostset.id);
     }
   }
-  return gd.boostSets.filter((boostset) => !held.has(boostset.id)).map((boostset) => boostset.n).sort();
+  return gd.boostSets
+    .filter((boostset) => !held.has(boostset.id))
+    .map((boostset) => boostset.n)
+    .sort();
 }
 
 /**
@@ -279,10 +327,18 @@ export function buildRecord(gd: GameData, build: Build, withIssues: boolean): Pl
   const totals: Record<string, Plain> = {};
   addTotals(totals, `level ${lastLevel + 1}`, gd, build, lastLevel);
   // as the planner shows a build exemplared down: the build itself says it is an exemplar
-  if (lastLevel > EXEMPLAR_LEVEL) addTotals(totals, `level ${EXEMPLAR_LEVEL + 1} as an exemplar`, gd, { ...build, exemplar: EXEMPLAR_LEVEL }, EXEMPLAR_LEVEL);
+  if (lastLevel > EXEMPLAR_LEVEL)
+    addTotals(
+      totals,
+      `level ${EXEMPLAR_LEVEL + 1} as an exemplar`,
+      gd,
+      { ...build, exemplar: EXEMPLAR_LEVEL },
+      EXEMPLAR_LEVEL,
+    );
   const damageBoosts = damageBoost(gd, rules, lastLevel);
   const powers: Record<string, unknown> = {};
-  for (const entry of rules.entries()) powers[`${entry.key} ${entry.power.n}`] = powerRecord(gd, rules.at, entry, lastLevel, damageBoosts);
+  for (const entry of rules.entries())
+    powers[`${entry.key} ${entry.power.n}`] = powerRecord(gd, rules.at, entry, lastLevel, damageBoosts);
   const record = {
     build: {
       archetype: rules.at.n,
@@ -332,7 +388,13 @@ function addTotals(totals: Record<string, Plain>, title: string, gd: GameData, b
  * @param damageBoosts The build's damage boosts, counted in the power info as the screens count them.
  * @return The power's record, not yet plain.
  */
-function powerRecord(gd: GameData, archetype: Archetype, entry: BuildEntry, lastLevel: number, damageBoosts: DamageBoost): unknown {
+function powerRecord(
+  gd: GameData,
+  archetype: Archetype,
+  entry: BuildEntry,
+  lastLevel: number,
+  damageBoosts: DamageBoost,
+): unknown {
   const slotted = entry.slots.filter((slot) => slot.level <= lastLevel).map((slot) => slot.enh);
   const strength = powerStrength(gd, archetype, entry.power, slotted, lastLevel);
   const slots = entry.slots.map((slot) => {
@@ -385,7 +447,13 @@ export type InfoDigests = Record<string, Record<string, Record<string, string>>>
  * @return Those power sets, each once.
  */
 export function powersetsOf(gd: GameData, archetype: Archetype): Powerset[] {
-  const categories = [archetype.cats.pri, archetype.cats.sec, archetype.cats.pool, archetype.cats.epic, archetype.cats.inherent];
+  const categories = [
+    archetype.cats.pri,
+    archetype.cats.sec,
+    archetype.cats.pool,
+    archetype.cats.epic,
+    archetype.cats.inherent,
+  ];
   return [...new Set(categories.flatMap((category) => gd.setsInCategory(category)))];
 }
 

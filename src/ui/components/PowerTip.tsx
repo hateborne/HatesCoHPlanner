@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { GameData } from '../../data/gamedata.ts';
 import type { Archetype, BoostSet, Power } from '../../data/types.ts';
-import { allowedSetCategories, allowedTypes, boostHelpText, setRarity, type RarityKind, type SetRarity } from '../../engine/enhance.ts';
+import {
+  allowedSetCategories,
+  allowedTypes,
+  boostHelpText,
+  setRarity,
+  type RarityKind,
+  type SetRarity,
+} from '../../engine/enhance.ts';
 import type { Slot } from '../../engine/build.ts';
 import type { SetBonusLine } from '../../engine/setbonus.ts';
 import { useStore, useTipLevel } from '../../state/store.ts';
@@ -12,7 +19,20 @@ import { smf } from '../smf.tsx';
 import { gameText, MenuFrame } from './Chrome.tsx';
 import { Sprite } from './Sprite.tsx';
 import { useStage } from './Stage.tsx';
-import { floatingRoom, isCut, lockedTurn, pageKeyStep, placeFloating, routeWheel, scrollRoom, toStage, WHEEL_LATCH_MS, wheelScrollsBox, wheelStep, type WheelLatch } from '../floating.ts';
+import {
+  floatingRoom,
+  isCut,
+  lockedTurn,
+  pageKeyStep,
+  placeFloating,
+  routeWheel,
+  scrollRoom,
+  toStage,
+  WHEEL_LATCH_MS,
+  wheelScrollsBox,
+  wheelStep,
+  type WheelLatch,
+} from '../floating.ts';
 
 /**
  * The last pointer position in stage px. Captured on the window, so a hover handler that runs
@@ -92,7 +112,11 @@ function onBoxWheel(e: WheelEvent): void {
     if (turn.swallow) e.preventDefault();
     if (!turn.scroll) return;
     const wrap = document.querySelector('.stage')?.parentElement?.getBoundingClientRect();
-    locked.el.scrollTop += wheelStep(e, wrap?.height ? locked.box.stageH.current / wrap.height : 1, locked.el.clientHeight);
+    locked.el.scrollTop += wheelStep(
+      e,
+      wrap?.height ? locked.box.stageH.current / wrap.height : 1,
+      locked.el.clientHeight,
+    );
     return;
   }
   const tall = newestTall();
@@ -135,7 +159,8 @@ function onBoxKey(e: KeyboardEvent): void {
  * step 2). Sideways movement keeps a latch going too.
  */
 function onScreenWheel(e: WheelEvent): void {
-  if (!shownBoxes.length && !e.ctrlKey && (e.deltaY || e.deltaX)) wheelLatch = { box: null, until: performance.now() + WHEEL_LATCH_MS };
+  if (!shownBoxes.length && !e.ctrlKey && (e.deltaY || e.deltaX))
+    wheelLatch = { box: null, until: performance.now() + WHEEL_LATCH_MS };
 }
 
 if (typeof window !== 'undefined') {
@@ -195,7 +220,30 @@ function useTallWheel(ref: React.RefObject<HTMLDivElement>, stageH: number, lock
  * new one starts at the top. With `lock` a box cut short takes every wheel turn while it shows, even
  * at its end (useTallWheel).
  */
-export function Floating({ x, y, w, gap, left = -140, pad = 0, avoid, lock = false, render }: { x: number; y: number; w: number; gap: number; left?: number; pad?: number; avoid?: DOMRect; lock?: boolean; render: (box: { x: number; y: number; h: number; maxH: number; bar: number; gutter: number }, measure: React.RefObject<HTMLDivElement>) => ReactNode }) {
+export function Floating({
+  x,
+  y,
+  w,
+  gap,
+  left = -140,
+  pad = 0,
+  avoid,
+  lock = false,
+  render,
+}: {
+  x: number;
+  y: number;
+  w: number;
+  gap: number;
+  left?: number;
+  pad?: number;
+  avoid?: DOMRect;
+  lock?: boolean;
+  render: (
+    box: { x: number; y: number; h: number; maxH: number; bar: number; gutter: number },
+    measure: React.RefObject<HTMLDivElement>,
+  ) => ReactNode;
+}) {
   const stage = useStage();
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ h: 0, bar: 0, gutter: 0 });
@@ -248,7 +296,21 @@ const SHIFT_HINT = 'Hold SHIFT for the advanced tooltip.';
  * (DescBox) -- a framed panel, the icon in powers_description_iconring on its left edge and the
  * long help in the skin's description green.
  */
-export function DescTip({ skin, power, x, y, avoid, hint }: { skin: Skin; power: Power; x: number; y: number; avoid?: DOMRect; hint?: boolean }) {
+export function DescTip({
+  skin,
+  power,
+  x,
+  y,
+  avoid,
+  hint,
+}: {
+  skin: Skin;
+  power: Power;
+  x: number;
+  y: number;
+  avoid?: DOMRect;
+  hint?: boolean;
+}) {
   const ring = 72 * S;
   const px = FONTS.smf_12.size * S;
   const pad = 12 * S;
@@ -267,12 +329,38 @@ export function DescTip({ skin, power, x, y, avoid, hint }: { skin: Skin; power:
         return (
           <>
             <MenuFrame x={b.x} y={b.y} w={w} h={h} skin={skin} style={{ background: skin.panel }} />
-            <Sprite src={ui('creation/powers/powers_description_iconring', skin)} x={b.x - ring / 2} y={b.y + h / 2 - ring / 2} w={ring} h={ring} z={3} />
-            <Sprite src={icon('powers', power.icon || 'power_missing')} x={b.x - 16 * S} y={b.y + h / 2 - 16 * S} w={32 * S} h={32 * S} z={4} />
+            <Sprite
+              src={ui('creation/powers/powers_description_iconring', skin)}
+              x={b.x - ring / 2}
+              y={b.y + h / 2 - ring / 2}
+              w={ring}
+              h={ring}
+              z={3}
+            />
+            <Sprite
+              src={icon('powers', power.icon || 'power_missing')}
+              x={b.x - 16 * S}
+              y={b.y + h / 2 - 16 * S}
+              w={32 * S}
+              h={32 * S}
+              z={4}
+            />
             <div
               ref={ref}
               className="abs scroll-y"
-              style={{ left: b.x + ring / 2 + pad, top: b.y, width: w - ring / 2 - 2 * pad + b.bar, maxHeight: b.maxH, boxSizing: 'border-box', padding: `${pad}px ${b.gutter}px ${pad}px 0`, color: skin.desc, fontFamily: "'Montreal'", fontSize: px, lineHeight: `${Math.round(1.255 * px)}px`, zIndex: 5 }}
+              style={{
+                left: b.x + ring / 2 + pad,
+                top: b.y,
+                width: w - ring / 2 - 2 * pad + b.bar,
+                maxHeight: b.maxH,
+                boxSizing: 'border-box',
+                padding: `${pad}px ${b.gutter}px ${pad}px 0`,
+                color: skin.desc,
+                fontFamily: "'Montreal'",
+                fontSize: px,
+                lineHeight: `${Math.round(1.255 * px)}px`,
+                zIndex: 5,
+              }}
             >
               {smf(power.lh || power.sh)}
               {hint ? <div style={{ marginTop: 6, color: '#8fa1b8', fontSize: px * 0.8 }}>{SHIFT_HINT}</div> : null}
@@ -301,7 +389,11 @@ export function SlotDetails({ gd, power, longColor }: { gd: GameData; power: Pow
   return (
     <>
       <div style={{ color: TIP.name, fontWeight: 700, fontSize: '1.1em' }}>{power.dn}</div>
-      {longColor ? <div style={{ color: longColor }}>{smf(power.lh || power.sh)}</div> : <div style={{ color: TIP.text }}>{smf(power.sh)}</div>}
+      {longColor ? (
+        <div style={{ color: longColor }}>{smf(power.lh || power.sh)}</div>
+      ) : (
+        <div style={{ color: TIP.text }}>{smf(power.sh)}</div>
+      )}
       {types.length ? (
         <>
           <div style={{ color: TIP.text, marginTop: '0.9em' }}>Allowed Enhancements:</div>
@@ -324,7 +416,27 @@ export function SlotDetails({ gd, power, longColor }: { gd: GameData; power: Pow
  * The game's power hover tooltip box (screenshot: a dark panel with a thin rounded blue border):
  * the slot details, and in the Advanced view a divider and the detailed info below them.
  */
-export function SlotTip({ gd, skin, power, x, y, avoid, hint, advanced, w = 640 }: { gd: GameData; skin: Skin; power: Power; x: number; y: number; avoid?: DOMRect; hint?: boolean; advanced?: ReactNode; w?: number }) {
+export function SlotTip({
+  gd,
+  skin,
+  power,
+  x,
+  y,
+  avoid,
+  hint,
+  advanced,
+  w = 640,
+}: {
+  gd: GameData;
+  skin: Skin;
+  power: Power;
+  x: number;
+  y: number;
+  avoid?: DOMRect;
+  hint?: boolean;
+  advanced?: ReactNode;
+  w?: number;
+}) {
   return (
     <Floating
       key={power.id}
@@ -338,7 +450,21 @@ export function SlotTip({ gd, skin, power, x, y, avoid, hint, advanced, w = 640 
         <div
           ref={ref}
           className="abs scroll-y"
-          style={{ left: b.x, top: b.y, width: (advanced ? 760 : w) + b.bar, maxHeight: b.maxH, boxSizing: 'border-box', padding: `${TIP_PX * 0.6}px ${TIP_PX * 0.8 + b.gutter}px ${TIP_PX * 0.6}px ${TIP_PX * 0.8}px`, background: skin.panel, border: `2px solid ${skin.panelBorder}`, borderRadius: TIP_PX * 0.6, fontFamily: "'Montreal'", fontSize: TIP_PX, lineHeight: 1.3, color: TIP.text }}
+          style={{
+            left: b.x,
+            top: b.y,
+            width: (advanced ? 760 : w) + b.bar,
+            maxHeight: b.maxH,
+            boxSizing: 'border-box',
+            padding: `${TIP_PX * 0.6}px ${TIP_PX * 0.8 + b.gutter}px ${TIP_PX * 0.6}px ${TIP_PX * 0.8}px`,
+            background: skin.panel,
+            border: `2px solid ${skin.panelBorder}`,
+            borderRadius: TIP_PX * 0.6,
+            fontFamily: "'Montreal'",
+            fontSize: TIP_PX,
+            lineHeight: 1.3,
+            color: TIP.text,
+          }}
         >
           <SlotDetails gd={gd} power={power} />
           {advanced ? (
@@ -360,7 +486,14 @@ export function useShiftHint(): boolean {
 }
 
 // the client's named SMF colors (smf_util.c)
-const SMF = { infoBlue: '#aadeff', paragon: '#00deff', springGreen: '#00ff7f', gray: '#808080', red: '#ff0000', goldenRod: '#daa520' };
+const SMF = {
+  infoBlue: '#aadeff',
+  paragon: '#00deff',
+  springGreen: '#00ff7f',
+  gray: '#808080',
+  red: '#ff0000',
+  goldenRod: '#daa520',
+};
 
 /** @return CSS that paints text with a left-to-right gradient. */
 const gradientText = (from: string, to: string): CSSProperties => ({
@@ -381,7 +514,11 @@ const RARITY_STYLE: Record<Exclude<RarityKind, 'event'>, CSSProperties> = {
   archetype: { color: '#f0b480' },
   // a brighter Archetype Origin colour with a glow in the base colour, in the regular face: the
   // heavy one under the glow was hard to read
-  superiorArchetype: { fontFamily: "'Montreal'", color: '#ffe2c6', textShadow: '1px 0 #f0b480, -1px 0 #f0b480, 0 1px #f0b480, 0 -1px #f0b480' },
+  superiorArchetype: {
+    fontFamily: "'Montreal'",
+    color: '#ffe2c6',
+    textShadow: '1px 0 #f0b480, -1px 0 #f0b480, 0 1px #f0b480, 0 -1px #f0b480',
+  },
   winter: gradientText('#d4eafc', '#f0c070'), // snowflake (a little bluer) to the border's gold
   superiorWinter: gradientText('#d4eafc', '#ca7dde'),
 };
@@ -435,7 +572,25 @@ function RarityText({ r }: { r: SetRarity }) {
  * @param props.slot Index of the hovered slot.
  * @param props.level 0-based character level (attuned values and help-text numbers).
  */
-export function EnhTip({ gd, skin, at, slots, slot, level, x, y }: { gd: GameData; skin: Skin; at: Archetype; slots: Slot[]; slot: number; level: number; x: number; y: number }) {
+export function EnhTip({
+  gd,
+  skin,
+  at,
+  slots,
+  slot,
+  level,
+  x,
+  y,
+}: {
+  gd: GameData;
+  skin: Skin;
+  at: Archetype;
+  slots: Slot[];
+  slot: number;
+  level: number;
+  x: number;
+  y: number;
+}) {
   if (!slots[slot]?.enh) return null;
   return (
     <Floating
@@ -449,7 +604,21 @@ export function EnhTip({ gd, skin, at, slots, slot, level, x, y }: { gd: GameDat
         <div
           ref={ref2}
           className="abs scroll-y"
-          style={{ left: box.x, top: box.y, width: 620 + box.bar, maxHeight: box.maxH, boxSizing: 'border-box', padding: `${TIP_PX * 0.6}px ${TIP_PX * 0.8 + box.gutter}px ${TIP_PX * 0.6}px ${TIP_PX * 0.8}px`, background: skin.panel, border: `2px solid ${skin.panelBorder}`, borderRadius: TIP_PX * 0.6, fontFamily: "'Montreal'", fontSize: TIP_PX, lineHeight: 1.3, color: '#ffffff' }}
+          style={{
+            left: box.x,
+            top: box.y,
+            width: 620 + box.bar,
+            maxHeight: box.maxH,
+            boxSizing: 'border-box',
+            padding: `${TIP_PX * 0.6}px ${TIP_PX * 0.8 + box.gutter}px ${TIP_PX * 0.6}px ${TIP_PX * 0.8}px`,
+            background: skin.panel,
+            border: `2px solid ${skin.panelBorder}`,
+            borderRadius: TIP_PX * 0.6,
+            fontFamily: "'Montreal'",
+            fontSize: TIP_PX,
+            lineHeight: 1.3,
+            color: '#ffffff',
+          }}
         >
           <EnhDetails gd={gd} at={at} slots={slots} slot={slot} level={level} />
         </div>
@@ -468,7 +637,19 @@ export function EnhTip({ gd, skin, at, slots, slot, level, x, y }: { gd: GameDat
  * @param props.slot Index of the slot.
  * @param props.level 0-based character level (attuned values and help-text numbers).
  */
-export function EnhDetails({ gd, at, slots, slot, level }: { gd: GameData; at: Archetype; slots: Slot[]; slot: number; level: number }) {
+export function EnhDetails({
+  gd,
+  at,
+  slots,
+  slot,
+  level,
+}: {
+  gd: GameData;
+  at: Archetype;
+  slots: Slot[];
+  slot: number;
+  level: number;
+}) {
   const e = slots[slot]?.enh;
   const b = e ? gd.powerById.get(e.boost) : undefined;
   if (!e || !b) return null;
@@ -480,52 +661,60 @@ export function EnhDetails({ gd, at, slots, slot, level }: { gd: GameData; at: A
   const notes: { text: string; color: string }[] = [];
   if (!b.bcm) notes.push({ text: 'You may not combine this Enhancement with any others.', color: SMF.red });
   if (b.ntr) notes.push({ text: 'You may not trade this Enhancement.', color: SMF.red });
-  if (b.bab) notes.push({ text: 'ACCOUNT BOUND - This enhancement can only traded to other characters on this account via global mail.', color: SMF.goldenRod });
-  if (b.bup) notes.push({ text: "ATTUNED - This enhancement's effective level is always the same as the user's.  In addition, its effectiveness will increase when the user levels up.", color: SMF.goldenRod });
+  if (b.bab)
+    notes.push({
+      text: 'ACCOUNT BOUND - This enhancement can only traded to other characters on this account via global mail.',
+      color: SMF.goldenRod,
+    });
+  if (b.bup)
+    notes.push({
+      text: "ATTUNED - This enhancement's effective level is always the same as the user's.  In addition, its effectiveness will increase when the user levels up.",
+      color: SMF.goldenRod,
+    });
   if (b.bie) notes.push({ text: 'Effectiveness does not vary as Security Level changes', color: SMF.paragon });
   const gap = { marginTop: '0.9em' };
   return (
     <>
-          <div style={{ color: SMF.infoBlue, fontWeight: 700, fontSize: '1.1em' }}>{b.dn}</div>
-          <div style={{ color: SMF.paragon }}>{b.sh}</div>
-          {!set && b.cat ? <div style={{ color: SMF.paragon }}>{b.cat}</div> : null}
-          <div>{smf(boostHelpText(gd, at, e, level))}</div>
-          {notes.length ? (
-            <div style={gap}>
-              {notes.map((n, i) => (
-                <div key={i} style={{ color: n.color }}>
-                  {n.text}
-                </div>
-              ))}
+      <div style={{ color: SMF.infoBlue, fontWeight: 700, fontSize: '1.1em' }}>{b.dn}</div>
+      <div style={{ color: SMF.paragon }}>{b.sh}</div>
+      {!set && b.cat ? <div style={{ color: SMF.paragon }}>{b.cat}</div> : null}
+      <div>{smf(boostHelpText(gd, at, e, level))}</div>
+      {notes.length ? (
+        <div style={gap}>
+          {notes.map((n, i) => (
+            <div key={i} style={{ color: n.color }}>
+              {n.text}
             </div>
-          ) : null}
-          {set ? (
-            <>
-              <div style={gap}>
-                <div style={{ color: SMF.infoBlue }}>
-                  Set: {set.dn} ({numSlotted}/{set.slots.length})
+          ))}
+        </div>
+      ) : null}
+      {set ? (
+        <>
+          <div style={gap}>
+            <div style={{ color: SMF.infoBlue }}>
+              Set: {set.dn} ({numSlotted}/{set.slots.length})
+            </div>
+            <div>Enhancements Set Category: {set.grp}</div>
+            {rarity ? (
+              <div>
+                Set Rarity: <RarityText r={rarity} />
+              </div>
+            ) : null}
+            {set.slots.map((variants, i) => {
+              const master = variants[0] !== undefined ? gd.powerById.get(variants[0]) : undefined;
+              const here = variants.some((id) => inPower.includes(id));
+              return (
+                <div key={i} style={{ color: here ? SMF.paragon : SMF.gray }}>
+                  {master?.dn ?? ''}
                 </div>
-                <div>Enhancements Set Category: {set.grp}</div>
-                {rarity ? (
-                  <div>
-                    Set Rarity: <RarityText r={rarity} />
-                  </div>
-                ) : null}
-                {set.slots.map((variants, i) => {
-                  const master = variants[0] !== undefined ? gd.powerById.get(variants[0]) : undefined;
-                  const here = variants.some((id) => inPower.includes(id));
-                  return (
-                    <div key={i} style={{ color: here ? SMF.paragon : SMF.gray }}>
-                      {master?.dn ?? ''}
-                    </div>
-                  );
-                })}
-              </div>
-              <div style={gap}>
-                <SetBonusList gd={gd} set={set} pieces={numSlotted} />
-              </div>
-            </>
-          ) : null}
+              );
+            })}
+          </div>
+          <div style={gap}>
+            <SetBonusList gd={gd} set={set} pieces={numSlotted} />
+          </div>
+        </>
+      ) : null}
     </>
   );
 }
@@ -544,7 +733,15 @@ const BONUS_NEW_GLOW = '0 0 5px rgba(255, 255, 255, 0.45), 0 0 12px #00ff7f';
  * @param props.pieces How many of its pieces the power holds.
  */
 export function SetBonusList({ gd, set, pieces }: { gd: GameData; set: BoostSet; pieces: number }) {
-  const lines = set.bon.filter((bn) => bn.min > 1).flatMap((bn) => [...bn.auto, ...(bn.bp !== undefined ? [bn.bp] : [])].map((power): SetBonusLine => ({ min: bn.min, power, state: pieces >= bn.min ? 'earned' : 'none' })));
+  const lines = set.bon
+    .filter((bn) => bn.min > 1)
+    .flatMap((bn) =>
+      [...bn.auto, ...(bn.bp !== undefined ? [bn.bp] : [])].map((power): SetBonusLine => ({
+        min: bn.min,
+        power,
+        state: pieces >= bn.min ? 'earned' : 'none',
+      })),
+    );
   return <BonusLines gd={gd} lines={lines} rest={SMF.gray} />;
 }
 
@@ -561,7 +758,9 @@ function BonusLines({ gd, lines, rest, glow }: { gd: GameData; lines: SetBonusLi
   const look = (l: SetBonusLine): CSSProperties => {
     if (l.state === 'none') return { color: rest };
     if (!glow) return { color: SMF.springGreen };
-    return l.state === 'earned' ? { color: SMF.springGreen, textShadow: BONUS_GLOW } : { color: BONUS_NEW, textShadow: BONUS_NEW_GLOW };
+    return l.state === 'earned'
+      ? { color: SMF.springGreen, textShadow: BONUS_GLOW }
+      : { color: BONUS_NEW, textShadow: BONUS_NEW_GLOW };
   };
   return (
     <>
@@ -614,7 +813,21 @@ export function SetTipLayer({ gd, skin }: { gd: GameData; skin: Skin }) {
           ref={ref}
           className="abs scroll-y"
           role="tooltip"
-          style={{ left: box.x, top: box.y, width: 620 + box.bar, maxHeight: box.maxH, boxSizing: 'border-box', padding: `${TIP_PX * 0.6}px ${TIP_PX * 0.8 + box.gutter}px ${TIP_PX * 0.6}px ${TIP_PX * 0.8}px`, background: skin.panel, border: `2px solid ${skin.panelBorder}`, borderRadius: TIP_PX * 0.6, fontFamily: "'Montreal'", fontSize: TIP_PX, lineHeight: 1.3, color: '#ffffff' }}
+          style={{
+            left: box.x,
+            top: box.y,
+            width: 620 + box.bar,
+            maxHeight: box.maxH,
+            boxSizing: 'border-box',
+            padding: `${TIP_PX * 0.6}px ${TIP_PX * 0.8 + box.gutter}px ${TIP_PX * 0.6}px ${TIP_PX * 0.8}px`,
+            background: skin.panel,
+            border: `2px solid ${skin.panelBorder}`,
+            borderRadius: TIP_PX * 0.6,
+            fontFamily: "'Montreal'",
+            fontSize: TIP_PX,
+            lineHeight: 1.3,
+            color: '#ffffff',
+          }}
         >
           <SetDetails gd={gd} set={tip.set} lines={tip.lines} />
         </div>

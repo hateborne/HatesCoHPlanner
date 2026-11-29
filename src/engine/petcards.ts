@@ -52,7 +52,9 @@ export interface PetAttack {
 export interface PetPowerLines {
   power: Power; // the power itself (its power info, its switch)
   name: string;
-  lines: InfoEffect[]; // what it does to others and to the pet, except the pet's own resistance, defense and regeneration
+  // what it does to others and to the pet, except the pet's own resistance, defense and
+  // regeneration
+  lines: InfoEffect[];
   when?: string; // the condition it needs, as PetAttack.when
 }
 
@@ -161,7 +163,13 @@ function meterTests(chain: Chain): MeterTest[] {
     for (let i = 0; i + 3 < r.length; i++) {
       const [name, fn, num, op] = [r[i]!, r[i + 1]!, r[i + 2]!, r[i + 3]!];
       const value = Number(num);
-      if (fn.toLowerCase() !== 'target>' || !/^k\w+$/i.test(name) || !Number.isFinite(value) || !['>', '>=', '<', '<='].includes(op)) continue;
+      if (
+        fn.toLowerCase() !== 'target>' ||
+        !/^k\w+$/i.test(name) ||
+        !Number.isFinite(value) ||
+        !['>', '>=', '<', '<='].includes(op)
+      )
+        continue;
       out.push({ name: name.toLowerCase(), shown: name.slice(1).replace(/_/g, ' '), op, value });
     }
   }
@@ -193,7 +201,13 @@ const classOf = (at: Archetype, v: Variant): string => (v.pseudo ? at.n : (v.kin
  * @param combat The creator's context, whose combat state (inCombatState) the pet takes.
  * @return The context.
  */
-function petCtxOf(cls: string, at: Archetype, level: number, modes: ReadonlySet<string>, combat: EvalContext): EvalContext {
+function petCtxOf(
+  cls: string,
+  at: Archetype,
+  level: number,
+  modes: ReadonlySet<string>,
+  combat: EvalContext,
+): EvalContext {
   const isClass = (name: string) => name.startsWith('arch') || name.startsWith('rank') || name === 'class';
   const pet = nobody((name) => (isClass(name) ? cls : name === 'level' ? level + 1 : 0));
   // until a card aims it (petStats: at the pet itself, or at another), its powers land on a foe
@@ -201,7 +215,11 @@ function petCtxOf(cls: string, at: Archetype, level: number, modes: ReadonlySet<
     const n = name.toLowerCase();
     return modes.has(n) || (n.startsWith('k') && modes.has(n.slice(1)));
   });
-  return { ...withOwner(run, (name) => (isClass(name) ? at.n : 0)), sinceEvent: combat.sinceEvent, suppressed: combat.suppressed };
+  return {
+    ...withOwner(run, (name) => (isClass(name) ? at.n : 0)),
+    sinceEvent: combat.sinceEvent,
+    suppressed: combat.suppressed,
+  };
 }
 
 /**
@@ -224,7 +242,15 @@ function fieldOf(at: Archetype, level: number, variants: readonly Variant[], com
       continue;
     }
     const cls = classOf(at, v);
-    out.set(v.key, { key: v.key, name: v.kind.dn || v.e.power.dn, cls, count: v.source.count, powers: [...v.powers.powers.values()], strength: v.strength, ctx: petCtxOf(cls, at, level, v.powers.modes, combat) });
+    out.set(v.key, {
+      key: v.key,
+      name: v.kind.dn || v.e.power.dn,
+      cls,
+      count: v.source.count,
+      powers: [...v.powers.powers.values()],
+      strength: v.strength,
+      ctx: petCtxOf(cls, at, level, v.powers.modes, combat),
+    });
   }
   return [...out.values()];
 }
@@ -261,7 +287,8 @@ export function petEntries(gd: GameData, rules: BuildRules, b: Build, level: num
   const upgrades = ordered.filter((e) => st.isOn(e));
   // an upgrade is aimed at a pet: its target is a critter, and not its caster (the totals' context says it is)
   const upgradeCtx = aimedAt(st.ctx, { type: 'critter', isSource: false });
-  const nameOfVillain = (vd: string) => Object.values(file.pets).find((k) => k.vd?.toLowerCase() === vd.toLowerCase())?.dn ?? vd;
+  const nameOfVillain = (vd: string) =>
+    Object.values(file.pets).find((k) => k.vd?.toLowerCase() === vd.toLowerCase())?.dn ?? vd;
 
   const rows = new Map<string, { entry: PetEntry; variants: Variant[] }>();
   // what every card's stats read, worked out when the first card is: the build's pets, the
@@ -274,10 +301,24 @@ export function petEntries(gd: GameData, rules: BuildRules, b: Build, level: num
       at,
       level,
       build: b,
-      field: fieldOf(at, level, [...rows.values()].flatMap((r) => r.variants), st.ctx),
+      field: fieldOf(
+        at,
+        level,
+        [...rows.values()].flatMap((r) => r.variants),
+        st.ctx,
+      ),
       owner: st.entries
         .filter((e) => st.isOn(e))
-        .map((e): OwnerPower => ({ power: e.power, strength: powerStrength(gd, at, e.power, e.slots.filter((x) => x.level <= level).map((x) => x.enh), level).post })),
+        .map((e): OwnerPower => ({
+          power: e.power,
+          strength: powerStrength(
+            gd,
+            at,
+            e.power,
+            e.slots.filter((x) => x.level <= level).map((x) => x.enh),
+            level,
+          ).post,
+        })),
       ownerCtx: st.ctx,
       auras: petAuras(gd, st.entries, level, st.ctx),
     });
@@ -291,7 +332,9 @@ export function petEntries(gd: GameData, rules: BuildRules, b: Build, level: num
     for (const m of makes) {
       const kind = file.pets[m.pet];
       if (!kind || !(m.req ?? []).every((r) => evalRequires(r, spawnCtx))) continue;
-      const on = targetsNamed(m.req ?? []).map(nameOfVillain).join(' or ');
+      const on = targetsNamed(m.req ?? [])
+        .map(nameOfVillain)
+        .join(' or ');
       const same = `${kind.dn}|${kind.cls ?? ''}|${kind.p.join(',')}|${m.pseudo ? 1 : 0}|${on}`;
       const k = kinds.get(same) ?? { kind, key: m.pet, makes: [], pseudo: !!m.pseudo };
       k.makes.push(m);
@@ -302,7 +345,9 @@ export function petEntries(gd: GameData, rules: BuildRules, b: Build, level: num
       // spread out when the spawns' delays differ by more than an animation's: over the last one's
       const dels = k.makes.map((m) => m.del ?? 0);
       const over = Math.max(...dels) - Math.min(...dels) > SPREAD_MIN ? Math.max(...dels) : 0;
-      const on = targetsNamed(k.makes[0]!.req ?? []).map(nameOfVillain).join(' or ');
+      const on = targetsNamed(k.makes[0]!.req ?? [])
+        .map(nameOfVillain)
+        .join(' or ');
       const dur = k.makes.find((m) => m.dur)?.dur;
       const source: PetSource = {
         from: e.power.dn,
@@ -325,7 +370,9 @@ export function petEntries(gd: GameData, rules: BuildRules, b: Build, level: num
       const row = rows.get(sig);
       if (row) {
         row.variants.push(variant);
-        const same = row.entry.sources.find((s) => s.from === source.from && s.dur === source.dur && s.on === source.on);
+        const same = row.entry.sources.find(
+          (s) => s.from === source.from && s.dur === source.dur && s.on === source.on,
+        );
         if (same) {
           same.count += source.count;
           same.extra += source.extra;
@@ -338,7 +385,11 @@ export function petEntries(gd: GameData, rules: BuildRules, b: Build, level: num
         key: `${e.power.id}:${k.key}`,
         name: k.kind.dn || e.power.dn,
         sources: [{ ...source }],
-        card: () => (made ??= combine(variants.map((v) => card(gd, file, at, v, level, inputOf())), entry.sources)),
+        card: () =>
+          (made ??= combine(
+            variants.map((v) => card(gd, file, at, v, level, inputOf())),
+            entry.sources,
+          )),
       };
       rows.set(sig, { entry, variants });
     }
@@ -451,7 +502,13 @@ interface Upgraded {
  * @param ctx The character's requirement context (the upgrade's source), its target a critter.
  * @return The pet's powers, those it has only under a condition, and the modes it is in.
  */
-function upgradedPowers(gd: GameData, file: HenchmenFile, kind: PetKind, entries: readonly BuildEntry[], ctx: EvalContext): Upgraded {
+function upgradedPowers(
+  gd: GameData,
+  file: HenchmenFile,
+  kind: PetKind,
+  entries: readonly BuildEntry[],
+  ctx: EvalContext,
+): Upgraded {
   const own = new Map<string, Power>();
   for (const n of kind.p) {
     const p = file.powers[n];
@@ -482,10 +539,13 @@ function upgradedPowers(gd: GameData, file: HenchmenFile, kind: PetKind, entries
     const on = modesOf(powers);
     // the upgrade's caster aimed at this kind of pet (not its caster), in the modes its powers so far set
     const thisPet = (prop?: (name: string) => number | undefined): EvalContext =>
-      withModes(aimedAt(ctx, { type: 'critter', isSource: false, villain: (name) => name.toLowerCase() === vd, prop }), (name) => {
-        const n = name.toLowerCase();
-        return on.has(n) || (n.startsWith('k') && on.has(n.slice(1)));
-      });
+      withModes(
+        aimedAt(ctx, { type: 'critter', isSource: false, villain: (name) => name.toLowerCase() === vd, prop }),
+        (name) => {
+          const n = name.toLowerCase();
+          return on.has(n) || (n.startsWith('k') && on.has(n.slice(1)));
+        },
+      );
     const petCtx = thisPet();
     const next = new Map(own);
     const nextCond = new Map<string, { power: Power; when: string }>();
@@ -513,7 +573,10 @@ function upgradedPowers(gd: GameData, file: HenchmenFile, kind: PetKind, entries
           const when = `while its ${tests.map((t) => `${t.shown} is ${t.op.startsWith('>') ? 'above' : 'below'} ${t.value}`).join(' and ')}`;
           for (const p of ids) {
             const had = nextCond.get(p.n);
-            nextCond.set(p.n, { power: p, when: had && had.when !== when ? `${had.when} or ${when.replace(/^while its /, '')}` : when });
+            nextCond.set(p.n, {
+              power: p,
+              when: had && had.when !== when ? `${had.when} or ${when.replace(/^while its /, '')}` : when,
+            });
           }
         });
       }
@@ -540,12 +603,29 @@ function upgradedPowers(gd: GameData, file: HenchmenFile, kind: PetKind, entries
  * @param input What its stats read besides itself (the build's pets, the creator's running powers).
  * @return The card.
  */
-function card(gd: GameData, file: HenchmenFile, at: Archetype, v: Variant, level: number, input: PetStatsInput): PetCard {
+function card(
+  gd: GameData,
+  file: HenchmenFile,
+  at: Archetype,
+  v: Variant,
+  level: number,
+  input: PetStatsInput,
+): PetCard {
   const cls = classOf(at, v);
   const run: RunAs = { cls, creator: at.n };
   const name = v.kind.dn || v.e.power.dn;
   const own = [...v.powers.powers.values()];
-  const stats = petStats(input, { key: v.key, name, cls, count: v.source.count, powers: own, strength: v.strength, ctx: petCtxOf(cls, at, level, v.powers.modes, input.ownerCtx), vd: v.kind.vd, grp: v.kind.grp });
+  const stats = petStats(input, {
+    key: v.key,
+    name,
+    cls,
+    count: v.source.count,
+    powers: own,
+    strength: v.strength,
+    ctx: petCtxOf(cls, at, level, v.powers.modes, input.ownerCtx),
+    vd: v.kind.vd,
+    grp: v.kind.grp,
+  });
 
   // attacks and other powers, as the power info lists them for the pet
   const attacks: PetAttack[] = [];
@@ -557,7 +637,9 @@ function card(gd: GameData, file: HenchmenFile, at: Archetype, v: Variant, level
   // the pet's own resistance, defense and regeneration are its stats': its other powers' lines leave
   // them out (the Maintenance Drone's "can't regenerate", -1000000 x Melee_Ones, reads as none there)
   const selfResDef = (m: Mod, a: number) =>
-    m.tg === 'Caster' && ((m.asp === 'Resistance' && a >= 0 && a < hp) || (m.asp === 'Current' && ((a >= d0 && a <= allDef) || a === regen)));
+    m.tg === 'Caster' &&
+    ((m.asp === 'Resistance' && a >= 0 && a < hp) ||
+      (m.asp === 'Current' && ((a >= d0 && a <= allDef) || a === regen)));
   const listed: [Power, string | undefined][] = [
     ...own.map((p): [Power, undefined] => [p, undefined]),
     ...[...v.powers.cond.values()].map(({ power, when }): [Power, string] => [power, when]),
@@ -588,7 +670,17 @@ function card(gd: GameData, file: HenchmenFile, at: Archetype, v: Variant, level
     const lines = [...info.effects, ...summonLines(file, p.n)];
     if (lines.length) others.push({ power: p, name: p.dn, lines, ...(when ? { when } : {}) });
   }
-  return { key: `${v.e.power.id}:${v.key}`, name, sources: [v.source], level, run, strength: v.strength, stats, attacks, powers: others };
+  return {
+    key: `${v.e.power.id}:${v.key}`,
+    name,
+    sources: [v.source],
+    level,
+    run,
+    strength: v.strength,
+    stats,
+    attacks,
+    powers: others,
+  };
 }
 
 /**

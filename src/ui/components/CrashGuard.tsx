@@ -35,12 +35,24 @@ export class CrashGuard extends Component<{ children: ReactNode }, { error: Erro
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <div style={{ position: 'fixed', inset: 0, background: '#000814', color: '#cfe8ff', fontFamily: "'Montreal', Verdana, sans-serif", display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+      <div
+        style={{
+          position: 'fixed',
+          inset: 0,
+          background: '#000814',
+          color: '#cfe8ff',
+          fontFamily: "'Montreal', Verdana, sans-serif",
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 24,
+        }}
+      >
         <div style={{ maxWidth: 640, textAlign: 'center' }}>
           <h1 style={{ color: '#ffd200', fontSize: 26 }}>Something went wrong</h1>
           <p style={{ fontSize: 16, lineHeight: 1.4 }}>
-            The planner hit an error showing this build ({this.state.error.message}). Reloading may help; if it keeps happening, clear the remembered build and
-            start fresh. Builds saved in the build menu are kept.
+            The planner hit an error showing this build ({this.state.error.message}). Reloading may help; if it keeps
+            happening, clear the remembered build and start fresh. Builds saved in the build menu are kept.
           </p>
           <p style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
             <button className="info-button" style={{ position: 'static' }} onClick={() => location.reload()}>

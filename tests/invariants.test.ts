@@ -25,7 +25,10 @@ describe.each(SERVERS.map((s) => [s.label, s] as const))('published game version
   const read = (...p: string[]) => readFileSync(join(DATA, ...p), 'utf-8');
   const versions = JSON.parse(read('versions.json')) as GameVersions;
   const idsFile = server.id === DEFAULT_SERVER ? 'ids.json' : `ids-${server.id}.json`;
-  const ids = JSON.parse(readFileSync(join(process.cwd(), 'pipeline', idsFile), 'utf-8')) as Record<string, Record<string, number>>;
+  const ids = JSON.parse(readFileSync(join(process.cwd(), 'pipeline', idsFile), 'utf-8')) as Record<
+    string,
+    Record<string, number>
+  >;
 
   it('has a folder for every listed version, and the default and latest.json name one of them', () => {
     const listed = versions.versions.map((v) => v.id);
@@ -34,13 +37,21 @@ describe.each(SERVERS.map((s) => [s.label, s] as const))('published game version
     // a Mids map only where MidsReborn has a database for the server
     const files = server.midsDb ? [...FILES, 'mids-map.json'] : FILES;
     for (const id of listed) for (const f of files) expect(existsSync(join(DATA, id, f)), `${id}/${f}`).toBe(true);
-    if (!server.midsDb) for (const id of listed) expect(existsSync(join(DATA, id, 'mids-map.json')), `${id}/mids-map.json`).toBe(false);
+    if (!server.midsDb)
+      for (const id of listed) expect(existsSync(join(DATA, id, 'mids-map.json')), `${id}/mids-map.json`).toBe(false);
   });
 
   it('uses version ids no other server uses (a share code tells its server by its version)', () => {
     for (const other of SERVERS.filter((s) => s.id !== server.id)) {
-      const theirs = new Set((JSON.parse(readFileSync(join(dataDir(other.id), 'versions.json'), 'utf-8')) as GameVersions).versions.map((v) => v.id));
-      expect(versions.versions.filter((v) => theirs.has(v.id)).map((v) => v.id), other.label).toEqual([]);
+      const theirs = new Set(
+        (JSON.parse(readFileSync(join(dataDir(other.id), 'versions.json'), 'utf-8')) as GameVersions).versions.map(
+          (v) => v.id,
+        ),
+      );
+      expect(
+        versions.versions.filter((v) => theirs.has(v.id)).map((v) => v.id),
+        other.label,
+      ).toEqual([]);
     }
   });
 
@@ -61,7 +72,8 @@ describe.each(SERVERS.map((s) => [s.label, s] as const))('published game version
     const boosts = JSON.parse(read(v.id, 'boosts.json')) as BoostsFile;
     const wrong: string[] = [];
     const check = (table: string, name: string, id: number) => {
-      if (ids[table]?.[name.toLowerCase()] !== id) wrong.push(`${table} ${name} = ${id}, ${idsFile} ${ids[table]?.[name.toLowerCase()]}`);
+      if (ids[table]?.[name.toLowerCase()] !== id)
+        wrong.push(`${table} ${name} = ${id}, ${idsFile} ${ids[table]?.[name.toLowerCase()]}`);
     };
     const powers = [...(JSON.parse(read(v.id, 'powers.json')) as Power[]), ...boosts.boosts, ...boosts.bonusPowers];
     for (const p of powers) check('power', p.n, p.id);
@@ -99,19 +111,24 @@ describe('every power set levels to 50', () => {
   const gd = loadData();
   // every set New Build offers (sets the game hides, such as Wind Control, are not offered),
   // each primary and each secondary at least once, paired in turn
-  it.each(gd.core.archetypes.map((a) => [a.dn, a] as const))('%s: picking the first choice at every level breaks no rule', (_, at) => {
-    const pri = startingSets(gd, at.cats.pri, at);
-    const sec = startingSets(gd, at.cats.sec, at);
-    const bad: string[] = [];
-    for (let k = 0; k < Math.max(pri.length, sec.length); k++) {
-      const p = pri[k % pri.length]!;
-      const s = sec[k % sec.length]!;
-      const b = walkTo50(gd, at.n, p.id, s.id);
-      const r = new BuildRules(gd, b);
-      const unplaced = [...new Set(gd.core.schedule.slot)].reduce((n, l) => n + r.slotsLeft([l]), 0);
-      const issues = r.issues().map((x) => x.message);
-      if (issues.length || unplaced) bad.push(`${p.n} / ${s.n}: ${issues.join('; ')}${unplaced ? ` (${unplaced} slots unplaced)` : ''}`);
-    }
-    expect(bad).toEqual([]);
-  }, 60_000);
+  it.each(gd.core.archetypes.map((a) => [a.dn, a] as const))(
+    '%s: picking the first choice at every level breaks no rule',
+    (_, at) => {
+      const pri = startingSets(gd, at.cats.pri, at);
+      const sec = startingSets(gd, at.cats.sec, at);
+      const bad: string[] = [];
+      for (let k = 0; k < Math.max(pri.length, sec.length); k++) {
+        const p = pri[k % pri.length]!;
+        const s = sec[k % sec.length]!;
+        const b = walkTo50(gd, at.n, p.id, s.id);
+        const r = new BuildRules(gd, b);
+        const unplaced = [...new Set(gd.core.schedule.slot)].reduce((n, l) => n + r.slotsLeft([l]), 0);
+        const issues = r.issues().map((x) => x.message);
+        if (issues.length || unplaced)
+          bad.push(`${p.n} / ${s.n}: ${issues.join('; ')}${unplaced ? ` (${unplaced} slots unplaced)` : ''}`);
+      }
+      expect(bad).toEqual([]);
+    },
+    60_000,
+  );
 });

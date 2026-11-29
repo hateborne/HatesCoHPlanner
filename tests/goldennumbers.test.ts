@@ -30,7 +30,14 @@ import { decodeShare, encodeShare } from '../src/io/share.ts';
 import { dataDir, loadData, loadVersionIndex, withHenchmen } from './helpers/data.ts';
 import { fixtureNames, importFixture } from './helpers/fixtures.ts';
 import { digest, flatten, lineChanges } from './helpers/golden.ts';
-import { buildRecord, infoDigests, makeSweepBuild, sweepBuilds, unslottedBoostsets, type InfoDigests } from './helpers/goldenbuilds.ts';
+import {
+  buildRecord,
+  infoDigests,
+  makeSweepBuild,
+  sweepBuilds,
+  unslottedBoostsets,
+  type InfoDigests,
+} from './helpers/goldenbuilds.ts';
 import { RECORDED_LINKS } from './helpers/links.ts';
 
 declare module 'vitest' {
@@ -82,7 +89,8 @@ function dumpDir(): string | undefined {
   const named = process.env.HCP_GOLDEN_DUMP;
   if (!named) return undefined;
   const inside = relative(process.cwd(), resolve(named));
-  if (!inside.startsWith('..') && !isAbsolute(inside)) throw new Error('HCP_GOLDEN_DUMP must name a folder outside the repository');
+  if (!inside.startsWith('..') && !isAbsolute(inside))
+    throw new Error('HCP_GOLDEN_DUMP must name a folder outside the repository');
   return resolve(named);
 }
 
@@ -96,8 +104,13 @@ function targets(): Target[] {
   for (const server of SERVERS) {
     const index = loadVersionIndex(server.id);
     const serverDir = join(GOLDEN_DIR, server.id);
-    const others = existsSync(serverDir) ? readdirSync(serverDir).filter((name) => name !== index.default && index.versions.some((version) => version.id === name)) : [];
-    for (const version of [index.default, ...others.sort()]) out.push({ server, version, dir: join(serverDir, version) });
+    const others = existsSync(serverDir)
+      ? readdirSync(serverDir).filter(
+          (name) => name !== index.default && index.versions.some((version) => version.id === name),
+        )
+      : [];
+    for (const version of [index.default, ...others.sort()])
+      out.push({ server, version, dir: join(serverDir, version) });
   }
   return out;
 }
@@ -127,7 +140,10 @@ function writeLines(path: string, lines: readonly string[]): void {
   writeFileSync(path, `${lines.join('\n')}\n`);
 }
 
-/** @return Whether a build's record is kept in full (a forum build, a link on record, an archetype's first build), not as a digest. */
+/**
+ * @return Whether a build's record is kept in full (a forum build, a link on record, an archetype's
+ *   first build), not as a digest.
+ */
 function keptInFull(name: string): boolean {
   return name.startsWith('forum/') || name.startsWith('link/') || name.startsWith('archetype/');
 }
@@ -168,9 +184,11 @@ function dataOf(target: Target): GameData {
 async function openBuild(gd: GameData, target: Target, name: string, code: string): Promise<Build> {
   const decoded = await decodeShare(code);
   // a build recorded in one version's folder is read with that version's ids, never another's
-  if (decoded.dataVersion !== target.version) throw new Error(`${name}: recorded on ${decoded.dataVersion}, in the folder of ${target.version}`);
+  if (decoded.dataVersion !== target.version)
+    throw new Error(`${name}: recorded on ${decoded.dataVersion}, in the folder of ${target.version}`);
   const { build, fixes } = checkBuild(gd, withServer(decoded, target.server.id));
-  if (!build || fixes.length > 0) throw new Error(`${name}: the recorded build does not open as it was (${fixes.join('; ') || 'refused'})`);
+  if (!build || fixes.length > 0)
+    throw new Error(`${name}: the recorded build does not open as it was (${fixes.join('; ') || 'refused'})`);
   return build;
 }
 
@@ -189,7 +207,9 @@ function dump(target: Target, name: string, lines: readonly string[]): void {
   const cut = name.lastIndexOf('/');
   const path = join(DUMP_DIR, target.server.id, target.version, `${name.slice(0, cut).replace(/\//g, '-')}.txt`);
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, `${lines.map((line) => `${name.slice(cut + 1)} | ${line}`).join('\n')}\n`, { flag: dumped.has(path) ? 'a' : 'w' });
+  writeFileSync(path, `${lines.map((line) => `${name.slice(cut + 1)} | ${line}`).join('\n')}\n`, {
+    flag: dumped.has(path) ? 'a' : 'w',
+  });
   dumped.add(path);
 }
 
@@ -202,7 +222,12 @@ function dump(target: Target, name: string, lines: readonly string[]): void {
  * @param take Called with each build's name, the build as it opens and its record's lines; the lines
  *   are not kept here, so hundreds of records never sit in memory together.
  */
-async function eachRecord(target: Target, builds: Record<string, string>, keep: (name: string) => boolean, take: (name: string, build: Build, lines: string[]) => void): Promise<void> {
+async function eachRecord(
+  target: Target,
+  builds: Record<string, string>,
+  keep: (name: string) => boolean,
+  take: (name: string, build: Build, lines: string[]) => void,
+): Promise<void> {
   const gd = dataOf(target);
   for (const [name, code] of Object.entries(builds)) {
     if (!keep(name)) continue;
@@ -241,7 +266,8 @@ function forumBuilds(target: Target): Map<string, string> {
 async function linkBuilds(target: Target): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   for (const recorded of Object.values(RECORDED_LINKS)) {
-    if ((await decodeShare(recorded.link)).dataVersion === target.version) out.set(`link/${recorded.file}`, recorded.link);
+    if ((await decodeShare(recorded.link)).dataVersion === target.version)
+      out.set(`link/${recorded.file}`, recorded.link);
   }
   return out;
 }
@@ -267,7 +293,10 @@ async function withMissingBuilds(target: Target, recorded: Record<string, string
     const direct = checkBuild(gd, withServer(made, target.server.id)).build;
     if (!direct) throw new Error(`${name}: the build that was made is refused`);
     const opened = await openBuild(gd, target, name, code);
-    const changes = lineChanges(flatten(buildRecord(gd, direct, /*withIssues=*/ true)), flatten(buildRecord(gd, opened, /*withIssues=*/ true)));
+    const changes = lineChanges(
+      flatten(buildRecord(gd, direct, /*withIssues=*/ true)),
+      flatten(buildRecord(gd, opened, /*withIssues=*/ true)),
+    );
     expect(changes, `${name}: its link does not hold the build that was made`).toEqual([]);
     builds[name] = code;
   };
@@ -276,7 +305,8 @@ async function withMissingBuilds(target: Target, recorded: Record<string, string
     const mapPath = join(dataDir(target.server.id), target.version, 'mids-map.json');
     if (!existsSync(mapPath)) throw new Error(`${target.version} has no mids-map.json to import the forum builds with`);
     const map = JSON.parse(readFileSync(mapPath, 'utf-8')) as MidsMap;
-    for (const [name, file] of forum) if (!(name in builds)) await add(name, (await importFixture(gd, map, file)).build);
+    for (const [name, file] of forum)
+      if (!(name in builds)) await add(name, (await importFixture(gd, map, file)).build);
   }
   for (const [name, code] of await linkBuilds(target)) {
     if (name in builds) continue;
@@ -299,11 +329,16 @@ async function workOut(target: Target, builds: Record<string, string>): Promise<
   const full = new Map<string, string[]>();
   const digests: Record<string, string> = {};
   const opened: Build[] = [];
-  await eachRecord(target, builds, () => true, (name, build, lines) => {
-    opened.push(build);
-    if (keptInFull(name)) full.set(name, lines);
-    else digests[name] = digest(lines);
-  });
+  await eachRecord(
+    target,
+    builds,
+    () => true,
+    (name, build, lines) => {
+      opened.push(build);
+      if (keptInFull(name)) full.set(name, lines);
+      else digests[name] = digest(lines);
+    },
+  );
   const info = infoDigests(gd, (name, lines) => dump(target, name, lines));
   return { builds, full, digests, info, unslotted: unslottedBoostsets(gd, opened) };
 }
@@ -321,7 +356,9 @@ function infoChanges(recorded: InfoDigests, now: InfoDigests): string[] {
   const names = (digests: InfoDigests) =>
     new Map(
       Object.entries(digests).flatMap(([archetype, powersets]) =>
-        Object.entries(powersets).flatMap(([powerset, powers]) => Object.entries(powers).map(([power, value]) => [`${archetype}/${powerset}.${power}`, value] as const)),
+        Object.entries(powersets).flatMap(([powerset, powers]) =>
+          Object.entries(powers).map(([power, value]) => [`${archetype}/${powerset}.${power}`, value] as const),
+        ),
       ),
     );
   const before = names(recorded);
@@ -330,29 +367,43 @@ function infoChanges(recorded: InfoDigests, now: InfoDigests): string[] {
 }
 
 describe.runIf(WRITE)('golden numbers, written again', () => {
-  it.each(targets())('$server.label $version', async (target) => {
-    // everything is worked out first: a run that fails part way leaves the folder as it was
-    const written = await workOut(target, await withMissingBuilds(target, readJson<Record<string, string>>(join(target.dir, 'builds.json')) ?? {}));
-    writeJson(join(target.dir, 'builds.json'), written.builds);
-    rmSync(join(target.dir, 'full'), { recursive: true, force: true });
-    for (const [name, lines] of written.full) writeLines(join(target.dir, 'full', fullName(name)), lines);
-    writeJson(join(target.dir, 'digests.json'), written.digests);
-    writeJson(join(target.dir, 'powerinfo.json'), written.info);
-    writeJson(join(target.dir, 'unslotted.json'), written.unslotted);
-    expect(Object.keys(written.builds).length).toBeGreaterThan(0);
-  }, 6 * TIMEOUT_MS);
+  it.each(targets())(
+    '$server.label $version',
+    async (target) => {
+      // everything is worked out first: a run that fails part way leaves the folder as it was
+      const written = await workOut(
+        target,
+        await withMissingBuilds(target, readJson<Record<string, string>>(join(target.dir, 'builds.json')) ?? {}),
+      );
+      writeJson(join(target.dir, 'builds.json'), written.builds);
+      rmSync(join(target.dir, 'full'), { recursive: true, force: true });
+      for (const [name, lines] of written.full) writeLines(join(target.dir, 'full', fullName(name)), lines);
+      writeJson(join(target.dir, 'digests.json'), written.digests);
+      writeJson(join(target.dir, 'powerinfo.json'), written.info);
+      writeJson(join(target.dir, 'unslotted.json'), written.unslotted);
+      expect(Object.keys(written.builds).length).toBeGreaterThan(0);
+    },
+    6 * TIMEOUT_MS,
+  );
 });
 
 describe.skipIf(WRITE)('golden numbers', () => {
   it("are on record for every server's default game version, and for no folder that is not a listed version", () => {
-    const missing = SERVERS.map((server) => join(server.id, loadVersionIndex(server.id).default)).filter((folder) => !FILES.every((file) => existsSync(join(GOLDEN_DIR, folder, file))));
-    expect(missing, 'no golden numbers for these versions: write them (npx vitest run --config tests/goldenwrite.config.ts) and commit the new folder').toEqual([]);
+    const missing = SERVERS.map((server) => join(server.id, loadVersionIndex(server.id).default)).filter(
+      (folder) => !FILES.every((file) => existsSync(join(GOLDEN_DIR, folder, file))),
+    );
+    expect(
+      missing,
+      'no golden numbers for these versions: write them (npx vitest run --config tests/goldenwrite.config.ts) and commit the new folder',
+    ).toEqual([]);
     // a folder nothing checks would look like cover it does not give
     const strays = readdirSync(GOLDEN_DIR).flatMap((serverId) => {
       const server = SERVERS.find((candidate) => candidate.id === serverId);
       if (!server) return [serverId];
       const listed = loadVersionIndex(server.id).versions.map((version) => version.id);
-      return readdirSync(join(GOLDEN_DIR, serverId)).filter((folder) => !listed.includes(folder)).map((folder) => join(serverId, folder));
+      return readdirSync(join(GOLDEN_DIR, serverId))
+        .filter((folder) => !listed.includes(folder))
+        .map((folder) => join(serverId, folder));
     });
     expect(strays, 'these folders are no server or no listed game version, so nothing checks them').toEqual([]);
   });
@@ -364,47 +415,84 @@ describe.skipIf(WRITE)('golden numbers', () => {
     it('hold every build the sweep, the forum fixtures and the links on record call for', async () => {
       const names = new Set(Object.keys(recorded()));
       const forum = forumBuilds(target);
-      const wanted = [...forum.keys(), ...(await linkBuilds(target)).keys(), ...sweepBuilds(dataOf(target)).map((sweep) => sweep.name)];
-      expect(wanted.filter((name) => !names.has(name)), 'not on record: write the golden numbers again').toEqual([]);
+      const wanted = [
+        ...forum.keys(),
+        ...(await linkBuilds(target)).keys(),
+        ...sweepBuilds(dataOf(target)).map((sweep) => sweep.name),
+      ];
+      expect(
+        wanted.filter((name) => !names.has(name)),
+        'not on record: write the golden numbers again',
+      ).toEqual([]);
       // on the default version a forum build with no fixture left is a leftover; an older folder keeps its own
-      const leftover = isDefault(target) ? [...names].filter((name) => name.startsWith('forum/') && !forum.has(name)) : [];
-      expect(leftover, 'no such fixture any more: take the build out of builds.json and delete its file in full/').toEqual([]);
+      const leftover = isDefault(target)
+        ? [...names].filter((name) => name.startsWith('forum/') && !forum.has(name))
+        : [];
+      expect(
+        leftover,
+        'no such fixture any more: take the build out of builds.json and delete its file in full/',
+      ).toEqual([]);
     });
 
-    it('give the forum builds, the links on record and each archetype\'s first build every figure on record', async () => {
-      const changed: Record<string, string[]> = {};
-      const files: string[] = [];
-      await eachRecord(target, recorded(), keptInFull, (name, _build, lines) => {
-        files.push(fullName(name));
-        const changes = lineChanges(readLines(join(target.dir, 'full', fullName(name))) ?? [], lines);
-        if (changes.length > 0) changed[name] = changes;
-      });
-      expect(changed, HOW_TO).toEqual({});
-      // and no file is left over from a build that is no longer on record
-      const onDisk = existsSync(join(target.dir, 'full')) ? readdirSync(join(target.dir, 'full')).sort() : [];
-      expect(onDisk).toEqual(files.sort());
-    }, TIMEOUT_MS);
+    it(
+      "give the forum builds, the links on record and each archetype's first build every figure on record",
+      async () => {
+        const changed: Record<string, string[]> = {};
+        const files: string[] = [];
+        await eachRecord(target, recorded(), keptInFull, (name, _build, lines) => {
+          files.push(fullName(name));
+          const changes = lineChanges(readLines(join(target.dir, 'full', fullName(name))) ?? [], lines);
+          if (changes.length > 0) changed[name] = changes;
+        });
+        expect(changed, HOW_TO).toEqual({});
+        // and no file is left over from a build that is no longer on record
+        const onDisk = existsSync(join(target.dir, 'full')) ? readdirSync(join(target.dir, 'full')).sort() : [];
+        expect(onDisk).toEqual(files.sort());
+      },
+      TIMEOUT_MS,
+    );
 
-    it('give every other recorded build the numbers on record', async () => {
-      const now: Record<string, string> = {};
-      await eachRecord(target, recorded(), (name) => !keptInFull(name), (name, _build, lines) => {
-        now[name] = digest(lines);
-      });
-      const onRecord = readJson<Record<string, string>>(join(target.dir, 'digests.json')) ?? {};
-      const changed = [...new Set([...Object.keys(onRecord), ...Object.keys(now)])].filter((name) => onRecord[name] !== now[name]);
-      expect(changed, HOW_TO).toEqual([]);
-    }, TIMEOUT_MS);
+    it(
+      'give every other recorded build the numbers on record',
+      async () => {
+        const now: Record<string, string> = {};
+        await eachRecord(
+          target,
+          recorded(),
+          (name) => !keptInFull(name),
+          (name, _build, lines) => {
+            now[name] = digest(lines);
+          },
+        );
+        const onRecord = readJson<Record<string, string>>(join(target.dir, 'digests.json')) ?? {};
+        const changed = [...new Set([...Object.keys(onRecord), ...Object.keys(now)])].filter(
+          (name) => onRecord[name] !== now[name],
+        );
+        expect(changed, HOW_TO).toEqual([]);
+      },
+      TIMEOUT_MS,
+    );
 
-    it("give every power's info the numbers on record, for every archetype that can own it", () => {
-      const now = infoDigests(dataOf(target), (name, lines) => dump(target, name, lines));
-      expect(infoChanges(readJson<InfoDigests>(join(target.dir, 'powerinfo.json')) ?? {}, now), HOW_TO).toEqual([]);
-    }, TIMEOUT_MS);
+    it(
+      "give every power's info the numbers on record, for every archetype that can own it",
+      () => {
+        const now = infoDigests(dataOf(target), (name, lines) => dump(target, name, lines));
+        expect(infoChanges(readJson<InfoDigests>(join(target.dir, 'powerinfo.json')) ?? {}, now), HOW_TO).toEqual([]);
+      },
+      TIMEOUT_MS,
+    );
 
-    it('name the enhancement sets no recorded build holds', async () => {
-      const gd = dataOf(target);
-      const opened: Build[] = [];
-      for (const [name, code] of Object.entries(recorded())) opened.push(await openBuild(gd, target, name, code));
-      expect(unslottedBoostsets(gd, opened), HOW_TO).toEqual(readJson<string[]>(join(target.dir, 'unslotted.json')) ?? []);
-    }, TIMEOUT_MS);
+    it(
+      'name the enhancement sets no recorded build holds',
+      async () => {
+        const gd = dataOf(target);
+        const opened: Build[] = [];
+        for (const [name, code] of Object.entries(recorded())) opened.push(await openBuild(gd, target, name, code));
+        expect(unslottedBoostsets(gd, opened), HOW_TO).toEqual(
+          readJson<string[]>(join(target.dir, 'unslotted.json')) ?? [],
+        );
+      },
+      TIMEOUT_MS,
+    );
   });
 });

@@ -11,7 +11,10 @@ export const RECIPES_FOLDER = 'recipes';
 /** An invention salvage item: [display name, rarity (1 common, 2 uncommon, 3 rare), icon name]. */
 export type SalvageDef = [name: string, rarity: number, icon: string];
 
-/** Levels that take the same salvage: [first recipe level, last recipe level, salvage indexes]. Levels are the game's (1-based); an index is repeated when the recipe takes more than one. */
+/**
+ * Levels that take the same salvage: [first recipe level, last recipe level, salvage indexes].
+ * Levels are the game's (1-based); an index is repeated when the recipe takes more than one.
+ */
 export type RecipeTier = [from: number, to: number, salvage: number[]];
 
 /** The dropped recipe that makes one enhancement. */
@@ -51,10 +54,24 @@ export function checkRecipes(raw: unknown): RecipeData | null {
   const d = raw as Partial<RecipeData> | null;
   const whole = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
   const rarity = (v: unknown): boolean => whole(v) && v >= 1 && v <= MAX_RARITY;
-  if (!d || d.v !== 1 || typeof d.dataVersion !== 'string' || !Array.isArray(d.salvage) || d.salvage.length > MAX_SALVAGE) return null;
+  if (
+    !d ||
+    d.v !== 1 ||
+    typeof d.dataVersion !== 'string' ||
+    !Array.isArray(d.salvage) ||
+    d.salvage.length > MAX_SALVAGE
+  )
+    return null;
   if (!d.recipes || typeof d.recipes !== 'object' || Array.isArray(d.recipes)) return null;
   for (const s of d.salvage) {
-    if (!Array.isArray(s) || typeof s[0] !== 'string' || !rarity(s[1]) || typeof s[2] !== 'string' || !ICON_NAME.test(s[2])) return null;
+    if (
+      !Array.isArray(s) ||
+      typeof s[0] !== 'string' ||
+      !rarity(s[1]) ||
+      typeof s[2] !== 'string' ||
+      !ICON_NAME.test(s[2])
+    )
+      return null;
   }
   const entries = Object.values(d.recipes);
   if (entries.length > MAX_RECIPES) return null;

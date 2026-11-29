@@ -26,7 +26,7 @@ export class ImportProblem extends Error {
 
 /** The formats the planner reads, for messages that need to say so. */
 export const READABLE =
-  'The planner reads share links from this site, Mids share codes (starting with |MBD; or |MxDz;), Mids .mbd files and the game\'s /build_save file (build.txt).';
+  "The planner reads share links from this site, Mids share codes (starting with |MBD; or |MxDz;), Mids .mbd files and the game's /build_save file (build.txt).";
 
 /**
  * The formats the planner reads on one server, for messages that need to say so: share links on
@@ -38,14 +38,18 @@ export const READABLE =
  */
 export function readableOn(s: { label: string; midsDb?: string; buildSave?: boolean }): string {
   if (s.midsDb && s.buildSave) return READABLE;
-  const more = [...(s.midsDb ? ['Mids share codes (starting with |MBD; or |MxDz;)', 'Mids .mbd files'] : []), ...(s.buildSave ? ["the game's /build_save file (build.txt)"] : [])];
+  const more = [
+    ...(s.midsDb ? ['Mids share codes (starting with |MBD; or |MxDz;)', 'Mids .mbd files'] : []),
+    ...(s.buildSave ? ["the game's /build_save file (build.txt)"] : []),
+  ];
   if (!more.length) return `On ${s.label} the planner reads share links from this site only.`;
   const all = ['share links from this site', ...more];
   return `On ${s.label} the planner reads ${all.slice(0, -1).join(', ')} and ${all[all.length - 1]}.`;
 }
 
 /** What to say when a fault on the planner's side stops an import. */
-export const OUR_FAULT = 'Something went wrong on our side while importing this build. Please try again in a moment; if it keeps happening, let us know.';
+export const OUR_FAULT =
+  'Something went wrong on our side while importing this build. Please try again in a moment; if it keeps happening, let us know.';
 
 /** A failed import, ready for the dialog. */
 export interface ImportFailure {
@@ -65,7 +69,8 @@ export interface ImportFailure {
  * @return The dialog's title and text.
  */
 export function describeImportFailure(e: unknown, lead: string, title = 'Import failed'): ImportFailure {
-  if (e instanceof ImportProblem) return { title, text: `${lead}: ${e.reason}.${e.fix ? `\n${e.fix}` : ''}`, ours: false };
+  if (e instanceof ImportProblem)
+    return { title, text: `${lead}: ${e.reason}.${e.fix ? `\n${e.fix}` : ''}`, ours: false };
   console.error('Import failed on our side:', e);
   return { title, text: OUR_FAULT, ours: true };
 }
@@ -78,9 +83,15 @@ export function describeImportFailure(e: unknown, lead: string, title = 'Import 
  */
 export function refusedBuild(fixes: readonly string[]): ImportProblem {
   if (fixes[fixes.length - 1] === 'no powers picked yet') {
-    return new ImportProblem('the build has no powers picked yet', 'Pick at least one power in it, then save or share it again.');
+    return new ImportProblem(
+      'the build has no powers picked yet',
+      'Pick at least one power in it, then save or share it again.',
+    );
   }
-  return new ImportProblem("the build doesn't match the game data the planner has", 'It may come from a newer version of the planner: reload the page and try again.');
+  return new ImportProblem(
+    "the build doesn't match the game data the planner has",
+    'It may come from a newer version of the planner: reload the page and try again.',
+  );
 }
 
 /**
@@ -92,7 +103,10 @@ export function refusedBuild(fixes: readonly string[]): ImportProblem {
 export function unknownServer(name: string): ImportProblem {
   // the name is the link's own address text: shown only as cleaned, so a crafted link can't make
   // the planner's notice say what it likes
-  return new ImportProblem(`it was made for a game server the planner doesn't carry ("${readable(name)}")`, 'Check the link, or open the build on the site it was made with.');
+  return new ImportProblem(
+    `it was made for a game server the planner doesn't carry ("${readable(name)}")`,
+    'Check the link, or open the build on the site it was made with.',
+  );
 }
 
 /** A server as the messages below name it (the planner's own SERVERS entries, never imported text). */
@@ -148,7 +162,10 @@ export function noBuildSave(s: ServerName, writers: readonly ServerName[]): Impo
 
 /** @return The problem to report for text too long to be a build (pasted text, a file's text). */
 export function tooLong(): ImportProblem {
-  return new ImportProblem("it's too long to be a build (over 2 MB of text)", 'Check that it is the right text: a share code or build file is small.');
+  return new ImportProblem(
+    "it's too long to be a build (over 2 MB of text)",
+    'Check that it is the right text: a share code or build file is small.',
+  );
 }
 
 /**
@@ -159,12 +176,19 @@ export function tooLong(): ImportProblem {
  * @raise ImportProblem when it is too big, empty, or can't be read.
  */
 export async function readBuildFile(f: Blob): Promise<string> {
-  if (f.size > IMPORT_LIMITS.text) throw new ImportProblem("it's too big to be a build file (over 2 MB)", 'Check that it is the right file: build files are small text files.');
+  if (f.size > IMPORT_LIMITS.text)
+    throw new ImportProblem(
+      "it's too big to be a build file (over 2 MB)",
+      'Check that it is the right file: build files are small text files.',
+    );
   let text: string;
   try {
     text = await f.text();
   } catch {
-    throw new ImportProblem("the browser couldn't read the file", "Check that it still exists and isn't open in another program, then try again.");
+    throw new ImportProblem(
+      "the browser couldn't read the file",
+      "Check that it still exists and isn't open in another program, then try again.",
+    );
   }
   if (!text.trim()) throw new ImportProblem('the file is empty', 'Check that it is the right file.');
   return text;

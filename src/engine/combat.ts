@@ -15,22 +15,97 @@ import { DEFAULT_SERVER } from '../data/servers.ts';
  * numbers, which differ by patch and by server.
  */
 const HOMECOMING_EVENTS: readonly string[] = [
-  'Activate', 'ActivateAttackClick', 'Attacked', 'AttackedNoException', 'Helped', 'Hit', 'Miss', 'QueuedClick',
-  'EndActivateClick', 'EndActivateToggle', 'EndActivateInsp', 'EndActivate', 'AttackedByOther', 'AttackedByOtherClick',
-  'HelpedByOther', 'HitByOther', 'HitByFriend', 'HitByFoe', 'MissByOther', 'MissByFriend', 'MissByFoe', 'Damaged',
-  'Healed', 'Stunned', 'Immobilized', 'Held', 'Sleep', 'Terrorized', 'Confused', 'Untouchable', 'Intangible',
-  'OnlyAffectsSelf', 'Taunted', 'AnyStatus', 'Knocked', 'Repelled', 'Teleported', 'Defeated', 'MissionObjectClick',
-  'Moved', 'NearGround', 'Defiant', 'CommandedPet', 'PetAttacked', 'PetHelped', 'PetHit', 'PetMiss', 'PetDefeated',
-  'PseudoPetAttacked', 'PseudoPetHelped', 'PseudoPetHit', 'PseudoPetMiss',
+  'Activate',
+  'ActivateAttackClick',
+  'Attacked',
+  'AttackedNoException',
+  'Helped',
+  'Hit',
+  'Miss',
+  'QueuedClick',
+  'EndActivateClick',
+  'EndActivateToggle',
+  'EndActivateInsp',
+  'EndActivate',
+  'AttackedByOther',
+  'AttackedByOtherClick',
+  'HelpedByOther',
+  'HitByOther',
+  'HitByFriend',
+  'HitByFoe',
+  'MissByOther',
+  'MissByFriend',
+  'MissByFoe',
+  'Damaged',
+  'Healed',
+  'Stunned',
+  'Immobilized',
+  'Held',
+  'Sleep',
+  'Terrorized',
+  'Confused',
+  'Untouchable',
+  'Intangible',
+  'OnlyAffectsSelf',
+  'Taunted',
+  'AnyStatus',
+  'Knocked',
+  'Repelled',
+  'Teleported',
+  'Defeated',
+  'MissionObjectClick',
+  'Moved',
+  'NearGround',
+  'Defiant',
+  'CommandedPet',
+  'PetAttacked',
+  'PetHelped',
+  'PetHit',
+  'PetMiss',
+  'PetDefeated',
+  'PseudoPetAttacked',
+  'PseudoPetHelped',
+  'PseudoPetHit',
+  'PseudoPetMiss',
 ];
 
 /** Thunderspy's (its 9.6 executable's table): the older order, without Homecoming's additions. */
 const THUNDERSPY_EVENTS: readonly string[] = [
-  'Activate', 'ActivateAttackClick', 'Attacked', 'AttackedNoException', 'Helped', 'Hit', 'Miss', 'EndActivate',
-  'AttackedByOther', 'AttackedByOtherClick', 'HelpedByOther', 'HitByOther', 'HitByFriend', 'HitByFoe', 'MissByOther',
-  'MissByFriend', 'MissByFoe', 'Damaged', 'Healed', 'Stunned', 'Immobilized', 'Held', 'Sleep', 'Terrorized',
-  'Confused', 'Untouchable', 'Intangible', 'OnlyAffectsSelf', 'AnyStatus', 'Knocked', 'Defeated', 'MissionObjectClick',
-  'Moved', 'Teleported', 'Defiant',
+  'Activate',
+  'ActivateAttackClick',
+  'Attacked',
+  'AttackedNoException',
+  'Helped',
+  'Hit',
+  'Miss',
+  'EndActivate',
+  'AttackedByOther',
+  'AttackedByOtherClick',
+  'HelpedByOther',
+  'HitByOther',
+  'HitByFriend',
+  'HitByFoe',
+  'MissByOther',
+  'MissByFriend',
+  'MissByFoe',
+  'Damaged',
+  'Healed',
+  'Stunned',
+  'Immobilized',
+  'Held',
+  'Sleep',
+  'Terrorized',
+  'Confused',
+  'Untouchable',
+  'Intangible',
+  'OnlyAffectsSelf',
+  'AnyStatus',
+  'Knocked',
+  'Defeated',
+  'MissionObjectClick',
+  'Moved',
+  'Teleported',
+  'Defiant',
 ];
 
 /**
@@ -57,9 +132,28 @@ const SERVER_EVENTS: Record<string, readonly string[]> = {
  */
 const COMBAT_EVENTS = new Set(
   [
-    'ActivateAttackClick', 'Attacked', 'AttackedNoException', 'Helped', 'Hit', 'Miss', 'AttackedByOther',
-    'AttackedByOtherClick', 'HitByOther', 'HitByFoe', 'MissByOther', 'MissByFoe', 'Damaged', 'CommandedPet',
-    'PetAttacked', 'PetHelped', 'PetHit', 'PetMiss', 'PseudoPetAttacked', 'PseudoPetHelped', 'PseudoPetHit', 'PseudoPetMiss',
+    'ActivateAttackClick',
+    'Attacked',
+    'AttackedNoException',
+    'Helped',
+    'Hit',
+    'Miss',
+    'AttackedByOther',
+    'AttackedByOtherClick',
+    'HitByOther',
+    'HitByFoe',
+    'MissByOther',
+    'MissByFoe',
+    'Damaged',
+    'CommandedPet',
+    'PetAttacked',
+    'PetHelped',
+    'PetHit',
+    'PetMiss',
+    'PseudoPetAttacked',
+    'PseudoPetHelped',
+    'PseudoPetHit',
+    'PseudoPetMiss',
   ].map((n) => n.toLowerCase()),
 );
 
@@ -72,7 +166,14 @@ const COMBAT_EVENTS = new Set(
 export type CombatState = boolean | 'travel';
 
 // the attributes 'travel' counts out of combat: the speeds, jump height and stealth radius
-const TRAVEL_ATTRIBS = ['SpeedRunning', 'SpeedFlying', 'SpeedJumping', 'JumpHeight', 'StealthRadius', 'StealthRadiusPlayer'];
+const TRAVEL_ATTRIBS = [
+  'SpeedRunning',
+  'SpeedFlying',
+  'SpeedJumping',
+  'JumpHeight',
+  'StealthRadius',
+  'StealthRadiusPlayer',
+];
 
 /**
  * @param attribByName The data's attribute offsets by name.
@@ -80,7 +181,11 @@ const TRAVEL_ATTRIBS = ['SpeedRunning', 'SpeedFlying', 'SpeedJumping', 'JumpHeig
  */
 export function travelAttribs(attribByName: ReadonlyMap<string, number>): ReadonlySet<number> {
   let set = travelByData.get(attribByName);
-  if (!set) travelByData.set(attribByName, (set = new Set(TRAVEL_ATTRIBS.map((n) => attribByName.get(n)).filter((a): a is number => a !== undefined))));
+  if (!set)
+    travelByData.set(
+      attribByName,
+      (set = new Set(TRAVEL_ATTRIBS.map((n) => attribByName.get(n)).filter((a): a is number => a !== undefined))),
+    );
   return set;
 }
 
@@ -120,7 +225,12 @@ export interface CombatHooks {
  * @return The time since an event (undefined: not a fight's, keep the evaluator's old answer) and
  *   whether a mod's suppressions stop it (given its attributes).
  */
-export function combatHooks(server: string, version: string, state: CombatState, travel: ReadonlySet<number> = new Set()): CombatHooks {
+export function combatHooks(
+  server: string,
+  version: string,
+  state: CombatState,
+  travel: ReadonlySet<number> = new Set(),
+): CombatHooks {
   const names = VERSION_EVENTS[version] ?? SERVER_EVENTS[server];
   const out = state === true;
   const fought = (name: string | undefined) => !out && !!name && COMBAT_EVENTS.has(name.toLowerCase());

@@ -21,9 +21,18 @@ import { gd, Player, RESPEC_TO, shape } from './player.ts';
 // the game version the import opens them on (none: the default, as for a |MxDz; chunk, which records
 // no patch)
 const BUILDS = [
-  { file: 'symphony-dark-dominator.txt', title: 'Symphony Control / Dark Assault Dominator (|MxDz; chunk)', enhancements: 91 },
+  {
+    file: 'symphony-dark-dominator.txt',
+    title: 'Symphony Control / Dark Assault Dominator (|MxDz; chunk)',
+    enhancements: 91,
+  },
   // made before Issue 28, Page 3: opens there after "Open on Issue 28, Page 3 (Dec 16 update)?"
-  { file: 'archery-traps-corruptor.txt', title: 'Archery / Traps Corruptor (|MBD; chunk)', enhancements: 92, version: 'i28p3' },
+  {
+    file: 'archery-traps-corruptor.txt',
+    title: 'Archery / Traps Corruptor (|MBD; chunk)',
+    enhancements: 92,
+    version: 'i28p3',
+  },
 ];
 
 test.describe('forum builds, recreated with a respec', () => {
@@ -33,12 +42,15 @@ test.describe('forum builds, recreated with a respec', () => {
       await page.goto('./Homecoming/'); // the site root asks for a server once there is more than one
 
       // the build to recreate, read through the planner's own import
-      const target = await me.importBuild(readFileSync(join(process.cwd(), 'tests', 'fixtures', 'builds', file), 'utf-8'));
+      const target = await me.importBuild(
+        readFileSync(join(process.cwd(), 'tests', 'fixtures', 'builds', file), 'utf-8'),
+      );
       expect(target.dataVersion).toBe(version ?? gd.core.manifest.dataVersion);
       const vgd = loadData(target.dataVersion); // the build is checked on its own patch's data
       const rules = new BuildRules(vgd, target);
       expect(target.picks.filter(Boolean)).toHaveLength(24);
-      expect(rules.entries().reduce((n, e) => n + Math.max(0, e.slots.length - 1), 0)).toBe(67); // every slot a character earns
+      // every slot a character earns
+      expect(rules.entries().reduce((n, e) => n + Math.max(0, e.slots.length - 1), 0)).toBe(67);
       expect(rules.entries().flatMap((e) => e.slots.filter((s) => s.enh))).toHaveLength(enhancements);
       expect(rules.issues()).toEqual([]);
 

@@ -15,7 +15,17 @@ import type { BoostSet, Power } from '../../data/types.ts';
 import type { Build, Slot, SlottedEnh } from '../build.ts';
 import { canSlot } from '../enhance.ts';
 import { BuildRules, type BuildEntry } from '../rules.ts';
-import { costOf, enhFor, mainOptions, pieceFor, pieceKind, setWanted, superiorOf, type MainOption, type PieceKind } from './candidates.ts';
+import {
+  costOf,
+  enhFor,
+  mainOptions,
+  pieceFor,
+  pieceKind,
+  setWanted,
+  superiorOf,
+  type MainOption,
+  type PieceKind,
+} from './candidates.ts';
 import { FinderBase, type EntryState } from './core.ts';
 import { setsOfPower } from './eligible.ts';
 import { weightsFor } from './goals.ts';
@@ -39,7 +49,8 @@ export const DEFAULT_LIMIT = 50;
 /** A swap with its rank. */
 export interface RankedSwap extends Swap {
   score: number; // in typical bonuses; higher is better
-  lines: [string, number][]; // what it changes in the totals lines, before caps (the quick figures, not the full totals)
+  // what it changes in the totals lines, before caps (the quick figures, not the full totals)
+  lines: [string, number][];
   warnings: Warning[]; // what it costs that the player should see
   displaced: number[]; // ids of the enhancements it takes out
 }
@@ -72,7 +83,8 @@ export interface FinderInput {
  */
 export function finderProblem(gd: GameData, build: Build, stats: FinderStats | null): string | null {
   if (gd.server !== DEFAULT_SERVER) return 'The set finder covers Homecoming builds only for now.';
-  if (!stats || stats.dataVersion !== build.dataVersion) return "The set finder has no build statistics for this build's game version yet.";
+  if (!stats || stats.dataVersion !== build.dataVersion)
+    return "The set finder has no build statistics for this build's game version yet.";
   return null;
 }
 
@@ -89,7 +101,12 @@ export function finderProblem(gd: GameData, build: Build, stats: FinderStats | n
  * @param rules The build's rules, when the caller has them already.
  * @return True when no piece of any of them is refused.
  */
-export function swapsLegal(gd: GameData, build: Build, swaps: readonly Swap[], rules: BuildRules = new BuildRules(gd, build)): boolean {
+export function swapsLegal(
+  gd: GameData,
+  build: Build,
+  swaps: readonly Swap[],
+  rules: BuildRules = new BuildRules(gd, build),
+): boolean {
   const r = rules.reslotted(applySwaps(build, swaps));
   const entries = new Map(r.entries().map((x) => [x.key, x]));
   return swaps.every((s) => {
@@ -154,7 +171,11 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
   const rules = kept.length ? ownRules.reslotted(pending) : ownRules;
   const base = new FinderBase(gd, rules, pending);
   const weights = weightsFor(gd, stats, base.at.n, q);
-  const scorer = new Scorer(base, weights, needsFor(stats.needs, [base.at.n, gd.powerset(build.primary).n, gd.powerset(build.secondary).n]));
+  const scorer = new Scorer(
+    base,
+    weights,
+    needsFor(stats.needs, [base.at.n, gd.powerset(build.primary).n, gd.powerset(build.secondary).n]),
+  );
   const origin = gd.core.origins.findIndex((o) => o.id === build.origin);
   const [lo, hi] = depthRange(q.main?.depth);
   const attuned = !!q.attuned;
@@ -192,12 +213,24 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
   const rulesFor = (key: string): BuildRules => {
     if (!keptKeys.has(key)) return rules;
     let r = probes.get(key);
-    if (!r) probes.set(key, (r = ownRules.reslotted(applySwaps(build, kept.filter((k) => k.key !== key)))));
+    if (!r)
+      probes.set(
+        key,
+        (r = ownRules.reslotted(
+          applySwaps(
+            build,
+            kept.filter((k) => k.key !== key),
+          ),
+        )),
+      );
     return r;
   };
   const emptied = (s: Slot): Slot => ({ level: s.level });
 
-  /** @return The usable slots in the order a swap takes them: empty ones, then by what emptying each loses, least first. */
+  /**
+   * @return The usable slots in the order a swap takes them: empty ones, then by what emptying each
+   *   loses, least first.
+   */
   const removalOrder = (e: BuildEntry, from: Slot[], usable: number[], now: EntryState): number[] => {
     const order = usable.filter((i) => !from[i]!.enh);
     let left = usable.filter((i) => !!from[i]!.enh);
@@ -222,7 +255,15 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
   };
 
   /** @return The offers in the order a swap places them: what does most for the power first, procs last. */
-  const orderOffers = (e: BuildEntry, from: Slot[], free: number[], offers: Offer[], most: number, now: EntryState, prefer: Set<number>): Offer[] => {
+  const orderOffers = (
+    e: BuildEntry,
+    from: Slot[],
+    free: number[],
+    offers: Offer[],
+    most: number,
+    now: EntryState,
+    prefer: Set<number>,
+  ): Offer[] => {
     const bare = from.slice();
     for (const i of free) bare[i] = emptied(from[i]!);
     const chosen: Offer[] = [];
@@ -248,7 +289,14 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
   };
 
   /** @return The best swap of a set into a power, or undefined when none is legal or wanted. */
-  const bestOf = (e: BuildEntry, from: Slot[], usable: number[], order: number[], now: EntryState, set: BoostSet): Found | undefined => {
+  const bestOf = (
+    e: BuildEntry,
+    from: Slot[],
+    usable: number[],
+    order: number[],
+    now: EntryState,
+    set: BoostSet,
+  ): Found | undefined => {
     // the set's pieces the power holds in slots it has at the build's last level: letter -> slot
     // (a piece in a later slot earns nothing yet; the game still refuses a second copy of it)
     const have = new Map<number, number>();
@@ -272,7 +320,11 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
     const free = order.filter((i) => !held.has(i));
     const most = Math.min(offers.length, free.length, hi - have.size);
     if (most < 1) return undefined;
-    const prefer = new Set(mainsOf(set).map((o) => o.letter).filter((l): l is number => l !== undefined));
+    const prefer = new Set(
+      mainsOf(set)
+        .map((o) => o.letter)
+        .filter((l): l is number => l !== undefined),
+    );
     const ranked = orderOffers(e, from, free, offers, most, now, prefer);
 
     let best: Found | undefined;
@@ -303,7 +355,8 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
         // the wanted bonus must really arrive: the stat rises under its cap, through a bonus of the
         // asked depth that this swap newly earns and the rule of five still counts
         if (!(base.cappedChange(q.main.stat, scored.lines.get(q.main.stat) ?? 0) > 1e-9)) continue;
-        const earns = (o: MainOption) => (o.letter !== undefined ? chosen.some((c) => c.letter === o.letter) : have.size < o.min && count >= o.min);
+        const earns = (o: MainOption) =>
+          o.letter !== undefined ? chosen.some((c) => c.letter === o.letter) : have.size < o.min && count >= o.min;
         if (!mainsOf(set).some((o) => earns(o) && o.bonus.some((id) => (scored.counted.get(id) ?? 0) > 0))) continue;
       }
       const score = scored.score - displaced.reduce((n, s) => n + keepValue(s), 0) - COST_STEP * costOf(set);
@@ -319,7 +372,9 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
   // the powers a swap may go into: every one with slots, or only those the search names (an empty
   // list names none, so it is every power)
   const named = q.powers?.length ? new Set(q.powers.map((x) => `${x.key}|${x.power}`)) : null;
-  const entries = base.st.entries.filter((e) => e.level <= base.last && rules.slottable(e.power) && (!named || named.has(`${e.key}|${e.power.id}`)));
+  const entries = base.st.entries.filter(
+    (e) => e.level <= base.last && rules.slottable(e.power) && (!named || named.has(`${e.key}|${e.power.id}`)),
+  );
   const found: Found[] = [];
   for (let n = 0; n < entries.length; n++) {
     const e = entries[n]!;
@@ -337,10 +392,14 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
     yield (n + 1) / entries.length;
   }
 
-  found.sort((a, b) => b.score - a.score || (a.set.n < b.set.n ? -1 : a.set.n > b.set.n ? 1 : 0) || (a.entry.key < b.entry.key ? -1 : 1));
+  found.sort(
+    (a, b) =>
+      b.score - a.score || (a.set.n < b.set.n ? -1 : a.set.n > b.set.n ? 1 : 0) || (a.entry.key < b.entry.key ? -1 : 1),
+  );
   // the game must take every piece of every kept swap and of the new one on the finished build: a
   // swap that replaces a kept one can free or crowd a unique piece another kept swap relies on
-  const legal = (swap: Swap): boolean => swapsLegal(gd, build, [...kept.filter((k) => k.key !== swap.key), swap], ownRules);
+  const legal = (swap: Swap): boolean =>
+    swapsLegal(gd, build, [...kept.filter((k) => k.key !== swap.key), swap], ownRules);
   const swaps: RankedSwap[] = [];
   const limit = input.limit ?? DEFAULT_LIMIT;
   for (const f of found) {
@@ -349,7 +408,15 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
     if (!q.main && f.score <= 0) break;
     // and better off in what the search names: what it did not name only orders the list
     if (!q.main && f.scored.asked <= 1e-9) continue;
-    const swap: Swap = { key: f.entry.key, power: f.entry.power.id, freeLevel: f.entry.level, set: f.set.id, count: f.count, pieces: f.pieces, before: f.before };
+    const swap: Swap = {
+      key: f.entry.key,
+      power: f.entry.power.id,
+      freeLevel: f.entry.level,
+      set: f.set.id,
+      count: f.count,
+      pieces: f.pieces,
+      before: f.before,
+    };
     if (!legal(swap)) continue;
     swaps.push({
       ...swap,

@@ -58,7 +58,10 @@ describe('Patron Power Pools', () => {
     for (const at of ['class_arachnos_soldier', 'class_arachnos_widow']) {
       const epics = new BuildRules(gd, buildFor(gd, at)).newSetChoices('epic', EPIC_PICK).map((c) => c.set.n);
       expect(epics.length, at).toBe(4);
-      expect(epics.every((n) => PATRON.test(n)), at).toBe(true);
+      expect(
+        epics.every((n) => PATRON.test(n)),
+        at,
+      ).toBe(true);
     }
     for (const at of ['class_peacebringer', 'class_warshade']) {
       expect(new BuildRules(gd, buildFor(gd, at)).newSetChoices('epic', EPIC_PICK), at).toEqual([]);
@@ -74,7 +77,12 @@ describe('Patron Power Pools', () => {
   });
 
   it('take the one epic pool a build has', () => {
-    const b = setPick(gd, buildFor(gd, 'class_controller'), EPIC_PICK, pid(gd, 'Epic.Controller_Mace_Mastery.Scorpion_Shield'));
+    const b = setPick(
+      gd,
+      buildFor(gd, 'class_controller'),
+      EPIC_PICK,
+      pid(gd, 'Epic.Controller_Mace_Mastery.Scorpion_Shield'),
+    );
     const rules = new BuildRules(gd, b);
     const next = EPIC_PICK + 1;
     const others = rules.newSetChoices('epic', next).filter((c) => c.set.n !== 'Epic.Controller_Mace_Mastery');
@@ -93,13 +101,21 @@ describe('Patron Power Pools', () => {
   });
 
   it("never let another archetype's Patron powers in, not even the last three (no class check of their own)", () => {
-    const own = setPick(gd, buildFor(gd, 'class_controller'), EPIC_PICK, pid(gd, 'Epic.Controller_Mace_Mastery.Scorpion_Shield'));
+    const own = setPick(
+      gd,
+      buildFor(gd, 'class_controller'),
+      EPIC_PICK,
+      pid(gd, 'Epic.Controller_Mace_Mastery.Scorpion_Shield'),
+    );
     const rules = new BuildRules(gd, own);
-    const foreign = gd.setsInCategory('Epic').filter((s) => isPatronSet(gd, s) && !(gd.power(s.p[0]!).br ?? []).includes('@Class_Controller'));
+    const foreign = gd
+      .setsInCategory('Epic')
+      .filter((s) => isPatronSet(gd, s) && !(gd.power(s.p[0]!).br ?? []).includes('@Class_Controller'));
     expect(foreign.length).toBeGreaterThan(20);
     for (let pick = EPIC_PICK + 1; pick < gd.core.schedule.power.length; pick++) {
       for (const s of foreign) {
-        for (const p of s.p) expect(rules.powerOption(p, pick).state, `${gd.power(p).n} at pick ${pick}`).not.toBe('available');
+        for (const p of s.p)
+          expect(rules.powerOption(p, pick).state, `${gd.power(p).n} at pick ${pick}`).not.toBe('available');
         expect(rules.newSetChoices('epic', pick).find((c) => c.set.id === s.id)?.block ?? 'not listed').not.toBeNull();
       }
     }
@@ -109,17 +125,23 @@ describe('Patron Power Pools', () => {
     const mace = gd.setByName.get('epic.controller_mace_mastery')!;
     const fire = gd.setByName.get('epic.fire_mastery')!;
     const hero = buildFor(gd, 'class_controller');
-    const text = 'Patron Power Pools are unlocked by completing villain-only story arcs that unlock at level 35. One must change alignment to unlock these permanently.';
+    const text =
+      'Patron Power Pools are unlocked by completing villain-only story arcs that unlock at level 35. One must change alignment to unlock these permanently.';
     for (const alignment of ['Hero', 'Praetorian'] as const) {
       const note = patronArcNote(gd, { ...hero, alignment }, mace)!;
       expect(note.text).toBe(text);
       // "Patron Power Pools", its first words, link to the wiki's page
-      expect(note.link).toEqual({ phrase: 'Patron Power Pools', href: 'https://homecoming.wiki/wiki/Patron_Power_Pools' });
+      expect(note.link).toEqual({
+        phrase: 'Patron Power Pools',
+        href: 'https://homecoming.wiki/wiki/Patron_Power_Pools',
+      });
       expect(note.text.indexOf(note.link.phrase)).toBe(0);
     }
     expect(patronArcNote(gd, { ...hero, alignment: 'Hero' }, fire)).toBeNull();
     const villain = patronArcNote(gd, { ...hero, alignment: 'Villain' }, mace)!;
-    expect(villain.text).toBe('Patron Power Pools are unlocked by completing villain-only story arcs that unlock at level 35.');
+    expect(villain.text).toBe(
+      'Patron Power Pools are unlocked by completing villain-only story arcs that unlock at level 35.',
+    );
     expect(villain.link.phrase).toBe('Patron Power Pools');
   });
 

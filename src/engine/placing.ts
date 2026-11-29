@@ -16,7 +16,8 @@ export interface PlacingRules {
   targets: number[]; // the slots several pieces may fill, in order: the clicked one and the power's empty ones
   current: SlottedEnh | undefined; // the piece already in the clicked slot
   order: (boost: number) => number; // a piece's place in the picker's lists (the order several fill the slots in)
-  row: (boost: number) => string | number; // the list row a piece stands for (its crafted and attuned versions share one)
+  // the list row a piece stands for (its crafted and attuned versions share one)
+  row: (boost: number) => string | number;
 }
 
 /**

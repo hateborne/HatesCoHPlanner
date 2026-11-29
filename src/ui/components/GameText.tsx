@@ -5,7 +5,17 @@ import { useStage } from './Stage.tsx';
 /** Eight 1-device-pixel black shadows: the glyph dilated in every direction. */
 function ring(d: number): string {
   const o: string[] = [];
-  for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]] as const) o.push(`${x * d}px ${y * d}px 0 #000`);
+  for (const [x, y] of [
+    [-1, 0],
+    [1, 0],
+    [0, -1],
+    [0, 1],
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ] as const)
+    o.push(`${x * d}px ${y * d}px 0 #000`);
   return o.join(', ');
 }
 
@@ -59,7 +69,19 @@ interface GameTextProps {
  * dilation. (A centered text stroke left only a faint anti-aliased half-pixel ring, and filter
  * drop-shadows lose their right/bottom copies when Chrome truncates an offset of 0.99999 px.)
  */
-export function GameText({ font: key, scale, x, y: yIn, centerY, colors, align = 'left', text, z, spacing = 0, style }: GameTextProps) {
+export function GameText({
+  font: key,
+  scale,
+  x,
+  y: yIn,
+  centerY,
+  colors,
+  align = 'left',
+  text,
+  z,
+  spacing = 0,
+  style,
+}: GameTextProps) {
   useFontsReady();
   const d = useStage().devPx; // 1 device pixel in stage px (outline, advance and offsets)
   const f = FONTS[key];
@@ -137,7 +159,15 @@ export function GameText({ font: key, scale, x, y: yIn, centerY, colors, align =
  * @param props.className Extra classes (positioning).
  * @param props.style Extra inline style (font size, margins, alignment).
  */
-export function TitleText({ children, className, style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
+export function TitleText({
+  children,
+  className,
+  style,
+}: {
+  children: ReactNode;
+  className?: string;
+  style?: CSSProperties;
+}) {
   return (
     <div className={`title-text${className ? ` ${className}` : ''}`} style={style}>
       <span className="title-o" aria-hidden>

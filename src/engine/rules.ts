@@ -91,10 +91,15 @@ export const PATRON_WIKI = 'https://homecoming.wiki/wiki/Patron_Power_Pools';
  * @return The note, with "Patron Power Pools" linking to the wiki's page, or null when there is
  *   nothing to say (not a Patron pool, or another server).
  */
-export function patronArcNote(gd: GameData, b: Build, set: Powerset): { text: string; link: { phrase: string; href: string } } | null {
+export function patronArcNote(
+  gd: GameData,
+  b: Build,
+  set: Powerset,
+): { text: string; link: { phrase: string; href: string } } | null {
   if (gd.server !== DEFAULT_SERVER || !isPatronSet(gd, set)) return null;
   const arcs = 'Patron Power Pools are unlocked by completing villain-only story arcs that unlock at level 35.';
-  const text = toAlignment(b.alignment) === 'Villain' ? arcs : `${arcs} One must change alignment to unlock these permanently.`;
+  const text =
+    toAlignment(b.alignment) === 'Villain' ? arcs : `${arcs} One must change alignment to unlock these permanently.`;
   return { text, link: { phrase: 'Patron Power Pools', href: PATRON_WIKI } };
 }
 
@@ -113,7 +118,13 @@ export function patronArcNote(gd: GameData, b: Build, set: Powerset): { text: st
 export function isArchetypeInherent(gd: GameData, at: Archetype, p: Power): boolean {
   if (p.type !== 'Auto' || !p.auto) return false;
   const br = p.br ?? [];
-  if (br.length !== 3 || br[0]?.toLowerCase() !== '$archetype' || br[1]?.toLowerCase() !== `@${at.n.toLowerCase()}` || br[2] !== '==') return false;
+  if (
+    br.length !== 3 ||
+    br[0]?.toLowerCase() !== '$archetype' ||
+    br[1]?.toLowerCase() !== `@${at.n.toLowerCase()}` ||
+    br[2] !== '=='
+  )
+    return false;
   return gd.setOfPower.get(p.id)?.set.n === 'Inherent.Inherent';
 }
 
@@ -165,7 +176,8 @@ export function respecOnlyNote(gd: GameData, at: Archetype): { title: string; te
     .setsInCategory(at.cats.pri)
     .filter((s) => s.spa)
     .map((s) => s.dn.replace(/\s+\S+$/, '') || s.dn);
-  const paths = names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}` : (names[0] ?? 'a branch');
+  const paths =
+    names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}` : (names[0] ?? 'a branch');
   const n = level + 1;
   return {
     title: `Respec at Level ${n}`,
@@ -382,7 +394,8 @@ export class BuildRules {
       }
       // level 1's two picks are its primary and secondary power (powerOption), so a pool its
       // schedule opens at level 1 (Thunderspy's) can't be chosen there
-      if (level === this.pickLevel(0) && (pickIndex === 0 || pickIndex === 1)) return 'Level 1 takes a primary and a secondary power';
+      if (level === this.pickLevel(0) && (pickIndex === 0 || pickIndex === 1))
+        return 'Level 1 takes a primary and a secondary power';
     } else if (kind === 'branch') {
       if (this.specLevel(level) < (set.spa ?? 0)) return `Available at level ${(set.spa ?? 0) + 1}`;
       if (!evalRequires(set.spr, ctx)) return 'Another specialization is chosen';
@@ -470,7 +483,8 @@ export class BuildRules {
       [this.b.secondary, this.at.cats.sec],
     ] as const) {
       add(this.gd.powerset(main));
-      for (const s of this.gd.setsInCategory(cat)) if (s.spa && (ownedSets.has(s.id) || evalRequires(s.spr, ctx))) add(s);
+      for (const s of this.gd.setsInCategory(cat))
+        if (s.spa && (ownedSets.has(s.id) || evalRequires(s.spr, ctx))) add(s);
     }
     for (const kind of ['pool', 'epic'] as const) {
       const cat = kind === 'pool' ? this.at.cats.pool : this.at.cats.epic;
@@ -488,16 +502,18 @@ export class BuildRules {
     const ownedSets = this.ownedSets(this.ownedAt(level, pickIndex));
     const cat = kind === 'pool' ? this.at.cats.pool : this.at.cats.epic;
     const ctx = this.ctx(level, this.ownedAt(level, pickIndex));
-    return this.gd
-      .setsInCategory(cat)
-      .filter((s) => !ownedSets.has(s.id))
-      // Hide sets the game hides: SetRequires ['0'] (Gadgetry, Utility Belt), the retired
-      // Pool.Fitness, AT-gated epics. Sets blocked only by SetBuyRequires (one specialized pool)
-      // stay listed but greyed with the game's reason.
-      .filter((s) => evalRequires(s.sr, ctx))
-      .filter((s) => !s.spa || evalRequires(s.spr, ctx))
-      .filter((s) => kind === 'pool' || s.p.some((pid) => evalRequires(this.gd.power(pid).br, ctx)))
-      .map((s) => ({ set: s, block: this.newSetBlock(s, pickIndex) }));
+    return (
+      this.gd
+        .setsInCategory(cat)
+        .filter((s) => !ownedSets.has(s.id))
+        // Hide sets the game hides: SetRequires ['0'] (Gadgetry, Utility Belt), the retired
+        // Pool.Fitness, AT-gated epics. Sets blocked only by SetBuyRequires (one specialized pool)
+        // stay listed but greyed with the game's reason.
+        .filter((s) => evalRequires(s.sr, ctx))
+        .filter((s) => !s.spa || evalRequires(s.spr, ctx))
+        .filter((s) => kind === 'pool' || s.p.some((pid) => evalRequires(this.gd.power(pid).br, ctx)))
+        .map((s) => ({ set: s, block: this.newSetBlock(s, pickIndex) }))
+    );
   }
 
   /** @return Whether another pool (or epic) set can be added at this pick. */
@@ -527,7 +543,11 @@ export class BuildRules {
     const idx = (p: Power) => this.gd.setOfPower.get(p.id)?.index ?? 0;
     const out = new Map<number, Power[]>();
     for (const g of by.values()) {
-      if (g.members.length >= 2) out.set(g.owner, [...(out.get(g.owner) ?? []), ...g.members].sort((a, b) => idx(a) - idx(b)));
+      if (g.members.length >= 2)
+        out.set(
+          g.owner,
+          [...(out.get(g.owner) ?? []), ...g.members].sort((a, b) => idx(a) - idx(b)),
+        );
     }
     return out;
   }
@@ -591,7 +611,9 @@ export class BuildRules {
     const names = new Set<string>();
     const out = new Set<string>();
     const idx = (e: BuildEntry) => this.gd.setOfPower.get(e.power.id)?.index ?? 0;
-    for (const e of this.entries().filter((x) => x.inherent && x.power.sm === 0).sort((a, b) => idx(a) - idx(b))) {
+    for (const e of this.entries()
+      .filter((x) => x.inherent && x.power.sm === 0)
+      .sort((a, b) => idx(a) - idx(b))) {
       if (names.has(e.power.dn)) continue;
       names.add(e.power.dn);
       out.add(e.key);
@@ -647,7 +669,10 @@ export class BuildRules {
    */
   respecLevel(): number | undefined {
     const forced = levelUpRespec(this.gd, this.at);
-    const trained = forced !== undefined && this.lastLevel() >= forced && this.b.picks.some((p, i) => !!p && this.pickLevel(i) >= forced);
+    const trained =
+      forced !== undefined &&
+      this.lastLevel() >= forced &&
+      this.b.picks.some((p, i) => !!p && this.pickLevel(i) >= forced);
     const reached = trained ? forced : undefined;
     if (this.b.respecTo === undefined) return reached;
     return reached === undefined ? this.b.respecTo : Math.max(this.b.respecTo, reached);
@@ -705,7 +730,8 @@ export class BuildRules {
     for (const e of this.entries()) {
       e.slots.forEach((s, si) => {
         if (si === 0) return;
-        if (s.level < e.level && !this.slotsAnyPower(s.level)) out.push({ key: e.key, slot: si, message: 'Slot is below the power level' });
+        if (s.level < e.level && !this.slotsAnyPower(s.level))
+          out.push({ key: e.key, slot: si, message: 'Slot is below the power level' });
         used.set(s.level, (used.get(s.level) ?? 0) + 1);
       });
       if (e.slots.length > (e.power.maxB ?? 0) || e.slots.length - 1 > MAX_BOUGHT_SLOTS) {
@@ -714,7 +740,10 @@ export class BuildRules {
     }
     for (const [lvl, n] of used) {
       if (n > this.slotsGranted(lvl)) {
-        out.push({ key: 'build', message: `Level ${lvl + 1} has ${n} slots placed but grants ${this.slotsGranted(lvl)}` });
+        out.push({
+          key: 'build',
+          message: `Level ${lvl + 1} has ${n} slots placed but grants ${this.slotsGranted(lvl)}`,
+        });
       }
     }
     out.push(...this.pieceIssues());
@@ -760,7 +789,9 @@ export class BuildRules {
     if (!boost) return 'Unknown enhancement';
     const oi = gd.core.origins.findIndex((o) => o.id === this.b.origin);
     if (!canSlot(gd, e.power, boost, oi)) {
-      return gd.core.origins.some((_, i) => canSlot(gd, e.power, boost, i)) ? 'Not for this origin' : "This power can't take it";
+      return gd.core.origins.some((_, i) => canSlot(gd, e.power, boost, i))
+        ? 'Not for this origin'
+        : "This power can't take it";
     }
     return this.valueRefusal(enh, boost) ?? this.slotRefusal(e, slot, boost, enh.ioLevel);
   }
@@ -866,14 +897,21 @@ export class BuildRules {
     const gd = this.gd;
     const ref = gd.boostSetOf.get(boost.id);
     const others = e.slots.filter((s, i) => i !== slot && s.enh).map((s) => gd.power(s.enh!.boost));
-    if (ref && others.some((o) => { const r = gd.boostSetOf.get(o.id); return r?.set.id === ref.set.id && r.letter === ref.letter; })) {
+    if (
+      ref &&
+      others.some((o) => {
+        const r = gd.boostSetOf.get(o.id);
+        return r?.set.id === ref.set.id && r.letter === ref.letter;
+      })
+    ) {
       return 'Set piece slotted twice';
     }
     if (!boost.slr?.length) return null;
     const { counts, ctx: base } = this.slotted();
     const last = this.lastLevel();
     const cur = e.slots[slot];
-    const curName = cur?.enh && cur.level <= last && e.level <= last ? shortName(gd.power(cur.enh.boost)).toLowerCase() : '';
+    const curName =
+      cur?.enh && cur.level <= last && e.level <= last ? shortName(gd.power(cur.enh.boost)).toLowerCase() : '';
     const inPower = others.map((o) => shortName(o).toLowerCase());
     const ctx = withSlotted(base, {
       all: (n) => {
@@ -889,12 +927,23 @@ export class BuildRules {
     if (evalRequires(boost.slr, alone)) {
       const named = new Set(boost.slr.map((t) => t.toLowerCase()));
       const where = this.entries().find((o) =>
-        o.slots.some((s, i) => (o.key !== e.key || i !== slot) && !!s.enh && named.has(shortName(gd.power(s.enh.boost)).toLowerCase())),
+        o.slots.some(
+          (s, i) =>
+            (o.key !== e.key || i !== slot) && !!s.enh && named.has(shortName(gd.power(s.enh.boost)).toLowerCase()),
+        ),
       );
       return where ? `Unique, also slotted in ${where.power.dn}` : 'Unique piece';
     }
-    if (evalRequires(boost.slr, withProps(alone, (n) => (n === 'level' ? MAX_LEVEL + 1 : undefined)))) return 'Needs level 50';
-    const classes = boost.slr.filter((t) => /^Class_/i.test(t)).map((t) => gd.archetypeByName.get(t.toLowerCase())?.dn ?? t);
+    if (
+      evalRequires(
+        boost.slr,
+        withProps(alone, (n) => (n === 'level' ? MAX_LEVEL + 1 : undefined)),
+      )
+    )
+      return 'Needs level 50';
+    const classes = boost.slr
+      .filter((t) => /^Class_/i.test(t))
+      .map((t) => gd.archetypeByName.get(t.toLowerCase())?.dn ?? t);
     return classes.length ? `Only for ${classes.join(' or ')}` : 'Not slottable by this character';
   }
 }
@@ -918,7 +967,14 @@ export interface CharacterTraits {
  * @param ownedSets Powerset ids owned.
  * @return The context.
  */
-function characterContext(gd: GameData, at: Archetype, who: CharacterTraits, level: number, owned: Set<number>, ownedSets: Set<number>): EvalContext {
+function characterContext(
+  gd: GameData,
+  at: Archetype,
+  who: CharacterTraits,
+  level: number,
+  owned: Set<number>,
+  ownedSets: Set<number>,
+): EvalContext {
   const origin = gd.core.origins.find((o) => o.id === who.origin);
   const align = toAlignment(who.alignment).toLowerCase();
   const self: EvalContext = {
@@ -988,7 +1044,13 @@ function characterContext(gd: GameData, at: Archetype, who: CharacterTraits, lev
  * @param who The character's origin and alignment, when known.
  * @return True when `set` has a level-1 power to pick with both sets (and the inherent ones) owned.
  */
-export function setFitsWith(gd: GameData, at: Archetype, set: Powerset, other?: Powerset, who: CharacterTraits = {}): boolean {
+export function setFitsWith(
+  gd: GameData,
+  at: Archetype,
+  set: Powerset,
+  other?: Powerset,
+  who: CharacterTraits = {},
+): boolean {
   const owned = new Set([set.id]);
   if (other) owned.add(other.id);
   for (const n of INHERENT_SETS) {
@@ -1033,7 +1095,13 @@ function setClashes(gd: GameData, at: Archetype, set: Powerset, other: Powerset,
  * @param who The character's origin and alignment, when known.
  * @return True when the pair goes together.
  */
-export function setsGoTogether(gd: GameData, at: Archetype, pri: Powerset, sec: Powerset, who?: CharacterTraits): boolean {
+export function setsGoTogether(
+  gd: GameData,
+  at: Archetype,
+  pri: Powerset,
+  sec: Powerset,
+  who?: CharacterTraits,
+): boolean {
   return setFitsWith(gd, at, pri, sec, who) && setFitsWith(gd, at, sec, pri, who);
 }
 
@@ -1052,7 +1120,13 @@ export function setsGoTogether(gd: GameData, at: Archetype, pri: Powerset, sec: 
  * @param who The character's origin and alignment, when known.
  * @return "<set> can't be taken with <other set>", or null when neither set keeps the other out.
  */
-export function pairProblem(gd: GameData, at: Archetype, pri: Powerset, sec: Powerset, who?: CharacterTraits): string | null {
+export function pairProblem(
+  gd: GameData,
+  at: Archetype,
+  pri: Powerset,
+  sec: Powerset,
+  who?: CharacterTraits,
+): string | null {
   if (setClashes(gd, at, sec, pri, who)) return `${sec.dn} can't be taken with ${pri.dn}`;
   if (setClashes(gd, at, pri, sec, who)) return `${pri.dn} can't be taken with ${sec.dn}`;
   return null;
@@ -1090,12 +1164,22 @@ export function buildPairProblem(gd: GameData, b: Build): string | null {
  * @param who The character's origin and alignment, when known.
  * @return Map of greyed set id to the reason ("Can't be taken with <set>").
  */
-export function startingLocks(gd: GameData, at: Archetype, pris: Powerset[], secs: Powerset[], pri?: Powerset, sec?: Powerset, who?: CharacterTraits): Map<number, string> {
+export function startingLocks(
+  gd: GameData,
+  at: Archetype,
+  pris: Powerset[],
+  secs: Powerset[],
+  pri?: Powerset,
+  sec?: Powerset,
+  who?: CharacterTraits,
+): Map<number, string> {
   const secOff = !!(pri && sec && setClashes(gd, at, sec, pri, who));
   const priOff = !!(pri && sec && !secOff && setClashes(gd, at, pri, sec, who));
   const out = new Map<number, string>();
-  if (pri && !priOff) for (const s of secs) if (setClashes(gd, at, s, pri, who)) out.set(s.id, `Can't be taken with ${pri.dn}`);
-  if (sec && !secOff) for (const s of pris) if (setClashes(gd, at, s, sec, who)) out.set(s.id, `Can't be taken with ${sec.dn}`);
+  if (pri && !priOff)
+    for (const s of secs) if (setClashes(gd, at, s, pri, who)) out.set(s.id, `Can't be taken with ${pri.dn}`);
+  if (sec && !secOff)
+    for (const s of pris) if (setClashes(gd, at, s, sec, who)) out.set(s.id, `Can't be taken with ${sec.dn}`);
   return out;
 }
 

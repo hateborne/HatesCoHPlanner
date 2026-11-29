@@ -19,7 +19,12 @@ const SLOW = 120_000; // a few hundred exports per version
 function pickable(gd: GameData): Map<string, number[]> {
   const out = new Map<string, number[]>();
   for (const at of gd.core.archetypes) {
-    const sets = [...startingSets(gd, at.cats.pri, at), ...startingSets(gd, at.cats.sec, at), ...gd.setsInCategory(at.cats.pool), ...gd.setsInCategory(at.cats.epic)];
+    const sets = [
+      ...startingSets(gd, at.cats.pri, at),
+      ...startingSets(gd, at.cats.sec, at),
+      ...gd.setsInCategory(at.cats.pool),
+      ...gd.setsInCategory(at.cats.epic),
+    ];
     for (const s of sets) out.set(s.n, s.p);
   }
   return out;
@@ -40,7 +45,15 @@ function midsLacks(gd: GameData, map: MidsMap): string[] {
 /** @return An empty Blaster build of an origin, to export powers and pieces in. */
 function blank(gd: GameData, origin = gd.core.origins[0]!.id): Build {
   const at = gd.archetypeByName.get('class_blaster')!;
-  return newBuild({ dataVersion: gd.core.manifest.dataVersion, at: at.id, origin, alignment: 'Hero', primary: gd.setsInCategory(at.cats.pri)[0]!.id, secondary: gd.setsInCategory(at.cats.sec)[0]!.id, pickCount: gd.core.schedule.power.length });
+  return newBuild({
+    dataVersion: gd.core.manifest.dataVersion,
+    at: at.id,
+    origin,
+    alignment: 'Hero',
+    primary: gd.setsInCategory(at.cats.pri)[0]!.id,
+    secondary: gd.setsInCategory(at.cats.sec)[0]!.id,
+    pickCount: gd.core.schedule.power.length,
+  });
 }
 
 /** @return The .mbd as a Mids user without the planner's link would have it: no comment, no planner app name. */
@@ -52,7 +65,8 @@ function asMids(m: Mbd): Mbd {
 }
 
 /** @return `xs` in runs of `n`. */
-const runs = <T,>(xs: T[], n: number): T[][] => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
+const runs = <T>(xs: T[], n: number): T[][] =>
+  Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
 
 // what Mids (database 2025.12.1240) has no record of: powers in sets players pick, and enhancements
 const KHELDIAN_FORMS = [
@@ -138,7 +152,8 @@ describe.each(Object.keys(LACKS))('Mids map %s', (version) => {
     for (const [si, p] of map.powers) if (!firstSi.has(p)) firstSi.set(p, si);
     const powers = [...new Set([...pickable(gd).values()].flat())].filter((p) => has.has(p));
     const wrong: string[] = [];
-    for (const p of powers) if (bySi.get(firstSi.get(p)!) !== p) wrong.push(`${gd.power(p).n}: its first Mids index is another power's`);
+    for (const p of powers)
+      if (bySi.get(firstSi.get(p)!) !== p) wrong.push(`${gd.power(p).n}: its first Mids index is another power's`);
     const sched = gd.core.schedule.power;
     for (const run of runs(powers, sched.length)) {
       const b = blank(gd);
@@ -147,7 +162,10 @@ describe.each(Object.keys(LACKS))('Mids map %s', (version) => {
       const back = importMbd(gd, map, asMids(mbd)).build;
       run.forEach((p, i) => {
         const got = back.picks[i]?.power;
-        if (got !== p) wrong.push(`${gd.power(p).n}: exported as ${mbd.PowerEntries[i]!.PowerName || '(no name)'}, read back as ${got === undefined ? 'nothing' : gd.power(got).n}`);
+        if (got !== p)
+          wrong.push(
+            `${gd.power(p).n}: exported as ${mbd.PowerEntries[i]!.PowerName || '(no name)'}, read back as ${got === undefined ? 'nothing' : gd.power(got).n}`,
+          );
       });
     }
     expect(wrong).toEqual([]);
@@ -157,45 +175,50 @@ describe.each(Object.keys(LACKS))('Mids map %s', (version) => {
     expect(midsLacks(gd, map)).toEqual(LACKS[version]!.powers);
   });
 
-  it('sends every enhancement to Mids or a stand-in, and the planner reopens it exactly', { timeout: SLOW }, async () => {
-    const none: string[] = [];
-    const wrong: string[] = [];
-    // each origin's pieces in a build of that origin (a Magic SO comes back as the build's origin's)
-    const byOrigin = new Map<number, number[]>();
-    for (const b of gd.boosts) {
-      if (isLegacyDuplicate(gd, b)) continue;
-      const o = gd.core.origins.find((x) => b.n.split('.')[1]!.startsWith(`${x.n}_`)) ?? gd.core.origins[0]!;
-      byOrigin.set(o.id, [...(byOrigin.get(o.id) ?? []), b.id]);
-    }
-    const sched = gd.core.schedule.power;
-    for (const [origin, boosts] of byOrigin) {
-      for (const run of runs(boosts, sched.length * 6)) {
-        const b = blank(gd, origin);
-        const pri = gd.powerset(b.primary).p;
-        runs(run, 6).forEach((pieces, i) => {
-          b.picks[i] = {
-            power: pri[i % pri.length]!,
-            level: sched[i]!,
-            slots: pieces.map((id) => {
-              const bp = gd.power(id);
-              return { level: sched[i]!, enh: { boost: id, ...(bp.bie && !bp.bup ? { ioLevel: 49 } : {}) } };
-            }),
-          };
-        });
-        const { mbd } = exportMbd(gd, map, b, `#b=${await encodeShare(b)}`);
-        const back = importMbd(gd, map, mbd, { link: await linkedBuild(gd, mbd) }).build;
-        runs(run, 6).forEach((pieces, i) =>
-          pieces.forEach((id, k) => {
-            if (!mbd.PowerEntries[i]!.SlotEntries[k]!.Enhancement) none.push(gd.power(id).n);
-            const got = back.picks[i]?.slots[k]?.enh?.boost;
-            if (got !== id) wrong.push(`${gd.power(id).n}: reopens as ${got === undefined ? 'nothing' : gd.power(got).n}`);
-          }),
-        );
+  it(
+    'sends every enhancement to Mids or a stand-in, and the planner reopens it exactly',
+    { timeout: SLOW },
+    async () => {
+      const none: string[] = [];
+      const wrong: string[] = [];
+      // each origin's pieces in a build of that origin (a Magic SO comes back as the build's origin's)
+      const byOrigin = new Map<number, number[]>();
+      for (const b of gd.boosts) {
+        if (isLegacyDuplicate(gd, b)) continue;
+        const o = gd.core.origins.find((x) => b.n.split('.')[1]!.startsWith(`${x.n}_`)) ?? gd.core.origins[0]!;
+        byOrigin.set(o.id, [...(byOrigin.get(o.id) ?? []), b.id]);
       }
-    }
-    expect(wrong).toEqual([]);
-    expect(none.sort()).toEqual(LACKS[version]!.enh);
-  });
+      const sched = gd.core.schedule.power;
+      for (const [origin, boosts] of byOrigin) {
+        for (const run of runs(boosts, sched.length * 6)) {
+          const b = blank(gd, origin);
+          const pri = gd.powerset(b.primary).p;
+          runs(run, 6).forEach((pieces, i) => {
+            b.picks[i] = {
+              power: pri[i % pri.length]!,
+              level: sched[i]!,
+              slots: pieces.map((id) => {
+                const bp = gd.power(id);
+                return { level: sched[i]!, enh: { boost: id, ...(bp.bie && !bp.bup ? { ioLevel: 49 } : {}) } };
+              }),
+            };
+          });
+          const { mbd } = exportMbd(gd, map, b, `#b=${await encodeShare(b)}`);
+          const back = importMbd(gd, map, mbd, { link: await linkedBuild(gd, mbd) }).build;
+          runs(run, 6).forEach((pieces, i) =>
+            pieces.forEach((id, k) => {
+              if (!mbd.PowerEntries[i]!.SlotEntries[k]!.Enhancement) none.push(gd.power(id).n);
+              const got = back.picks[i]?.slots[k]?.enh?.boost;
+              if (got !== id)
+                wrong.push(`${gd.power(id).n}: reopens as ${got === undefined ? 'nothing' : gd.power(got).n}`);
+            }),
+          );
+        }
+      }
+      expect(wrong).toEqual([]);
+      expect(none.sort()).toEqual(LACKS[version]!.enh);
+    },
+  );
 });
 
 it("keeps the pipeline's epic pool table in step with the app's", () => {

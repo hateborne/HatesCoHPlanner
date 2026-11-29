@@ -62,7 +62,16 @@ export function phoneGeom(st: { w: number; h: number }, label = true): PhoneGeom
   // Back / Next centered in the black tray between the backdrop's bottom frame line and the
   // not-affiliated line; what sits above them stops a few px above that frame line
   const nextY = (TRAY_TOP * vy + st.h - FOOT) / 2;
-  return { w: st.w, h: st.h, titleY: 30 * vy, line, labelY: line + 32, tabsY: line + (label ? 70 : 40), nextY, navTop: TRAY_LINE * vy - 5 };
+  return {
+    w: st.w,
+    h: st.h,
+    titleY: 30 * vy,
+    line,
+    labelY: line + 32,
+    tabsY: line + (label ? 70 : 40),
+    nextY,
+    navTop: TRAY_LINE * vy - 5,
+  };
 }
 
 // the menu button at the top right: three bars `pitch` apart
@@ -142,7 +151,15 @@ export function PhoneTabStrip({
         // an up-down wheel turns the row; a sideways one already scrolls it
         if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY;
       }}
-      style={{ left: x, top: y - PHONE_TAB_ROW / 2, width, height: PHONE_TAB_ROW, overflowX: 'auto', overflowY: 'hidden', touchAction: 'pan-x' }}
+      style={{
+        left: x,
+        top: y - PHONE_TAB_ROW / 2,
+        width,
+        height: PHONE_TAB_ROW,
+        overflowX: 'auto',
+        overflowY: 'hidden',
+        touchAction: 'pan-x',
+      }}
     >
       <div style={{ position: 'relative', width: labels.length * cell, height: PHONE_TAB_ROW }}>
         {labels.map((l, i) => {
@@ -168,7 +185,17 @@ export function PhoneTabStrip({
         })}
         {/* LockFlash's shape, in green */}
         {flash !== undefined && labels[flash] !== undefined ? (
-          <div className="abs unlock-flash" style={{ left: flash * cell + bulb - 19 * s, top: PHONE_TAB_ROW / 2 - 16 * s, width: cell - bulb - 8 + 17 * s, height: 32 * s, borderRadius: 16 * s, zIndex: 20 }} />
+          <div
+            className="abs unlock-flash"
+            style={{
+              left: flash * cell + bulb - 19 * s,
+              top: PHONE_TAB_ROW / 2 - 16 * s,
+              width: cell - bulb - 8 + 17 * s,
+              height: 32 * s,
+              borderRadius: 16 * s,
+              zIndex: 20,
+            }}
+          />
         ) : null}
       </div>
     </div>
@@ -212,7 +239,8 @@ export function phoneDesc(g: PhoneGeom, above = 0): Rect {
  * @param props.width Width of the row (default: the stage less both margins).
  * @param props.disabled Tabs shown grey and not tappable (nothing to choose there yet).
  * @param props.flash A tab that blinks green twice as it appears (it just became available).
- * @param props.testId The sliding row's data-testid (default "tabs"; a pane over a screen with tabs of its own names another).
+ * @param props.testId The sliding row's data-testid (default "tabs"; a pane over a screen with tabs
+ *   of its own names another).
  */
 export function PhoneTabs({
   skin,
@@ -247,7 +275,22 @@ export function PhoneTabs({
   const s = 1.3;
   const bulb = 22 * s + 4; // the check box's center from the cell's left edge
   const at = (i: number) => ({ cx: x + i * cell + bulb, cy: y0, wd: cell - bulb - 8 });
-  if (labels.length > 3) return <PhoneTabStrip skin={skin} labels={labels} active={active} onChange={onChange} y={y0} x={x} width={wd} disabled={disabled} flash={flash} clickSounds={clickSounds} testId={testId} />;
+  if (labels.length > 3)
+    return (
+      <PhoneTabStrip
+        skin={skin}
+        labels={labels}
+        active={active}
+        onChange={onChange}
+        y={y0}
+        x={x}
+        width={wd}
+        disabled={disabled}
+        flash={flash}
+        clickSounds={clickSounds}
+        testId={testId}
+      />
+    );
   return (
     <>
       {labels.map((l, i) => {
@@ -275,7 +318,19 @@ export function PhoneTabs({
         ? (() => {
             const { cx, cy, wd: w } = at(flash);
             // LockFlash's shape, in green
-            return <div className="abs unlock-flash" style={{ left: cx - 19 * s, top: cy - 16 * s, width: w + 17 * s, height: 32 * s, borderRadius: 16 * s, zIndex: 20 }} />;
+            return (
+              <div
+                className="abs unlock-flash"
+                style={{
+                  left: cx - 19 * s,
+                  top: cy - 16 * s,
+                  width: w + 17 * s,
+                  height: 32 * s,
+                  borderRadius: 16 * s,
+                  zIndex: 20,
+                }}
+              />
+            );
           })()
         : null}
     </>

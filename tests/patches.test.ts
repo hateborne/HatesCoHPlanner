@@ -23,7 +23,9 @@ function mbdFromChunk(text: string): Mbd {
 }
 
 // Infinitum (Invulnerability / Super Strength Tanker), made in Mids on Issue 28, Page 3 data
-const infinitum = mbdFromChunk(readFileSync(join(process.cwd(), 'tests', 'fixtures', 'builds', 'infinitum-tanker-inv-ss.txt'), 'utf-8'));
+const infinitum = mbdFromChunk(
+  readFileSync(join(process.cwd(), 'tests', 'fixtures', 'builds', 'infinitum-tanker-inv-ss.txt'), 'utf-8'),
+);
 
 const VS: GameVersions = {
   default: 'i28p4',
@@ -56,7 +58,10 @@ describe('game patches', () => {
     expect(t({ patch: 'i28p4', version: 'i28p3' })).toEqual(['i28p3', false]); // the planner's own export
     // exact data for a patch wins over approximate data for it, in either order
     const approx = { id: 'i28p3m', label: 'Issue 28, Page 3 (approximate)', hash: '', patch: 'i28p3', approx: true };
-    for (const versions of [[approx, ...VS.versions], [...VS.versions, approx]]) {
+    for (const versions of [
+      [approx, ...VS.versions],
+      [...VS.versions, approx],
+    ]) {
       expect(importTarget({ ...VS, versions }, { patch: 'i28p3' }).version.id).toBe('i28p3');
       expect(importTarget({ ...VS, versions }, { patch: 'i28p2' }).version.id).toBe('i28p3');
     }
@@ -82,15 +87,28 @@ describe('game patches', () => {
   });
 
   it('opens a current Page 4 Mids build on the default version, not on older data', () => {
-    const stalker = JSON.parse(readFileSync(join(process.cwd(), 'tests', 'fixtures', 'builds', 'elec-sonic-stalker-leveling.mbd'), 'utf-8')) as Mbd;
+    const stalker = JSON.parse(
+      readFileSync(join(process.cwd(), 'tests', 'fixtures', 'builds', 'elec-sonic-stalker-leveling.mbd'), 'utf-8'),
+    ) as Mbd;
     expect(stalker.BuiltWith?.DatabaseVersion).toBe('2026.10.8.3');
-    expect(importTarget(loadVersionIndex(), midsMadeOn(stalker))).toMatchObject({ version: { id: 'i28p4' }, move: false });
+    expect(importTarget(loadVersionIndex(), midsMadeOn(stalker))).toMatchObject({
+      version: { id: 'i28p4' },
+      move: false,
+    });
   });
 
-  it('reads the game version from the planner\'s own Mids exports', () => {
-    expect(midsMadeOn({ ...infinitum, BuiltWith: { App: PLANNER_APP, DatabaseVersion: '2025.12.1240', GameVersion: 'i28p3' } })).toEqual({ patch: 'i28p3', version: 'i28p3' });
+  it("reads the game version from the planner's own Mids exports", () => {
+    expect(
+      midsMadeOn({
+        ...infinitum,
+        BuiltWith: { App: PLANNER_APP, DatabaseVersion: '2025.12.1240', GameVersion: 'i28p3' },
+      }),
+    ).toEqual({ patch: 'i28p3', version: 'i28p3' });
     // exports from before versions were recorded were all made on Issue 28, Page 4
-    expect(midsMadeOn({ ...infinitum, BuiltWith: { App: PLANNER_APP, DatabaseVersion: '2025.12.1240' } })).toEqual({ patch: 'i28p4', version: 'i28p4' });
+    expect(midsMadeOn({ ...infinitum, BuiltWith: { App: PLANNER_APP, DatabaseVersion: '2025.12.1240' } })).toEqual({
+      patch: 'i28p4',
+      version: 'i28p4',
+    });
     expect(midsMadeOn(infinitum)).toEqual({ patch: 'i28p3' });
     expect(midsMadeOn(undefined)).toBeUndefined();
   });
@@ -100,7 +118,10 @@ describe('game patches', () => {
     const comment = "Hate's CoH Planner build: https://hateborne.github.io/HatesCoHPlanner/Homecoming/#b=x";
     expect(midsMadeOn({ ...saved, Comment: `${comment}\ni28p3` })).toEqual({ patch: 'i28p3', version: 'i28p3' });
     expect(midsMadeOn({ ...saved, Comment: `${comment}\r\ni28p3\r\n` })).toEqual({ patch: 'i28p3', version: 'i28p3' });
-    expect(importTarget(loadVersionIndex(), midsMadeOn({ ...saved, Comment: `${comment}\ni28p3` }))).toMatchObject({ version: { id: 'i28p3' }, move: false });
+    expect(importTarget(loadVersionIndex(), midsMadeOn({ ...saved, Comment: `${comment}\ni28p3` }))).toMatchObject({
+      version: { id: 'i28p3' },
+      move: false,
+    });
     // only alone on the last line
     expect(midsMadeOn({ ...saved, Comment: 'made on i28p3' })).toBeUndefined();
     expect(midsMadeOn({ ...saved, Comment: `${comment}\ni28p3\nmy notes` })).toBeUndefined();
@@ -165,7 +186,11 @@ describe('Infinitum, a Page 3 build', () => {
     expect(after.level).toBe(23);
     expect(after.slots.map((s) => s.enh)).toEqual(before.slots.map((s) => s.enh));
     // every slot level still grants exactly what it did
-    const count = (b: typeof build) => new BuildRules(gd, b).entries().flatMap((e) => e.slots.slice(1).map((s) => s.level)).sort((a, b) => a - b);
+    const count = (b: typeof build) =>
+      new BuildRules(gd, b)
+        .entries()
+        .flatMap((e) => e.slots.slice(1).map((s) => s.level))
+        .sort((a, b) => a - b);
     expect(count(fit.build)).toEqual(count(build));
     // the input is left as it was
     expect(build.picks[11]?.power).toBe(ko);

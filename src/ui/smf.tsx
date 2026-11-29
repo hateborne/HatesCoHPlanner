@@ -174,7 +174,12 @@ export function smfColor(v: string): string {
 }
 
 function entities(s: string): string {
-  return s.replace(/&nbsp;/g, '\u00a0').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+  return s
+    .replace(/&nbsp;/g, '\u00a0')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&');
 }
 
 /**
@@ -194,7 +199,15 @@ export function smf(text: string | undefined): ReactNode {
     if (!s) return;
     const t = entities(s);
     const c = colors[colors.length - 1];
-    out.push(c ? <span key={k++} style={{ color: c }}>{t}</span> : <Fragment key={k++}>{t}</Fragment>);
+    out.push(
+      c ? (
+        <span key={k++} style={{ color: c }}>
+          {t}
+        </span>
+      ) : (
+        <Fragment key={k++}>{t}</Fragment>
+      ),
+    );
   };
   for (let m = re.exec(text); m; m = re.exec(text)) {
     push(text.slice(last, m.index));

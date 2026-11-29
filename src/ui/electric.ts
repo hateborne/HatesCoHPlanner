@@ -1,4 +1,7 @@
-/** The electric flash's timing (electric_initEx / electric_drawAll, uiFx.c), kept apart from the component for tests. */
+/**
+ * The electric flash's timing (electric_initEx / electric_drawAll, uiFx.c), kept apart from the
+ * component for tests.
+ */
 
 export const TICK_MS = 1000 / 30; // TIMESTEP = 30 x elapsed seconds (gfx.c)
 const MAX_STEP = 30; // gfx.c caps TIMESTEP at 30

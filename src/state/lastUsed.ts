@@ -72,5 +72,6 @@ export function trackUse(target: Pick<Window, 'addEventListener'>, clock: () => 
     written = now;
     markUsed(now);
   };
-  for (const type of ['pointerdown', 'keydown', 'wheel'] as const) target.addEventListener(type, used, { capture: true, passive: true });
+  for (const type of ['pointerdown', 'keydown', 'wheel'] as const)
+    target.addEventListener(type, used, { capture: true, passive: true });
 }

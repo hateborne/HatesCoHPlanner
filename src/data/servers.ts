@@ -18,12 +18,28 @@ export interface GameServer {
   logo: string; // its logo under the site base (public/servers/)
   midsDb?: string; // the name Mids gives its database (BuiltWith.Database); none: Mids has no database for it
   buildSave: boolean; // its game client writes /build_save files (build.txt) the planner can import
-  versionPrefix?: string; // every game version id of its starts with this (the pipeline enforces it); the default server has none
-  ioLevelsAbove?: number; // how far an IO or set piece's level may be above the character's and still work; omitted: the boost effect table's length - 1 (3, Homecoming's client)
-  infoPvp?: 'listed'; // its client's power info lists PvP-only effect groups too (it tests no group flags: Thunderspy.exe power_AddEffects 0x1404da680); the version's info file carries those groups
-  infoRequires?: 'ownGroup'; // its client's power info reads an effect's requirements (infoRequires and the requirement notes) on the effect's own group only (Thunderspy.exe 0x1404d4cc0, from power_AddEffects and getTotalDamage 0x1404d6070); omitted: Homecoming's client, which reads every group above it too
-  infoFriendNotes?: true; // its client's power info notes on a line whose group's requirement names the target whom it applies to, "Applies to enemies" / "Applies to allies" (Thunderspy.exe's requirement notes 0x1404d2f00, from power_AddEffects; not for the damage total); omitted: Homecoming's client, which has no such note
-  tagModes?: 'ownTag'; // its client's power info reads a group's tag mode (getChanceModString, getChanceModValue) from the group's own first tag only and knows no ASTeamCrit (Thunderspy.exe); omitted: Homecoming's client, which also reads its parent groups' first tags
+  // every game version id of its starts with this (the pipeline enforces it); the default server
+  // has none
+  versionPrefix?: string;
+  // how far an IO or set piece's level may be above the character's and still work; omitted: the
+  // boost effect table's length - 1 (3, Homecoming's client)
+  ioLevelsAbove?: number;
+  // its client's power info lists PvP-only effect groups too (it tests no group flags:
+  // Thunderspy.exe power_AddEffects 0x1404da680); the version's info file carries those groups
+  infoPvp?: 'listed';
+  // its client's power info reads an effect's requirements (infoRequires and the requirement notes)
+  // on the effect's own group only (Thunderspy.exe 0x1404d4cc0, from power_AddEffects and
+  // getTotalDamage 0x1404d6070); omitted: Homecoming's client, which reads every group above it too
+  infoRequires?: 'ownGroup';
+  // its client's power info notes on a line whose group's requirement names the target whom it
+  // applies to, "Applies to enemies" / "Applies to allies" (Thunderspy.exe's requirement notes
+  // 0x1404d2f00, from power_AddEffects; not for the damage total); omitted: Homecoming's client,
+  // which has no such note
+  infoFriendNotes?: true;
+  // its client's power info reads a group's tag mode (getChanceModString, getChanceModValue) from
+  // the group's own first tag only and knows no ASTeamCrit (Thunderspy.exe); omitted: Homecoming's
+  // client, which also reads its parent groups' first tags
+  tagModes?: 'ownTag';
 }
 
 /** The server new visitors start on (the most played), and the one builds without a server belong to. */
@@ -42,14 +58,35 @@ export const PAGES_BASE = '/HatesCoHPlanner/';
  * (public/servers/rebirth.webp); it gets an entry here once its data is exported (to data/rebirth/).
  */
 export const SERVERS: readonly GameServer[] = [
-  { id: 'homecoming', label: 'Homecoming', path: 'Homecoming', data: 'data/', logo: 'servers/homecoming.webp', midsDb: 'Homecoming', buildSave: true },
+  {
+    id: 'homecoming',
+    label: 'Homecoming',
+    path: 'Homecoming',
+    data: 'data/',
+    logo: 'servers/homecoming.webp',
+    midsDb: 'Homecoming',
+    buildSave: true,
+  },
   // Thunderspy's client has no /build_save, and MidsReborn has no Thunderspy database. Its
   // power_MinBoostUseLevel gives an IO or set piece (BoostIgnoreEffectiveness) no levels below its
   // own: MAX(MinSlotLevel, level), where Homecoming's takes level - 3 (seen in Thunderspy.exe). Its
   // power info reads tag modes from a group's own first tag (tagModes, Thunderspy.exe 0x1404d1f90)
   // and checks requirements on an effect's own group only (infoRequires, 0x1404d4cc0), and notes whom
   // a line applies to (infoFriendNotes, 0x1404d2f00)
-  { id: 'thunderspy', label: 'Thunderspy', path: 'Thunderspy', data: 'data/thunderspy/', logo: 'servers/thunderspy.webp', buildSave: false, versionPrefix: 'ts', ioLevelsAbove: 0, tagModes: 'ownTag', infoRequires: 'ownGroup', infoPvp: 'listed', infoFriendNotes: true },
+  {
+    id: 'thunderspy',
+    label: 'Thunderspy',
+    path: 'Thunderspy',
+    data: 'data/thunderspy/',
+    logo: 'servers/thunderspy.webp',
+    buildSave: false,
+    versionPrefix: 'ts',
+    ioLevelsAbove: 0,
+    tagModes: 'ownTag',
+    infoRequires: 'ownGroup',
+    infoPvp: 'listed',
+    infoFriendNotes: true,
+  },
 ];
 
 /**
@@ -204,7 +241,12 @@ export function serverInLink(text: string, base: string, host?: string): NamedSe
  * @return The path to go to, or null (no server named, or already that server's own page, which
  *   must not redirect to itself).
  */
-export function notFoundRedirect(pathname: string, base: string, paths: readonly string[], was?: string): string | null {
+export function notFoundRedirect(
+  pathname: string,
+  base: string,
+  paths: readonly string[],
+  was?: string,
+): string | null {
   let path = pathname;
   let moved = false;
   if (was && was !== base) {

@@ -98,7 +98,7 @@ describe("powerInfo: the client's line order", () => {
     expect(got.indexOf('176.85 smashing damage on target / Only at Combo Level 0')).toBeLessThan(got.length - 1);
   });
 
-  it('puts an ammo group\'s own debuff after the hits of its sub-groups (Executioner\'s Shot, in game)', () => {
+  it("puts an ammo group's own debuff after the hits of its sub-groups (Executioner's Shot, in game)", () => {
     const got = lines('class_sentinel', 'sentinel_ranged.dual_pistols.executioners_shot');
     expect(got.slice(0, 4)).toEqual([
       '129.69 lethal damage on target / Only using Standard Ammo',
@@ -120,9 +120,17 @@ describe("powerInfo: damage by the client's chance rule (getTotalDamage)", () =>
 
   it("counts a hit at its own group's chance, never its parents' nor its tick chance (in game)", () => {
     // the four Opportunity crits (tick chance 0) count whole, the ammo groups above them (0) aside
-    expect(dmg('class_sentinel', 'sentinel_ranged.dual_pistols.executioners_shot')).toEqual(['337.18', '201.91', '28.89']);
+    expect(dmg('class_sentinel', 'sentinel_ranged.dual_pistols.executioners_shot')).toEqual([
+      '337.18',
+      '201.91',
+      '28.89',
+    ]);
     // Thunder Strike: the team-crit sub-groups count whole, their 0.07 parent aside
-    expect(dmg('class_stalker', 'stalker_melee.electrical_melee.lightning_clap')).toEqual(['331.45', '131.01', '14.71']);
+    expect(dmg('class_stalker', 'stalker_melee.electrical_melee.lightning_clap')).toEqual([
+      '331.45',
+      '131.01',
+      '14.71',
+    ]);
   });
 
   it('leaves the powers the rules agree on as they were (in game)', () => {
@@ -135,7 +143,8 @@ describe("powerInfo: damage by the client's chance rule (getTotalDamage)", () =>
 describe("powerInfo: the client's wording and rows (Homecoming, the owner's screenshots, November 17, 2026)", () => {
   const info = (cls: string, name: string, level = 49) =>
     powerInfo(gd, gd.archetypeByName.get(cls)!, gd.powerByName.get(name)!, level, null);
-  const lines = (i: ReturnType<typeof info>) => i.effects.map((e) => [segText(e.line), ...e.notes.map(segText)].join(' / '));
+  const lines = (i: ReturnType<typeof info>) =>
+    i.effects.map((e) => [segText(e.line), ...e.notes.map(segText)].join(' / '));
 
   it('words a Current defense as "strength to" (Hail of Bullets)', () => {
     expect(lines(info('class_sentinel', 'sentinel_ranged.dual_pistols.hail_of_bullets')).slice(0, 3)).toEqual([
@@ -147,15 +156,33 @@ describe("powerInfo: the client's wording and rows (Homecoming, the owner's scre
 
   it("lists no damage type the client can't name, and a Chain power's area (Vulnerability, level 2)", () => {
     const v = info('class_sentinel', 'inherent.inherent.vulnerability', 1);
-    const res = lines(v).filter((l) => l.includes('resistance to')).map((l) => l.replace(/^-15\.00% resistance to (.*) for 15\.00s on target.*$/, '$1'));
-    expect(res).toEqual(['all damage', 'endurance', 'to hit', 'confuse', 'terrorize', 'hold', 'immobilize', 'stun', 'sleep', 'regeneration rate', 'recovery rate', 'recharge', 'Endurance Cost']);
+    const res = lines(v)
+      .filter((l) => l.includes('resistance to'))
+      .map((l) => l.replace(/^-15\.00% resistance to (.*) for 15\.00s on target.*$/, '$1'));
+    expect(res).toEqual([
+      'all damage',
+      'endurance',
+      'to hit',
+      'confuse',
+      'terrorize',
+      'hold',
+      'immobilize',
+      'stun',
+      'sleep',
+      'regeneration rate',
+      'recovery rate',
+      'recharge',
+      'Endurance Cost',
+    ]);
     expect(rows(v.target)['Effect Area:']).toBe('Chain -- 15.00 ft. jump distance (5 targets max)');
   });
 });
 
 describe("powerInfo: the owner's second round of checks (Homecoming, level 50, November 17, 2026)", () => {
-  const info = (cls: string, name: string) => powerInfo(gd, gd.archetypeByName.get(cls)!, gd.powerByName.get(name)!, 49, null);
-  const lines = (i: ReturnType<typeof info>) => i.effects.map((e) => [segText(e.line), ...e.notes.map(segText)].join(' / '));
+  const info = (cls: string, name: string) =>
+    powerInfo(gd, gd.archetypeByName.get(cls)!, gd.powerByName.get(name)!, 49, null);
+  const lines = (i: ReturnType<typeof info>) =>
+    i.effects.map((e) => [segText(e.line), ...e.notes.map(segText)].join(' / '));
 
   it("counts Liquid Nitrogen's Containment damage: the client's note needs one exact run of tokens", () => {
     const s = rows(info('class_controller', 'controller_control.arsenal_control.liquid_nitrogen').stats);
@@ -186,20 +213,35 @@ describe("powerInfo: the owner's second round of checks (Homecoming, level 50, N
   it("lists a Corruptor's Scourge hit as a second bare line", () => {
     const i = info('class_corruptor', 'corruptor_ranged.dark_blast.dark_blast');
     expect(rows(i.stats)['Average Damage:']).toBe('83.42');
-    expect(lines(i)).toEqual(['41.71 negative energy damage on target', '41.71 negative energy damage on target', '-7.50% to hit for 6.00s on target']);
+    expect(lines(i)).toEqual([
+      '41.71 negative energy damage on target',
+      '41.71 negative energy damage on target',
+      '-7.50% to hit for 6.00s on target',
+    ]);
   });
 
   it('still names a toxic attack type', () => {
-    expect(rows(info('class_tanker', 'tanker_melee.radiation_melee.atom_smasher').target)['Attack Types:']).toBe('AoE defense, toxic defense');
+    expect(rows(info('class_tanker', 'tanker_melee.radiation_melee.atom_smasher').target)['Attack Types:']).toBe(
+      'AoE defense, toxic defense',
+    );
   });
 });
 
 describe('powerInfo: "all damage" and "all defense" groups (markAllTypes, both clients)', () => {
   const at = gd.archetypeByName.get('class_blaster')!;
   const base = gd.powerByName.get('blaster_ranged.fire_blast.flares')!;
-  const res = (a: number[], sc: number) => ({ a, asp: 'Resistance', t: 'Magnitude', tg: 'Caster', tbl: 'Ranged_Res_Dmg', sc });
+  const res = (a: number[], sc: number) => ({
+    a,
+    asp: 'Resistance',
+    t: 'Magnitude',
+    tg: 'Caster',
+    tbl: 'Ranged_Res_Dmg',
+    sc,
+  });
   const lines = (m: ReturnType<typeof res>[]) =>
-    powerInfo(gd, at, { ...base, act: undefined, eff: m.map((x) => ({ m: [x] })) }, 49, null).effects.map((e) => segText(e.line).replace(/^\+?[\d.]+% /, ''));
+    powerInfo(gd, at, { ...base, act: undefined, eff: m.map((x) => ({ m: [x] })) }, 49, null).effects.map((e) =>
+      segText(e.line).replace(/^\+?[\d.]+% /, ''),
+    );
   const EIGHT = [0, 4, 8, 12, 16, 20, 24, 36];
 
   it('groups the eight types across separate effects of equal value', () => {
@@ -222,7 +264,10 @@ describe('powerInfo: "all damage" and "all defense" groups (markAllTypes, both c
   });
 
   it('shows a second group for a second effect with every type', () => {
-    expect(lines([res(EIGHT, 1), res(EIGHT, 2)])).toEqual(['resistance to all damage on self', 'resistance to all damage on self']);
+    expect(lines([res(EIGHT, 1), res(EIGHT, 2)])).toEqual([
+      'resistance to all damage on self',
+      'resistance to all damage on self',
+    ]);
   });
 
   it('passes over a second effect once a ninth type has taken the value (Stealth, Homecoming)', () => {
@@ -233,13 +278,23 @@ describe('powerInfo: "all damage" and "all defense" groups (markAllTypes, both c
 
   it('counts a hidden effect towards a group, as the client walks every effect', () => {
     // the toxic type sits in a HideFromInfo group: not listed, yet it completes the group
-    const p = { ...base, act: undefined, eff: [{ m: [res(EIGHT.slice(0, 7), 1)] }, { fl: ['HideFromInfo'], m: [res([36], 1)] }] };
+    const p = {
+      ...base,
+      act: undefined,
+      eff: [{ m: [res(EIGHT.slice(0, 7), 1)] }, { fl: ['HideFromInfo'], m: [res([36], 1)] }],
+    };
     const got = powerInfo(gd, at, p, 49, null).effects.map((e) => segText(e.line).replace(/^\+?[\d.]+% /, ''));
     expect(got).toEqual(['resistance to all damage on self']);
   });
 
   it('keeps a lone toxic defense line (no group): Invincibility, Homecoming', () => {
-    const inv = powerInfo(gd, gd.archetypeByName.get('class_tanker')!, gd.powerByName.get('tanker_defense.invulnerability.invincibility')!, 49, null);
+    const inv = powerInfo(
+      gd,
+      gd.archetypeByName.get('class_tanker')!,
+      gd.powerByName.get('tanker_defense.invulnerability.invincibility')!,
+      49,
+      null,
+    );
     expect(inv.effects.some((e) => segText(e.line).includes('toxic defense'))).toBe(true);
   });
 });
@@ -248,7 +303,9 @@ describe('powerInfo: a Constant or Expression effect without a stored magnitude 
   // the pipeline leaves a magnitude of 1 out (export.py); the client shows the template's own
   // (modGetMagnitudeAndDuration), as the Singularity's Gravitational Pull shows "1.00 magnitude repel"
   const lines = (name: string, cls: string) =>
-    powerInfo(gd, gd.archetypeByName.get(cls)!, gd.powerByName.get(name.toLowerCase())!, 49, null).effects.map((e) => segText(e.line));
+    powerInfo(gd, gd.archetypeByName.get(cls)!, gd.powerByName.get(name.toLowerCase())!, 49, null).effects.map((e) =>
+      segText(e.line),
+    );
 
   it("Inner Will's mez lines (Expressions)", () => {
     const l = lines('Blaster_Support.Martial_Manipulation.Inner_Will', 'class_blaster');

@@ -12,6 +12,7 @@ Adds three Homecoming rules on top of parse_bin.BinReader + parse7_patch:
 Records are read whole and must land exactly on their datasum end; a record that fails is
 re-read leniently, flagged `_partial`, and counted so the pipeline can gate on zero.
 """
+
 from __future__ import annotations
 
 import struct
@@ -60,7 +61,7 @@ class P7Reader(PB.BinReader):
         if not n:
             return None
         size = self.u32()
-        raw = self.data[self.pos:self.pos + size]
+        raw = self.data[self.pos : self.pos + size]
         self.pos += size
         words = list(struct.unpack_from(f"<{size // 4}I", raw)) if size >= 4 else []
         strings = {}
@@ -127,8 +128,11 @@ def load_member(pigg: Path, member: str) -> bytes:
     with open(pigg, "rb") as f:
         entries = [x for x in pex.read_directory(f)]
         paths = [x["path"].replace("\\", "/") for x in entries]
-        i = paths.index(member) if member in paths else \
-            next(j for j, p in enumerate(paths) if p.lower() == member.lower())
+        i = (
+            paths.index(member)
+            if member in paths
+            else next(j for j, p in enumerate(paths) if p.lower() == member.lower())
+        )
         e = entries[i]
         f.seek(e["offset"])
         raw = f.read(e["packSize"]) if e["packSize"] else f.read(e["size"])
@@ -151,8 +155,9 @@ class DecodeResult:
     partial: list = field(default_factory=list)  # (index, error) for records re-read leniently
 
 
-def decode_earray(data: bytes, table, inline_links: bool = False, limit: int | None = None,
-                  wrapper=None) -> DecodeResult:
+def decode_earray(
+    data: bytes, table, inline_links: bool = False, limit: int | None = None, wrapper=None
+) -> DecodeResult:
     """Decode a bin whose top table is one earray of `table` structs.
 
     @param data Inflated bin bytes.

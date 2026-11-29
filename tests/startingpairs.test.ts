@@ -9,7 +9,15 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { GameData } from '../src/data/gamedata.ts';
 import type { Archetype, Powerset } from '../src/data/types.ts';
 import { newBuild, type Build } from '../src/engine/build.ts';
-import { BuildRules, buildPairProblem, pairProblem, setFitsWith, setsGoTogether, startingLocks, startingSets } from '../src/engine/rules.ts';
+import {
+  BuildRules,
+  buildPairProblem,
+  pairProblem,
+  setFitsWith,
+  setsGoTogether,
+  startingLocks,
+  startingSets,
+} from '../src/engine/rules.ts';
 import { checkBuild } from '../src/engine/validate.ts';
 import { decodeShare } from '../src/io/share.ts';
 import { PAIR_WARNING_TITLE, useStore, warnInvalidPair } from '../src/state/store.ts';
@@ -22,14 +30,41 @@ const set = (name: string) => gd.powerset(sid(gd, name));
 
 // every pair Homecoming forbids: Shield Defense with the bladed and spiked melee sets
 const SHIELD_PAIRS: { at: string; shield: string; melee: string[]; meleeIsPrimary: boolean }[] = [
-  { at: 'Class_Tanker', shield: 'Tanker_Defense.Shield_Defense', melee: ['Claws', 'Dual_Blades', 'Katana', 'Spines', 'Staff_Fighting', 'Titan_Weapons'].map((n) => `Tanker_Melee.${n}`), meleeIsPrimary: false },
-  { at: 'Class_Brute', shield: 'Brute_Defense.Shield_Defense', melee: ['Claws', 'Dual_Blades', 'Katana', 'Spines', 'Staff_Fighting', 'Titan_Weapons'].map((n) => `Brute_Melee.${n}`), meleeIsPrimary: true },
-  { at: 'Class_Scrapper', shield: 'Scrapper_Defense.Shield_Defense', melee: ['Claws', 'Dual_Blades', 'Katana', 'Quills', 'Staff_Fighting', 'Titan_Weapons'].map((n) => `Scrapper_Melee.${n}`), meleeIsPrimary: true },
-  { at: 'Class_Stalker', shield: 'Stalker_Defense.Shield_Defense', melee: ['Claws', 'Dual_Blades', 'Ninja_Sword', 'Spines', 'Staff_Fighting'].map((n) => `Stalker_Melee.${n}`), meleeIsPrimary: true },
+  {
+    at: 'Class_Tanker',
+    shield: 'Tanker_Defense.Shield_Defense',
+    melee: ['Claws', 'Dual_Blades', 'Katana', 'Spines', 'Staff_Fighting', 'Titan_Weapons'].map(
+      (n) => `Tanker_Melee.${n}`,
+    ),
+    meleeIsPrimary: false,
+  },
+  {
+    at: 'Class_Brute',
+    shield: 'Brute_Defense.Shield_Defense',
+    melee: ['Claws', 'Dual_Blades', 'Katana', 'Spines', 'Staff_Fighting', 'Titan_Weapons'].map(
+      (n) => `Brute_Melee.${n}`,
+    ),
+    meleeIsPrimary: true,
+  },
+  {
+    at: 'Class_Scrapper',
+    shield: 'Scrapper_Defense.Shield_Defense',
+    melee: ['Claws', 'Dual_Blades', 'Katana', 'Quills', 'Staff_Fighting', 'Titan_Weapons'].map(
+      (n) => `Scrapper_Melee.${n}`,
+    ),
+    meleeIsPrimary: true,
+  },
+  {
+    at: 'Class_Stalker',
+    shield: 'Stalker_Defense.Shield_Defense',
+    melee: ['Claws', 'Dual_Blades', 'Ninja_Sword', 'Spines', 'Staff_Fighting'].map((n) => `Stalker_Melee.${n}`),
+    meleeIsPrimary: true,
+  },
 ];
 
 /** @return Primary and secondary of a Shield Defense pair, in the archetype's order. */
-const ordered = (g: (typeof SHIELD_PAIRS)[number], melee: string): [string, string] => (g.meleeIsPrimary ? [melee, g.shield] : [g.shield, melee]);
+const ordered = (g: (typeof SHIELD_PAIRS)[number], melee: string): [string, string] =>
+  g.meleeIsPrimary ? [melee, g.shield] : [g.shield, melee];
 
 /**
  * Whether the level-up wizard can always make level 1's two picks: some primary power, and after
@@ -42,14 +77,25 @@ const ordered = (g: (typeof SHIELD_PAIRS)[number], melee: string): [string, stri
  * @return True when no first pick leaves the second without a power.
  */
 function wizardStarts(data: GameData, at: Archetype, pri: Powerset, sec: Powerset): boolean {
-  const b = newBuild({ dataVersion: data.core.manifest.dataVersion, at: at.id, origin: data.core.origins[0]!.id, alignment: 'Hero', primary: pri.id, secondary: sec.id, pickCount: data.core.schedule.power.length });
+  const b = newBuild({
+    dataVersion: data.core.manifest.dataVersion,
+    at: at.id,
+    origin: data.core.origins[0]!.id,
+    alignment: 'Hero',
+    primary: pri.id,
+    secondary: sec.id,
+    pickCount: data.core.schedule.power.length,
+  });
   const r0 = new BuildRules(data, b);
   // level 1's picks: only powers available at level 1 can be taken
   const firsts = pri.p.filter((p, i) => pri.av[i] === 0 && r0.powerOption(p, 0).state === 'available');
   return (
     firsts.length > 0 &&
     firsts.every((first) => {
-      const r = new BuildRules(data, { ...b, picks: b.picks.map((x, i) => (i === 0 ? { power: first, level: 0, slots: [{ level: 0 }] } : x)) });
+      const r = new BuildRules(data, {
+        ...b,
+        picks: b.picks.map((x, i) => (i === 0 ? { power: first, level: 0, slots: [{ level: 0 }] } : x)),
+      });
       return sec.p.some((p, i) => sec.av[i] === 0 && r.powerOption(p, 1).state === 'available');
     })
   );
@@ -63,15 +109,18 @@ const OTHER_PAIRS: Record<string, string[]> = {
 };
 
 describe('setsGoTogether', () => {
-  it.each(SHIELD_PAIRS.map((g) => [g.at, g] as const))("%s: Shield Defense can't go with the bladed and spiked melee sets", (_, g) => {
-    for (const melee of g.melee) {
-      const [pri, sec] = ordered(g, melee);
-      expect(setsGoTogether(gd, arch(g.at), set(pri), set(sec)), `${pri} + ${sec}`).toBe(false);
-      // both ways: the creator greys either set once the other is chosen
-      expect(setFitsWith(gd, arch(g.at), set(melee), set(g.shield)), `${melee} with ${g.shield}`).toBe(false);
-      expect(setFitsWith(gd, arch(g.at), set(g.shield), set(melee)), `${g.shield} with ${melee}`).toBe(false);
-    }
-  });
+  it.each(SHIELD_PAIRS.map((g) => [g.at, g] as const))(
+    "%s: Shield Defense can't go with the bladed and spiked melee sets",
+    (_, g) => {
+      for (const melee of g.melee) {
+        const [pri, sec] = ordered(g, melee);
+        expect(setsGoTogether(gd, arch(g.at), set(pri), set(sec)), `${pri} + ${sec}`).toBe(false);
+        // both ways: the creator greys either set once the other is chosen
+        expect(setFitsWith(gd, arch(g.at), set(melee), set(g.shield)), `${melee} with ${g.shield}`).toBe(false);
+        expect(setFitsWith(gd, arch(g.at), set(g.shield), set(melee)), `${g.shield} with ${melee}`).toBe(false);
+      }
+    },
+  );
 
   it.each([
     ['Class_Tanker', 'Tanker_Defense.Shield_Defense', 'Tanker_Melee.Super_Strength'],
@@ -86,11 +135,15 @@ describe('setsGoTogether', () => {
 
   it.each(Object.keys(OTHER_PAIRS))('%s: forbids no other pair New Build offers', (v) => {
     const data = loadData(v);
-    const want = [...SHIELD_PAIRS.flatMap((g) => g.melee.map((m) => ordered(g, m).join(' + '))), ...OTHER_PAIRS[v]!].sort();
+    const want = [
+      ...SHIELD_PAIRS.flatMap((g) => g.melee.map((m) => ordered(g, m).join(' + '))),
+      ...OTHER_PAIRS[v]!,
+    ].sort();
     const got: string[] = [];
     for (const at of data.core.archetypes) {
       for (const p of startingSets(data, at.cats.pri, at)) {
-        for (const s of startingSets(data, at.cats.sec, at)) if (!setsGoTogether(data, at, p, s)) got.push(`${p.n} + ${s.n}`);
+        for (const s of startingSets(data, at.cats.sec, at))
+          if (!setsGoTogether(data, at, p, s)) got.push(`${p.n} + ${s.n}`);
       }
     }
     expect(got.sort()).toEqual(want);
@@ -100,20 +153,24 @@ describe('setsGoTogether', () => {
   // the default version, and an older version's archetypes whose pairs differ from it (its data
   // never changes, and the forbidden lists above pin the rest)
   const SWEEP: Record<string, string[] | undefined> = { i28p4: undefined, i28p3: ['Class_Brute', 'Class_Tanker'] };
-  it.each(Object.keys(SWEEP))("%s: agrees with the level-up wizard's level-1 picks for the pairs swept", (v) => {
-    const data = loadData(v);
-    const only = SWEEP[v]?.map((n) => n.toLowerCase());
-    const bad: string[] = [];
-    for (const at of data.core.archetypes.filter((a) => !only || only.includes(a.n.toLowerCase()))) {
-      for (const p of startingSets(data, at.cats.pri, at)) {
-        for (const s of startingSets(data, at.cats.sec, at)) {
-          const fits = setsGoTogether(data, at, p, s);
-          if (fits !== wizardStarts(data, at, p, s)) bad.push(`${p.n} + ${s.n}: setsGoTogether says ${fits}`);
+  it.each(Object.keys(SWEEP))(
+    "%s: agrees with the level-up wizard's level-1 picks for the pairs swept",
+    (v) => {
+      const data = loadData(v);
+      const only = SWEEP[v]?.map((n) => n.toLowerCase());
+      const bad: string[] = [];
+      for (const at of data.core.archetypes.filter((a) => !only || only.includes(a.n.toLowerCase()))) {
+        for (const p of startingSets(data, at.cats.pri, at)) {
+          for (const s of startingSets(data, at.cats.sec, at)) {
+            const fits = setsGoTogether(data, at, p, s);
+            if (fits !== wizardStarts(data, at, p, s)) bad.push(`${p.n} + ${s.n}: setsGoTogether says ${fits}`);
+          }
         }
       }
-    }
-    expect(bad).toEqual([]);
-  }, 120_000);
+      expect(bad).toEqual([]);
+    },
+    120_000,
+  );
 });
 
 describe("New Build's greyed sets (startingLocks)", () => {
@@ -148,7 +205,9 @@ describe("New Build's greyed sets (startingLocks)", () => {
   });
 
   it('greys nothing for a pair that goes together', () => {
-    expect(startingLocks(gd, at, pris, secs, set('Tanker_Defense.Invulnerability'), set('Tanker_Melee.Super_Strength')).size).toBe(0);
+    expect(
+      startingLocks(gd, at, pris, secs, set('Tanker_Defense.Invulnerability'), set('Tanker_Melee.Super_Strength')).size,
+    ).toBe(0);
   });
 
   it('a chosen primary greyed by a one-way clash greys no secondary (it counts as none chosen)', () => {
@@ -173,7 +232,18 @@ describe('New Build reads requirements as the level-up screens do', () => {
   const origin = (n: string) => gd.core.origins.find((o) => o.n === n)!.id;
   /** @return Whether the level-up wizard's first pick could take a power of `sec` (BuildRules.newSetBlock). */
   const wizard = (sec: Powerset, o: number) =>
-    new BuildRules(gd, newBuild({ dataVersion: 'i28p4', at: at.id, origin: o, alignment: 'Hero', primary: shield.id, secondary: sec.id, pickCount: gd.core.schedule.power.length })).newSetBlock(sec, 0) === null;
+    new BuildRules(
+      gd,
+      newBuild({
+        dataVersion: 'i28p4',
+        at: at.id,
+        origin: o,
+        alignment: 'Hero',
+        primary: shield.id,
+        secondary: sec.id,
+        pickCount: gd.core.schedule.power.length,
+      }),
+    ).newSetBlock(sec, 0) === null;
 
   it.each([
     ['$archtype (as the data writes it)', ['$archtype', '@Class_Tanker', '=='], 'Science', true],
@@ -189,12 +259,18 @@ describe('New Build reads requirements as the level-up screens do', () => {
 
 describe('pairProblem', () => {
   it('names the set New Build greys: the secondary when it clashes with the primary', () => {
-    expect(pairProblem(gd, arch('Class_Tanker'), set('Tanker_Defense.Shield_Defense'), set('Tanker_Melee.Dual_Blades'))).toBe("Dual Blades can't be taken with Shield Defense");
-    expect(pairProblem(gd, arch('Class_Brute'), set('Brute_Melee.Claws'), set('Brute_Defense.Shield_Defense'))).toBe("Shield Defense can't be taken with Claws");
+    expect(
+      pairProblem(gd, arch('Class_Tanker'), set('Tanker_Defense.Shield_Defense'), set('Tanker_Melee.Dual_Blades')),
+    ).toBe("Dual Blades can't be taken with Shield Defense");
+    expect(pairProblem(gd, arch('Class_Brute'), set('Brute_Melee.Claws'), set('Brute_Defense.Shield_Defense'))).toBe(
+      "Shield Defense can't be taken with Claws",
+    );
   });
 
   it('says nothing for a pair that goes together', () => {
-    expect(pairProblem(gd, arch('Class_Tanker'), set('Tanker_Defense.Shield_Defense'), set('Tanker_Melee.Super_Strength'))).toBeNull();
+    expect(
+      pairProblem(gd, arch('Class_Tanker'), set('Tanker_Defense.Shield_Defense'), set('Tanker_Melee.Super_Strength')),
+    ).toBeNull();
   });
 
   it("blames no set for one that can't start a build on its own (a staff-only set)", () => {
@@ -238,54 +314,85 @@ describe('the warning such a build opens with (warnInvalidPair)', () => {
     }
   };
 
-  it('names the clash, and its OK stays locked for 5 seconds', opening(() => old, () => {
-    expect(buildPairProblem(gd, old)).toBe("Dual Blades can't be taken with Shield Defense");
-    warnInvalidPair();
-    vi.advanceTimersByTime(0);
-    const c = useStore.getState().confirm!;
-    expect(c.title).toBe(PAIR_WARNING_TITLE);
-    expect(c.text.startsWith("Dual Blades can't be taken with Shield Defense. The game won't start a character")).toBe(true);
-    useStore.getState().closeConfirm(true); // OK and Escape both close through closeConfirm
-    expect(useStore.getState().confirm).toBe(c);
-    vi.advanceTimersByTime(4999);
-    useStore.getState().closeConfirm(false);
-    expect(useStore.getState().confirm).toBe(c);
-    vi.advanceTimersByTime(1);
-    useStore.getState().closeConfirm(true);
-    expect(useStore.getState().confirm).toBeNull();
-  }));
+  it(
+    'names the clash, and its OK stays locked for 5 seconds',
+    opening(
+      () => old,
+      () => {
+        expect(buildPairProblem(gd, old)).toBe("Dual Blades can't be taken with Shield Defense");
+        warnInvalidPair();
+        vi.advanceTimersByTime(0);
+        const c = useStore.getState().confirm!;
+        expect(c.title).toBe(PAIR_WARNING_TITLE);
+        expect(
+          c.text.startsWith("Dual Blades can't be taken with Shield Defense. The game won't start a character"),
+        ).toBe(true);
+        useStore.getState().closeConfirm(true); // OK and Escape both close through closeConfirm
+        expect(useStore.getState().confirm).toBe(c);
+        vi.advanceTimersByTime(4999);
+        useStore.getState().closeConfirm(false);
+        expect(useStore.getState().confirm).toBe(c);
+        vi.advanceTimersByTime(1);
+        useStore.getState().closeConfirm(true);
+        expect(useStore.getState().confirm).toBeNull();
+      },
+    ),
+  );
 
-  it('waits for a message the opening shows first (an import with gaps)', opening(() => old, () => {
-    warnInvalidPair();
-    void useStore.getState().tell({ title: 'Imported, with gaps', text: 'Some of it could not be brought over.' });
-    vi.advanceTimersByTime(0);
-    expect(useStore.getState().confirm?.title).toBe('Imported, with gaps');
-    useStore.getState().closeConfirm(true);
-    expect(useStore.getState().confirm?.title).toBe(PAIR_WARNING_TITLE);
-  }));
+  it(
+    'waits for a message the opening shows first (an import with gaps)',
+    opening(
+      () => old,
+      () => {
+        warnInvalidPair();
+        void useStore.getState().tell({ title: 'Imported, with gaps', text: 'Some of it could not be brought over.' });
+        vi.advanceTimersByTime(0);
+        expect(useStore.getState().confirm?.title).toBe('Imported, with gaps');
+        useStore.getState().closeConfirm(true);
+        expect(useStore.getState().confirm?.title).toBe(PAIR_WARNING_TITLE);
+      },
+    ),
+  );
 
-  it('shows once when the same build opens twice (React dev double mount)', opening(() => old, () => {
-    warnInvalidPair();
-    warnInvalidPair();
-    vi.advanceTimersByTime(0);
-    useStore.setState({ build: { ...old } });
-    warnInvalidPair(); // a second open after the first already shows
-    vi.advanceTimersByTime(5000);
-    expect(useStore.getState().confirm?.title).toBe(PAIR_WARNING_TITLE);
-    useStore.getState().closeConfirm(true);
-    vi.advanceTimersByTime(0);
-    expect(useStore.getState().confirm).toBeNull();
-  }));
+  it(
+    'shows once when the same build opens twice (React dev double mount)',
+    opening(
+      () => old,
+      () => {
+        warnInvalidPair();
+        warnInvalidPair();
+        vi.advanceTimersByTime(0);
+        useStore.setState({ build: { ...old } });
+        warnInvalidPair(); // a second open after the first already shows
+        vi.advanceTimersByTime(5000);
+        expect(useStore.getState().confirm?.title).toBe(PAIR_WARNING_TITLE);
+        useStore.getState().closeConfirm(true);
+        vi.advanceTimersByTime(0);
+        expect(useStore.getState().confirm).toBeNull();
+      },
+    ),
+  );
 
   const fits = () => {
     const at = arch('Class_Tanker');
-    return newBuild({ dataVersion: 'i28p4', at: at.id, origin: gd.core.origins[0]!.id, alignment: 'Hero', primary: sid(gd, 'Tanker_Defense.Shield_Defense'), secondary: sid(gd, 'Tanker_Melee.Super_Strength'), pickCount: gd.core.schedule.power.length });
+    return newBuild({
+      dataVersion: 'i28p4',
+      at: at.id,
+      origin: gd.core.origins[0]!.id,
+      alignment: 'Hero',
+      primary: sid(gd, 'Tanker_Defense.Shield_Defense'),
+      secondary: sid(gd, 'Tanker_Melee.Super_Strength'),
+      pickCount: gd.core.schedule.power.length,
+    });
   };
-  it('says nothing for a build whose sets go together', opening(fits, () => {
-    warnInvalidPair();
-    vi.advanceTimersByTime(0);
-    expect(useStore.getState().confirm).toBeNull();
-  }));
+  it(
+    'says nothing for a build whose sets go together',
+    opening(fits, () => {
+      warnInvalidPair();
+      vi.advanceTimersByTime(0);
+      expect(useStore.getState().confirm).toBeNull();
+    }),
+  );
 
   it('a dialog asked for during the countdown waits for it to close, then shows as it would have', async () => {
     vi.useFakeTimers();
@@ -296,7 +403,9 @@ describe('the warning such a build opens with (warnInvalidPair)', () => {
       const warning = useStore.getState().confirm!;
       expect(warning.title).toBe(PAIR_WARNING_TITLE);
       // a share link pasted meanwhile asks first; a bad one says so
-      const asked = useStore.getState().askConfirm({ title: 'Replace the current build?', text: 'The link opens another build.' });
+      const asked = useStore
+        .getState()
+        .askConfirm({ title: 'Replace the current build?', text: 'The link opens another build.' });
       const told = useStore.getState().tell({ title: "The share link couldn't be opened", text: 'It is cut short.' });
       await Promise.resolve();
       expect(useStore.getState().confirm).toBe(warning);
@@ -317,7 +426,6 @@ describe('the warning such a build opens with (warnInvalidPair)', () => {
 });
 
 describe('a build that already holds a forbidden pair', () => {
-
   it('still opens as it is, its level-1 picks flagged', async () => {
     const raw = await decodeShare(LINK);
     const { build, fixes } = checkBuild(gd, raw);
@@ -331,14 +439,19 @@ describe('a build that already holds a forbidden pair', () => {
     expect(build!.picks[0]?.power).toBe(pid(gd, 'Tanker_Defense.Shield_Defense.Active_Defense'));
     expect(build!.picks[1]?.power).toBe(pid(gd, 'Tanker_Melee.Dual_Blades.Light_Opening'));
     const issues = new BuildRules(gd, build!).issues();
-    expect(issues.filter((x) => x.key === 'pick:0' || x.key === 'pick:1').map((x) => x.message)).toEqual(['No powers available yet', 'No powers available yet']);
+    expect(issues.filter((x) => x.key === 'pick:0' || x.key === 'pick:1').map((x) => x.message)).toEqual([
+      'No powers available yet',
+      'No powers available yet',
+    ]);
   });
 });
 
 /** Serve the site's data files (public/data) to the store's fetches, as the site does. */
 function serveData(): void {
   vi.stubGlobal('fetch', async (url: string | URL) => {
-    const path = String(url).split('?')[0]!.replace(/^.*?\/data\//, '');
+    const path = String(url)
+      .split('?')[0]!
+      .replace(/^.*?\/data\//, '');
     return new Response(readFileSync(join(process.cwd(), 'public', 'data', path)));
   });
 }

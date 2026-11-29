@@ -39,7 +39,10 @@ vi.mock('../src/engine/finder/search.ts', async (importOriginal) => {
 
 const gd = loadData();
 const statsText = readFileSync(join(process.cwd(), 'public', 'data', 'finder', 'stats.json'), 'utf-8');
-const recipesText = readFileSync(join(process.cwd(), 'public', 'data', 'recipes', `${gd.core.manifest.dataVersion}.json`), 'utf-8');
+const recipesText = readFileSync(
+  join(process.cwd(), 'public', 'data', 'recipes', `${gd.core.manifest.dataVersion}.json`),
+  'utf-8',
+);
 vi.setConfig({ testTimeout: 60_000 });
 
 /** @return The Symphony / Dark Dominator forum build. */
@@ -79,14 +82,48 @@ beforeEach(async () => {
   vi.stubGlobal('location', { origin: 'https://example.test', pathname: '/', search: '', hash: '' });
   vi.stubGlobal('fetch', async (url: string) => {
     fetched.push(url);
-    if (url.includes('/recipes/')) return noRecipes ? { ok: false, status: 404, json: async () => null } : { ok: true, status: 200, json: async () => JSON.parse(recipesText) as unknown };
+    if (url.includes('/recipes/'))
+      return noRecipes
+        ? { ok: false, status: 404, json: async () => null }
+        : { ok: true, status: 200, json: async () => JSON.parse(recipesText) as unknown };
     return { ok: true, status: 200, json: async () => JSON.parse(statsText) as unknown };
   });
   told = [];
-  useStore.setState({ gd, build: await dominator(), server: 'homecoming', view: 'overview', askConfirm: async () => answer, notify: (text: string) => void told.push(text) });
+  useStore.setState({
+    gd,
+    build: await dominator(),
+    server: 'homecoming',
+    view: 'overview',
+    askConfirm: async () => answer,
+    notify: (text: string) => void told.push(text),
+  });
   useFinder.getState().stop();
-  useFinder.setState({ stats: null, loading: false, problem: null, query: { goals: [], tags: [], extra: [] }, searched: null, searchedKept: null, result: null, progress: null, kept: [], selected: null, link: null, note: null });
-  useFinder.setState({ recipes: null, recipesFor: null, recipesLoading: false, recipesMissing: false, recipesFailed: null, unsavedFor: null, shop: [], shopFor: null, shopOwned: {}, settled: [] });
+  useFinder.setState({
+    stats: null,
+    loading: false,
+    problem: null,
+    query: { goals: [], tags: [], extra: [] },
+    searched: null,
+    searchedKept: null,
+    result: null,
+    progress: null,
+    kept: [],
+    selected: null,
+    link: null,
+    note: null,
+  });
+  useFinder.setState({
+    recipes: null,
+    recipesFor: null,
+    recipesLoading: false,
+    recipesMissing: false,
+    recipesFailed: null,
+    unsavedFor: null,
+    shop: [],
+    shopFor: null,
+    shopOwned: {},
+    settled: [],
+  });
   useFinderOpen.setState({ open: false });
 });
 
@@ -98,7 +135,9 @@ afterEach(() => {
 async function searched(): Promise<void> {
   useFinder.getState().prepare();
   await until(() => !!useFinder.getState().stats);
-  useFinder.getState().setQuery({ goals: [{ goal: 'recharge', importance: 'high' }], tags: ['pvp', 'purple', 'archetype', 'seasonal'] });
+  useFinder
+    .getState()
+    .setQuery({ goals: [{ goal: 'recharge', importance: 'high' }], tags: ['pvp', 'purple', 'archetype', 'seasonal'] });
   useFinder.getState().search();
   await until(() => !!useFinder.getState().result);
 }
@@ -134,7 +173,9 @@ describe('finder store', () => {
   it('reads only a statistics file of the shape it knows', () => {
     expect(checkFinderStats(JSON.parse(statsText))).not.toBeNull();
     expect(checkFinderStats(null)).toBeNull();
-    expect(checkFinderStats({ v: 2, dataVersion: 'i28p4', minGroup: 25, groups: { all: { n: 1, stats: {} } }, needs: {} })).toBeNull();
+    expect(
+      checkFinderStats({ v: 2, dataVersion: 'i28p4', minGroup: 25, groups: { all: { n: 1, stats: {} } }, needs: {} }),
+    ).toBeNull();
     expect(checkFinderStats({ v: 1, dataVersion: 'i28p4', minGroup: 25, groups: {}, needs: {} })).toBeNull();
     expect(checkFinderStats('<html>')).toBeNull();
   });
@@ -259,7 +300,19 @@ describe('finder store', () => {
     const piece = pid(gd, 'Boosts.Attuned_Winters_Bite_A.Attuned_Winters_Bite_A');
     const into = (name: string): RankedSwap => {
       const e = rules.entries().find((x) => x.power.n === name)!;
-      return { key: e.key, power: e.power.id, freeLevel: e.level, set: bite, count: 1, pieces: [{ slot: 0, enh: { boost: piece } }], before: slotIds(e.slots), score: 0, lines: [], warnings: [], displaced: [] };
+      return {
+        key: e.key,
+        power: e.power.id,
+        freeLevel: e.level,
+        set: bite,
+        count: 1,
+        pieces: [{ slot: 0, enh: { boost: piece } }],
+        before: slotIds(e.slots),
+        score: 0,
+        lines: [],
+        warnings: [],
+        displaced: [],
+      };
     };
     const a = into('Dominator_Control.Symphony_Control.Hymn_of_Dissonance');
     const b = into('Dominator_Assault.Dark_Assault.Dark_Blast');
@@ -308,7 +361,8 @@ describe('finder store', () => {
     useFinder.getState().keep(first);
     await until(() => useFinder.getState().progress === null);
     openSetFinder();
-    // kept swaps that change while the question is up are not the ones it named: nothing is applied, and the pane says so
+    // kept swaps that change while the question is up are not the ones it named: nothing is
+    // applied, and the pane says so
     useStore.setState({
       askConfirm: async () => {
         useFinder.setState({ kept: [...useFinder.getState().kept] });
@@ -378,7 +432,9 @@ describe('finder store: shopping list', () => {
   });
 
   it('adds to the list the browser already keeps, never an applied swap twice', async () => {
-    const before = [{ boost: pid(gd, 'Boosts.Crafted_Luck_of_the_Gambler_F.Crafted_Luck_of_the_Gambler_F'), level: 49, owned: true }];
+    const before = [
+      { boost: pid(gd, 'Boosts.Crafted_Luck_of_the_Gambler_F.Crafted_Luck_of_the_Gambler_F'), level: 49, owned: true },
+    ];
     writeShopping('homecoming', before);
     const first = await kept();
     const pieces = swapItems([first]);
@@ -440,12 +496,19 @@ describe('finder store: shopping list', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     vi.stubGlobal('fetch', async (url: string) => {
       fetched.push(url);
-      return fetched.length === 1 ? { ok: false, status: 503, json: async () => null } : { ok: true, status: 200, json: async () => JSON.parse(recipesText) as unknown };
+      return fetched.length === 1
+        ? { ok: false, status: 503, json: async () => null }
+        : { ok: true, status: 200, json: async () => JSON.parse(recipesText) as unknown };
     });
     try {
       useFinder.getState().openShopping();
       await until(() => !useFinder.getState().recipesLoading);
-      expect(useFinder.getState()).toMatchObject({ recipes: null, recipesFor: null, recipesMissing: false, recipesFailed: gd.core.manifest.dataVersion });
+      expect(useFinder.getState()).toMatchObject({
+        recipes: null,
+        recipesFor: null,
+        recipesMissing: false,
+        recipesFailed: gd.core.manifest.dataVersion,
+      });
       useFinder.getState().openShopping();
       expect(useFinder.getState().recipesFailed).toBeNull();
       await until(() => !!useFinder.getState().recipes);
@@ -456,7 +519,9 @@ describe('finder store: shopping list', () => {
   });
 
   it('marks the right piece with a saved list and two kept swaps on show', async () => {
-    const before = [{ boost: pid(gd, 'Boosts.Crafted_Luck_of_the_Gambler_F.Crafted_Luck_of_the_Gambler_F'), level: 49, owned: false }];
+    const before = [
+      { boost: pid(gd, 'Boosts.Crafted_Luck_of_the_Gambler_F.Crafted_Luck_of_the_Gambler_F'), level: 49, owned: false },
+    ];
     writeShopping('homecoming', before);
     useFinder.getState().openShopping();
     const first = await kept();
@@ -480,8 +545,16 @@ describe('finder store: shopping list', () => {
   });
 
   it('keeps what another tab added to the list, and marks nothing on a list that is no longer the one shown', async () => {
-    const lotg = { boost: pid(gd, 'Boosts.Crafted_Luck_of_the_Gambler_F.Crafted_Luck_of_the_Gambler_F'), level: 49, owned: false };
-    const winter = { boost: pid(gd, 'Boosts.Attuned_Winters_Bite_A.Attuned_Winters_Bite_A'), level: null, owned: false };
+    const lotg = {
+      boost: pid(gd, 'Boosts.Crafted_Luck_of_the_Gambler_F.Crafted_Luck_of_the_Gambler_F'),
+      level: 49,
+      owned: false,
+    };
+    const winter = {
+      boost: pid(gd, 'Boosts.Attuned_Winters_Bite_A.Attuned_Winters_Bite_A'),
+      level: null,
+      owned: false,
+    };
     writeShopping('homecoming', [lotg]);
     useFinder.getState().openShopping();
     // another tab (the changed build, opened as a new one) adds a piece
@@ -540,17 +613,29 @@ describe('finder store: shopping list', () => {
     expect(readShopping('homecoming')).toEqual(held.map((it, i) => ({ ...it, owned: i === 0 })));
   });
 
-  it("keeps a list the browser refused to store for its own server only", () => {
-    const winter = { boost: pid(gd, 'Boosts.Attuned_Winters_Bite_A.Attuned_Winters_Bite_A'), level: null, owned: false };
+  it('keeps a list the browser refused to store for its own server only', () => {
+    const winter = {
+      boost: pid(gd, 'Boosts.Attuned_Winters_Bite_A.Attuned_Winters_Bite_A'),
+      level: null,
+      owned: false,
+    };
     writeShopping('homecoming', [winter]);
     // another server's list was refused earlier in this tab: this server's is read from the browser
-    useFinder.setState({ shop: [{ boost: 5, level: 20, owned: false }], shopFor: 'thunderspy', unsavedFor: 'thunderspy' });
+    useFinder.setState({
+      shop: [{ boost: 5, level: 20, owned: false }],
+      shopFor: 'thunderspy',
+      unsavedFor: 'thunderspy',
+    });
     useFinder.getState().openShopping();
     expect(useFinder.getState()).toMatchObject({ shop: [winter], shopFor: 'homecoming', unsavedFor: null });
   });
 
   it('shows what another tab stored, for the list on show only', () => {
-    const lotg = { boost: pid(gd, 'Boosts.Crafted_Luck_of_the_Gambler_F.Crafted_Luck_of_the_Gambler_F'), level: 49, owned: false };
+    const lotg = {
+      boost: pid(gd, 'Boosts.Crafted_Luck_of_the_Gambler_F.Crafted_Luck_of_the_Gambler_F'),
+      level: 49,
+      owned: false,
+    };
     // no list shown yet: nothing to refresh
     writeShopping('homecoming', [lotg]);
     shoppingChangedElsewhere(SHOPPING_KEY);
@@ -567,7 +652,11 @@ describe('finder store: shopping list', () => {
   });
 
   it('says what happens when the browser will not clear the stored list', async () => {
-    const lotg = { boost: pid(gd, 'Boosts.Crafted_Luck_of_the_Gambler_F.Crafted_Luck_of_the_Gambler_F'), level: 49, owned: false };
+    const lotg = {
+      boost: pid(gd, 'Boosts.Crafted_Luck_of_the_Gambler_F.Crafted_Luck_of_the_Gambler_F'),
+      level: 49,
+      owned: false,
+    };
     writeShopping('homecoming', [lotg]);
     useFinder.getState().openShopping();
     vi.stubGlobal('localStorage', {

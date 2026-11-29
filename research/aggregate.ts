@@ -103,7 +103,11 @@ export function needsOf(facts: BuildFacts[], keep: (key: string) => boolean): Re
  *   slotted at each piece count, and the share within each archetype. Sets no build uses that way
  *   are left out.
  */
-export function setUsage(facts: BuildFacts[], setName: (id: number) => string, atName: (id: number) => string): Record<string, FinderSetUse> {
+export function setUsage(
+  facts: BuildFacts[],
+  setName: (id: number) => string,
+  atName: (id: number) => string,
+): Record<string, FinderSetUse> {
   const perAt = new Map<number, number>();
   for (const f of facts) perAt.set(f.at, (perAt.get(f.at) ?? 0) + 1);
   const acc = new Map<number, { builds: number; pieces: number[]; at: Map<number, number> }>();
@@ -123,7 +127,8 @@ export function setUsage(facts: BuildFacts[], setName: (id: number) => string, a
   const out: Record<string, FinderSetUse> = {};
   for (const [id, a] of [...acc].sort((x, y) => setName(x[0]).localeCompare(setName(y[0]), 'en'))) {
     const at: Record<string, number> = {};
-    for (const [atId, n] of [...a.at].sort((x, y) => atName(x[0]).localeCompare(atName(y[0]), 'en'))) at[atName(atId)] = round(n / perAt.get(atId)!);
+    for (const [atId, n] of [...a.at].sort((x, y) => atName(x[0]).localeCompare(atName(y[0]), 'en')))
+      at[atName(atId)] = round(n / perAt.get(atId)!);
     out[setName(id)] = { builds: round(a.builds / facts.length), pieces: a.pieces, at };
   }
   return out;
@@ -140,7 +145,8 @@ export function pieceUsage(facts: BuildFacts[], boostName: (id: number) => strin
   const n = new Map<number, number>();
   for (const f of facts) for (const id of f.globals) n.set(id, (n.get(id) ?? 0) + 1);
   const out: Record<string, number> = {};
-  for (const [id, c] of [...n].sort((x, y) => boostName(x[0]).localeCompare(boostName(y[0]), 'en'))) out[boostName(id)] = round(c / facts.length);
+  for (const [id, c] of [...n].sort((x, y) => boostName(x[0]).localeCompare(boostName(y[0]), 'en')))
+    out[boostName(id)] = round(c / facts.length);
   return out;
 }
 

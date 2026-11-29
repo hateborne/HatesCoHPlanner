@@ -16,10 +16,29 @@ import { AdvancedInfo } from '../components/PowerInfoView.tsx';
 import { CheckBar } from '../components/CheckBar.tsx';
 import { ElectricFlash, preloadElectricFlash } from '../components/ElectricFlash.tsx';
 import { SLOT_FLASH_TICKS } from '../electric.ts';
-import { FadingText, MenuFrame, NextButton, PHONE_LEVEL_SCALE, RespecCounter, SetFrame, SlotRing, SlotsAvailable, TitleBar, titleBarEnd } from '../components/Chrome.tsx';
+import {
+  FadingText,
+  MenuFrame,
+  NextButton,
+  PHONE_LEVEL_SCALE,
+  RespecCounter,
+  SetFrame,
+  SlotRing,
+  SlotsAvailable,
+  TitleBar,
+  titleBarEnd,
+} from '../components/Chrome.tsx';
 import { GameScroll } from '../components/GameScroll.tsx';
 import { GameText } from '../components/GameText.tsx';
-import { PHONE_PAD, PHONE_SET_GAP, phoneGeom, phonePanel as phoneFrame, PhoneTabs, type PhoneGeom, type Rect } from '../components/Phone.tsx';
+import {
+  PHONE_PAD,
+  PHONE_SET_GAP,
+  phoneGeom,
+  phonePanel as phoneFrame,
+  PhoneTabs,
+  type PhoneGeom,
+  type Rect,
+} from '../components/Phone.tsx';
 import { Sprite } from '../components/Sprite.tsx';
 import { useStage } from '../components/Stage.tsx';
 import { fitScale, FONTS, S, SY, textWidth, TOP_LABEL_RIGHT, vs, vx, vy } from '../skin/metrics.ts';
@@ -89,7 +108,9 @@ interface PanelGeom {
   boxW: number; // inner set frame width
   start: number; // primY before the first set
   row: number; // POWER_SPEC_HT
-  setGap?: number; // phones: how far a set after another starts below the row after its last power (none: a whole row, the game's)
+  // phones: how far a set after another starts below the row after its last power (none: a whole
+  // row, the game's)
+  setGap?: number;
   tail: number; // content height past the last primY (makes max scroll = doc - view)
   unit: number; // virtual-y to stage px for the in-row offsets
 }
@@ -182,14 +203,40 @@ function PowInfoBox({ power, set, skin }: { power?: Power; set?: Powerset; skin:
       <MenuFrame x={vx(tx - 4)} y={vy(ty)} w={vx(wd + 4)} h={vy(ht)} style={{ background: '#000' }} skin={skin} />
       {power ? (
         <>
-          <GameText font="title_14" scale={nameSc} x={vx(tx) + 80 * S} y={vy(ty) + 28 * S} colors={['#ffffff', '#ffffff']} text={name} />
-          <div ref={ref} className="abs" style={{ ...textStyle, left: vx(tx) + 80 * S, top: vy(ty + 30), width: vx(width), color: '#aadeff' }}>
+          <GameText
+            font="title_14"
+            scale={nameSc}
+            x={vx(tx) + 80 * S}
+            y={vy(ty) + 28 * S}
+            colors={['#ffffff', '#ffffff']}
+            text={name}
+          />
+          <div
+            ref={ref}
+            className="abs"
+            style={{ ...textStyle, left: vx(tx) + 80 * S, top: vy(ty + 30), width: vx(width), color: '#aadeff' }}
+          >
             {smf(power.sh)}
           </div>
-          <div className="abs" style={{ ...textStyle, left: vx(tx) + 80 * S, top: vy(ty + 30) + h1 * SY, width: vx(width), color: '#099cde' }}>
+          <div
+            className="abs"
+            style={{
+              ...textStyle,
+              left: vx(tx) + 80 * S,
+              top: vy(ty + 30) + h1 * SY,
+              width: vx(width),
+              color: '#099cde',
+            }}
+          >
             {set?.dn}
           </div>
-          <Sprite src={icon('powers', power.icon || 'power_missing')} x={vx(tx) + 24 * S} y={vy(ty) + ((headerHt - 32) * S) / 2} w={32 * S} h={32 * S} />
+          <Sprite
+            src={icon('powers', power.icon || 'power_missing')}
+            x={vx(tx) + 24 * S}
+            y={vy(ty) + ((headerHt - 32) * S) / 2}
+            w={32 * S}
+            h={32 * S}
+          />
         </>
       ) : null}
     </>
@@ -202,7 +249,18 @@ function HoveredInfo({ gd, skin, phone }: { gd: GameData; skin: Skin; phone?: Ph
   if (phone) {
     const c = phoneCounter(phone);
     return hovered ? (
-      <div className="abs body-text scroll-y" style={{ left: PHONE_PAD, top: c.y - 8 - PHONE_INFO_H, width: phone.w - 2 * PHONE_PAD, height: PHONE_INFO_H, color: '#7fd3ff', fontSize: 18, lineHeight: 1.25 }}>
+      <div
+        className="abs body-text scroll-y"
+        style={{
+          left: PHONE_PAD,
+          top: c.y - 8 - PHONE_INFO_H,
+          width: phone.w - 2 * PHONE_PAD,
+          height: PHONE_INFO_H,
+          color: '#7fd3ff',
+          fontSize: 18,
+          lineHeight: 1.25,
+        }}
+      >
         {hovered.dn}: {hovered.sh}
       </div>
     ) : null;
@@ -211,7 +269,19 @@ function HoveredInfo({ gd, skin, phone }: { gd: GameData; skin: Skin; phone?: Ph
 }
 
 /** The slot-details / Advanced tooltip for the power bar under the pointer. */
-function SlotTipLayer({ gd, skin, atId, level, rules }: { gd: GameData; skin: Skin; atId: number; level: number; rules: BuildRules }) {
+function SlotTipLayer({
+  gd,
+  skin,
+  atId,
+  level,
+  rules,
+}: {
+  gd: GameData;
+  skin: Skin;
+  atId: number;
+  level: number;
+  rules: BuildRules;
+}) {
   const tip = useHover((h) => h.tip);
   const tipLevel = useTipLevel();
   const hint = useShiftHint();
@@ -225,7 +295,11 @@ function SlotTipLayer({ gd, skin, atId, level, rules }: { gd: GameData; skin: Sk
       y={tip.y}
       avoid={tip.at}
       hint={tipLevel === 'basic' && hint}
-      advanced={tipLevel === 'advanced' ? <AdvancedInfo gd={gd} at={gd.archetype(atId)} entry={tip.entry} level={level} rules={rules} /> : undefined}
+      advanced={
+        tipLevel === 'advanced' ? (
+          <AdvancedInfo gd={gd} at={gd.archetype(atId)} entry={tip.entry} level={level} rules={rules} />
+        ) : undefined
+      }
     />
   );
 }
@@ -235,8 +309,30 @@ function SlotTipLayer({ gd, skin, atId, level, rules }: { gd: GameData; skin: Sk
  * slots; click a just-placed slot to take it back. Finish unlocks when every slot is placed.
  */
 export function AddEnhancementSlot({ skin }: { skin: Skin }) {
-  const { gd, steps, level, addPendingSlot, removePendingSlot, finishLevel, backLevel, lockFlash, flashLocked, askConfirm } = useStore(
-    useShallow((s) => ({ gd: s.gd, steps: s.steps, level: s.level, addPendingSlot: s.addPendingSlot, removePendingSlot: s.removePendingSlot, finishLevel: s.finishLevel, backLevel: s.backLevel, lockFlash: s.lockFlash, flashLocked: s.flashLocked, askConfirm: s.askConfirm })),
+  const {
+    gd,
+    steps,
+    level,
+    addPendingSlot,
+    removePendingSlot,
+    finishLevel,
+    backLevel,
+    lockFlash,
+    flashLocked,
+    askConfirm,
+  } = useStore(
+    useShallow((s) => ({
+      gd: s.gd,
+      steps: s.steps,
+      level: s.level,
+      addPendingSlot: s.addPendingSlot,
+      removePendingSlot: s.removePendingSlot,
+      finishLevel: s.finishLevel,
+      backLevel: s.backLevel,
+      lockFlash: s.lockFlash,
+      flashLocked: s.flashLocked,
+      askConfirm: s.askConfirm,
+    })),
   );
   useEscape(backLevel, level?.mode === 'edit'); // Escape cancels a level reopened from the overview
   useFreshHover(); // hover lives in useHover: hovering a bar redraws only the info box and tooltip
@@ -269,9 +365,13 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
   // a respec's slot level reopened from the overview (a Respec build's, or one an Arachnos build
   // had on training to 24): its slots may still go on any power
   const anyPower = respec || rules.slotsAnyPower(L);
-  const entries = rules.entries().filter((e) => (anyPower || !later(e)) && rules.slottable(e.power) && e.power.sm !== 0);
+  const entries = rules
+    .entries()
+    .filter((e) => (anyPower || !later(e)) && rules.slottable(e.power) && e.power.sm !== 0);
   // a freed-slot screen places only the freed slots, even where its levels have others left over
-  const remaining = level.freed ? Math.min(rules.slotsLeft(levels), step.slots - level.pendingSlots.length) : rules.slotsLeft(levels);
+  const remaining = level.freed
+    ? Math.min(rules.slotsLeft(levels), step.slots - level.pendingSlots.length)
+    : rules.slotsLeft(levels);
   /**
    * @return Whether a slot added to the power still gives every freed slot a level at or after its
    *   power's (lowestFreeLevels, as previewBuild books them); a respec's levels may go anywhere.
@@ -280,14 +380,15 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
     if (!level.freed) return true;
     const all = rules.entries();
     const owned = [...level.pendingSlots.map((k) => all.find((x) => x.key === k)?.level ?? 0), e.level];
-    return lowestFreeLevels(step.slotLevels ?? [], owned, L).every((lv, i) => lv >= owned[i]! || rules.slotsAnyPower(lv));
+    return lowestFreeLevels(step.slotLevels ?? [], owned, L).every(
+      (lv, i) => lv >= owned[i]! || rules.slotsAnyPower(lv),
+    );
   };
   // Finish waits while a slot can still go somewhere (a freed slot: on a power owned by its level)
   const anyPlaceable = entries.some((e) => rules.slotBlock(e, L, levels) === null && fitsFreed(e));
   const visiting = visit?.base === level.base;
   const added = visiting ? visit.added : [];
   const pendingOf = (key: string) => level.pendingSlots.filter((k) => k === key).length;
-
 
   const click = (e: BuildEntry) => {
     // specLevel's order: no slots left beats a full power
@@ -307,7 +408,10 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
     // enhancementAnim_add, electric_init on the new ring, then sndPlay("powerselect2")
     const slot = { ring: `${e.key}:n${pendingOf(e.key)}`, at: performance.now() };
     // one click time per ring: an older one left for the same place would date the new slot's flash
-    setVisit((v) => ({ base: level.base, added: [...(v?.base === level.base ? v.added.filter((a) => a.ring !== slot.ring) : []), slot] }));
+    setVisit((v) => ({
+      base: level.base,
+      added: [...(v?.base === level.base ? v.added.filter((a) => a.ring !== slot.ring) : []), slot],
+    }));
     addPendingSlot(e.key);
     play('powerselect2');
   };
@@ -315,21 +419,42 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
     .filter((f) => !f.full)
     .map((f) =>
       phone ? (
-        <FadingText key={f.id} x={pg.w / 2} y={phoneCounter(pg).y + PHONE_COUNTER_H / 2} base={1.5} maxWidth={pg.w - 20} color="#ffffff" text="No slots to assign!" />
+        <FadingText
+          key={f.id}
+          x={pg.w / 2}
+          y={phoneCounter(pg).y + PHONE_COUNTER_H / 2}
+          base={1.5}
+          maxWidth={pg.w - 20}
+          color="#ffffff"
+          text="No slots to assign!"
+        />
       ) : (
-        <FadingText key={f.id} x={vx(512)} y={vy(SL_FRAME_TOP + FRAME_HEIGHT - 5)} base={1.5} color="#ffffff" text="No slots to assign!" />
+        <FadingText
+          key={f.id}
+          x={vx(512)}
+          y={vy(SL_FRAME_TOP + FRAME_HEIGHT - 5)}
+          base={1.5}
+          color="#ffffff"
+          text="No slots to assign!"
+        />
       ),
     );
   const unclick = (key: string) => {
     const idx = level.pendingSlots.lastIndexOf(key);
     if (idx < 0) {
       // nothing movable here: say why when the power's slots at this level hold enhancements
-      if (rules.entries().some((x) => x.key === key && x.slots.some((s, i) => i > 0 && levels.includes(s.level) && s.enh))) flashLocked(key);
+      if (
+        rules.entries().some((x) => x.key === key && x.slots.some((s, i) => i > 0 && levels.includes(s.level) && s.enh))
+      )
+        flashLocked(key);
       return;
     }
     // the client plays nothing here; electric_removeById drops the newest slot's crackle
     const ring = `${key}:n${pendingOf(key) - 1}`;
-    setVisit((v) => ({ base: level.base, added: v?.base === level.base ? v.added.filter((a) => a.ring !== ring) : [] }));
+    setVisit((v) => ({
+      base: level.base,
+      added: v?.base === level.base ? v.added.filter((a) => a.ring !== ring) : [],
+    }));
     removePendingSlot(idx);
   };
 
@@ -341,7 +466,18 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
       primY += g.setGap !== undefined && grp !== list[0] ? g.setGap : g.row;
       const top = primY;
       const boxAt = items.length; // the set frame goes in behind this set's heading and bars
-      items.push(<GameText key={`h${grp.set?.id ?? 'x'}`} font="title_12" scale={S} x={g.headCX} y={top - 23 * u} align="center" colors={skin.heading} text={grp.title} />);
+      items.push(
+        <GameText
+          key={`h${grp.set?.id ?? 'x'}`}
+          font="title_12"
+          scale={S}
+          x={g.headCX}
+          y={top - 23 * u}
+          align="center"
+          colors={skin.heading}
+          text={grp.title}
+        />,
+      );
       for (const e of grp.entries) {
         const y = primY;
         items.push(
@@ -359,15 +495,24 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
             icon={icon('powers', e.power.icon || 'power_missing')}
             onClick={respec && later(e) ? undefined : () => click(e)}
             onRightClick={respec && later(e) ? undefined : () => unclick(e.key)}
-            onLongPress={phone ? (pt) => useHover.setState({ press: { kind: 'power', entry: e, notes: [], ...pt } }) : undefined}
+            onLongPress={
+              phone ? (pt) => useHover.setState({ press: { kind: 'power', entry: e, notes: [], ...pt } }) : undefined
+            }
             onHover={(on, at) => {
               // the info box keeps the last hovered power; the tooltip only while over the bar
-              if (on) useHover.setState({ desc: { p: e.power }, tip: phone ? null : { entry: e, x: mouse.current.x, y: mouse.current.y, at } });
+              if (on)
+                useHover.setState({
+                  desc: { p: e.power },
+                  tip: phone ? null : { entry: e, x: mouse.current.x, y: mouse.current.y, at },
+                });
               else useHover.setState((h) => (h.tip?.entry.key === e.key ? { tip: null } : h));
             }}
           />,
         );
-        if (lockFlash?.key === e.key) items.push(<LockFlash key={`${e.key}:flash-${lockFlash.id}`} flashKey={e.key} x={g.barCX} y={y} w={g.barW} s={S} />);
+        if (lockFlash?.key === e.key)
+          items.push(
+            <LockFlash key={`${e.key}:flash-${lockFlash.id}`} flashKey={e.key} x={g.barCX} y={y} w={g.barW} s={S} />,
+          );
         // pending slots sit next to the bar (positions 1..k); the owned ones slide right by k. Only
         // this level's empty slots are pending -- ones holding an enhancement stay locked
         const pending = pendingOf(e.key);
@@ -381,9 +526,33 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
           const ring = `${e.key}:n${k}`;
           const born = added.find((a) => a.ring === ring)?.at;
           const rx = g.ringX + (k + 1) * g.ringStep;
-          items.push(<SlotRing skin={skin} key={ring} x={rx} y={y + g.ringDy} size={g.ring} pending born={born} title="Click or right-click to remove this slot" onClick={() => unclick(e.key)} onRightClick={() => unclick(e.key)} />);
+          items.push(
+            <SlotRing
+              skin={skin}
+              key={ring}
+              x={rx}
+              y={y + g.ringDy}
+              size={g.ring}
+              pending
+              born={born}
+              title="Click or right-click to remove this slot"
+              onClick={() => unclick(e.key)}
+              onRightClick={() => unclick(e.key)}
+            />,
+          );
           // drawPowerAndEnhancements: electric_init on the new ring's center, inside the panel's clip
-          if (born !== undefined) items.push(<ElectricFlash key={`${ring}:fx${born}`} x={rx} y={y + g.ringDy} ring={g.ring} born={born} duration={SLOT_FLASH_TICKS} skin={skin} />);
+          if (born !== undefined)
+            items.push(
+              <ElectricFlash
+                key={`${ring}:fx${born}`}
+                x={rx}
+                y={y + g.ringDy}
+                ring={g.ring}
+                born={born}
+                duration={SLOT_FLASH_TICKS}
+                skin={skin}
+              />,
+            );
         }
         owned.forEach((s, i) => {
           const boost = s.enh ? gd.powerById.get(s.enh.boost) : undefined;
@@ -400,14 +569,29 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
               pog={boost ? boostPog(gd, boost) : undefined}
               level={boost && s.enh ? enhLevelLabel(gd, boost, s.enh, buildEnd) : undefined}
               levelScale={phone ? PHONE_LEVEL_SCALE : undefined}
-              title={boost && levels.includes(s.level) ? 'Holds an enhancement: remove it on the build screen to move this slot' : `Slot gained at level ${s.level + 1}`}
+              title={
+                boost && levels.includes(s.level)
+                  ? 'Holds an enhancement: remove it on the build screen to move this slot'
+                  : `Slot gained at level ${s.level + 1}`
+              }
               onClick={boost && levels.includes(s.level) ? () => flashLocked(e.key) : undefined}
               onRightClick={boost && levels.includes(s.level) ? () => flashLocked(e.key) : undefined}
             />,
           );
         });
         for (const f of fades) {
-          if (f.full && f.key === e.key) items.push(<FadingText key={`full${f.id}`} x={g.barCX + g.barW / 2} y={y + 15 * u} base={1.5} maxWidth={phone ? pg.w - 40 : undefined} color="#ff0000" text="FULL!" />);
+          if (f.full && f.key === e.key)
+            items.push(
+              <FadingText
+                key={`full${f.id}`}
+                x={g.barCX + g.barW / 2}
+                y={y + 15 * u}
+                base={1.5}
+                maxWidth={phone ? pg.w - 40 : undefined}
+                color="#ff0000"
+                text="FULL!"
+              />,
+            );
         }
         primY += g.row;
       }
@@ -415,11 +599,28 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
       items.splice(
         boxAt,
         0,
-        <SetFrame key={`b${grp.set?.id ?? 'x'}`} skin={skin} x={g.barCX} y={top - 30 * u} w={g.boxW} h={primY - top - 35 * u} />,
+        <SetFrame
+          key={`b${grp.set?.id ?? 'x'}`}
+          skin={skin}
+          x={g.barCX}
+          y={top - 30 * u}
+          w={g.boxW}
+          h={primY - top - 35 * u}
+        />,
       );
     }
     return (
-      <GameScroll key={key} skin={skin} left={g.view.left} top={g.view.top} width={g.view.width} height={g.view.height} barX={g.bar.x} barTop={g.bar.top} barHeight={g.bar.height}>
+      <GameScroll
+        key={key}
+        skin={skin}
+        left={g.view.left}
+        top={g.view.top}
+        width={g.view.width}
+        height={g.view.height}
+        barX={g.bar.x}
+        barTop={g.bar.top}
+        barHeight={g.bar.height}
+      >
         <div style={{ position: 'relative', height: Math.max(0, Math.ceil(primY + g.tail)) }}>{items}</div>
       </GameScroll>
     );
@@ -440,12 +641,18 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
     const rank = (g: Group) => (g.set?.n === 'Inherent.Inherent' ? 0 : g.set?.n.startsWith('Inherent.') ? 1 : 2);
     // within a set, powers in the set's own order (granted in that order)
     const inSet = (g: Group, e: BuildEntry) => g.set?.p.indexOf(e.power.id) ?? 0;
-    return [...list].sort((a, b) => rank(a) - rank(b)).map((g) => ({ ...g, entries: [...g.entries].sort((a, b) => inSet(g, a) - inSet(g, b)) }));
+    return [...list]
+      .sort((a, b) => rank(a) - rank(b))
+      .map((g) => ({ ...g, entries: [...g.entries].sort((a, b) => inSet(g, a) - inSet(g, b)) }));
   };
   // Homecoming's respec slot screen: one line, "Slots Available: N" until every slot is placed
   const counter = (box?: { x: number; y: number; w: number; h: number }) =>
     respec ? (
-      <RespecCounter done={remaining <= 0} lines={[remaining > 0 ? `Slots Available: ${remaining}` : "Click 'Next' to Continue"]} {...box} />
+      <RespecCounter
+        done={remaining <= 0}
+        lines={[remaining > 0 ? `Slots Available: ${remaining}` : "Click 'Next' to Continue"]}
+        {...box}
+      />
     ) : (
       <SlotsAvailable n={remaining} {...box} />
     );
@@ -469,9 +676,24 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
   // the title bar; this screen's longer title pushes it right of the bar
   const levelLine = (x: number, y: number) =>
     respecWords && phone ? (
-      <GameText font="title_12" scale={S} x={x} y={y} align="right" colors={['#ffffff', '#c0c0c0']} text={`Current Respec Level: ${L}`} />
+      <GameText
+        font="title_12"
+        scale={S}
+        x={x}
+        y={y}
+        align="right"
+        colors={['#ffffff', '#c0c0c0']}
+        text={`Current Respec Level: ${L}`}
+      />
     ) : respecWords ? (
-      <GameText font="title_12" scale={SY} x={Math.max(vx(450), titleBarEnd(title) + vx(10))} y={vy(30)} colors={['#ffffff', '#c0c0c0']} text={`Current Respec Level: ${L}`} />
+      <GameText
+        font="title_12"
+        scale={SY}
+        x={Math.max(vx(450), titleBarEnd(title) + vx(10))}
+        y={vy(30)}
+        colors={['#ffffff', '#c0c0c0']}
+        text={`Current Respec Level: ${L}`}
+      />
     ) : (
       <GameText font="title_14" scale={S} x={x} y={y} align="right" colors={skin.heading} text={`LEVEL ${L + 1}`} />
     );
@@ -510,7 +732,16 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
       {/* the respec screen (uiReSpec.c respec_assignment) draws no POOL POWERS header */}
       {respec ? null : (
         <>
-          <GameText font="gamebold_18" scale={S} x={headX} y={headY} centerY align="center" colors={['#ffffff', skin.poolHeader]} text="POOL POWERS" />
+          <GameText
+            font="gamebold_18"
+            scale={S}
+            x={headX}
+            y={headY}
+            centerY
+            align="center"
+            colors={['#ffffff', skin.poolHeader]}
+            text="POOL POWERS"
+          />
           <Sprite src={dot} x={headX - (headW / 2 + 15 * S)} y={headY - 5 * S} w={10 * S} h={10 * S} />
           <Sprite src={dot} x={headX + headW / 2 + 5 * S} y={headY - 5 * S} w={10 * S} h={10 * S} />
         </>

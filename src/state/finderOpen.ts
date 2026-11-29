@@ -48,5 +48,7 @@ export function stopPickingPowers(): void {
 export function togglePickedPower(p: PickedPower): void {
   const { picked } = useFinderOpen.getState();
   const has = picked.some((x) => x.key === p.key && x.power === p.power);
-  useFinderOpen.setState({ picked: has ? picked.filter((x) => !(x.key === p.key && x.power === p.power)) : [...picked, p] });
+  useFinderOpen.setState({
+    picked: has ? picked.filter((x) => !(x.key === p.key && x.power === p.power)) : [...picked, p],
+  });
 }

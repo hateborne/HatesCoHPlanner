@@ -46,7 +46,8 @@ async function filesUnder(dir) {
 
 export async function precompress(dir, formats = FORMATS) {
   const odd = formats.filter((f) => !FORMATS.includes(f));
-  if (odd.length || !formats.length) throw new Error(`The copies to write are "br", "gz" or both, not ${JSON.stringify(formats)}.`);
+  if (odd.length || !formats.length)
+    throw new Error(`The copies to write are "br", "gz" or both, not ${JSON.stringify(formats)}.`);
   const all = await filesUnder(dir);
   const names = new Set(all);
   // A copy left by an earlier run goes first: one that outlived a change to its file would be
@@ -63,7 +64,14 @@ export async function precompress(dir, formats = FORMATS) {
   const one = async (p) => {
     const data = await readFile(p);
     const [b, g] = await Promise.all([
-      formats.includes('br') ? brotli(data, { params: { [constants.BROTLI_PARAM_QUALITY]: constants.BROTLI_MAX_QUALITY, [constants.BROTLI_PARAM_SIZE_HINT]: data.length } }) : null,
+      formats.includes('br')
+        ? brotli(data, {
+            params: {
+              [constants.BROTLI_PARAM_QUALITY]: constants.BROTLI_MAX_QUALITY,
+              [constants.BROTLI_PARAM_SIZE_HINT]: data.length,
+            },
+          })
+        : null,
       formats.includes('gz') ? gz(data, { level: constants.Z_BEST_COMPRESSION }) : null,
     ]);
     // a copy no smaller than its file is not written: the file itself is sent

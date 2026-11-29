@@ -157,10 +157,17 @@ export function earlierOption(gd: GameData, base: Build, pick: number, o: PowerO
   if (o.state !== 'owned') return o;
   const later = laterPick(base, pick, o.power.id);
   if (later < 0) return o;
-  const probe = new BuildRules(gd, { ...base, picks: base.picks.map((p, i) => (i === later ? null : p)) }).powerOption(o.power.id, pick);
+  const probe = new BuildRules(gd, { ...base, picks: base.picks.map((p, i) => (i === later ? null : p)) }).powerOption(
+    o.power.id,
+    pick,
+  );
   if (probe.state === 'available') return probe;
   const at = (gd.core.schedule.power[later] ?? 0) + 1;
-  return { ...probe, state: 'unavailable', reason: `Your level ${at} power, and it can't be taken here: ${probe.reason ?? 'not allowed at this level'}` };
+  return {
+    ...probe,
+    state: 'unavailable',
+    reason: `Your level ${at} power, and it can't be taken here: ${probe.reason ?? 'not allowed at this level'}`,
+  };
 }
 
 /**
@@ -242,7 +249,12 @@ export function putLater(gd: GameData, b: Build, later: number, old: Pick, key: 
  * @param later The later pick holding B.
  * @return The result, and why A can't be taken at the later pick (null when it can).
  */
-export function moveLater(gd: GameData, b: Build, pick: number, later: number): { result: SwapResult; refusal: string | null } {
+export function moveLater(
+  gd: GameData,
+  b: Build,
+  pick: number,
+  later: number,
+): { result: SwapResult; refusal: string | null } {
   const old = b.picks[pick];
   const moving = b.picks[later];
   if (!old || !moving) return { result: { build: b, dropped: [], kept: [], freed: [] }, refusal: 'nothing to move' };
@@ -298,7 +310,9 @@ export function raiseToCap(gd: GameData, b: Build): Build {
     return out;
   };
   const picks = b.picks.map((p) => (p ? { ...p, slots: mapSlots(p.slots) } : p));
-  const granted = Object.fromEntries(Object.entries(b.granted).map(([k, g]) => [k, { ...g, slots: mapSlots(g.slots) }]));
+  const granted = Object.fromEntries(
+    Object.entries(b.granted).map(([k, g]) => [k, { ...g, slots: mapSlots(g.slots) }]),
+  );
   return moved ? { ...b, picks, granted } : b;
 }
 
@@ -362,7 +376,9 @@ export function rebookRespecSlots(gd: GameData, b: Build): Build {
   const movable = (s: Slot, i: number) => i > 0 && s.level <= top && !s.enh;
   const held: { key: string; owned: number; level: number }[] = [];
   for (const e of new BuildRules(gd, b).entries()) {
-    const raw = e.key.startsWith('grant:') ? b.granted[Number(e.key.slice(6))]?.slots : b.picks[Number(e.key.slice(5))]?.slots;
+    const raw = e.key.startsWith('grant:')
+      ? b.granted[Number(e.key.slice(6))]?.slots
+      : b.picks[Number(e.key.slice(5))]?.slots;
     raw?.forEach((s, i) => {
       if (movable(s, i)) held.push({ key: e.key, owned: e.level, level: s.level });
     });
@@ -422,7 +438,13 @@ export function removeSlotAtLevel(b: Build, key: string, level: number): Build {
  *
  * @param freeLevel Level of the entry's free slot (needed when the slot list doesn't exist yet).
  */
-export function setEnh(b: Build, key: string, slotIndex: number, enh: SlottedEnh | undefined, freeLevel: number): Build {
+export function setEnh(
+  b: Build,
+  key: string,
+  slotIndex: number,
+  enh: SlottedEnh | undefined,
+  freeLevel: number,
+): Build {
   const nb = cloneBuild(b);
   const ref = slotsFor(nb, key);
   if (!ref) return b;

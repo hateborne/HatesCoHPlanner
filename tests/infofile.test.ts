@@ -16,10 +16,16 @@ import { dataDir, loadData, loadVersionIndex } from './helpers/data.ts';
 
 type Rec = Record<string, unknown>;
 
-const raw = (server = 'homecoming', id = 'i28p4'): Rec => JSON.parse(readFileSync(join(dataDir(server), INFO_FOLDER, `${id}.json`), 'utf-8')) as Rec;
+const raw = (server = 'homecoming', id = 'i28p4'): Rec =>
+  JSON.parse(readFileSync(join(dataDir(server), INFO_FOLDER, `${id}.json`), 'utf-8')) as Rec;
 const fresh = () => {
   const gd = loadData('i28p4');
-  return new GameData({ core: gd.core, powersets: [...gd.setById.values()], powers: [...gd.powerById.values()], boosts: { boosts: gd.boosts, bonusPowers: gd.bonusPowers, sets: gd.boostSets } });
+  return new GameData({
+    core: gd.core,
+    powersets: [...gd.setById.values()],
+    powers: [...gd.powerById.values()],
+    boosts: { boosts: gd.boosts, bonusPowers: gd.bonusPowers, sets: gd.boostSets },
+  });
 };
 
 /** @return A power's lines (with notes) and its target rows, at level 50 unenhanced. */
@@ -46,7 +52,9 @@ describe('the info file is taken only whole and well formed', () => {
   it("takes every published version's file", () => {
     expect(fresh().setInfo(raw(), 'i28p4')).toBe(true);
     expect(fresh().setInfo(raw('homecoming', 'i28p3'), 'i28p3')).toBe(true);
-    expect(loadData('ts9-6', 'thunderspy').info?.groups?.['Warshade_Defensive.Umbral_Aura.Twilight_Shield']).toBeDefined();
+    expect(
+      loadData('ts9-6', 'thunderspy').info?.groups?.['Warshade_Defensive.Umbral_Aura.Twilight_Shield'],
+    ).toBeDefined();
   });
 
   it('refuses a file with any part malformed', () => {
@@ -101,7 +109,9 @@ describe('loading the info file', () => {
     vi.stubGlobal('fetch', async (url: string) => {
       asked.push(String(url));
       if (String(url).includes(`/${INFO_FOLDER}/`)) return new Response('nope', { status: 404 });
-      const path = String(url).split('?')[0]!.replace(/^.*?\/data\//, '');
+      const path = String(url)
+        .split('?')[0]!
+        .replace(/^.*?\/data\//, '');
       return new Response(readFileSync(join(dataDir(), path)));
     });
     const gd = await loadGameData(server, '/x/', version);
@@ -126,13 +136,19 @@ describe('what the info file changes in the power info', () => {
   it('adds the "Aggro Type" row (Vulnerability, Homecoming, in game)', () => {
     const v = show(hc, 'class_sentinel', 'inherent.inherent.vulnerability', 1).rows;
     expect(v['Aggro Type:']).toBe('Enemies will not notice this attack');
-    expect(without(hc, () => show(hc, 'class_sentinel', 'inherent.inherent.vulnerability', 1).rows['Aggro Type:'])).toBeUndefined();
+    expect(
+      without(hc, () => show(hc, 'class_sentinel', 'inherent.inherent.vulnerability', 1).rows['Aggro Type:']),
+    ).toBeUndefined();
   });
 
   it("writes the client's names and note texts, else the planner's", () => {
     const hob = (gd: GameData) => show(gd, 'class_sentinel', 'sentinel_ranged.dual_pistols.hail_of_bullets').lines;
-    expect(hob(hc)).toContain('10.00% chance for 0.40 magnitude knock for 2.30s on target / Only using Standard Ammo / Within 20ft radius');
-    expect(without(hc, () => hob(hc))).toContain('10.00% chance for 0.40 magnitude knockback for 2.30s on target / Only using Standard Ammo');
+    expect(hob(hc)).toContain(
+      '10.00% chance for 0.40 magnitude knock for 2.30s on target / Only using Standard Ammo / Within 20ft radius',
+    );
+    expect(without(hc, () => hob(hc))).toContain(
+      '10.00% chance for 0.40 magnitude knockback for 2.30s on target / Only using Standard Ammo',
+    );
   });
 
   it("says Overpower through the effect's own note (Shadow Field's pet, as in game), once", () => {
@@ -162,6 +178,8 @@ describe('what the info file changes in the power info', () => {
       '10.00 repel protection on self / Ignores buffs and enhancements / unresistable',
     ]);
     expect(tw.at(-1)).toBe('93.42% resistance to immobilize on self / Ignores buffs and enhancements');
-    expect(without(ts, () => show(ts, 'class_warshade', 'warshade_defensive.umbral_aura.twilight_shield').lines)).toHaveLength(7);
+    expect(
+      without(ts, () => show(ts, 'class_warshade', 'warshade_defensive.umbral_aura.twilight_shield').lines),
+    ).toHaveLength(7);
   });
 });

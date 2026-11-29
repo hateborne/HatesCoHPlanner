@@ -17,7 +17,10 @@ import { gd, Player } from './player.ts';
 
 const CHUNK = readFileSync(join(process.cwd(), 'tests', 'fixtures', 'builds', 'symphony-dark-dominator.txt'), 'utf-8');
 
-test('set finder: powers are picked on a still overview, and the copy keys copy one enhancement', async ({ page, context }, info) => {
+test('set finder: powers are picked on a still overview, and the copy keys copy one enhancement', async ({
+  page,
+  context,
+}, info) => {
   const me = new Player(page, info.project.name === 'phone');
   await page.goto('./Homecoming/'); // the site root asks for a server once there is more than one
   const build = await me.importBuild(CHUNK);
@@ -89,7 +92,8 @@ test('set finder: powers are picked on a still overview, and the copy keys copy 
     p?.slots.forEach((s, j) => {
       const lines = s.enh ? itemSearch(gd, recipes, { boost: s.enh.boost, level: s.enh.ioLevel ?? null }) : [];
       // with salvage after its name: a crafted piece
-      if (!target && lines.length === 1 && lines[0]!.includes(', ')) target = { ring: `ring:pick:${i}:${j}`, text: lines[0]! };
+      if (!target && lines.length === 1 && lines[0]!.includes(', '))
+        target = { ring: `ring:pick:${i}:${j}`, text: lines[0]! };
     }),
   );
   expect(target).toBeDefined();

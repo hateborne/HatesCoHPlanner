@@ -76,7 +76,10 @@ function link(name: string, server = 'homecoming'): string {
   const file = join('tests', 'fixtures', 'golden', server, version, 'builds.json');
   const builds = existsSync(file) ? (JSON.parse(readFileSync(file, 'utf-8')) as Record<string, string>) : {};
   const code = builds[name];
-  if (!code) throw new Error(`The screenshot check opens the build "${name}" of ${file}, which is not there: write the golden numbers for ${version}, or name another build in e2e/screens/screens.spec.ts.`);
+  if (!code)
+    throw new Error(
+      `The screenshot check opens the build "${name}" of ${file}, which is not there: write the golden numbers for ${version}, or name another build in e2e/screens/screens.spec.ts.`,
+    );
   return `./${serverById(server)!.path}/#b=${code}`;
 }
 
@@ -96,7 +99,10 @@ test.beforeEach(({ page }) => {
  *   would be of the wrong screen (taking the pictures, nothing else would notice).
  */
 async function settle(page: Page): Promise<void> {
-  if ((loads.get(page) ?? 0) > 1) throw new Error('The page loaded again in the middle of a walk (did a file of the checkout change while it ran?). Run it again.');
+  if ((loads.get(page) ?? 0) > 1)
+    throw new Error(
+      'The page loaded again in the middle of a walk (did a file of the checkout change while it ran?). Run it again.',
+    );
   // everything the page asked for has arrived (a version's optional files change a tooltip when they do)
   await page.waitForLoadState('networkidle');
   await page.evaluate(() => document.fonts.ready);
@@ -152,7 +158,11 @@ async function redraw(page: Page): Promise<void> {
   const size = page.viewportSize();
   if (!size) return;
   // each scrolled element's place among the page's elements, and how far it was scrolled each way
-  const scrolled = await page.evaluate(() => [...document.querySelectorAll('*')].flatMap((el, at) => (el.scrollTop > 0 || el.scrollLeft > 0 ? [[at, el.scrollLeft, el.scrollTop]] : [])));
+  const scrolled = await page.evaluate(() =>
+    [...document.querySelectorAll('*')].flatMap((el, at) =>
+      el.scrollTop > 0 || el.scrollLeft > 0 ? [[at, el.scrollLeft, el.scrollTop]] : [],
+    ),
+  );
   await page.setViewportSize({ width: size.width + REDRAW_PX, height: size.height + REDRAW_PX });
   await frames(page);
   await page.setViewportSize(size);
@@ -429,7 +439,12 @@ test('the first power and slot screens of a leveling build', async ({ page }, in
   await openBuild(me, link(VILLAIN));
   const build = await me.build();
   await me.newBuild(build, 'leveling');
-  await expect(me.id(`power:${build.picks[0]!.power}`).or(me.id(`tab:${POWER_TABS[0]}`)).first()).toBeAttached();
+  await expect(
+    me
+      .id(`power:${build.picks[0]!.power}`)
+      .or(me.id(`tab:${POWER_TABS[0]}`))
+      .first(),
+  ).toBeAttached();
   await shotEach(me, 'level-1-power', POWER_TABS);
   // level by level, as the build has it, to the first level that gives slots
   for (const step of levelSteps(gd.core)) {

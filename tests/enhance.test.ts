@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { newBuild, type Build } from '../src/engine/build.ts';
-import { applyED, boostHelpText, boostMods, canSlot, edCurves, enhKind, enhLevelLabel, enhLines, isLegacyDuplicate, pieceName, powerStrength } from '../src/engine/enhance.ts';
+import {
+  applyED,
+  boostHelpText,
+  boostMods,
+  canSlot,
+  edCurves,
+  enhKind,
+  enhLevelLabel,
+  enhLines,
+  isLegacyDuplicate,
+  pieceName,
+  powerStrength,
+} from '../src/engine/enhance.ts';
 import { BuildRules } from '../src/engine/rules.ts';
 import { earnedBonuses } from '../src/engine/setbonus.ts';
 import { computeTotals } from '../src/engine/totals.ts';
@@ -77,11 +89,20 @@ describe('enhancement values and ED', () => {
 describe('set bonuses and totals', () => {
   it('earns LotG bonuses and enforces the rule of 5', () => {
     const b = blaster();
-    const lotg = 'abcdef'.split('').map((l) => pid(gd, `Boosts.Crafted_Luck_of_the_Gambler_${l.toUpperCase()}.Crafted_Luck_of_the_Gambler_${l.toUpperCase()}`));
+    const lotg = 'abcdef'
+      .split('')
+      .map((l) =>
+        pid(gd, `Boosts.Crafted_Luck_of_the_Gambler_${l.toUpperCase()}.Crafted_Luck_of_the_Gambler_${l.toUpperCase()}`),
+      );
     b.picks[0] = { power: pid(gd, 'Blaster_Ranged.Fire_Blast.Flares'), level: 0, slots: [] };
     b.picks[1] = { power: pid(gd, 'Blaster_Support.Fire_Manipulation.Ring_of_Fire'), level: 0, slots: [] };
-    const defPowers = ['Pool.Leaping.Combat_Jumping', 'Pool.Fighting.Weave', 'Pool.Leadership.Defense',
-      'Pool.Flight.Combat_Flight', 'Pool.Fighting.Tough'];
+    const defPowers = [
+      'Pool.Leaping.Combat_Jumping',
+      'Pool.Fighting.Weave',
+      'Pool.Leadership.Defense',
+      'Pool.Flight.Combat_Flight',
+      'Pool.Fighting.Tough',
+    ];
     const lvls = [3, 13, 15, 17, 19];
     defPowers.slice(0, 4).forEach((n, k) => {
       b.picks[k + 3] = {
@@ -120,18 +141,30 @@ describe('enhancement value labels (uiCombineSpec.c boostLines)', () => {
   const at = gd2.archetypeByName.get('class_blaster')!;
   const flares = gd2.power(pid(gd2, 'Blaster_Ranged.Fire_Blast.Flares'));
   // a power accepting only the given enhancement types (the label follows the power's types)
-  const accepting = (...types: string[]) => ({ ...flares, ba: types.map((n) => gd2.core.attribNames.Boost.findIndex((b) => b.n === n) + 5) });
-  const lines = (name: string, ...types: string[]) => enhLines(gd2, at, accepting(...types), { boost: pid(gd2, name), ioLevel: 49 }, 49);
+  const accepting = (...types: string[]) => ({
+    ...flares,
+    ba: types.map((n) => gd2.core.attribNames.Boost.findIndex((b) => b.n === n) + 5),
+  });
+  const lines = (name: string, ...types: string[]) =>
+    enhLines(gd2, at, accepting(...types), { boost: pid(gd2, name), ioLevel: 49 }, 49);
   it('shows damage once as "Damage", not DamageType00 ... 09', () => {
-    const dr = [...gd2.powerById.values()].find((p) => p.type === 'Boost' && /^Decimation: Damage\/Recharge$/.test(p.dn))!;
+    const dr = [...gd2.powerById.values()].find(
+      (p) => p.type === 'Boost' && /^Decimation: Damage\/Recharge$/.test(p.dn),
+    )!;
     const l = enhLines(gd2, at, flares, { boost: dr.id, ioLevel: 39 }, 49);
     expect(l.map((x) => x.label)).toEqual(['Damage', 'Recharge Time']);
     expect(l[0]!.value).toBeCloseTo(l[1]!.value, 6);
   });
   it('uses the resist / debuff names for those enhancements', () => {
-    expect(lines('Boosts.Crafted_Res_Damage.Crafted_Res_Damage', 'Res_Damage_Boost').map((x) => x.label)).toEqual(['Resist Damage']);
-    expect(lines('Boosts.Crafted_Defense_DeBuff.Crafted_Defense_DeBuff', 'Debuff_Defense_Boost').map((x) => x.label)).toEqual(['Defense Debuff']);
-    expect(lines('Boosts.Crafted_Recharge.Crafted_Recharge', 'Recharge_Boost').map((x) => x.label)).toEqual(['Recharge Time']);
+    expect(lines('Boosts.Crafted_Res_Damage.Crafted_Res_Damage', 'Res_Damage_Boost').map((x) => x.label)).toEqual([
+      'Resist Damage',
+    ]);
+    expect(
+      lines('Boosts.Crafted_Defense_DeBuff.Crafted_Defense_DeBuff', 'Debuff_Defense_Boost').map((x) => x.label),
+    ).toEqual(['Defense Debuff']);
+    expect(lines('Boosts.Crafted_Recharge.Crafted_Recharge', 'Recharge_Boost').map((x) => x.label)).toEqual([
+      'Recharge Time',
+    ]);
   });
 });
 
@@ -147,7 +180,11 @@ describe('legacy duplicate enhancements', () => {
       expect(isLegacyDuplicate(gd3, twin)).toBe(false);
     }
     // ten are exact copies; Helmet (Range) differs (twice the range) and is hidden anyway
-    const differ = cones.filter((c) => JSON.stringify(boostMods(c)) !== JSON.stringify(boostMods(gd3.powerByName.get(c.n.replace(/_Cone/g, '_Range').toLowerCase())!)));
+    const differ = cones.filter(
+      (c) =>
+        JSON.stringify(boostMods(c)) !==
+        JSON.stringify(boostMods(gd3.powerByName.get(c.n.replace(/_Cone/g, '_Range').toLowerCase())!)),
+    );
     expect(differ.map((c) => c.n)).toEqual(['Boosts.Mutation_Magic_Cone.Mutation_Magic_Cone']);
   });
   it('still hides the fixed-level common IOs but not set pieces', () => {
@@ -161,7 +198,10 @@ describe('review fixes: enhancement values and text', () => {
   const g = loadData();
   const at = g.archetypeByName.get('class_blaster')!;
   const byName = (re: RegExp) => [...g.powerById.values()].find((p) => re.test(p.n))!;
-  const allTypes = { ...g.power(pid(g, 'Blaster_Ranged.Fire_Blast.Flares')), ba: g.core.attribNames.Boost.map((_, i) => i + 5) };
+  const allTypes = {
+    ...g.power(pid(g, 'Blaster_Ranged.Fire_Blast.Flares')),
+    ba: g.core.attribNames.Boost.map((_, i) => i + 5),
+  };
   it('counts the recharge half of a "Recharge/Chance for X" proc piece, but not the proc itself', () => {
     const av = byName(/^Boosts\.Attuned_Avalanche_F\./);
     expect(boostMods(av).flatMap((m) => m.a.map((a) => g.attribName.get(a)))).toContain('RechargeTime');
@@ -179,8 +219,14 @@ describe('review fixes: enhancement values and text', () => {
   });
   it('names a line by every type the power accepts', () => {
     const dmg = g.power(pid(g, 'Boosts.Crafted_Damage.Crafted_Damage'));
-    const both = { ...allTypes, ba: ['Damage_Boost', 'Res_Damage_Boost'].map((n) => g.core.attribNames.Boost.findIndex((b) => b.n === n) + 5) };
-    expect(enhLines(g, at, both, { boost: dmg.id, ioLevel: 49 }, 49).map((l) => l.label)).toEqual(['Damage', 'Resist Damage']);
+    const both = {
+      ...allTypes,
+      ba: ['Damage_Boost', 'Res_Damage_Boost'].map((n) => g.core.attribNames.Boost.findIndex((b) => b.n === n) + 5),
+    };
+    expect(enhLines(g, at, both, { boost: dmg.id, ioLevel: 49 }, 49).map((l) => l.label)).toEqual([
+      'Damage',
+      'Resist Damage',
+    ]);
   });
   it('adds two mods on the same attribute instead of keeping the larger', () => {
     const dup = g.boosts.find((b) => {
@@ -190,13 +236,18 @@ describe('review fixes: enhancement values and text', () => {
     expect(dup).toBeDefined();
     const lines = enhLines(g, at, allTypes, { boost: dup!.id }, 49);
     const contrib = new Map<string, number>();
-    for (const m of boostMods(dup!)) for (const a of m.a) contrib.set(g.attribName.get(a)!, (contrib.get(g.attribName.get(a)!) ?? 0) + 1);
+    for (const m of boostMods(dup!))
+      for (const a of m.a) contrib.set(g.attribName.get(a)!, (contrib.get(g.attribName.get(a)!) ?? 0) + 1);
     expect([...contrib.values()].some((n) => n > 1)).toBe(true);
     expect(lines.length).toBeGreaterThan(0);
   });
   it("fills every description's numbers from the piece itself, never another effect's", () => {
-    expect(boostHelpText(g, at, { boost: byName(/^Boosts\.Attuned_Steadfast_Protection_B\./).id }, 49)).toContain('increases overall defense by 3.0%');
-    expect(boostHelpText(g, at, { boost: byName(/^Boosts\.Attuned_Gift_of_the_Ancients_F\./).id }, 49)).toContain('run speed of a power by 7.5%');
+    expect(boostHelpText(g, at, { boost: byName(/^Boosts\.Attuned_Steadfast_Protection_B\./).id }, 49)).toContain(
+      'increases overall defense by 3.0%',
+    );
+    expect(boostHelpText(g, at, { boost: byName(/^Boosts\.Attuned_Gift_of_the_Ancients_F\./).id }, 49)).toContain(
+      'run speed of a power by 7.5%',
+    );
     const unresolved = g.boosts.filter((b) => /\?%|by \?| \?/.test(boostHelpText(g, at, { boost: b.id }, 49)));
     expect(unresolved.map((b) => b.n)).toEqual([]);
   });
@@ -207,11 +258,13 @@ describe('review fixes: enhancement values and text', () => {
   it("gives every set piece its own name without the set's", () => {
     const sbf = byName(/^Boosts\.Superior_Attuned_Superior_Brutes_Fury_E\./);
     expect(pieceName(sbf, g.boostSetOf.get(sbf.id)!.set.dn)).toBe('Accuracy/Damage/Endurance/Recharge');
-    for (const s of g.boostSets) for (const v of s.slots) for (const id of v) {
-      const n = pieceName(g.power(id), s.dn);
-      expect(n.length).toBeGreaterThan(0);
-      expect(n.includes(s.dn.replace(/^Superior /, ''))).toBe(false);
-    }
+    for (const s of g.boostSets)
+      for (const v of s.slots)
+        for (const id of v) {
+          const n = pieceName(g.power(id), s.dn);
+          expect(n.length).toBeGreaterThan(0);
+          expect(n.includes(s.dn.replace(/^Superior /, ''))).toBe(false);
+        }
   });
 });
 
@@ -222,10 +275,22 @@ describe('enhancement level labels', () => {
   const so = boost('Magic_Damage');
 
   it('prints an IO level on top in CLR_PARAGON, with its boosters', () => {
-    expect(enhLevelLabel(gd, lotg, { boost: lotg.id, ioLevel: 49 }, 49)).toEqual({ text: '50', top: true, tone: 'paragon' });
-    expect(enhLevelLabel(gd, lotg, { boost: lotg.id, ioLevel: 49, boosters: 5 }, 49)).toEqual({ text: '50+5', top: true, tone: 'paragon' });
+    expect(enhLevelLabel(gd, lotg, { boost: lotg.id, ioLevel: 49 }, 49)).toEqual({
+      text: '50',
+      top: true,
+      tone: 'paragon',
+    });
+    expect(enhLevelLabel(gd, lotg, { boost: lotg.id, ioLevel: 49, boosters: 5 }, 49)).toEqual({
+      text: '50+5',
+      top: true,
+      tone: 'paragon',
+    });
     const common = boost('Crafted_Accuracy');
-    expect(enhLevelLabel(gd, common, { boost: common.id, ioLevel: 34 }, 49)).toEqual({ text: '35', top: true, tone: 'paragon' });
+    expect(enhLevelLabel(gd, common, { boost: common.id, ioLevel: 34 }, 49)).toEqual({
+      text: '35',
+      top: true,
+      tone: 'paragon',
+    });
   });
 
   it('turns red when the character is too low to use the piece', () => {

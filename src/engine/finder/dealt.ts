@@ -49,7 +49,8 @@ export function damageTypesDealt(gd: GameData, rules: BuildRules): Set<number> |
     for (const e of effs ?? []) {
       for (const m of e.m ?? []) {
         if (m.a.includes(create)) made++;
-        if (m.asp === 'Absolute' && m.tg !== 'Caster') for (const a of m.a) if (a >= first && a < hp && a !== heal) out.add((a - first) / 4);
+        if (m.asp === 'Absolute' && m.tg !== 'Caster')
+          for (const a of m.a) if (a >= first && a < hp && a !== heal) out.add((a - first) / 4);
         for (const id of m.pw ?? []) {
           const p = gd.powerById.get(id);
           if (p) power(p.n, p, depth + 1);

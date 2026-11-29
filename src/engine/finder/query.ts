@@ -56,7 +56,10 @@ export interface GoalPick {
 /** A priority row that names a goal. */
 export type ChosenGoal = GoalPick & { goal: GoalId };
 
-/** A power a search is kept to: its entry in the build and the power there, so another build's entry of the same key is not taken for it. */
+/**
+ * A power a search is kept to: its entry in the build and the power there, so another build's entry
+ * of the same key is not taken for it.
+ */
 export interface PowerPick {
   key: string; // the power's entry key ('pick:<i>', 'grant:<power id>')
   power: number; // the power's id
@@ -67,7 +70,9 @@ export interface FinderQuery {
   goals: GoalPick[]; // up to MAX_GOALS rows, each goal once; rows without a goal are not searched for (chosenGoals)
   tags: SetTag[]; // kinds of sets beyond uncommon and rare
   main?: { stat: string; depth: Depth }; // a bonus every result must add (a totals line key: 'rech', 'def.03')
-  extra: string[]; // up to MAX_EXTRA more bonuses the search names: they weigh in the ranking, and a gain in one is a gain in what was asked for (Weights.asked)
+  // up to MAX_EXTRA more bonuses the search names: they weigh in the ranking, and a gain in one is
+  // a gain in what was asked for (Weights.asked)
+  extra: string[];
   groups?: string[]; // set categories to keep to ("Ranged Damage", "Defense Sets"); absent: every category
   powers?: PowerPick[]; // the powers to keep to; absent: every power
   attuned?: boolean; // place attuned pieces instead of crafted ones at the highest usable level
@@ -97,13 +102,25 @@ export function chosenGoals(q: Pick<FinderQuery, 'goals'>): ChosenGoal[] {
  * @param patch The row's new goal (null empties it) and/or its new importance.
  * @return MAX_GOALS rows.
  */
-export function setGoalAt(goals: readonly GoalPick[], i: number, patch: { goal?: GoalId | null; importance?: Importance }): GoalPick[] {
+export function setGoalAt(
+  goals: readonly GoalPick[],
+  i: number,
+  patch: { goal?: GoalId | null; importance?: Importance },
+): GoalPick[] {
   const rows = Array.from({ length: MAX_GOALS }, (_, k): GoalPick => goals[k] ?? { importance: 'medium' });
   const cur = rows[i];
   if (!cur) return rows;
   const goal = patch.goal === undefined ? cur.goal : (patch.goal ?? undefined);
   const importance = patch.importance ?? cur.importance;
-  return rows.map((r, k) => (k === i ? (goal ? { goal, importance } : { importance }) : goal && r.goal === goal ? { importance: r.importance } : r));
+  return rows.map((r, k) =>
+    k === i
+      ? goal
+        ? { goal, importance }
+        : { importance }
+      : goal && r.goal === goal
+        ? { importance: r.importance }
+        : r,
+  );
 }
 
 /**

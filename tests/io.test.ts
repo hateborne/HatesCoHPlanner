@@ -27,25 +27,47 @@ function sample(): Build {
     pickCount: 24,
   });
   const lotg = pid(gd, 'Boosts.Crafted_Luck_of_the_Gambler_F.Crafted_Luck_of_the_Gambler_F');
-  b.picks[0] = { power: pid(gd, 'Blaster_Ranged.Fire_Blast.Flares'), level: 0, slots: [{ level: 0, enh: { boost: pid(gd, 'Boosts.Crafted_Damage.Crafted_Damage'), ioLevel: 49, boosters: 5 } }, { level: 2 }] };
-  b.picks[1] = { power: pid(gd, 'Blaster_Support.Fire_Manipulation.Ring_of_Fire'), level: 0, slots: [{ level: 0, enh: { boost: pid(gd, 'Boosts.Magic_Accuracy.Magic_Accuracy'), rel: 3 } }] };
-  b.picks[3] = { power: pid(gd, 'Pool.Leaping.Combat_Jumping'), level: 3, on: false, slots: [{ level: 3, enh: { boost: lotg, ioLevel: 49 } }] };
-  b.granted[pid(gd, 'Inherent.Fitness.Health')] = { slots: [{ level: 0, enh: { boost: pid(gd, 'Boosts.Generic_Heal.Generic_Heal') } }, { level: 2 }] };
+  b.picks[0] = {
+    power: pid(gd, 'Blaster_Ranged.Fire_Blast.Flares'),
+    level: 0,
+    slots: [
+      { level: 0, enh: { boost: pid(gd, 'Boosts.Crafted_Damage.Crafted_Damage'), ioLevel: 49, boosters: 5 } },
+      { level: 2 },
+    ],
+  };
+  b.picks[1] = {
+    power: pid(gd, 'Blaster_Support.Fire_Manipulation.Ring_of_Fire'),
+    level: 0,
+    slots: [{ level: 0, enh: { boost: pid(gd, 'Boosts.Magic_Accuracy.Magic_Accuracy'), rel: 3 } }],
+  };
+  b.picks[3] = {
+    power: pid(gd, 'Pool.Leaping.Combat_Jumping'),
+    level: 3,
+    on: false,
+    slots: [{ level: 3, enh: { boost: lotg, ioLevel: 49 } }],
+  };
+  b.granted[pid(gd, 'Inherent.Fitness.Health')] = {
+    slots: [{ level: 0, enh: { boost: pid(gd, 'Boosts.Generic_Heal.Generic_Heal') } }, { level: 2 }],
+  };
   return b;
 }
 
 describe('alignment', () => {
   it('folds the game and Mids alignments into Hero / Villain / Praetorian', () => {
-    expect(['Hero', 'Vigilante', 'Villain', 'Rogue', 'Loyalist', 'Resistance', 'Praetorian', undefined, 'x'].map(toAlignment)).toEqual([
-      'Hero', 'Hero', 'Villain', 'Villain', 'Praetorian', 'Praetorian', 'Praetorian', 'Hero', 'Hero',
-    ]);
+    expect(
+      ['Hero', 'Vigilante', 'Villain', 'Rogue', 'Loyalist', 'Resistance', 'Praetorian', undefined, 'x'].map(
+        toAlignment,
+      ),
+    ).toEqual(['Hero', 'Hero', 'Villain', 'Villain', 'Praetorian', 'Praetorian', 'Praetorian', 'Hero', 'Hero']);
   });
 
   it('round-trips a Praetorian build through the share URL and exports it to Mids as Loyalist', async () => {
     const b = { ...sample(), alignment: 'Praetorian' as const };
     expect((await decodeShare(await encodeShare(b))).alignment).toBe('Praetorian');
     expect(exportMbd(gd, map, b).mbd.Alignment).toBe('Loyalist');
-    expect(importMbd(gd, map, { ...exportMbd(gd, map, b).mbd, Alignment: 'Resistance' }).build.alignment).toBe('Praetorian');
+    expect(importMbd(gd, map, { ...exportMbd(gd, map, b).mbd, Alignment: 'Resistance' }).build.alignment).toBe(
+      'Praetorian',
+    );
   });
 });
 
@@ -146,10 +168,16 @@ describe('Mids interop', () => {
     const hex = Buffer.from(deflateSync(raw)).toString('hex').toUpperCase();
     const text = `|MxDz;${raw.length};${hex.length / 2};${hex.length};HEX;|\n${hex}\n|-------------------------------------------------------------------|`;
     const { warnings } = await importMidsText(gd, map, text);
-    expect(warnings).toEqual(["A power couldn't be identified, so it was left out", "A power couldn't be identified, so it was left out"]);
+    expect(warnings).toEqual([
+      "A power couldn't be identified, so it was left out",
+      "A power couldn't be identified, so it was left out",
+    ]);
   });
 
-  /** A legacy chunk of a Fire Blast / Fire Manipulation Blaster whose pick 0 has a Mids index the map lacks, and `head` above it. */
+  /**
+   * A legacy chunk of a Fire Blast / Fire Manipulation Blaster whose pick 0 has a Mids index the
+   * map lacks, and `head` above it.
+   */
   async function unknownPickChunk(head: string) {
     const sets = ['Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation'];
     const w = new ByteWriter();
@@ -182,7 +210,17 @@ describe('Mids interop', () => {
   }
 
   it("names a power the chunk's index can't identify from the Hero Plan text above it", async () => {
-    const plan = ["Hero Plan by Mids' Hero Designer 1.955", '', 'Hero Profile:', '', 'Level 1: Flares -- Acc-I:50(A)', '', 'Level 2: Ring of Fire -- Acc-I:50(A)', '', ''].join('\n');
+    const plan = [
+      "Hero Plan by Mids' Hero Designer 1.955",
+      '',
+      'Hero Profile:',
+      '',
+      'Level 1: Flares -- Acc-I:50(A)',
+      '',
+      'Level 2: Ring of Fire -- Acc-I:50(A)',
+      '',
+      '',
+    ].join('\n');
     const named = await unknownPickChunk(plan);
     expect(named.warnings).toEqual([]);
     expect(named.build.picks[0]?.power).toBe(pid(gd, 'Blaster_Ranged.Fire_Blast.Flares'));
@@ -192,7 +230,12 @@ describe('Mids interop', () => {
     expect(bare.build.picks[0]).toBeNull();
     // a name that matches nothing, a name at another level, or a power from a set the chunk lacks, leaves it lost
     // (two powers it could be, since both are plan lines at that level: left lost, not guessed)
-    for (const head of ['Level 1: Nothing Like It -- x\n', 'Level 2: Flares -- x\n', 'Level 1: Ice Bolt -- x\n', 'Level 1: Flares -- x\nLevel 1: Ring of Fire -- x\n']) {
+    for (const head of [
+      'Level 1: Nothing Like It -- x\n',
+      'Level 2: Flares -- x\n',
+      'Level 1: Ice Bolt -- x\n',
+      'Level 1: Flares -- x\nLevel 1: Ring of Fire -- x\n',
+    ]) {
       expect((await unknownPickChunk(head)).warnings, head).toHaveLength(1);
     }
   });
@@ -230,7 +273,11 @@ describe('Mids interop', () => {
     }
     const raw = w.done();
     const hex = Buffer.from(deflateSync(raw)).toString('hex').toUpperCase();
-    const res = await importMidsText(gd, map, `Level 1: Gash -- x\n|MxDz;${raw.length};${hex.length / 2};${hex.length};HEX;|\n${hex}\n|----|`);
+    const res = await importMidsText(
+      gd,
+      map,
+      `Level 1: Gash -- x\n|MxDz;${raw.length};${hex.length / 2};${hex.length};HEX;|\n${hex}\n|----|`,
+    );
     expect(res.build.picks[0]?.power).toBe(gash);
     expect(res.build.picks.filter(Boolean)).toHaveLength(1);
     expect(res.warnings).toEqual(["A power couldn't be identified, so it was left out"]);
@@ -255,11 +302,12 @@ describe('Mids interop', () => {
     const sets = ['Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation'];
     // by pick: the power, its 0-based level, and each slot's enhancement with its two value bytes
     // (an IO: level, relative level; an SO: relative level, grade)
-    const picks: Record<number, { power: string; level: number; enh: ([uid: string, a: number, b: number] | null)[] }> = {
-      0: { power: 'Blaster_Ranged.Fire_Blast.Flares', level: 0, enh: [['Crafted_Damage', 49, 4], null] },
-      1: { power: 'Blaster_Support.Fire_Manipulation.Ring_of_Fire', level: 0, enh: [['Magic_Accuracy', 4, 3]] },
-      3: { power: 'Pool.Leaping.Combat_Jumping', level: 3, enh: [['Crafted_Luck_of_the_Gambler_F', 49, 4]] },
-    };
+    const picks: Record<number, { power: string; level: number; enh: ([uid: string, a: number, b: number] | null)[] }> =
+      {
+        0: { power: 'Blaster_Ranged.Fire_Blast.Flares', level: 0, enh: [['Crafted_Damage', 49, 4], null] },
+        1: { power: 'Blaster_Support.Fire_Manipulation.Ring_of_Fire', level: 0, enh: [['Magic_Accuracy', 4, 3]] },
+        3: { power: 'Pool.Leaping.Combat_Jumping', level: 3, enh: [['Crafted_Luck_of_the_Gambler_F', 49, 4]] },
+      };
     const w = new ByteWriter();
     w.bytes(new Uint8Array([77, 120, 68, 12]));
     w.f32(version);
@@ -308,10 +356,16 @@ describe('Mids interop', () => {
     expect(want.name).toBe('Legacy');
     expect(want.picks.filter(Boolean)).toHaveLength(3);
     expect(want.picks[0]?.power).toBe(pid(gd, 'Blaster_Ranged.Fire_Blast.Flares'));
-    expect(want.picks[0]?.slots.map((s) => s.enh)).toEqual([{ boost: pid(gd, 'Boosts.Crafted_Damage.Crafted_Damage'), ioLevel: 49 }, undefined]);
+    expect(want.picks[0]?.slots.map((s) => s.enh)).toEqual([
+      { boost: pid(gd, 'Boosts.Crafted_Damage.Crafted_Damage'), ioLevel: 49 },
+      undefined,
+    ]);
     expect(want.picks[1]?.slots[0]?.enh?.boost).toBe(pid(gd, 'Boosts.Magic_Accuracy.Magic_Accuracy'));
     expect(want.picks[3]?.power).toBe(pid(gd, 'Pool.Leaping.Combat_Jumping'));
-    expect(want.picks[3]?.slots[0]?.enh).toEqual({ boost: pid(gd, 'Boosts.Crafted_Luck_of_the_Gambler_F.Crafted_Luck_of_the_Gambler_F'), ioLevel: 49 });
+    expect(want.picks[3]?.slots[0]?.enh).toEqual({
+      boost: pid(gd, 'Boosts.Crafted_Luck_of_the_Gambler_F.Crafted_Luck_of_the_Gambler_F'),
+      ioLevel: 49,
+    });
     // every version, by index and by name, is the same build
     for (const version of [1.01, 3.1, 3.2]) {
       for (const qualified of [false, true]) {

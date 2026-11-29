@@ -36,7 +36,7 @@ PIG_STRING_POOL_FLAG = 0x00006789
 PIG_DATA_POOL_FLAG = 0x00009ABC
 PIG_VERSION = 2
 
-PIG_HEADER = struct.Struct("<IHHHHI")        # 16 bytes
+PIG_HEADER = struct.Struct("<IHHHHI")  # 16 bytes
 PIG_FILE_HEADER = struct.Struct("<IiIIIIi4II")  # 48 bytes
 
 
@@ -54,8 +54,9 @@ def read_exact(f, n):
 def read_directory(f):
     """Parse pigg header + file headers + string pool. Returns list of entries:
     dicts with path, size, packSize, offset, timestamp."""
-    flag, creator_ver, required_ver, hdr_size, file_hdr_size, num_files = (
-        PIG_HEADER.unpack(read_exact(f, PIG_HEADER.size)))
+    flag, creator_ver, required_ver, hdr_size, file_hdr_size, num_files = PIG_HEADER.unpack(
+        read_exact(f, PIG_HEADER.size)
+    )
     if flag != PIG_HEADER_FLAG:
         raise PiggError(f"Not a pigg file (header flag 0x{flag:08x})")
     if required_ver > PIG_VERSION:
@@ -67,12 +68,14 @@ def read_directory(f):
         raw = read_exact(f, PIG_FILE_HEADER.size)
         if gap > 0:
             read_exact(f, gap)  # skip unknown trailing header bytes
-        (fflag, name_id, size, timestamp, offset, _reserved, _hdr_data_id,
-         _c0, _c1, _c2, _c3, pack_size) = PIG_FILE_HEADER.unpack(raw)
+        (fflag, name_id, size, timestamp, offset, _reserved, _hdr_data_id, _c0, _c1, _c2, _c3, pack_size) = (
+            PIG_FILE_HEADER.unpack(raw)
+        )
         if fflag != PIG_FILE_HEADER_FLAG:
             raise PiggError(f"Bad file header flag 0x{fflag:08x}")
-        headers.append({"nameId": name_id, "size": size, "timestamp": timestamp,
-                        "offset": offset, "packSize": pack_size})
+        headers.append(
+            {"nameId": name_id, "size": size, "timestamp": timestamp, "offset": offset, "packSize": pack_size}
+        )
 
     sflag, num_strings, _pool_size = struct.unpack("<III", read_exact(f, 12))
     if sflag != PIG_STRING_POOL_FLAG:
@@ -108,8 +111,7 @@ def extract_entry(f, entry, out_root):
         # never inflate past what the directory says the file holds (plus one, to notice)
         data = zlib.decompressobj().decompress(read_exact(f, entry["packSize"]), entry["size"] + 1)
         if len(data) != entry["size"]:
-            raise PiggError(
-                f"{entry['path']}: inflated {len(data)} bytes, expected {entry['size']}")
+            raise PiggError(f"{entry['path']}: inflated {len(data)} bytes, expected {entry['size']}")
     else:
         data = read_exact(f, entry["size"])
     dest.write_bytes(data)
@@ -132,10 +134,8 @@ def process_archive(pigg_path, out_dir, list_only=False):
         for i, e in enumerate(entries, 1):
             total_bytes += extract_entry(f, e, out_root)
             if i % 500 == 0 or i == len(entries):
-                print(f"  [{i}/{len(entries)}] {total_bytes / 1e6:.1f} MB written",
-                      flush=True)
-        print(f"{pigg_path.name}: extracted {len(entries)} files, "
-              f"{total_bytes / 1e6:.1f} MB -> {out_root}")
+                print(f"  [{i}/{len(entries)}] {total_bytes / 1e6:.1f} MB written", flush=True)
+        print(f"{pigg_path.name}: extracted {len(entries)} files, {total_bytes / 1e6:.1f} MB -> {out_root}")
         return len(entries), total_bytes
 
 

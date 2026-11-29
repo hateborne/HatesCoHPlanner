@@ -25,13 +25,29 @@ afterEach(() => {
 
 describe('wantsCopies', () => {
   it('takes the text files, the WebAssembly module and the fonts', () => {
-    for (const n of ['index.html', 'assets/index-abc.js', 'assets/index-abc.css', 'data/i28p4/powers.json', 'assets/brotli_wasm_bg-x.wasm', 'assets/fonts/Game.ttf', 'DATA/X.JSON']) {
+    for (const n of [
+      'index.html',
+      'assets/index-abc.js',
+      'assets/index-abc.css',
+      'data/i28p4/powers.json',
+      'assets/brotli_wasm_bg-x.wasm',
+      'assets/fonts/Game.ttf',
+      'DATA/X.JSON',
+    ]) {
       expect(wantsCopies(n, MIN_BYTES), n).toBe(true);
     }
   });
 
   it('leaves out art and sounds, small files, and copies themselves', () => {
-    for (const n of ['assets/ui/frame.png', 'assets/ui/frame.webp', 'assets/sounds/select.ogg', 'data/i28p4/powers.json.br', 'data/i28p4/powers.json.gz', 'json', 'notes']) {
+    for (const n of [
+      'assets/ui/frame.png',
+      'assets/ui/frame.webp',
+      'assets/sounds/select.ogg',
+      'data/i28p4/powers.json.br',
+      'data/i28p4/powers.json.gz',
+      'json',
+      'notes',
+    ]) {
       expect(wantsCopies(n, 1_000_000), n).toBe(false);
     }
     expect(wantsCopies('index.html', MIN_BYTES - 1)).toBe(false);
@@ -42,7 +58,9 @@ describe('precompress', () => {
   it('writes a brotli and a gzip copy that hold exactly their file, in every folder', async () => {
     const dir = folder();
     mkdirSync(join(dir, 'data', 'i28p4'), { recursive: true });
-    const json = JSON.stringify({ powers: Array.from({ length: 400 }, (_, i) => ({ id: i, name: `Power ${i}`, help: 'Deals moderate damage.' })) });
+    const json = JSON.stringify({
+      powers: Array.from({ length: 400 }, (_, i) => ({ id: i, name: `Power ${i}`, help: 'Deals moderate damage.' })),
+    });
     const html = `<!doctype html><title>x</title>${'<p>planner</p>'.repeat(200)}`;
     writeFileSync(join(dir, 'data', 'i28p4', 'powers.json'), json);
     writeFileSync(join(dir, 'index.html'), html);
@@ -51,7 +69,10 @@ describe('precompress', () => {
     expect(t.bytes).toBe(Buffer.byteLength(json) + Buffer.byteLength(html));
     expect(t.br).toBeLessThan(t.gz);
     expect(t.gz).toBeLessThan(t.bytes);
-    for (const [p, text] of [[join(dir, 'data', 'i28p4', 'powers.json'), json], [join(dir, 'index.html'), html]] as const) {
+    for (const [p, text] of [
+      [join(dir, 'data', 'i28p4', 'powers.json'), json],
+      [join(dir, 'index.html'), html],
+    ] as const) {
       expect(readFileSync(p, 'utf8')).toBe(text); // the file itself is untouched
       expect(brotliDecompressSync(readFileSync(`${p}.br`)).toString('utf8')).toBe(text);
       expect(gunzipSync(readFileSync(`${p}.gz`)).toString('utf8')).toBe(text);
@@ -64,7 +85,10 @@ describe('precompress', () => {
     writeFileSync(join(dir, 'frame.png'), noise);
     writeFileSync(join(dir, 'select.ogg'), noise);
     writeFileSync(join(dir, 'tiny.json'), '{"a":1}');
-    writeFileSync(join(dir, 'big.json'), JSON.stringify(Array.from({ length: 500 }, (_, i) => ({ i, text: 'the same words again' }))));
+    writeFileSync(
+      join(dir, 'big.json'),
+      JSON.stringify(Array.from({ length: 500 }, (_, i) => ({ i, text: 'the same words again' }))),
+    );
     expect((await precompress(dir)).files).toBe(1);
     const first = readdirSync(dir).sort();
     expect(first).toEqual(['big.json', 'big.json.br', 'big.json.gz', 'frame.png', 'select.ogg', 'tiny.json']);
@@ -115,7 +139,9 @@ describe('precompress', () => {
     const dir = folder();
     // bytes with no pattern to them, under a name that would otherwise get copies
     let x = 0x2545f491;
-    const noise = Buffer.from(Array.from({ length: 8192 }, () => ((x = (Math.imul(x, 1664525) + 1013904223) | 0) >>> 24)));
+    const noise = Buffer.from(
+      Array.from({ length: 8192 }, () => (x = (Math.imul(x, 1664525) + 1013904223) | 0) >>> 24),
+    );
     writeFileSync(join(dir, 'packed.wasm'), noise);
     const t = await precompress(dir);
     expect(t.files).toBe(1);

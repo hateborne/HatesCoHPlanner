@@ -28,8 +28,11 @@ export interface FinderStore {
   loading: boolean; // the statistics are on their way
   problem: string | null; // why the finder can't work on this build, in plain words
   query: FinderQuery; // the search as the form holds it
-  searched: FinderQuery | null; // the search the list shown was made with (another object than `query`: the form changed since)
-  searchedKept: RankedSwap[] | null; // the kept swaps the list shown was ranked on top of (another array than `kept`: the ranking after a change was given up or failed)
+  // the search the list shown was made with (another object than `query`: the form changed since)
+  searched: FinderQuery | null;
+  // the kept swaps the list shown was ranked on top of (another array than `kept`: the ranking
+  // after a change was given up or failed)
+  searchedKept: RankedSwap[] | null;
   result: FinderResult | null; // what the last search found
   progress: number | null; // 0..1 while a search runs
   kept: RankedSwap[]; // the swaps kept so far, one per power
@@ -37,17 +40,26 @@ export interface FinderStore {
   sort: FinderSort; // the order the lists show in
   link: string | null; // a share link to the build with the kept swaps in, for "open as new build"
   note: string | null; // something that went wrong with the last step, in plain words
-  recipes: RecipeData | null; // the recipes of the build's game version, once downloaded (null: not yet, or it has none)
+  // the recipes of the build's game version, once downloaded (null: not yet, or it has none)
+  recipes: RecipeData | null;
   recipesFor: string | null; // the game version `recipes` was asked for
   recipesLoading: boolean; // the recipes are on their way
   recipesMissing: boolean; // the site has no recipes for that game version (not a failed download)
-  recipesFailed: string | null; // the game version whose recipes did not download (asked for again when the list next opens)
-  unsavedFor: string | null; // the server whose list the browser refused to store: `shop` is its only copy, for as long as the tab lives
+  // the game version whose recipes did not download (asked for again when the list next opens)
+  recipesFailed: string | null;
+  // the server whose list the browser refused to store: `shop` is its only copy, for as long as the
+  // tab lives
+  unsavedFor: string | null;
   shop: ShopItem[]; // the shopping list the browser keeps: the pieces of swaps already applied
   shopFor: string | null; // the server whose list `shop` is (enhancement ids are a server's own)
-  shopOwned: Record<string, boolean[]>; // which pieces of each kept swap (by swap id) the player has; never saved: they join `shop` when the swap is applied
+  // which pieces of each kept swap (by swap id) the player has; never saved: they join `shop` when
+  // the swap is applied
+  shopOwned: Record<string, boolean[]>;
   settled: string[]; // ids of kept swaps whose pieces are on `shop` already ("Open as new build" was used)
-  /** Get ready for the build the pane opened on: download the statistics the first time, and say why it can't work if it can't. */
+  /**
+   * Get ready for the build the pane opened on: download the statistics the first time, and say why
+   * it can't work if it can't.
+   */
   prepare(): void;
   /** Change part of the search. */
   setQuery(patch: Partial<FinderQuery>): void;
@@ -59,11 +71,17 @@ export interface FinderStore {
   select(id: string | null): void;
   /** Step the lists to their next order (the sort label was clicked). */
   stepSort(): void;
-  /** Keep a swap (it replaces the one its power had) and rank the list again. Refused while a search runs: the list is on its way out. */
+  /**
+   * Keep a swap (it replaces the one its power had) and rank the list again. Refused while a search
+   * runs: the list is on its way out.
+   */
   keep(swap: RankedSwap): void;
   /** Let a power's kept swap go and rank the list again. */
   drop(key: string): void;
-  /** Put every kept swap into the build the planner holds, after the player agrees. Their pieces go on the shopping list. */
+  /**
+   * Put every kept swap into the build the planner holds, after the player agrees. Their pieces go
+   * on the shopping list.
+   */
   apply(): Promise<void>;
   /** Read the shopping list the browser keeps and download the game version's recipes (the list was opened). */
   openShopping(): void;
@@ -85,7 +103,10 @@ function pendingItems(s: Pick<FinderStore, 'kept' | 'shopOwned' | 'settled'>): {
   return s.kept
     .map((k) => ({ id: swapId(k), swap: k }))
     .filter((k) => !s.settled.includes(k.id))
-    .map((k) => ({ id: k.id, items: swapItems([k.swap]).map((it, i) => ({ ...it, owned: s.shopOwned[k.id]?.[i] ?? false })) }));
+    .map((k) => ({
+      id: k.id,
+      items: swapItems([k.swap]).map((it, i) => ({ ...it, owned: s.shopOwned[k.id]?.[i] ?? false })),
+    }));
 }
 
 /**
@@ -130,7 +151,8 @@ export const useFinder = create<FinderStore>((set, get) => {
       })
       .catch((e: unknown) => {
         console.warn('set finder: the new-build link was not written', e);
-        if (run === linkRun) set({ note: "The link for a new build couldn't be written. Your kept swaps are as they were." });
+        if (run === linkRun)
+          set({ note: "The link for a new build couldn't be written. Your kept swaps are as they were." });
       });
   };
 
@@ -184,7 +206,8 @@ export const useFinder = create<FinderStore>((set, get) => {
     const ids = new Set(get().kept.map(swapId));
     const marks = get().shopOwned;
     const keys = Object.keys(marks);
-    if (keys.some((k) => !ids.has(k))) set({ shopOwned: Object.fromEntries(keys.filter((k) => ids.has(k)).map((k) => [k, marks[k]!])) });
+    if (keys.some((k) => !ids.has(k)))
+      set({ shopOwned: Object.fromEntries(keys.filter((k) => ids.has(k)).map((k) => [k, marks[k]!])) });
   };
 
   /**
@@ -227,7 +250,14 @@ export const useFinder = create<FinderStore>((set, get) => {
       running = null;
       const left = result.stale.length ? get().kept.filter((k) => !result.stale.includes(k.key)) : get().kept;
       const ids = new Set([...left, ...result.swaps].map(swapId));
-      set({ result, searched: query, searchedKept: left, progress: null, kept: left, selected: ids.has(get().selected ?? '') ? get().selected : null });
+      set({
+        result,
+        searched: query,
+        searchedKept: left,
+        progress: null,
+        kept: left,
+        selected: ids.has(get().selected ?? '') ? get().selected : null,
+      });
       if (left.length !== kept.length) {
         relink();
         pruneOwned();
@@ -295,7 +325,10 @@ export const useFinder = create<FinderStore>((set, get) => {
         })
         .catch((e: unknown) => {
           console.warn('set finder: statistics did not load', e);
-          set({ loading: false, problem: "The set finder couldn't load its build statistics. Check your connection and open it again." });
+          set({
+            loading: false,
+            problem: "The set finder couldn't load its build statistics. Check your connection and open it again.",
+          });
         });
     },
 
@@ -327,7 +360,7 @@ export const useFinder = create<FinderStore>((set, get) => {
       if (!gd || !build || get().progress !== null) return;
       const kept = [...get().kept.filter((k) => k.key !== swap.key), swap];
       if (!swapsLegal(gd, build, kept)) {
-        set({ note: "That swap no longer fits with the swaps you kept. Search again for a list that does." });
+        set({ note: 'That swap no longer fits with the swaps you kept. Search again for a list that does.' });
         return;
       }
       set({ kept, selected: null, note: null });
@@ -394,10 +427,16 @@ export const useFinder = create<FinderStore>((set, get) => {
       const shown = get().shop;
       // the list as it is kept now: another tab (the changed build, opened in one) may have added to it
       const saved = keptShop().slice();
-      const same = saved.length >= shown.length && shown.every((it, i) => it.boost === saved[i]!.boost && it.level === saved[i]!.level);
+      const same =
+        saved.length >= shown.length &&
+        shown.every((it, i) => it.boost === saved[i]!.boost && it.level === saved[i]!.level);
       if (!same) {
         // not the list the indexes were taken from: mark nothing, show what is kept
-        set({ shop: saved, shopFor: serverId(), note: 'The shopping list changed in another tab. It is shown as it is now.' });
+        set({
+          shop: saved,
+          shopFor: serverId(),
+          note: 'The shopping list changed in another tab. It is shown as it is now.',
+        });
         return;
       }
       const pending = pendingItems(get());
@@ -441,7 +480,11 @@ export const useFinder = create<FinderStore>((set, get) => {
       // the kept swaps' pieces show again as not on the list yet, those opened as a new build included
       set({ shopOwned: {}, settled: [] });
       // refused: the list is empty here, but what the browser holds is as it was
-      set({ note: saveShop([]) ? "Your browser wouldn't clear the stored shopping list, so the old one will be back when the page loads again." : null });
+      set({
+        note: saveShop([])
+          ? "Your browser wouldn't clear the stored shopping list, so the old one will be back when the page loads again."
+          : null,
+      });
     },
 
     openedNewBuild() {
@@ -460,9 +503,21 @@ const unsubscribe = useStore.subscribe((s) => {
   searchRun++;
   linkRun++;
   running = null;
-  useFinder.setState({ searched: null, searchedKept: null, result: null, progress: null, kept: [], selected: null, link: null, note: null, shopOwned: {}, settled: [] });
+  useFinder.setState({
+    searched: null,
+    searchedKept: null,
+    result: null,
+    progress: null,
+    kept: [],
+    selected: null,
+    link: null,
+    note: null,
+    shopOwned: {},
+    settled: [],
+  });
   // powers being picked on the overview were the old build's
-  if (useFinderOpen.getState().picking || useFinderOpen.getState().picked.length) useFinderOpen.setState({ picking: false, picked: [] });
+  if (useFinderOpen.getState().picking || useFinderOpen.getState().picked.length)
+    useFinderOpen.setState({ picking: false, picked: [] });
   if (!s.build) closeSetFinder();
 });
 /**

@@ -175,7 +175,8 @@ export function measure(gd: GameData, b: Build, offer: Offer): BuildFacts {
  * @return The signature (its name and on/off switches left out).
  */
 export function signature(b: Build): string {
-  const slot = (s: { enh?: { boost: number; ioLevel?: number; boosters?: number } }) => (s.enh ? `${s.enh.boost}@${s.enh.ioLevel ?? ''}+${s.enh.boosters ?? 0}` : '-');
+  const slot = (s: { enh?: { boost: number; ioLevel?: number; boosters?: number } }) =>
+    s.enh ? `${s.enh.boost}@${s.enh.ioLevel ?? ''}+${s.enh.boosters ?? 0}` : '-';
   const picks = b.picks.map((p) => (p ? `${p.power}:${p.slots.map(slot).join(',')}` : ''));
   const granted = Object.keys(b.granted)
     .map(Number)
@@ -256,7 +257,11 @@ function blankBuild(gd: GameData, at: Archetype): Build {
  */
 export function setsFor(gd: GameData, at: Archetype): BoostSet[] {
   const rules = new BuildRules(gd, blankBuild(gd, at));
-  const ctx: EvalContext = { ...bonusContext(rules, rules.lastLevel()), boostsSlotted: () => 0, powerBoostsSlotted: () => 0 };
+  const ctx: EvalContext = {
+    ...bonusContext(rules, rules.lastLevel()),
+    boostsSlotted: () => 0,
+    powerBoostsSlotted: () => 0,
+  };
   const open = (id: number) => {
     const piece = gd.powerById.get(id);
     return !!piece && (!piece.slr?.length || evalRequires(piece.slr, ctx));
@@ -288,7 +293,8 @@ export function offerFor(gd: GameData, at: Archetype, level = 49): Offer {
     }
   }
   const sizes = new Map<string, number[]>();
-  for (const lines of offered) for (const l of lines) if (l.value > 0) sizes.set(l.key, [...(sizes.get(l.key) ?? []), l.value]);
+  for (const lines of offered)
+    for (const l of lines) if (l.value > 0) sizes.set(l.key, [...(sizes.get(l.key) ?? []), l.value]);
   const unit: StatMap = {};
   for (const [key, list] of sizes) unit[key] = median(list);
   const share: StatMap = {};

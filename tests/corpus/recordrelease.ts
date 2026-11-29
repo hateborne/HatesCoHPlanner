@@ -83,54 +83,75 @@ async function record(gd: GameData, raw: unknown, map: MidsMap | undefined, with
   }
 }
 
-it('records what this release writes', async () => {
-  const asked = JSON.parse(readFileSync(process.env.CORPUS_IN!, 'utf-8')) as Asked;
-  const out: Record<string, Record<string, Recorded>> = {};
-  for (const [key, { server, data, version, builds }] of Object.entries(asked.versions)) {
-    const folder = join(process.cwd(), 'public', data, version);
-    // a server this release does not carry yet
-    if (!existsSync(folder)) continue;
-    const gd = dataFor(version, server);
-    const mapPath = join(folder, 'mids-map.json');
-    const map = existsSync(mapPath) ? (JSON.parse(readFileSync(mapPath, 'utf-8')) as MidsMap) : undefined;
-    const records: Record<string, Recorded> = {};
-    for (const [name, code] of Object.entries(builds)) {
-      let decoded: Build;
-      try {
-        decoded = await decodeShare(code);
-      } catch (error) {
-        records[name] = { error: `does not decode: ${String(error)}` };
-        continue;
-      }
-      records[name] = await record(gd, decoded, asked.mids.includes(name) ? map : undefined, asked.mbd.includes(name));
-      // a pet switched in the pet pane: only a release that knows the pet pane keeps it
-      if (name === asked.petBuild) {
-        const switched = await record(gd, { ...decoded, petOn: { [asked.petPower]: false } }, undefined, /*withMbd=*/ false);
-        if (switched.build && (switched.build as { petOn?: unknown }).petOn) records['special/pet-switch'] = switched;
-      }
-      // an origin enhancement far below the character: the first release wrote its level another way
-      if (name === asked.relBuild) {
-        for (const rel of LOW_RELATIVE_LEVELS) {
-          const copy = JSON.parse(JSON.stringify(decoded)) as Build;
-          const slot = copy.picks.flatMap((pick) => pick?.slots ?? []).find((candidate) => candidate.enh && candidate.enh.rel !== undefined);
-          if (!slot?.enh) continue;
-          slot.enh.rel = rel;
-          records[`special/relative-level${rel}`] = await record(gd, copy, undefined, /*withMbd=*/ false);
+it(
+  'records what this release writes',
+  async () => {
+    const asked = JSON.parse(readFileSync(process.env.CORPUS_IN!, 'utf-8')) as Asked;
+    const out: Record<string, Record<string, Recorded>> = {};
+    for (const [key, { server, data, version, builds }] of Object.entries(asked.versions)) {
+      const folder = join(process.cwd(), 'public', data, version);
+      // a server this release does not carry yet
+      if (!existsSync(folder)) continue;
+      const gd = dataFor(version, server);
+      const mapPath = join(folder, 'mids-map.json');
+      const map = existsSync(mapPath) ? (JSON.parse(readFileSync(mapPath, 'utf-8')) as MidsMap) : undefined;
+      const records: Record<string, Recorded> = {};
+      for (const [name, code] of Object.entries(builds)) {
+        let decoded: Build;
+        try {
+          decoded = await decodeShare(code);
+        } catch (error) {
+          records[name] = { error: `does not decode: ${String(error)}` };
+          continue;
+        }
+        records[name] = await record(
+          gd,
+          decoded,
+          asked.mids.includes(name) ? map : undefined,
+          asked.mbd.includes(name),
+        );
+        // a pet switched in the pet pane: only a release that knows the pet pane keeps it
+        if (name === asked.petBuild) {
+          const switched = await record(
+            gd,
+            { ...decoded, petOn: { [asked.petPower]: false } },
+            undefined,
+            /*withMbd=*/ false,
+          );
+          if (switched.build && (switched.build as { petOn?: unknown }).petOn) records['special/pet-switch'] = switched;
+        }
+        // an origin enhancement far below the character: the first release wrote its level another way
+        if (name === asked.relBuild) {
+          for (const rel of LOW_RELATIVE_LEVELS) {
+            const copy = JSON.parse(JSON.stringify(decoded)) as Build;
+            const slot = copy.picks
+              .flatMap((pick) => pick?.slots ?? [])
+              .find((candidate) => candidate.enh && candidate.enh.rel !== undefined);
+            if (!slot?.enh) continue;
+            slot.enh.rel = rel;
+            records[`special/relative-level${rel}`] = await record(gd, copy, undefined, /*withMbd=*/ false);
+          }
         }
       }
+      out[key] = records;
     }
-    out[key] = records;
-  }
-  // an older version of the default server: a build per archetype, leveled by this release's own walk
-  const old = dataFor(asked.walked, 'homecoming');
-  const walked: Record<string, Recorded> = {};
-  for (const archetype of old.core.archetypes) {
-    const primary = startingSets(old, archetype.cats.pri, archetype)[0];
-    const secondary = startingSets(old, archetype.cats.sec, archetype)[0];
-    if (!primary || !secondary) continue;
-    walked[`walked/${archetype.n}`] = await record(old, walkTo50(old, archetype.n, primary.id, secondary.id), undefined, /*withMbd=*/ false);
-  }
-  out[`homecoming/${asked.walked}`] = walked;
-  writeFileSync(process.env.CORPUS_OUT!, JSON.stringify(out));
-  expect(Object.keys(out).length).toBeGreaterThan(0);
-}, 60 * 60 * 1000);
+    // an older version of the default server: a build per archetype, leveled by this release's own walk
+    const old = dataFor(asked.walked, 'homecoming');
+    const walked: Record<string, Recorded> = {};
+    for (const archetype of old.core.archetypes) {
+      const primary = startingSets(old, archetype.cats.pri, archetype)[0];
+      const secondary = startingSets(old, archetype.cats.sec, archetype)[0];
+      if (!primary || !secondary) continue;
+      walked[`walked/${archetype.n}`] = await record(
+        old,
+        walkTo50(old, archetype.n, primary.id, secondary.id),
+        undefined,
+        /*withMbd=*/ false,
+      );
+    }
+    out[`homecoming/${asked.walked}`] = walked;
+    writeFileSync(process.env.CORPUS_OUT!, JSON.stringify(out));
+    expect(Object.keys(out).length).toBeGreaterThan(0);
+  },
+  60 * 60 * 1000,
+);

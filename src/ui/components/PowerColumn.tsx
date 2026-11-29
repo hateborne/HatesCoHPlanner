@@ -72,12 +72,25 @@ export function PowerColumn({ skin, g, sets, pending, onPick, onHover, onLong, f
   let head = g.firstHead;
   let bottom = 0; // content height: last bar's lower edge (9 bars end at 485 of the 486 view)
   for (const s of sets) {
-    items.push(<GameText key={`t${s.set.id}`} font="title_12" scale={1.2 * S} x={g.headX} y={head} colors={skin.heading} text={s.set.dn} />);
+    items.push(
+      <GameText
+        key={`t${s.set.id}`}
+        font="title_12"
+        scale={1.2 * S}
+        x={g.headX}
+        y={head}
+        colors={skin.heading}
+        text={s.set.dn}
+      />,
+    );
     let y = head + vy(35);
     for (const o of s.powers) {
       const { state, down } = barState(o, pending);
       const flashing = flash?.key === `power:${o.power.id}`;
-      if (flashing) items.push(<LockFlash key={`f${o.power.id}-${flash!.id}`} flashKey={flash!.key} x={g.barCX} y={y} w={g.barW} s={S} />);
+      if (flashing)
+        items.push(
+          <LockFlash key={`f${o.power.id}-${flash!.id}`} flashKey={flash!.key} x={g.barCX} y={y} w={g.barW} s={S} />,
+        );
       items.push(
         <CheckBar
           key={`p${o.power.id}`}

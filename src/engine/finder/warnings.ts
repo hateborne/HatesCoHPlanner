@@ -12,10 +12,12 @@ import type { Scored } from './score.ts';
 
 /** One thing a swap costs. */
 export type Warning =
-  | { kind: 'needDropped'; stat: string; before: number; after: number; typical: number } // a stat builds like this nearly all hold
+  // a stat builds like this nearly all hold
+  | { kind: 'needDropped'; stat: string; before: number; after: number; typical: number }
   | { kind: 'crippled'; role: Role; aspect: Aspect; lost: number; only: boolean } // lost: share of the multiplier gone
   | { kind: 'globalLost'; boost: number } // a displaced piece with an effect of its own
-  | { kind: 'procLost'; boost: number } // a displaced proc the planner has no numbers for (a damage proc shows in the gains and losses)
+  // a displaced proc the planner has no numbers for (a damage proc shows in the gains and losses)
+  | { kind: 'procLost'; boost: number }
   | { kind: 'overFive'; bonus: number } // a bonus power the build already has five of
   | { kind: 'capLost'; stat: string }; // a stat at its cap (defense: the soft cap) that falls under it
 

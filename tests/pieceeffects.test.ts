@@ -39,7 +39,10 @@ function inHealth(b: Build, pieces: SlottedEnh[]): void {
 }
 const totals = (b: Build, d: GameData = gd) => computeTotals(d, new BuildRules(d, b), b);
 /** @return The named sources of a totals line. */
-const from = (b: Build, key: string, name: string) => totals(b).lines.get(key)?.sources.filter((s) => s.name === name) ?? [];
+const from = (b: Build, key: string, name: string) =>
+  totals(b)
+    .lines.get(key)
+    ?.sources.filter((s) => s.name === name) ?? [];
 
 describe("a slotted piece's own effects count in the totals", () => {
   it('Miracle: +Recovery in Health adds 15% recovery', () => {
@@ -102,7 +105,12 @@ describe("a slotted piece's own effects count in the totals", () => {
 function hasOwnEffect(d: GameData, boost: Power): boolean {
   const enhancing = new Set(boostMods(boost));
   const walk = (effs: Power['eff']): boolean =>
-    (effs ?? []).some((e) => (e.m ?? []).some((m) => m.tg === 'Caster' && !enhancing.has(m) && !m.a.every((a) => d.attribName.get(a) === 'Null')) || walk(e.sub));
+    (effs ?? []).some(
+      (e) =>
+        (e.m ?? []).some(
+          (m) => m.tg === 'Caster' && !enhancing.has(m) && !m.a.every((a) => d.attribName.get(a) === 'Null'),
+        ) || walk(e.sub),
+    );
   return walk(boost.eff);
 }
 
@@ -117,17 +125,38 @@ for (const { id } of loadVersionIndex().versions) {
     for (const set of d.boostSets) {
       const power = set.elig[0];
       if (power === undefined) continue;
-      for (const boost of set.slots.flat().map((x) => d.power(x)).filter((x) => hasOwnEffect(d, x))) {
+      for (const boost of set.slots
+        .flat()
+        .map((x) => d.power(x))
+        .filter((x) => hasOwnEffect(d, x))) {
         const b = blaster(d);
-        b.picks[3] = { power, level: d.core.schedule.power[3]!, slots: [{ level: d.core.schedule.power[3]!, enh: { boost: boost.id, ioLevel: 49 } }], on: true };
+        b.picks[3] = {
+          power,
+          level: d.core.schedule.power[3]!,
+          slots: [{ level: d.core.schedule.power[3]!, enh: { boost: boost.id, ioLevel: 49 } }],
+          on: true,
+        };
         for (const out of [true, false]) {
           const t = computeTotals(d, new BuildRules(d, b), b, 49, out);
-          expect([...t.lines.keys()].filter((k) => k.includes('Null')), boost.n).toEqual([]);
-          if ([...t.lines.values()].some((l) => l.sources.some((s) => s.name === boost.dn))) (out ? added : inCombat).add(family(boost.n));
+          expect(
+            [...t.lines.keys()].filter((k) => k.includes('Null')),
+            boost.n,
+          ).toEqual([]);
+          if ([...t.lines.values()].some((l) => l.sources.some((s) => s.name === boost.dn)))
+            (out ? added : inCombat).add(family(boost.n));
         }
       }
     }
-    expect([...inCombat].sort()).toEqual(['Impervious_Skin_E', 'Kismet_E', 'Launch_D', 'Miracle_F', 'Numinas_Convalesence_F', 'Regenerative_Tissue_E', 'Thrust_D', 'Warp_D']);
+    expect([...inCombat].sort()).toEqual([
+      'Impervious_Skin_E',
+      'Kismet_E',
+      'Launch_D',
+      'Miracle_F',
+      'Numinas_Convalesence_F',
+      'Regenerative_Tissue_E',
+      'Thrust_D',
+      'Warp_D',
+    ]);
     // chance procs, PPM procs, proc-chance changes and granted powers add nothing here
     expect([...added].sort()).toEqual([
       'Celerity_C',

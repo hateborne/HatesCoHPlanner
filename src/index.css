@@ -96,9 +96,14 @@ button {
   /* ttFontBitmapAddOutline: the glyph dilated by one screen pixel in all 8 directions, opaque */
   --o: var(--dev-px, 1px);
   text-shadow:
-    calc(-1 * var(--o)) 0 #000, var(--o) 0 #000, 0 calc(-1 * var(--o)) #000, 0 var(--o) #000,
-    calc(-1 * var(--o)) calc(-1 * var(--o)) #000, var(--o) calc(-1 * var(--o)) #000,
-    calc(-1 * var(--o)) var(--o) #000, var(--o) var(--o) #000;
+    calc(-1 * var(--o)) 0 #000,
+    var(--o) 0 #000,
+    0 calc(-1 * var(--o)) #000,
+    0 var(--o) #000,
+    calc(-1 * var(--o)) calc(-1 * var(--o)) #000,
+    var(--o) calc(-1 * var(--o)) #000,
+    calc(-1 * var(--o)) var(--o) #000,
+    var(--o) var(--o) #000;
   pointer-events: none;
 }
 .title-text .title-t {
@@ -128,7 +133,10 @@ button {
 /* the totals' pet rows: the name glows under the pointer (a click opens the pet's pane) */
 .pet-row:hover .pet-name {
   color: #ffffff;
-  text-shadow: 0 0 8px #8fd6ff, 0 0 4px #8fd6ff, 0 0 2px #ffffff;
+  text-shadow:
+    0 0 8px #8fd6ff,
+    0 0 4px #8fd6ff,
+    0 0 2px #ffffff;
 }
 
 .bar-text {
@@ -232,7 +240,6 @@ button {
   cursor: default;
 }
 
-
 .noscrollbar {
   scrollbar-width: none;
 }
@@ -331,7 +338,10 @@ button {
   25%,
   75% {
     color: #ffffff;
-    text-shadow: 0 0 4px #ffffff, 0 0 10px #7fd3ff, 0 0 18px #4f94ff;
+    text-shadow:
+      0 0 4px #ffffff,
+      0 0 10px #7fd3ff,
+      0 0 18px #4f94ff;
   }
 }
 .cap-glow {
@@ -455,7 +465,6 @@ button {
   pointer-events: none;
 }
 
-
 /* links in the Support box: the tooltip's list blue, brighter on hover */
 .support-link {
   color: #8fcfff;
@@ -564,7 +573,9 @@ button {
   border: 2px solid rgba(79, 148, 255, 0.3);
   background: rgba(0, 0, 0, 0.35);
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
 }
 .server-tile:hover {
   border-color: rgba(79, 148, 255, 0.65);

@@ -21,7 +21,8 @@ const HC = loadVersionIndex();
 const TS = loadVersionIndex('thunderspy');
 
 // a real Blaster link made before links carried a version (the one tests/hardening.test.ts keeps)
-const OLD = 'eJwdzMtOwkAAQNE71BmeIowUCgq0WCwVW-y6nX_T-Ds-EhUXJkYTF8b_MUaJojI5yV1eIQTSBe_egGKtRVT63mSlRbT1ucmHFpF61yI6L4ClESiBokKFGjXOCgfujERJGjRo0iTjxpRRZVq08FmQcWuqqCo-AQGLf9emjqrTocM-I0acFtvwm-_AW9jGaaPRvIa7sM5dlEuXLh4eIT95D6dHSMyF6aP6DBjYjc9LuAdf-RA1JCSyYi7NmNKYgOd0gppwYCVkPKVT5JRDK-ExnSFnxBxZD-kcOefYSrgyKazyE-APA8cpuQ';
+const OLD =
+  'eJwdzMtOwkAAQNE71BmeIowUCgq0WCwVW-y6nX_T-Ds-EhUXJkYTF8b_MUaJojI5yV1eIQTSBe_egGKtRVT63mSlRbT1ucmHFpF61yI6L4ClESiBokKFGjXOCgfujERJGjRo0iTjxpRRZVq08FmQcWuqqCo-AQGLf9emjqrTocM-I0acFtvwm-_AW9jGaaPRvIa7sM5dlEuXLh4eIT95D6dHSMyF6aP6DBjYjc9LuAdf-RA1JCSyYi7NmNKYgOd0gppwYCVkPKVT5JRDK-ExnSFnxBxZD-kcOefYSrgyKazyE-APA8cpuQ';
 
 let fetched: string[];
 beforeEach(() => {
@@ -89,10 +90,17 @@ describe('version id prefixes', () => {
     for (const s of SERVERS) {
       const index = loadVersionIndex(s.id);
       const folders = readdirSync(dataDir(s.id), { withFileTypes: true })
-        // a server's folders of side files (pseudo-pets, real pets, power-info extras, recipes, the finder's statistics) sit beside its version folders and are none
-        .filter((d) => d.isDirectory() && ![PETS_FOLDER, HENCHMEN_FOLDER, INFO_FOLDER, RECIPES_FOLDER, FINDER_FOLDER].includes(d.name) && !SERVERS.some((o) => o.data === `${s.data}${d.name}/`))
+        // a server's folders of side files (pseudo-pets, real pets, power-info extras, recipes, the
+        // finder's statistics) sit beside its version folders and are none
+        .filter(
+          (d) =>
+            d.isDirectory() &&
+            ![PETS_FOLDER, HENCHMEN_FOLDER, INFO_FOLDER, RECIPES_FOLDER, FINDER_FOLDER].includes(d.name) &&
+            !SERVERS.some((o) => o.data === `${s.data}${d.name}/`),
+        )
         .map((d) => d.name);
-      for (const id of [...index.versions.map((v) => v.id), ...folders]) expect(versionServer(id).id, `${s.id}/${id}`).toBe(s.id);
+      for (const id of [...index.versions.map((v) => v.id), ...folders])
+        expect(versionServer(id).id, `${s.id}/${id}`).toBe(s.id);
     }
   });
 

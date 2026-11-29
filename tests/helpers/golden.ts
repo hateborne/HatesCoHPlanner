@@ -41,7 +41,8 @@ function runText(run: TextRun): string {
 
 /** @return A map's key as text: a game object's internal name, any other key as it prints. */
 function keyText(key: unknown): string {
-  if (typeof key === 'object' && key !== null && typeof (key as { n?: unknown }).n === 'string') return (key as { n: string }).n;
+  if (typeof key === 'object' && key !== null && typeof (key as { n?: unknown }).n === 'string')
+    return (key as { n: string }).n;
   return String(key);
 }
 
@@ -70,7 +71,10 @@ export function plain(value: unknown, depth = 0): Plain | undefined {
   if (value instanceof Map) {
     const entries = [...value.entries()];
     if (entries.every(([key]) => typeof key === 'number')) entries.sort((a, b) => a[0] - b[0]);
-    return plainFields(entries.map(([key, item]) => [keyText(key), item]), depth);
+    return plainFields(
+      entries.map(([key, item]) => [keyText(key), item]),
+      depth,
+    );
   }
   if (value instanceof Set) return [...value].map((item) => plain(item, depth + 1) ?? null);
   if (Array.isArray(value)) {
@@ -120,7 +124,8 @@ export function differences(base: Plain | undefined, other: Plain | undefined): 
   if (other === undefined) return base === undefined ? undefined : NOT_THERE;
   if (base === undefined) return other;
   if (JSON.stringify(base) === JSON.stringify(other)) return undefined;
-  const isFields = (value: Plain): value is { [key: string]: Plain } => typeof value === 'object' && value !== null && !Array.isArray(value);
+  const isFields = (value: Plain): value is { [key: string]: Plain } =>
+    typeof value === 'object' && value !== null && !Array.isArray(value);
   if (!isFields(base) || !isFields(other)) return other;
   const out: { [key: string]: Plain } = {};
   for (const key of new Set([...Object.keys(other), ...Object.keys(base)])) {
@@ -143,7 +148,8 @@ export function differences(base: Plain | undefined, other: Plain | undefined): 
  */
 export function flatten(value: Plain, path = ''): string[] {
   const json = JSON.stringify(value);
-  if (json.length <= LINE_LIMIT || typeof value !== 'object' || value === null) return [`${path || '(all)'}${SEPARATOR}${json}`];
+  if (json.length <= LINE_LIMIT || typeof value !== 'object' || value === null)
+    return [`${path || '(all)'}${SEPARATOR}${json}`];
   if (Array.isArray(value)) return value.flatMap((item, index) => flatten(item, `${path}[${index}]`));
   return Object.entries(value).flatMap(([key, item]) => flatten(item, path ? `${path}.${key}` : key));
 }
@@ -169,7 +175,8 @@ export function digest(lines: readonly string[]): string {
  */
 export function lineChanges(recorded: readonly string[], now: readonly string[], most = 30): string[] {
   if (recorded.length === now.length && recorded.every((line, index) => line === now[index])) return [];
-  const byPath = (lines: readonly string[]) => new Map(lines.map((line) => [line.slice(0, Math.max(0, line.indexOf(SEPARATOR))), line]));
+  const byPath = (lines: readonly string[]) =>
+    new Map(lines.map((line) => [line.slice(0, Math.max(0, line.indexOf(SEPARATOR))), line]));
   const before = byPath(recorded);
   const after = byPath(now);
   const changes: string[] = [];

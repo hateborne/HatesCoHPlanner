@@ -40,7 +40,10 @@ export default defineConfig({
     // the desktop stage (2000 x 1125) at a common monitor size
     { name: 'desktop', use: { viewport: { width: 1920, height: 1080 } } },
     // a portrait phone: the one-panel phone layout, driven by taps
-    { name: 'phone', use: { viewport: { width: 393, height: 852 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } },
+    {
+      name: 'phone',
+      use: { viewport: { width: 393, height: 852 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
+    },
   ],
   webServer: {
     command: `npm run dev -- --port ${PORT} --strictPort`,

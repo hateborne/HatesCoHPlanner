@@ -173,13 +173,27 @@ const NOTE_COLOR = '#aaaa88';
 // (Homecoming i28p4 0x1404de5c0, i28p3 the same; Thunderspy 0x1404d1f90 has no ASTeamCrit). The
 // texts are the client's messages (DualPistolsLethalMode, ..., FieryEmbraceMode, ASTeamCritStr).
 const TAG_NOTES: readonly (readonly [readonly string[], string])[] = [
-  [['Lethal', 'LethalKB10', 'LethalKB25', 'LethalKB50', 'LethalKB70', 'HailofBulletsKnockdown', 'HailofBulletsEndKnockback'], 'Only using Standard Ammo'],
+  [
+    [
+      'Lethal',
+      'LethalKB10',
+      'LethalKB25',
+      'LethalKB50',
+      'LethalKB70',
+      'HailofBulletsKnockdown',
+      'HailofBulletsEndKnockback',
+    ],
+    'Only using Standard Ammo',
+  ],
   [['FireDamage', 'FireDamageDoT', 'HailofBulletsFire'], 'Only using Incendiary Ammo'],
   [['ColdDamage', 'HailofBulletsCold'], 'Only using Cryo Ammo'],
   [['ToxicDamage', 'HailofBulletsToxic'], 'Only using Chemical Ammo'],
   [['FieryEmbrace'], 'Only using Fiery Embrace'],
 ];
-const TEAM_CRIT_NOTE: readonly [readonly string[], string] = [['ASTeamCrit'], 'Chance increases the more allies are nearby'];
+const TEAM_CRIT_NOTE: readonly [readonly string[], string] = [
+  ['ASTeamCrit'],
+  'Chance increases the more allies are nearby',
+];
 // The chance a tag mode shows instead of its group's, in the client's order (Homecoming 0x1404de9f0,
 // Thunderspy 0x1404d2720). "Lethal" and "FireDamage" come first, so a LethalKB* or FireDamageDoT
 // tag reads 1 as in the client; ASTeamCrit has no entry, so it reads 0. Single precision, as there.
@@ -314,7 +328,18 @@ const DAMAGE_NAMES = [
 ];
 
 // Homecoming's attack-type list reads "AoE defense, smashing defense".
-const DEFENSE_NAMES = ['ranged', 'melee', 'AoE', 'smashing', 'lethal', 'fire', 'cold', 'energy', 'negative energy', 'psionic'];
+const DEFENSE_NAMES = [
+  'ranged',
+  'melee',
+  'AoE',
+  'smashing',
+  'lethal',
+  'fire',
+  'cold',
+  'energy',
+  'negative energy',
+  'psionic',
+];
 
 const ATTR_NAMES: Record<string, string> = {
   Rage: 'rage',
@@ -555,9 +580,17 @@ function requiresNotes(reqs: readonly string[][], assumeDefaults: boolean, frien
     const add = (t: string) => {
       if (!notes.includes(t)) notes.push(t);
     };
-    if (has('archtarget>Class_Minion_Grunteqarchtarget>Class_Minion_Smalleq||archtarget>Class_Minion_Petseq||archtarget>Class_Minion_Swarmeq||enttypetarget>playereq||!'))
+    if (
+      has(
+        'archtarget>Class_Minion_Grunteqarchtarget>Class_Minion_Smalleq||archtarget>Class_Minion_Petseq||archtarget>Class_Minion_Swarmeq||enttypetarget>playereq||!',
+      )
+    )
       add('Only against targets tougher than minion class');
-    else if (has('archtarget>Class_Minion_Grunteqarchtarget>Class_Minion_Smalleq||archtarget>Class_Minion_Petseq||archtarget>Class_Minion_Swarmeq||'))
+    else if (
+      has(
+        'archtarget>Class_Minion_Grunteqarchtarget>Class_Minion_Smalleq||archtarget>Class_Minion_Petseq||archtarget>Class_Minion_Swarmeq||',
+      )
+    )
       add('Only against minions and underlings');
     if (has('kMetersource>.9<') && has('kHeldtarget>0>kSleeptarget>0>||'))
       add('Only against held or sleeping targets when not hidden');
@@ -587,7 +620,8 @@ function requiresNotes(reqs: readonly string[][], assumeDefaults: boolean, frien
     if (has('kDD_StatusMode_2source.mode?')) add('Only when Empower combo is completed');
     const combo = (n: number) => `Temporary_Powers.Temporary_Powers.Combo_Level_${n}source.ownPower?`;
     const noCombo =
-      has(combo(1) + '!' + combo(2) + '!&&' + combo(3) + '!&&') || has(combo(1) + '!&&' + combo(2) + '!&&' + combo(3) + '!&&');
+      has(combo(1) + '!' + combo(2) + '!&&' + combo(3) + '!&&') ||
+      has(combo(1) + '!&&' + combo(2) + '!&&' + combo(3) + '!&&');
     if (noCombo) {
       if (!assumeDefaults) add('Only at Combo Level 0');
     } else {
@@ -769,11 +803,13 @@ export function powerInfo(
    * @return The pseudo-pets a power makes: the pets file's, else (a real pet's power) the real pets
    *   file's; never both, so none counts twice.
    */
-  const creationsOf = (name: string): readonly PetCreation[] => gd.pets?.pets[name] ?? gd.henchmen?.pseudo?.[name] ?? [];
+  const creationsOf = (name: string): readonly PetCreation[] =>
+    gd.pets?.pets[name] ?? gd.henchmen?.pseudo?.[name] ?? [];
   /** @return A pseudo-pet's power, or what a pet's power executes, by full name. */
   const petPower = (name: string): PetPower | undefined => gd.pets?.powers[name] ?? gd.henchmen?.powers[name];
   // the server client's extra pseudo-pet activation (Thunderspy's 1)
-  const plusOf = (): number => (typeof gd.pets?.plus === 'number' ? gd.pets.plus : typeof gd.henchmen?.plus === 'number' ? gd.henchmen.plus : 0);
+  const plusOf = (): number =>
+    typeof gd.pets?.plus === 'number' ? gd.pets.plus : typeof gd.henchmen?.plus === 'number' ? gd.henchmen.plus : 0;
   const ownTagModes = serverById(gd.server)?.tagModes === 'ownTag';
   const ownGroupRequires = serverById(gd.server)?.infoRequires === 'ownGroup';
   const pvpListed = serverById(gd.server)?.infoPvp === 'listed';
@@ -973,7 +1009,8 @@ export function powerInfo(
    */
   const modesHold = (t: Tmpl): boolean => {
     if (!boost?.switchModes.size) return true;
-    const known = (name: string) => boost.switchModes.has(name) || (name.startsWith('k') && boost.switchModes.has(name.slice(1)));
+    const known = (name: string) =>
+      boost.switchModes.has(name) || (name.startsWith('k') && boost.switchModes.has(name.slice(1)));
     const set = (name: string) => boost.modes.has(name) || (name.startsWith('k') && boost.modes.has(name.slice(1)));
     for (const req of t.reqs) {
       const toks = req.map((x) => x.toLowerCase());
@@ -1108,15 +1145,23 @@ export function powerInfo(
     let boosted = 0;
     let bare = 0;
     if (execDepth >= MAX_EXECUTE_DEPTH) return { base, total, boosted, bare };
-    const pvpOnly = (gd.pets?.exec?.[src.n] ?? []).map((x): Pick<Mod, 'pwn' | 'fl'> => ({ pwn: x.p, fl: x.boosts ? ['CopyBoosts'] : [] }));
+    const pvpOnly = (gd.pets?.exec?.[src.n] ?? []).map((x): Pick<Mod, 'pwn' | 'fl'> => ({
+      pwn: x.p,
+      fl: x.boosts ? ['CopyBoosts'] : [],
+    }));
     const mods: Pick<Mod, 'pw' | 'pwn' | 'fl'>[] = [...executeMods(src.eff), ...executeMods(src.act), ...pvpOnly];
     for (const m of mods) {
       // the character's powers name what they execute by id; a pet's (from the pets file) by name
-      const named = m.pwn?.map((n) => ({ n, pp: gd.pets?.powers[n] ?? gd.powerByName.get(n.toLowerCase()) ?? gd.henchmen?.powers[n] })) ?? [];
-      const byId = m.pw?.map((id) => {
-        const pp = gd.powerById.get(id);
-        return { n: pp?.n ?? '', pp };
-      }) ?? [];
+      const named =
+        m.pwn?.map((n) => ({
+          n,
+          pp: gd.pets?.powers[n] ?? gd.powerByName.get(n.toLowerCase()) ?? gd.henchmen?.powers[n],
+        })) ?? [];
+      const byId =
+        m.pw?.map((id) => {
+          const pp = gd.powerById.get(id);
+          return { n: pp?.n ?? '', pp };
+        }) ?? [];
       for (const { n, pp } of [...byId, ...named]) {
         if (!pp) continue;
         const tmpls: Tmpl[] = [];
@@ -1151,7 +1196,13 @@ export function powerInfo(
       for (const e of effs ?? []) {
         for (const m of e.m ?? []) {
           const fl = m.fl ?? [];
-          if (m.a.includes(ENT_CREATE) && (m.dur ?? 0) === (c.dur ?? 0) && fl.includes('CopyBoosts') === !!c.boosts && fl.includes('PseudoPet') === !!c.pseudo) found.push(m);
+          if (
+            m.a.includes(ENT_CREATE) &&
+            (m.dur ?? 0) === (c.dur ?? 0) &&
+            fl.includes('CopyBoosts') === !!c.boosts &&
+            fl.includes('PseudoPet') === !!c.pseudo
+          )
+            found.push(m);
         }
         walk(e.sub);
       }
@@ -1186,7 +1237,12 @@ export function powerInfo(
    * @param execDepth How many ExecutePower steps deep it runs.
    * @return The pet damage sums (none without the version's pet file).
    */
-  const petDamage = (src: { n: string; eff?: Effect[]; act?: Effect[] }, by: Runner, depth: number, execDepth: number): Damage => {
+  const petDamage = (
+    src: { n: string; eff?: Effect[]; act?: Effect[] },
+    by: Runner,
+    depth: number,
+    execDepth: number,
+  ): Damage => {
     const name = src.n;
     const cls = by.cls;
     let base = 0;
@@ -1200,10 +1256,22 @@ export function powerInfo(
       if (powers.some(([, pp]) => pp && pp.type !== 'Auto')) continue;
       const petCls = c.pseudo ? cls : c.cls;
       if (!petCls) continue;
-      const run: Runner = { cls: petCls, table: (tbl) => gd.classTable(petCls, tbl, level), ec: contextFor(petCls, cls), pet: true, mods: by.mods && copiesMods(src, c) };
+      const run: Runner = {
+        cls: petCls,
+        table: (tbl) => gd.classTable(petCls, tbl, level),
+        ec: contextFor(petCls, cls),
+        pet: true,
+        mods: by.mods && copiesMods(src, c),
+      };
       for (const [pn, pp] of powers) {
         if (!pp) continue;
-        const r = totalDamage({ n: pn, eff: pp.eff, act: pp.act }, petTemplates(pn, pp, run.ec), run, depth + 1, execDepth);
+        const r = totalDamage(
+          { n: pn, eff: pp.eff, act: pp.act },
+          petTemplates(pn, pp, run.ec),
+          run,
+          depth + 1,
+          execDepth,
+        );
         const ap = pp.ap ?? 0;
         const times = ap ? Math.max(1, Math.floor(Math.fround(Math.fround(c.dur ?? 0) / Math.fround(ap))) + plus) : 1;
         base += r.base * times;
@@ -1233,7 +1301,8 @@ export function powerInfo(
   // the heal it gives its caster (the "heal ... on self" sentences), counted as getTotalDamage
   // counts damage: effects that need a condition left out, chances and ticks by expectedHits
   const HEAL = gd.attribByName.get('DamageType07') ?? 28;
-  const healsCaster = (m: Mod) => m.tg === 'Caster' || (m.tg === 'Affected' && (power.ea ?? [power.tgt]).includes('Caster'));
+  const healsCaster = (m: Mod) =>
+    m.tg === 'Caster' || (m.tg === 'Affected' && (power.ea ?? [power.tgt]).includes('Caster'));
   let healBase = 0;
   let healEnh = 0;
   for (const t of all) {
@@ -1258,20 +1327,30 @@ export function powerInfo(
   /**
    * @return A stat's bonus: its own enhancements' strength, when enhanced values show and they move it.
    */
-  const bonusOf = (strength: number, enhV: number, baseV: number): number | undefined => (showBoth && strength && enhV !== baseV ? strength : undefined);
+  const bonusOf = (strength: number, enhV: number, baseV: number): number | undefined =>
+    showBoth && strength && enhV !== baseV ? strength : undefined;
 
   const stats: InfoRow[] = [];
-  const row = (label: string, markup: string, bonus?: number): InfoRow => (bonus === undefined ? { label, value: parseMarkup(markup) } : { label, value: parseMarkup(markup), bonus });
+  const row = (label: string, markup: string, bonus?: number): InfoRow =>
+    bonus === undefined ? { label, value: parseMarkup(markup) } : { label, value: parseMarkup(markup), bonus };
   /** "enh (base)" when they differ and enhanced values are shown, else the base. */
   const pair = (enhV: number, baseV: number, fmt: (n: number) => string, suffix = ''): string =>
-    showBoth && enhV !== baseV ? `${fmt(enhV)}${suffix} (${fmt(baseV)}${suffix})` : `${fmt(showBoth ? enhV : baseV)}${suffix}`;
+    showBoth && enhV !== baseV
+      ? `${fmt(enhV)}${suffix} (${fmt(baseV)}${suffix})`
+      : `${fmt(showBoth ? enhV : baseV)}${suffix}`;
 
   // with the build's damage boosts the damage rows read the boosted damage in place of the
   // enhanced one: "boosted (base)"
   const dmgShown = boost ? dmgBoosted : dmgTotal;
   if (dmgBase) {
     // its bonus is read back from the damage: parts of it (a pet's) may take no enhancement
-    stats.push(row(TXT.totalDamage, `<color #ff4b4b>${pair(dmgShown, dmgBase, f2)}`, bonusOf(dmgTotal / dmgBase - 1, dmgTotal, dmgBase)));
+    stats.push(
+      row(
+        TXT.totalDamage,
+        `<color #ff4b4b>${pair(dmgShown, dmgBase, f2)}`,
+        bonusOf(dmgTotal / dmgBase - 1, dmgTotal, dmgBase),
+      ),
+    );
   }
   const timed = power.type !== 'Auto';
   if (timed && dmgBase && cast) {
@@ -1286,18 +1365,50 @@ export function powerInfo(
   }
   if (timed) {
     stats.push(row(TXT.activationTime, `<color #ffffff>${prettyDuration(cast)}`));
-    stats.push(row(TXT.rechargeTime, `<color #ffffff>${pair(enhRech, baseRech, prettyDuration)}`, bonusOf(rechBoost, enhRech, baseRech)));
+    stats.push(
+      row(
+        TXT.rechargeTime,
+        `<color #ffffff>${pair(enhRech, baseRech, prettyDuration)}`,
+        bonusOf(rechBoost, enhRech, baseRech),
+      ),
+    );
     if (baseEnd) {
       if (power.type === 'Toggle') {
         const ap = power.ap || 1;
-        stats.push(row(TXT.enduranceCost, `<color #45bdff>${pair(enhEnd / ap, baseEnd / ap, f2, '/s')}`, bonusOf(eff(O['EnduranceDiscount']), enhEnd, baseEnd)));
+        stats.push(
+          row(
+            TXT.enduranceCost,
+            `<color #45bdff>${pair(enhEnd / ap, baseEnd / ap, f2, '/s')}`,
+            bonusOf(eff(O['EnduranceDiscount']), enhEnd, baseEnd),
+          ),
+        );
       } else {
-        stats.push(row(TXT.enduranceCost, `<color #45bdff>${pair(enhEnd, baseEnd, f2)}`, bonusOf(eff(O['EnduranceDiscount']), enhEnd, baseEnd)));
+        stats.push(
+          row(
+            TXT.enduranceCost,
+            `<color #45bdff>${pair(enhEnd, baseEnd, f2)}`,
+            bonusOf(eff(O['EnduranceDiscount']), enhEnd, baseEnd),
+          ),
+        );
       }
     }
   }
-  if (baseAcc) stats.push(row(TXT.accuracy, `<color #ffed61>${pair(enhAcc, baseAcc, f2, 'X')}`, bonusOf(eff(O['Accuracy']), enhAcc, baseAcc)));
-  if (baseInt) stats.push(row(TXT.interruptTime, `<color #ffffff>${pair(enhInt, baseInt, prettyDuration)}`, bonusOf(eff(O['InterruptTime']), enhInt, baseInt)));
+  if (baseAcc)
+    stats.push(
+      row(
+        TXT.accuracy,
+        `<color #ffed61>${pair(enhAcc, baseAcc, f2, 'X')}`,
+        bonusOf(eff(O['Accuracy']), enhAcc, baseAcc),
+      ),
+    );
+  if (baseInt)
+    stats.push(
+      row(
+        TXT.interruptTime,
+        `<color #ffffff>${pair(enhInt, baseInt, prettyDuration)}`,
+        bonusOf(eff(O['InterruptTime']), enhInt, baseInt),
+      ),
+    );
   const ref = gd.setOfPower.get(power.id);
   const av = ref?.set.av[ref.index] ?? 0;
   if (av > 0) stats.push(row(TXT.availableLevel, `<color #ffffff>${av + 1}`));
@@ -1308,7 +1419,13 @@ export function powerInfo(
   target.push(row(TXT.targetType, `<color #ffffff>${TARGET_TYPE[power.tgt] ?? 'Unknown'}`));
   if (power.rng) {
     const enhRng = power.rng * (1 + eff(O['Range']));
-    target.push(row(TXT.powerRange, `<color #ffffff>${pair(enhRng, power.rng, f2, ' ft.')}`, bonusOf(eff(O['Range']), enhRng, power.rng)));
+    target.push(
+      row(
+        TXT.powerRange,
+        `<color #ffffff>${pair(enhRng, power.rng, f2, ' ft.')}`,
+        bonusOf(eff(O['Range']), enhRng, power.rng),
+      ),
+    );
   }
   const area = power.area;
   // the client's EffectArea row (power_AddTargetInfo): Character, Cone, Sphere, Location and Chain;
@@ -1337,7 +1454,8 @@ export function powerInfo(
   // ---- effects (power_AddEffects) ----
   const effects: InfoEffect[] = [];
   const isStatus = (o: number) =>
-    (o >= (O['Confused'] ?? 256) && o <= (O['OnlyAffectsSelf'] ?? 304)) || (o >= (O['Knockup'] ?? 324) && o <= (O['Repel'] ?? 332));
+    (o >= (O['Confused'] ?? 256) && o <= (O['OnlyAffectsSelf'] ?? 304)) ||
+    (o >= (O['Knockup'] ?? 324) && o <= (O['Repel'] ?? 332));
   const isDamageOff = (o: number) => o >= 0 && o < hp;
 
   const chanceText = (pct: number) => TXT.chanceForMiss.replace('{chance}', f2(pct));
@@ -1397,7 +1515,12 @@ export function powerInfo(
       if (pet && m.tg === 'Caster') continue; // the client doesn't list what a pet does to itself
       if (!pet && depth === 0 && runAs?.omit?.(m, offset)) continue;
 
-      if (offset === 481 || offset === 486 || offset === (gd.attribByName.get('GrantPower') ?? 481) || offset === (gd.attribByName.get('GrantBoostedPower') ?? 486)) {
+      if (
+        offset === 481 ||
+        offset === 486 ||
+        offset === (gd.attribByName.get('GrantPower') ?? 481) ||
+        offset === (gd.attribByName.get('GrantBoostedPower') ?? 486)
+      ) {
         // a pet's grant is named; one the version's own data lacks has its name in the pets file
         const pn = m.pwn?.[0];
         // the client lists a grant only when the granted power shows in the inventory (info file)
@@ -1476,7 +1599,10 @@ export function powerInfo(
       let shownDur = fDuration;
       if (pet && pet.dur && !(Array.isArray(m.sup) && m.sup.length)) {
         if (iTicks > 1) shownDur = pet.dur;
-        else shownDur = fDuration ? fDuration * (Math.trunc(Math.fround(Math.fround(pet.dur) / Math.fround(fDuration))) + 1) : 0;
+        else
+          shownDur = fDuration
+            ? fDuration * (Math.trunc(Math.fround(Math.fround(pet.dur) / Math.fround(fDuration))) + 1)
+            : 0;
       }
 
       // typed name
@@ -1546,7 +1672,8 @@ export function powerInfo(
       for (const n of requiresNotes(t.reqs, false, friendNotes)) note(n);
       if (t.info) notes.push(parseMarkup(t.info, NOTE_COLOR).map((g) => ({ ...g, italic: true })));
       const flagNotes = !runAs?.noFlagNotes;
-      if (flagNotes && m.fl?.includes('IgnoreStrength')) note(gd.info?.text.IgnoresBuffsAndEnhancements ?? TXT.ignoresBuffs);
+      if (flagNotes && m.fl?.includes('IgnoreStrength'))
+        note(gd.info?.text.IgnoresBuffsAndEnhancements ?? TXT.ignoresBuffs);
       if (flagNotes && m.fl?.includes('IgnoreResistance')) note(gd.info?.text.Unresistable ?? TXT.unresistable);
       out.push(moved && own ? { line, notes, bonus: own } : { line, notes });
     }
@@ -1569,7 +1696,14 @@ export function powerInfo(
    * @param out Where the sentences go.
    * @param mods The creating power's runner takes the character's damage strength.
    */
-  const petLines = (name: string, cls: string, both: boolean, depth: number, out: InfoEffect[], mods: boolean): void => {
+  const petLines = (
+    name: string,
+    cls: string,
+    both: boolean,
+    depth: number,
+    out: InfoEffect[],
+    mods: boolean,
+  ): void => {
     if (depth >= MAX_PET_DEPTH) return;
     const src = name === power.n ? power : (petPower(name) ?? {});
     for (const c of creationsOf(name)) {
@@ -1583,7 +1717,19 @@ export function powerInfo(
         if (!pp) return;
         const shown = both && (i < (c.def ?? 0) || !!c.boosts);
         const table = (tbl: string) => gd.classTable(petCls, tbl, level);
-        effectLines(pn, petTemplates(pn, pp, pctx), pp.type, pp.ap ?? 0, table, petCls, shown, { dur: c.dur ?? 0 }, depth + 1, out, mods && copiesMods(src, c));
+        effectLines(
+          pn,
+          petTemplates(pn, pp, pctx),
+          pp.type,
+          pp.ap ?? 0,
+          table,
+          petCls,
+          shown,
+          { dur: c.dur ?? 0 },
+          depth + 1,
+          out,
+          mods && copiesMods(src, c),
+        );
       });
     }
   };

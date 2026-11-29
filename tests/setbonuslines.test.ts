@@ -12,7 +12,10 @@ const L50 = 49;
 /** @return A Basilisk's Gaze piece (A to F), crafted or attuned, in a slot gained at a level (0-based). */
 function gaze(letter: string, kind: 'Crafted' | 'Attuned' = 'Crafted', slotLevel = 1): Slot {
   const n = `${kind}_Basilisks_Gaze_${letter}`;
-  return { level: slotLevel, enh: { boost: gd.powerByName.get(`boosts.${n}.${n}`.toLowerCase())!.id, ioLevel: 29, rel: 0, boosters: 0 } };
+  return {
+    level: slotLevel,
+    enh: { boost: gd.powerByName.get(`boosts.${n}.${n}`.toLowerCase())!.id, ioLevel: 29, rel: 0, boosters: 0 },
+  };
 }
 
 /** @return A build entry holding these slots (the power itself doesn't matter to the count). */
@@ -35,22 +38,46 @@ describe('setBonusLines', () => {
 
   it("the owner's example: two pieces in, a third chosen, then a fourth", () => {
     const now = [entry('pick:0', [gaze('A'), gaze('B'), { level: 1 }, { level: 1 }])];
-    expect(states(now, [gaze('A'), gaze('B'), gaze('C'), { level: 1 }])).toEqual({ 2: 'earned', 3: 'new', 4: 'none', 5: 'none', 6: 'none' });
-    expect(states(now, [gaze('A'), gaze('B'), gaze('C'), gaze('E')])).toEqual({ 2: 'earned', 3: 'new', 4: 'new', 5: 'none', 6: 'none' });
+    expect(states(now, [gaze('A'), gaze('B'), gaze('C'), { level: 1 }])).toEqual({
+      2: 'earned',
+      3: 'new',
+      4: 'none',
+      5: 'none',
+      6: 'none',
+    });
+    expect(states(now, [gaze('A'), gaze('B'), gaze('C'), gaze('E')])).toEqual({
+      2: 'earned',
+      3: 'new',
+      4: 'new',
+      5: 'none',
+      6: 'none',
+    });
     // nothing chosen yet: what it earns already
     expect(states(now, now[0]!.slots)).toEqual({ 2: 'earned', 3: 'none', 4: 'none', 5: 'none', 6: 'none' });
   });
 
   it('a bonus the change would lose reads as not earned', () => {
     const now = [entry('pick:0', [gaze('A'), gaze('B'), gaze('C')])];
-    expect(states(now, [gaze('A'), gaze('B'), { level: 1 }])).toEqual({ 2: 'earned', 3: 'none', 4: 'none', 5: 'none', 6: 'none' });
+    expect(states(now, [gaze('A'), gaze('B'), { level: 1 }])).toEqual({
+      2: 'earned',
+      3: 'none',
+      4: 'none',
+      5: 'none',
+      6: 'none',
+    });
   });
 
   it('counts a crafted and an attuned copy of one piece once, as the totals do', () => {
     const now = [entry('pick:0', [gaze('A'), { level: 1 }, { level: 1 }])];
     const twice = [gaze('A'), gaze('A', 'Attuned'), { level: 1 }];
     expect(states(now, twice)).toEqual({ 2: 'none', 3: 'none', 4: 'none', 5: 'none', 6: 'none' });
-    expect(states(now, [...twice.slice(0, 2), gaze('B')])).toEqual({ 2: 'new', 3: 'none', 4: 'none', 5: 'none', 6: 'none' });
+    expect(states(now, [...twice.slice(0, 2), gaze('B')])).toEqual({
+      2: 'new',
+      3: 'none',
+      4: 'none',
+      5: 'none',
+      6: 'none',
+    });
   });
 
   it('leaves out a piece in a slot the build has not reached, as the totals do', () => {
@@ -64,14 +91,27 @@ describe('setBonusLines', () => {
     const five = [1, 2, 3, 4, 5].map((i) => entry(`pick:${i}`, [gaze('A'), gaze('B')]));
     const mine = entry('pick:0', [gaze('A'), { level: 1 }]);
     // the build's order decides which copies count: this power comes last
-    expect(states([...five, mine], [gaze('A'), gaze('B')])).toEqual({ 2: 'none', 3: 'none', 4: 'none', 5: 'none', 6: 'none' });
+    expect(states([...five, mine], [gaze('A'), gaze('B')])).toEqual({
+      2: 'none',
+      3: 'none',
+      4: 'none',
+      5: 'none',
+      6: 'none',
+    });
     expect(states([...five.slice(0, 4), mine], [gaze('A'), gaze('B')])[2]).toBe('new');
   });
 
   it('agrees with earnedBonuses about the power after the change', () => {
     const after = [gaze('A'), gaze('B'), gaze('C'), gaze('D')];
     const lines = setBonusLines(gd, [entry('pick:0', [])], 'pick:0', gazeSet, after);
-    const earned = earnedBonuses(gd, [entry('pick:0', after)]).filter((b) => !b.global && !b.suppressed).map((b) => b.power.id);
-    expect(lines.filter((l) => l.state !== 'none').map((l) => l.power).sort()).toEqual([...earned].sort());
+    const earned = earnedBonuses(gd, [entry('pick:0', after)])
+      .filter((b) => !b.global && !b.suppressed)
+      .map((b) => b.power.id);
+    expect(
+      lines
+        .filter((l) => l.state !== 'none')
+        .map((l) => l.power)
+        .sort(),
+    ).toEqual([...earned].sort());
   });
 });

@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { floatingRoom, lockedTurn, pageKeyStep, placeFloating, placePopOut, routeWheel, scrollRoom, WHEEL_LATCH_MS, wheelScrollsBox, wheelStep, type StageRect } from '../src/ui/floating.ts';
+import {
+  floatingRoom,
+  lockedTurn,
+  pageKeyStep,
+  placeFloating,
+  placePopOut,
+  routeWheel,
+  scrollRoom,
+  WHEEL_LATCH_MS,
+  wheelScrollsBox,
+  wheelStep,
+  type StageRect,
+} from '../src/ui/floating.ts';
 
 // the desktop stage, and the Advanced power tooltip (SlotTip: 760 wide, 34 under the pointer)
 const STAGE = { w: 2000, h: 1125 };
@@ -131,7 +143,10 @@ describe("lockedTurn (a locked box cut short takes every turn: the pet pane's po
   });
 
   it('lets the turn through when the box fits (nothing to scroll)', () => {
-    expect(lockedTurn(down, { scrollTop: 0, clientHeight: 600, scrollHeight: 600 })).toEqual({ swallow: false, scroll: false });
+    expect(lockedTurn(down, { scrollTop: 0, clientHeight: 600, scrollHeight: 600 })).toEqual({
+      swallow: false,
+      scroll: false,
+    });
   });
 
   it('leaves Ctrl + wheel (the browser zoom) alone', () => {
@@ -157,7 +172,9 @@ describe('routeWheel (a wheel gesture stays with what it started on)', () => {
     const next = routeWheel(down, 100, first.latch, { box: A, scroll: scroll(947) }, shown);
     expect(next.box).toBe(A);
     // after a rest, a new turn past the end goes to the list
-    expect(routeWheel(down, 100 + WHEEL_LATCH_MS + 1, next.latch, { box: A, scroll: scroll(947) }, shown).box).toBe(null);
+    expect(routeWheel(down, 100 + WHEEL_LATCH_MS + 1, next.latch, { box: A, scroll: scroll(947) }, shown).box).toBe(
+      null,
+    );
   });
 
   it('keeps a list scrolling when a tall tooltip appears under the pointer', () => {

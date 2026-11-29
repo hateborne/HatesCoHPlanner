@@ -47,13 +47,19 @@ function build(d: GameData, at: string, primary: string, secondary: string, powe
 
 /** @return What one source gives a totals line, in a combat state (summed over its groups). */
 function from(d: GameData, b: Build, key: string, name: string, outOfCombat?: CombatState): number {
-  const t = outOfCombat === undefined ? computeTotals(d, new BuildRules(d, b), b) : computeTotals(d, new BuildRules(d, b), b, 49, outOfCombat);
+  const t =
+    outOfCombat === undefined
+      ? computeTotals(d, new BuildRules(d, b), b)
+      : computeTotals(d, new BuildRules(d, b), b, 49, outOfCombat);
   const sum = (t.lines.get(key)?.sources ?? []).filter((s) => s.name === name).reduce((a, s) => a + s.value, 0);
   return Math.round(sum * 1e4) / 1e4;
 }
 
 /** @return A level-50 Stalker with Willpower's Hide. */
-const hider = (d: GameData) => build(d, 'class_stalker', 'Stalker_Melee.Broad_Sword', 'Stalker_Defense.Willpower', ['Stalker_Defense.Willpower.Hide']);
+const hider = (d: GameData) =>
+  build(d, 'class_stalker', 'Stalker_Melee.Broad_Sword', 'Stalker_Defense.Willpower', [
+    'Stalker_Defense.Willpower.Hide',
+  ]);
 
 describe('Homecoming', () => {
   const blaster = build(gd, 'class_blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Gadgets', [
@@ -100,14 +106,19 @@ describe('Homecoming', () => {
   });
 
   it("a mission object's click is no part of a fight: Cloak of Darkness's stealth counts in combat", () => {
-    const b = build(gd, 'class_brute', 'Brute_Melee.Dark_Melee', 'Brute_Defense.Dark_Armor', ['Brute_Defense.Dark_Armor.Cloak_of_Darkness']);
+    const b = build(gd, 'class_brute', 'Brute_Melee.Dark_Melee', 'Brute_Defense.Dark_Armor', [
+      'Brute_Defense.Dark_Armor.Cloak_of_Darkness',
+    ]);
     expect(from(gd, b, 'stealth', 'Cloak of Darkness', false)).toBe(35.5);
     expect(from(gd, b, 'stealth', 'Cloak of Darkness', true)).toBe(35.5);
   });
 });
 
 describe('Thunderspy (its own event numbers)', () => {
-  const b = build(ts, 'class_blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation', ['Blaster_Ranged.Fire_Blast.Flares', 'Pool.Invisibility.Stealth']);
+  const b = build(ts, 'class_blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation', [
+    'Blaster_Ranged.Fire_Blast.Flares',
+    'Pool.Invisibility.Stealth',
+  ]);
 
   it("pool Stealth's suppressed defense", () => {
     expect(from(ts, b, 'def.03', 'Stealth', false)).toBe(0.0175);
@@ -135,7 +146,8 @@ function supNames(d: GameData, power: string, names: readonly string[]): Set<str
   const out = new Set<string>();
   const walk = (effs: Effect[] | undefined) => {
     for (const e of effs ?? []) {
-      for (const m of e.m ?? []) for (const s of (m.sup ?? []) as { Event: number }[]) out.add(names[s.Event] ?? `#${s.Event}`);
+      for (const m of e.m ?? [])
+        for (const s of (m.sup ?? []) as { Event: number }[]) out.add(names[s.Event] ?? `#${s.Event}`);
       walk(e.sub);
     }
   };
@@ -164,7 +176,8 @@ describe("every published version's event numbers", () => {
         const named = supNames(d, power, names!);
         for (const n of events) expect(named.has(n), `${v.id} ${power}: ${[...named].join(', ')}`).toBe(true);
         // and every suppression in the data names an event the list has
-        for (const p of d.powerById.values()) for (const n of supNames(d, p.n, names!)) expect(n.startsWith('#'), `${v.id} ${p.n}: ${n}`).toBe(false);
+        for (const p of d.powerById.values())
+          for (const n of supNames(d, p.n, names!)) expect(n.startsWith('#'), `${v.id} ${p.n}: ${n}`).toBe(false);
       });
     }
   }
@@ -184,7 +197,9 @@ describe('what reads the totals', () => {
     });
     b.picks[0] = { power: pid(hc, 'Mastermind_Summon.Ninjas.Call_Genin'), level: 0, slots: [{ level: 0 }] };
     const stealth = (out: boolean) => {
-      const genin = petEntries(hc, new BuildRules(hc, b), b, 49, out).find((e) => e.name === 'Genin')!.card();
+      const genin = petEntries(hc, new BuildRules(hc, b), b, 49, out)
+        .find((e) => e.name === 'Genin')!
+        .card();
       return (genin.stats.lines.get('stealth')?.sources ?? []).reduce((a, x) => a + x.value, 0);
     };
     expect(stealth(false)).toBe(0);
@@ -192,7 +207,10 @@ describe('what reads the totals', () => {
   });
 
   it("a power's info reads the damage boost of the state it is asked for (cached apart)", () => {
-    const b = build(gd, 'class_blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Gadgets', ['Blaster_Ranged.Fire_Blast.Flares', 'Blaster_Support.Gadgets.Targeting_Drone']);
+    const b = build(gd, 'class_blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Gadgets', [
+      'Blaster_Ranged.Fire_Blast.Flares',
+      'Blaster_Support.Gadgets.Targeting_Drone',
+    ]);
     const rules = new BuildRules(gd, b);
     const smash = gd.attribByName.get('DamageType00')!;
     const inFight = damageBoost(gd, rules, 49, false).str.get(smash)!;
@@ -202,7 +220,11 @@ describe('what reads the totals', () => {
   });
 
   it("the set finder's travel state: speed as out of combat, a fight's defense not", () => {
-    const b = build(gd, 'class_blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Gadgets', ['Blaster_Ranged.Fire_Blast.Flares', 'Pool.Flight.Afterburner', 'Pool.Speed.Super_Speed']);
+    const b = build(gd, 'class_blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Gadgets', [
+      'Blaster_Ranged.Fire_Blast.Flares',
+      'Pool.Flight.Afterburner',
+      'Pool.Speed.Super_Speed',
+    ]);
     expect(from(gd, b, 'run', 'Super Speed', 'travel')).toBe(3.5);
     expect(from(gd, b, 'def.02', 'Evasive Maneuvers', 'travel')).toBe(0);
     expect(from(gd, hider(gd), 'def.02', 'Hide', 'travel')).toBe(0.0188);

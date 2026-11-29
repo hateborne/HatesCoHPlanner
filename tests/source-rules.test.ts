@@ -6,7 +6,14 @@
 import { describe, expect, it } from 'vitest';
 import { GameData } from '../src/data/gamedata.ts';
 import { newBuild, type Build, type SlottedEnh } from '../src/engine/build.ts';
-import { defaultLevel, effectiveness, enhLevelLabel, enhValues, ioLevelRange, powerStrength } from '../src/engine/enhance.ts';
+import {
+  defaultLevel,
+  effectiveness,
+  enhLevelLabel,
+  enhValues,
+  ioLevelRange,
+  powerStrength,
+} from '../src/engine/enhance.ts';
 import { evalRequires, type EvalContext } from '../src/engine/requires.ts';
 import { BuildRules, startingSets } from '../src/engine/rules.ts';
 import { earnedBonuses } from '../src/engine/setbonus.ts';
@@ -93,18 +100,22 @@ describe('current values are the class base x (1 + mods), capped (character_attr
   it('gives a fresh level-50 Blaster 7.03 HP/s and 2.08 end/s (Health +40%, Stamina +25%)', () => {
     const t = totals(blaster());
     expect(t.hpMax).toBeCloseTo(1204.76, 2);
-    expect(t.regenPerSec).toBeCloseTo((0.25 * 1.4) / 0.6 * 12.0476, 4); // 7.0278
+    expect(t.regenPerSec).toBeCloseTo(((0.25 * 1.4) / 0.6) * 12.0476, 4); // 7.0278
     expect(t.recovPerSec).toBeCloseTo(1.25 / 0.6, 4); // 2.0833
   });
 });
 
 describe('set bonuses count distinct pieces that work at the level (boostset.c boostset_FindBonuses)', () => {
-  const lotgBonuses = (b: Build, level = 49) => earnedBonuses(gd, new BuildRules(gd, b).entries(), level).filter((x) => x.set.n === 'Luck_of_the_Gambler');
+  const lotgBonuses = (b: Build, level = 49) =>
+    earnedBonuses(gd, new BuildRules(gd, b).entries(), level).filter((x) => x.set.n === 'Luck_of_the_Gambler');
   const twoPiece = 'Set_Bonus.Set_Bonus.Improved_Regeneration_4';
 
   it('counts a crafted and an attuned copy of one piece once', () => {
     const b = blaster();
-    put(b, 3, 'Pool.Leaping.Combat_Jumping', [io('Crafted_Luck_of_the_Gambler_A'), io('Attuned_Luck_of_the_Gambler_A')]);
+    put(b, 3, 'Pool.Leaping.Combat_Jumping', [
+      io('Crafted_Luck_of_the_Gambler_A'),
+      io('Attuned_Luck_of_the_Gambler_A'),
+    ]);
     const bon = lotgBonuses(b);
     expect(bon.every((x) => x.slotted === 1)).toBe(true);
     expect(bon.some((x) => x.power.n === twoPiece)).toBe(false);
@@ -112,18 +123,29 @@ describe('set bonuses count distinct pieces that work at the level (boostset.c b
 
   it('drops crafted pieces too high for an exemplar level; attuned ones always count', () => {
     const b = blaster();
-    put(b, 3, 'Pool.Leaping.Combat_Jumping', [io('Crafted_Luck_of_the_Gambler_A'), io('Crafted_Luck_of_the_Gambler_B')]);
+    put(b, 3, 'Pool.Leaping.Combat_Jumping', [
+      io('Crafted_Luck_of_the_Gambler_A'),
+      io('Crafted_Luck_of_the_Gambler_B'),
+    ]);
     expect(lotgBonuses(b, 49).some((x) => x.power.n === twoPiece)).toBe(true);
     // a level-50 IO works from level 47 (0-based 46): at 30 neither piece counts
     expect(lotgBonuses(b, 29)).toEqual([]);
-    put(b, 3, 'Pool.Leaping.Combat_Jumping', [io('Attuned_Luck_of_the_Gambler_A'), io('Attuned_Luck_of_the_Gambler_B')]);
+    put(b, 3, 'Pool.Leaping.Combat_Jumping', [
+      io('Attuned_Luck_of_the_Gambler_A'),
+      io('Attuned_Luck_of_the_Gambler_B'),
+    ]);
     expect(lotgBonuses(b, 29).some((x) => x.power.n === twoPiece)).toBe(true);
   });
 
   it("leaves out PvP-only bonuses: Gladiator's Armor A-F in Tough earns 7 of its 12", () => {
     const b = blaster();
     put(b, 3, 'Pool.Fighting.Boxing');
-    put(b, 5, 'Pool.Fighting.Tough', 'ABCDEF'.split('').map((l) => io(`Crafted_Gladiators_Armor_${l}`)));
+    put(
+      b,
+      5,
+      'Pool.Fighting.Tough',
+      'ABCDEF'.split('').map((l) => io(`Crafted_Gladiators_Armor_${l}`)),
+    );
     const bon = earnedBonuses(gd, new BuildRules(gd, b).entries()).filter((x) => x.set.n === 'Gladiators_Armor');
     expect(bon).toHaveLength(7);
     expect(bon.some((x) => x.power.n.startsWith('Set_Bonus.PVP_Set_Bonus.'))).toBe(false);
@@ -133,7 +155,10 @@ describe('set bonuses count distinct pieces that work at the level (boostset.c b
 describe('enhancement slot rules (boost.c power_ValidBoostSlotRequired; powers.c power_BoostCheckRequires)', () => {
   it('flags one set piece twice in a power (any of its versions)', () => {
     const b = blaster();
-    put(b, 3, 'Pool.Leaping.Combat_Jumping', [io('Crafted_Luck_of_the_Gambler_A'), io('Attuned_Luck_of_the_Gambler_A')]);
+    put(b, 3, 'Pool.Leaping.Combat_Jumping', [
+      io('Crafted_Luck_of_the_Gambler_A'),
+      io('Attuned_Luck_of_the_Gambler_A'),
+    ]);
     expect(pieceIssues(b).map((x) => [x.key, x.slot, x.message])).toEqual([
       ['pick:3', 0, 'Set piece slotted twice'],
       ['pick:3', 1, 'Set piece slotted twice'],
@@ -143,7 +168,9 @@ describe('enhancement slot rules (boost.c power_ValidBoostSlotRequired; powers.c
   it('flags a unique piece in two powers (BoostsSlotted> counts the whole character)', () => {
     const b = build('Class_Tanker', 'Tanker_Defense.Invulnerability', 'Tanker_Melee.Super_Strength');
     // Steadfast Protection is made at 10 to 30
-    put(b, 0, 'Tanker_Defense.Invulnerability.Resist_Physical_Damage', [{ ...io('Crafted_Steadfast_Protection_B'), ioLevel: 29 }]);
+    put(b, 0, 'Tanker_Defense.Invulnerability.Resist_Physical_Damage', [
+      { ...io('Crafted_Steadfast_Protection_B'), ioLevel: 29 },
+    ]);
     put(b, 1, 'Tanker_Melee.Super_Strength.Jab');
     put(b, 2, 'Tanker_Defense.Invulnerability.Temp_Invulnerability', [io('Attuned_Steadfast_Protection_B')]);
     const dn = (n: string) => gd.power(pid(gd, n)).dn;
@@ -207,7 +234,9 @@ describe('what a slotted enhancement may be (boost.c power_IsValidBoost, boost_I
   it('takes boosters on boostable pieces only, +5 at most (the boosters table has 6 entries)', () => {
     expect(cj([{ ...io('Crafted_Luck_of_the_Gambler_A'), boosters: 5 }])).toEqual([]);
     expect(cj([{ ...io('Crafted_Luck_of_the_Gambler_A'), boosters: 6 }])).toEqual(['Boosters go from +0 to +5']);
-    expect(cj([{ boost: io('Attuned_Luck_of_the_Gambler_A').boost, boosters: 2 }])).toEqual(['Attuned pieces take no boosters']);
+    expect(cj([{ boost: io('Attuned_Luck_of_the_Gambler_A').boost, boosters: 2 }])).toEqual([
+      'Attuned pieces take no boosters',
+    ]);
     expect(cj([{ ...io('Crafted_Kismet_E'), ioLevel: 29, boosters: 1 }])).toEqual(['Takes no boosters']);
     expect(cj([{ ...so('Science_Defense_Buff'), boosters: 1 }])).toEqual(['Takes no boosters']);
   });
@@ -223,7 +252,11 @@ describe('what a slotted enhancement may be (boost.c power_IsValidBoost, boost_I
     // the BoostEffectivenessBelow table runs 1, 0.9, 0.8, 0.7: nothing from 4 below
     expect(effectiveness(gd, sod, so('Science_Defense_Buff', -3), 49)).toBeCloseTo(0.7, 6);
     expect(effectiveness(gd, sod, so('Science_Defense_Buff', -4), 49)).toBe(0);
-    expect(enhLevelLabel(gd, sod, so('Science_Defense_Buff', -8), 49)).toEqual({ text: '42', top: false, tone: 'unusable' });
+    expect(enhLevelLabel(gd, sod, so('Science_Defense_Buff', -8), 49)).toEqual({
+      text: '42',
+      top: false,
+      tone: 'unusable',
+    });
   });
 
   it("keeps an IO to its set's levels (Kismet is made at 10 to 30)", () => {
@@ -233,7 +266,10 @@ describe('what a slotted enhancement may be (boost.c power_IsValidBoost, boost_I
 
   it('flags a common IO at a level the game does not make it at (multiples of 5 only); set pieces take any', () => {
     const b = blaster();
-    put(b, 0, 'Blaster_Ranged.Fire_Blast.Flares', [{ ...io('Crafted_Damage'), ioLevel: 22 }, { ...io('Crafted_Damage'), ioLevel: 24 }]);
+    put(b, 0, 'Blaster_Ranged.Fire_Blast.Flares', [
+      { ...io('Crafted_Damage'), ioLevel: 22 },
+      { ...io('Crafted_Damage'), ioLevel: 24 },
+    ]);
     expect(pieceIssues(b).map((x) => x.message)).toEqual(['Made only at levels that are multiples of 5']);
     expect(cj([{ ...io('Crafted_Kismet_A'), ioLevel: 22 }])).toEqual([]);
   });
@@ -273,7 +309,11 @@ describe('what a slotted enhancement may be (boost.c power_IsValidBoost, boost_I
     const dbuff = gd.power(io('Crafted_Defense_Buff').boost);
     const at = (endLevel: number) => {
       const r = new BuildRules(gd, { ...b, endLevel });
-      return r.slotRefusal(r.entries().find((e) => e.key === 'pick:3')!, 0, dbuff);
+      return r.slotRefusal(
+        r.entries().find((e) => e.key === 'pick:3')!,
+        0,
+        dbuff,
+      );
     };
     // made from level 10 (0-based 9), so it works from 0-based 6
     expect(at(5)).toBe('Usable from level 7');
@@ -316,7 +356,9 @@ describe('rules pinned from the data', () => {
     const b = blaster();
     put(b, 13, 'Pool.Sorcery.Mystic_Flight');
     const exp = gd.powerset(sid(gd, 'Pool.Experimentation'));
-    expect(new BuildRules(gd, b).newSetBlock(exp, 15)).toBe('You can only have one Specialized power pool in your build.');
+    expect(new BuildRules(gd, b).newSetBlock(exp, 15)).toBe(
+      'You can only have one Specialized power pool in your build.',
+    );
   });
 
   it('uses IOs from three levels below theirs; attuned pieces from their set minimum (boost.c boost_Effectiveness)', () => {

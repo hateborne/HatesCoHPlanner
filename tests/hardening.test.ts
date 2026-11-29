@@ -32,9 +32,21 @@ function peacebringer(): Build {
     secondary: sid(gd, 'Peacebringer_Defensive.Luminous_Aura'),
     pickCount: P.length,
   });
-  b.picks[0] = { power: pid(gd, 'Peacebringer_Offensive.Luminous_Blast.Gleaming_Bolt'), level: P[0]!, slots: [{ level: 0 }] };
-  b.picks[1] = { power: pid(gd, 'Peacebringer_Defensive.Luminous_Aura.Incandescence'), level: P[1]!, slots: [{ level: 0 }] };
-  b.picks[5] = { power: pid(gd, 'Peacebringer_Offensive.Luminous_Blast.Bright_Nova'), level: P[5]!, slots: [{ level: P[5]! }] };
+  b.picks[0] = {
+    power: pid(gd, 'Peacebringer_Offensive.Luminous_Blast.Gleaming_Bolt'),
+    level: P[0]!,
+    slots: [{ level: 0 }],
+  };
+  b.picks[1] = {
+    power: pid(gd, 'Peacebringer_Defensive.Luminous_Aura.Incandescence'),
+    level: P[1]!,
+    slots: [{ level: 0 }],
+  };
+  b.picks[5] = {
+    power: pid(gd, 'Peacebringer_Offensive.Luminous_Blast.Bright_Nova'),
+    level: P[5]!,
+    slots: [{ level: P[5]! }],
+  };
   return b;
 }
 const DMG = () => pid(gd, 'Boosts.Crafted_Damage.Crafted_Damage');
@@ -55,7 +67,11 @@ describe('swapping a pick that holds enhancements', () => {
     expect(sw.kept.map((d) => [d.slot, d.enh.boost])).toEqual([[1, RECH()]]);
     expect(sw.freed).toEqual([]);
     // every slot stays, the damage one emptied
-    expect(sw.build.picks[0]!.slots).toEqual([{ level: 0 }, { level: 2, enh: { boost: RECH(), ioLevel: 49 } }, { level: 4 }]);
+    expect(sw.build.picks[0]!.slots).toEqual([
+      { level: 0 },
+      { level: 2, enh: { boost: RECH(), ioLevel: 49 } },
+      { level: 4 },
+    ]);
     expect(b.picks[0]!.slots[0]!.enh).toBeDefined(); // the old build is untouched
   });
   it('frees every bought slot when the new power takes none (Incandescence -> Quantum Acceleration)', () => {
@@ -87,7 +103,9 @@ describe('Build Level or Set Max Level', () => {
     expect(capLevel(gd, gd.power(TC()), 31)).toBe(34); // a level 32 build: Titanium Coating at 35
     expect(capLevel(gd, gd.power(TC()), 49)).toBe(49);
     expect(capLevel(gd, gd.power(SP()), 49)).toBe(29); // Steadfast Protection stops at 30
-    expect(capLevel(gd, gd.power(pid(gd, 'Boosts.Attuned_Titanium_Coating_A.Attuned_Titanium_Coating_A')), 49)).toBeNull();
+    expect(
+      capLevel(gd, gd.power(pid(gd, 'Boosts.Attuned_Titanium_Coating_A.Attuned_Titanium_Coating_A')), 49),
+    ).toBeNull();
   });
   it('caps a common IO at a multiple of 5, the only levels it is made at', () => {
     expect(capLevel(gd, gd.power(DMG()), 19)).toBe(19); // a level 20 build: level 23 -> 20
@@ -102,7 +120,10 @@ describe('Build Level or Set Max Level', () => {
   });
   it('raises pieces to the cap and never lowers one', () => {
     const b = peacebringer();
-    b.picks[1]!.slots = [{ level: 0, enh: { boost: TC(), ioLevel: 24 } }, { level: 2, enh: { boost: SP(), ioLevel: 29 } }];
+    b.picks[1]!.slots = [
+      { level: 0, enh: { boost: TC(), ioLevel: 24 } },
+      { level: 2, enh: { boost: SP(), ioLevel: 29 } },
+    ];
     b.granted[NOVA_BOLT()] = { slots: [{ level: P[5]!, enh: { boost: DMG(), ioLevel: 49 } }] };
     const up = raiseToCap(gd, { ...b, endLevel: 31 });
     expect(up.picks[1]!.slots.map((s) => s.enh!.ioLevel)).toEqual([34, 29]);
@@ -124,7 +145,10 @@ describe('checking builds from outside the app', () => {
     const b = peacebringer();
     b.endLevel = 49;
     b.picks[2] = { power: 999999, level: P[2]!, slots: [] };
-    b.picks[0]!.slots = Array.from({ length: 8 }, (_, i) => ({ level: i, enh: i === 1 ? { boost: 999999 } : undefined }));
+    b.picks[0]!.slots = Array.from({ length: 8 }, (_, i) => ({
+      level: i,
+      enh: i === 1 ? { boost: 999999 } : undefined,
+    }));
     const c = checkBuild(gd, { ...b, picks: [...b.picks, null, null] });
     expect(c.build).not.toBeNull();
     expect(c.build!.picks).toHaveLength(P.length);
@@ -150,9 +174,15 @@ describe('checking builds from outside the app', () => {
   });
   it("drops an enhancement value that isn't a whole number, and keeps whole numbers for the rules to flag", () => {
     const b = peacebringer();
-    b.picks[0]!.slots = [{ level: 0, enh: { boost: DMG(), ioLevel: 2.5, boosters: '5' as unknown as number } }, { level: 2, enh: { boost: DMG(), ioLevel: 49, boosters: 9 } }];
+    b.picks[0]!.slots = [
+      { level: 0, enh: { boost: DMG(), ioLevel: 2.5, boosters: '5' as unknown as number } },
+      { level: 2, enh: { boost: DMG(), ioLevel: 49, boosters: 9 } },
+    ];
     const c = checkBuild(gd, b);
-    expect(c.build!.picks[0]!.slots.map((s) => s.enh)).toEqual([{ boost: DMG() }, { boost: DMG(), ioLevel: 49, boosters: 9 }]);
+    expect(c.build!.picks[0]!.slots.map((s) => s.enh)).toEqual([
+      { boost: DMG() },
+      { boost: DMG(), ioLevel: 49, boosters: 9 },
+    ]);
     expect(c.fixes.filter((f) => f.includes('dropped a bad enhancement'))).toHaveLength(2);
   });
 });
@@ -174,7 +204,8 @@ describe('game versions', () => {
     const b = { ...peacebringer(), dataVersion: 'i29p1' };
     expect((await decodeShare(await encodeShare(b))).dataVersion).toBe('i29p1');
     // the user's Blaster link, made before links carried a version
-    const OLD = 'eJwdzMtOwkAAQNE71BmeIowUCgq0WCwVW-y6nX_T-Ds-EhUXJkYTF8b_MUaJojI5yV1eIQTSBe_egGKtRVT63mSlRbT1ucmHFpF61yI6L4ClESiBokKFGjXOCgfujERJGjRo0iTjxpRRZVq08FmQcWuqqCo-AQGLf9emjqrTocM-I0acFtvwm-_AW9jGaaPRvIa7sM5dlEuXLh4eIT95D6dHSMyF6aP6DBjYjc9LuAdf-RA1JCSyYi7NmNKYgOd0gppwYCVkPKVT5JRDK-ExnSFnxBxZD-kcOefYSrgyKazyE-APA8cpuQ';
+    const OLD =
+      'eJwdzMtOwkAAQNE71BmeIowUCgq0WCwVW-y6nX_T-Ds-EhUXJkYTF8b_MUaJojI5yV1eIQTSBe_egGKtRVT63mSlRbT1ucmHFpF61yI6L4ClESiBokKFGjXOCgfujERJGjRo0iTjxpRRZVq08FmQcWuqqCo-AQGLf9emjqrTocM-I0acFtvwm-_AW9jGaaPRvIa7sM5dlEuXLh4eIT95D6dHSMyF6aP6DBjYjc9LuAdf-RA1JCSyYi7NmNKYgOd0gppwYCVkPKVT5JRDK-ExnSFnxBxZD-kcOefYSrgyKazyE-APA8cpuQ';
     expect((await decodeShare(OLD)).dataVersion).toBe(LEGACY_GAME_VERSION);
     expect((await decodeShare(OLD)).respecTo).toBeUndefined(); // a link from before build types: leveling
   });
@@ -186,7 +217,9 @@ describe('game versions', () => {
 });
 
 describe('Mids power on/off', () => {
-  const map = JSON.parse(readFileSync(join(process.cwd(), 'public', 'data', VERSION, 'mids-map.json'), 'utf-8')) as MidsMap;
+  const map = JSON.parse(
+    readFileSync(join(process.cwd(), 'public', 'data', VERSION, 'mids-map.json'), 'utf-8'),
+  ) as MidsMap;
   it('round-trips switched-off powers and leaves defaults alone', () => {
     const b = peacebringer();
     b.endLevel = 49;

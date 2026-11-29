@@ -53,7 +53,10 @@ async function now(): Promise<Taken> {
   const ref = mainRef();
   const main = git('rev-parse', ref) ?? '';
   // the same files as main's, and no new file git does not know yet
-  const same = main !== '' && git('diff', '--quiet', ref, '--', ...SITE) !== null && git('status', '--porcelain', '--', ...SITE) === '';
+  const same =
+    main !== '' &&
+    git('diff', '--quiet', ref, '--', ...SITE) !== null &&
+    git('status', '--porcelain', '--', ...SITE) === '';
   const browser = await chromium.launch({ channel: 'chrome' });
   const chrome = browser.version();
   await browser.close();
@@ -78,15 +81,23 @@ export default async function taken(config: FullConfig): Promise<void> {
     mkdirSync(PICTURES, { recursive: true });
     writeFileSync(NOTE, `${JSON.stringify(state, null, 2)}\n`);
     console.log(`Taking the pictures of ${describe(state)}.`);
-    if (!state.sameAsMain) console.log('  They are not of main: the comparison will hold a branch to these, not to main. Take them on main.');
+    if (!state.sameAsMain)
+      console.log(
+        '  They are not of main: the comparison will hold a branch to these, not to main. Take them on main.',
+      );
     return;
   }
   if (!existsSync(NOTE)) throw new Error(`There are no pictures to compare with. Take them on main first: ${TAKE}`);
   const note = JSON.parse(readFileSync(NOTE, 'utf8')) as Taken;
   if (note.chrome !== state.chrome) {
-    throw new Error(`The pictures were drawn by Chrome ${note.chrome} and this is Chrome ${state.chrome}, which draws a little differently. Take them again on main: ${TAKE}`);
+    throw new Error(
+      `The pictures were drawn by Chrome ${note.chrome} and this is Chrome ${state.chrome}, which draws a little differently. Take them again on main: ${TAKE}`,
+    );
   }
   console.log(`Comparing with pictures of ${describe(note)}.`);
   if (!note.sameAsMain) console.log('  They are not of main: take them again on main for a comparison with main.');
-  if (note.main !== state.main) console.log(`  Main has moved since (now ${state.main.slice(0, 7)}): take them again if the screens changed there.`);
+  if (note.main !== state.main)
+    console.log(
+      `  Main has moved since (now ${state.main.slice(0, 7)}): take them again if the screens changed there.`,
+    );
 }

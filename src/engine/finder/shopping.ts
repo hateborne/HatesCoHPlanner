@@ -42,7 +42,9 @@ export interface ShopRow {
   rarity: number; // 1 common, 2 uncommon, 3 rare, 4 very rare (0: none known)
   level?: number; // recipes: the recipe's level as the game shows it
   boost?: Power; // recipes and enhancements: the enhancement, for its icon
-  at?: number | null; // enhancements to buy: the 0-based level the (first such) piece is slotted at, null for one with no level
+  // enhancements to buy: the 0-based level the (first such) piece is slotted at, null for one with
+  // no level
+  at?: number | null;
   icon?: string; // salvage: its icon's name
 }
 
@@ -75,7 +77,8 @@ export function swapItems(swaps: readonly Swap[]): ShopItem[] {
   const out: ShopItem[] = [];
   for (const s of swaps) {
     for (const p of s.pieces) {
-      if (s.before[p.slot] !== p.enh.boost) out.push({ boost: p.enh.boost, level: p.enh.ioLevel ?? null, owned: false });
+      if (s.before[p.slot] !== p.enh.boost)
+        out.push({ boost: p.enh.boost, level: p.enh.ioLevel ?? null, owned: false });
     }
   }
   return out;
@@ -93,7 +96,11 @@ const byName = new WeakMap<RecipeData, Map<string, RecipeDef>>();
  * @return The recipe, its level as the game shows it and the salvage it takes there; null when no
  *   recipe makes the piece at that level (the piece is bought whole).
  */
-export function recipeOf(gd: GameData, recipes: RecipeData, item: ShopItem): { def: RecipeDef; level: number; salvage: number[] } | null {
+export function recipeOf(
+  gd: GameData,
+  recipes: RecipeData,
+  item: ShopItem,
+): { def: RecipeDef; level: number; salvage: number[] } | null {
   const boost = gd.powerById.get(item.boost);
   if (!boost || item.level === null) return null;
   let map = byName.get(recipes);
@@ -206,7 +213,11 @@ export function shoppingList(gd: GameData, recipes: RecipeData | null, items: re
     salvage,
     buy,
     unknown,
-    lines: { recipes: auctionLines(recipeList.map((r) => r.name)), salvage: auctionLines(salvage.map((r) => r.name)), buy: auctionLines(buy.map((r) => r.name)) },
+    lines: {
+      recipes: auctionLines(recipeList.map((r) => r.name)),
+      salvage: auctionLines(salvage.map((r) => r.name)),
+      buy: auctionLines(buy.map((r) => r.name)),
+    },
   };
 }
 
@@ -223,7 +234,11 @@ export function shoppingList(gd: GameData, recipes: RecipeData | null, items: re
  * @return The search lines, each short enough for the search box (nearly always one); none for
  *   an enhancement this game data lacks or that is in no set.
  */
-export function itemSearch(gd: GameData, recipes: RecipeData | null, item: Pick<ShopItem, 'boost' | 'level'>): string[] {
+export function itemSearch(
+  gd: GameData,
+  recipes: RecipeData | null,
+  item: Pick<ShopItem, 'boost' | 'level'>,
+): string[] {
   const list = shoppingList(gd, recipes, [{ boost: item.boost, level: item.level, owned: false }]);
   return auctionLines([...list.recipes, ...list.salvage, ...list.buy].map((r) => r.name));
 }

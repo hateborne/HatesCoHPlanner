@@ -2,7 +2,22 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { GameData } from '../src/data/gamedata.ts';
-import { dataRoot, DEFAULT_SERVER, defaultServer, notFoundRedirect, onThisSite, PAGES_BASE, serverById, serverByMidsDb, serverFromPath, serverHref, serverInLink, serverOf, SERVERS, withServer } from '../src/data/servers.ts';
+import {
+  dataRoot,
+  DEFAULT_SERVER,
+  defaultServer,
+  notFoundRedirect,
+  onThisSite,
+  PAGES_BASE,
+  serverById,
+  serverByMidsDb,
+  serverFromPath,
+  serverHref,
+  serverInLink,
+  serverOf,
+  SERVERS,
+  withServer,
+} from '../src/data/servers.ts';
 import { newBuild } from '../src/engine/build.ts';
 import { checkBuild } from '../src/engine/validate.ts';
 import { finishBuildTxt, readBuildTxt } from '../src/io/buildtxt.ts';
@@ -105,17 +120,29 @@ describe('server from the address', () => {
   });
 
   it("reads a pasted link's server like the page's own", () => {
-    expect(serverInLink('https://hateborne.github.io/HatesCoHPlanner/Homecoming/#b=eJx', BASE)).toEqual({ server: homecoming });
-    expect(serverInLink('see https://hateborne.github.io/HatesCoHPlanner/homecoming#b=eJx please', BASE)).toEqual({ server: homecoming });
-    expect(serverInLink('<http://localhost:5173/HatesCoHPlanner/Homecoming/?x=1#b=eJx>', BASE)).toEqual({ server: homecoming });
+    expect(serverInLink('https://hateborne.github.io/HatesCoHPlanner/Homecoming/#b=eJx', BASE)).toEqual({
+      server: homecoming,
+    });
+    expect(serverInLink('see https://hateborne.github.io/HatesCoHPlanner/homecoming#b=eJx please', BASE)).toEqual({
+      server: homecoming,
+    });
+    expect(serverInLink('<http://localhost:5173/HatesCoHPlanner/Homecoming/?x=1#b=eJx>', BASE)).toEqual({
+      server: homecoming,
+    });
     expect(serverInLink('/HatesCoHPlanner/Homecoming/#b=eJx', BASE)).toEqual({ server: homecoming });
-    expect(serverInLink('https://hateborne.github.io/HatesCoHPlanner/Thunderspy/#b=eJx', BASE)).toEqual({ server: thunderspy });
-    expect(serverInLink('https://hateborne.github.io/HatesCoHPlanner/Rebirth/#b=eJx', BASE)).toEqual({ unknown: 'Rebirth' });
+    expect(serverInLink('https://hateborne.github.io/HatesCoHPlanner/Thunderspy/#b=eJx', BASE)).toEqual({
+      server: thunderspy,
+    });
+    expect(serverInLink('https://hateborne.github.io/HatesCoHPlanner/Rebirth/#b=eJx', BASE)).toEqual({
+      unknown: 'Rebirth',
+    });
   });
 
   it('reads a long paste in linear time (a backtracking regex froze the tab on 2 MB of it)', () => {
     const t0 = performance.now();
-    expect(serverInLink(`${'a'.repeat(300_000)} https://hateborne.github.io/HatesCoHPlanner/Homecoming/#b=eJx`, BASE)).toEqual({ server: homecoming });
+    expect(
+      serverInLink(`${'a'.repeat(300_000)} https://hateborne.github.io/HatesCoHPlanner/Homecoming/#b=eJx`, BASE),
+    ).toEqual({ server: homecoming });
     expect(serverInLink(`${'a'.repeat(300_000)} #b=eJx`, BASE)).toEqual({});
     expect(performance.now() - t0).toBeLessThan(2000); // quadratic: well over a minute
   });
@@ -154,14 +181,20 @@ describe("the site's copy on its own domain (built for the root path)", () => {
     expect(serverInLink('https://cohplanner.hateborne.com/#b=eJx', OWN)).toEqual({});
     expect(serverInLink('#b=eJx', OWN)).toEqual({});
     // made on GitHub Pages: the same server as there
-    expect(serverInLink('https://hateborne.github.io/HatesCoHPlanner/Homecoming/#b=eJx', OWN)).toEqual({ server: homecoming });
-    expect(serverInLink('see https://hateborne.github.io/HatesCoHPlanner/thunderspy#b=eJx please', OWN)).toEqual({ server: thunderspy });
+    expect(serverInLink('https://hateborne.github.io/HatesCoHPlanner/Homecoming/#b=eJx', OWN)).toEqual({
+      server: homecoming,
+    });
+    expect(serverInLink('see https://hateborne.github.io/HatesCoHPlanner/thunderspy#b=eJx please', OWN)).toEqual({
+      server: thunderspy,
+    });
     expect(serverInLink('/HatesCoHPlanner/Homecoming/?x=1#b=eJx', OWN)).toEqual({ server: homecoming });
     expect(serverInLink('https://hateborne.github.io/HatesCoHPlanner/#b=eJx', OWN)).toEqual({});
     expect(serverInLink('https://hateborne.github.io/HatesCoHPlanner#b=eJx', OWN)).toEqual({});
     expect(serverInLink('https://hateborne.github.io/HatesCoHPlanner/index.html#b=eJx', OWN)).toEqual({});
     // a server the site doesn't carry is still refused, never opened as Homecoming
-    expect(serverInLink('https://hateborne.github.io/HatesCoHPlanner/Rebirth/#b=eJx', OWN)).toEqual({ unknown: 'Rebirth' });
+    expect(serverInLink('https://hateborne.github.io/HatesCoHPlanner/Rebirth/#b=eJx', OWN)).toEqual({
+      unknown: 'Rebirth',
+    });
     expect(serverInLink('https://cohplanner.hateborne.com/Rebirth/#b=eJx', OWN)).toEqual({ unknown: 'Rebirth' });
   });
 
@@ -209,7 +242,16 @@ describe("the site's copy on its own domain (built for the root path)", () => {
   });
 
   it('changes no path on GitHub Pages itself, so nothing a link opens there moves', () => {
-    for (const p of ['/HatesCoHPlanner/', '/HatesCoHPlanner', '/HatesCoHPlanner/Homecoming/', '/HatesCoHPlanner/Rebirth/x', '/Homecoming/', '/', '']) expect(onThisSite(p, BASE), p).toBe(p);
+    for (const p of [
+      '/HatesCoHPlanner/',
+      '/HatesCoHPlanner',
+      '/HatesCoHPlanner/Homecoming/',
+      '/HatesCoHPlanner/Rebirth/x',
+      '/Homecoming/',
+      '/',
+      '',
+    ])
+      expect(onThisSite(p, BASE), p).toBe(p);
     // a link made at the short address is read there by its code alone, like any other site's
     expect(serverInLink('https://cohplanner.hateborne.com/Homecoming/#b=eJx', BASE)).toEqual({});
     expect(serverInLink('https://cohplanner.hateborne.com/Thunderspy/#b=eJx', BASE)).toEqual({});
@@ -220,7 +262,8 @@ describe("the site's copy on its own domain (built for the root path)", () => {
     expect(onThisSite('/HatesCoHPlanner/', OWN)).toBe('/');
     expect(onThisSite('/HatesCoHPlanner', OWN)).toBe('/');
     expect(onThisSite('/HatesCoHPlanner/a/b', '/Planner/')).toBe('/Planner/a/b');
-    for (const p of ['/Homecoming/', '/', '/HatesCoHPlannerX/', '/x/HatesCoHPlanner/', '/hatescohplanner/']) expect(onThisSite(p, OWN), p).toBe(p);
+    for (const p of ['/Homecoming/', '/', '/HatesCoHPlannerX/', '/x/HatesCoHPlanner/', '/hatescohplanner/'])
+      expect(onThisSite(p, OWN), p).toBe(p);
   });
 });
 
@@ -278,7 +321,16 @@ describe('the 404 page redirect', () => {
   });
 
   it('is the same on GitHub Pages with or without its own base named', () => {
-    for (const p of ['/HatesCoHPlanner/', '/HatesCoHPlanner', '/HatesCoHPlanner/index.html', '/HatesCoHPlanner/homecoming/x', '/HatesCoHPlanner/Homecoming/', '/HatesCoHPlanner/Rebirth/', '/Homecoming/', '/']) {
+    for (const p of [
+      '/HatesCoHPlanner/',
+      '/HatesCoHPlanner',
+      '/HatesCoHPlanner/index.html',
+      '/HatesCoHPlanner/homecoming/x',
+      '/HatesCoHPlanner/Homecoming/',
+      '/HatesCoHPlanner/Rebirth/',
+      '/Homecoming/',
+      '/',
+    ]) {
       expect(notFoundRedirect(p, BASE, paths, PAGES_BASE), p).toBe(notFoundRedirect(p, BASE, paths));
     }
   });
@@ -345,7 +397,8 @@ describe('builds and servers', () => {
       'Level 1: Blaster_Support Fire_Manipulation Ring_of_Fire',
       '\tEMPTY',
     ].join('\n');
-    const finish = (data: GameData) => finishBuildTxt(data, readBuildTxt(data, txt), { alignment: 'Hero', respec: true });
+    const finish = (data: GameData) =>
+      finishBuildTxt(data, readBuildTxt(data, txt), { alignment: 'Hero', respec: true });
     expect('server' in finish(gd)).toBe(false);
     expect(finish(asServer(gd, 'rebirth')).server).toBe('rebirth');
   });
