@@ -32,6 +32,8 @@ const NOT_THE_SITE = [
   /^hosting\//, // the web server settings and update script of the site's own domain
   /\.md$/i, // README, AGENTS, CLAUDE, CHANGELOG and other notes
   /^(\.gitignore|\.gitattributes|LICENSE|eslint\.config\.[cm]?[jt]s|playwright\.config\.[cm]?[jt]s|tsconfig\.e2e\.json)$/,
+  // the formatters' settings, and the formatter commits `git blame` looks past
+  /^(\.prettierrc\.json|\.prettierignore|ruff\.toml|\.git-blame-ignore-revs)$/,
 ];
 
 export function affectsSite(path) {

@@ -201,6 +201,7 @@ describe('affectsSite', () => {
         '.gitignore',
         '.gitattributes',
       ],
+      ...['.prettierrc.json', '.prettierignore', 'ruff.toml', '.git-blame-ignore-revs'],
     ];
     for (const p of not) expect(affectsSite(p), p).toBe(false);
   });
