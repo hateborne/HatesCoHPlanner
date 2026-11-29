@@ -196,7 +196,10 @@ export function renderReport(report) {
   return { summary, errors };
 }
 
-/** The command line: reads the jobs' results, writes the summary and the errors, and fails when a target needs attention. */
+/**
+ * The command line: reads the jobs' results, writes the summary and the errors, and fails when a
+ * target needs attention.
+ */
 function main() {
   // a run started before the deploy had a target is for both
   const target = ['pages', 'domain'].includes(process.env.TARGET) ? process.env.TARGET : 'both';

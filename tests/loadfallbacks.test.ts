@@ -258,7 +258,10 @@ describe('a download that stalls', () => {
     return { answer, rest: () => rest() };
   }
 
-  /** @return A page whose first download of powers.json has arrived half and stalled, and what lets the rest through. */
+  /**
+   * @return A page whose first download of powers.json has arrived half and stalled, and what lets
+   *   the rest through.
+   */
   async function halfWay() {
     const stall = stallingHalfWay(POWERS);
     const page = await visit({ build: homecoming('Fire Guy'), answer: stall.answer, settle: false });

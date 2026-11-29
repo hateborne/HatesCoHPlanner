@@ -3,7 +3,10 @@
 /** The bumps a deploy can pick (AGENTS.md, "Versions and releases", says which fits a change). */
 export declare const BUMPS: readonly string[];
 
-/** A release's version, "1.2.0" (SemVer's numbers, no leading zeros, no "v"); vite.config.ts checks HCP_VERSION against it. */
+/**
+ * A release's version, "1.2.0" (SemVer's numbers, no leading zeros, no "v"); vite.config.ts checks
+ * HCP_VERSION against it.
+ */
 export declare const VERSION: RegExp;
 
 /** The version a deploy publishes. */

@@ -584,7 +584,8 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
                   }}
                 >
                   <span style={{ flex: 1, color: '#cfe8ff' }}>
-                    {/* the list holds every server's builds: another server's archetype is named by its server instead */}
+                    {/* the list holds every server's builds: another server's archetype is named by
+                        its server instead */}
                     {s.name}{' '}
                     <span style={{ color: '#8fa1b8', fontSize: 14 }}>
                       (

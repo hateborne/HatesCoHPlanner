@@ -226,7 +226,10 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
   };
   const emptied = (s: Slot): Slot => ({ level: s.level });
 
-  /** @return The usable slots in the order a swap takes them: empty ones, then by what emptying each loses, least first. */
+  /**
+   * @return The usable slots in the order a swap takes them: empty ones, then by what emptying each
+   *   loses, least first.
+   */
   const removalOrder = (e: BuildEntry, from: Slot[], usable: number[], now: EntryState): number[] => {
     const order = usable.filter((i) => !from[i]!.enh);
     let left = usable.filter((i) => !!from[i]!.enh);

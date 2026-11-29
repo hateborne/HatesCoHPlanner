@@ -361,7 +361,8 @@ describe('finder store', () => {
     useFinder.getState().keep(first);
     await until(() => useFinder.getState().progress === null);
     openSetFinder();
-    // kept swaps that change while the question is up are not the ones it named: nothing is applied, and the pane says so
+    // kept swaps that change while the question is up are not the ones it named: nothing is
+    // applied, and the pane says so
     useStore.setState({
       askConfirm: async () => {
         useFinder.setState({ kept: [...useFinder.getState().kept] });

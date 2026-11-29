@@ -208,12 +208,12 @@ const OA_SCALE = 1.25;
 
 /**
  * Phone: a menu button at the top right opening a pane with the planner's own controls, which
- * have no room along the phone's bottom edge: the server logo (the server selector), View Build (while leveling) or Continue Leveling /
- * Continue Respec (on the overview of a build that can go on), each with its level; the respec mode
- * (Normal / Advanced); Sound, Music,
- * Support and, on the build overview, the build's origin and archetype and the Origin / Alignment
- * choice. Hover tooltips don't exist on phones, so the Tooltips switch is left out. Closes on
- * Escape, the button or a tap outside it.
+ * have no room along the phone's bottom edge: the server logo (the server selector), View Build
+ * (while leveling) or Continue Leveling / Continue Respec (on the overview of a build that can go
+ * on), each with its level; the respec mode (Normal / Advanced); Sound, Music, Support and, on the
+ * build overview, the build's origin and archetype and the Origin / Alignment choice. Hover
+ * tooltips don't exist on phones, so the Tooltips switch is left out. Closes on Escape, the button
+ * or a tap outside it.
  */
 function PhoneMenu({ skin }: { skin: Skin }) {
   const {

@@ -379,7 +379,8 @@ def main() -> int:
         )
         return 2
 
-    # the default version's client draws the shared icons; with no version list to name it, the one the patch record names
+    # the default version's client draws the shared icons; with no version list to name it, the one
+    # the patch record names
     summary, notes = export_version(version, replace_icons=version == (default or run.default_game_version()[0]))
     for n in notes:
         print(n)

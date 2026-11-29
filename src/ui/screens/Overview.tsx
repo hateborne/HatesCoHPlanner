@@ -660,7 +660,8 @@ export function Overview({ skin }: { skin: Skin }) {
               useHover.setState({ press: { kind: 'power', entry: e, notes: flagged.map((f) => f.message), ...pt } })
           : undefined;
         const toggleOn = () => {
-          // the archetype's inherent always runs: its switch stays on (and no switch moves while the set finder's powers are picked)
+          // the archetype's inherent always runs: its switch stays on (and no switch moves while
+          // the set finder's powers are picked)
           if (e.inherent || picking) return;
           let nb = setOn(build, e.key, !on === dflt ? undefined : !on);
           // as in the game, switching on one of toggles that exclude each other switches the rest off

@@ -139,7 +139,8 @@ function rowParts(r: DiffRow, power: boolean): ValuePart[] {
   if (rb === undefined && ra === undefined) return [before, { text: ' -> ' }, after];
   if (rb === undefined) return [before, { text: ' -> ' }, after, { text: ` (${f(ra!)})` }];
   if (ra === undefined) return [before, { text: ` (${f(rb)}) -> ` }, after];
-  // past the cap on both sides; the cap itself moves only for a figure worked out from another (regeneration per second from max HP)
+  // past the cap on both sides; the cap itself moves only for a figure worked out from another
+  // (regeneration per second from max HP)
   if (before.text === after.text) return [after, { text: ` (${f(rb)} -> ${f(ra)})` }];
   return [before, { text: ` (${f(rb)}) -> ` }, after, { text: ` (${f(ra)})` }];
 }
@@ -275,7 +276,8 @@ function PowerHead({
   width: number;
 }) {
   const p = gd.power(power);
-  // the overview's bar at a smaller scale; its ring reaches 19 units left of its center and its box is 32 units tall (Overview.tsx)
+  // the overview's bar at a smaller scale; its ring reaches 19 units left of its center and its box
+  // is 32 units tall (Overview.tsx)
   const sc = phone ? 1.25 : 1.1;
   return (
     <div data-testid={`finder:power:${power}`} style={{ position: 'relative', height: 36 * sc, marginBottom: 2 }}>
@@ -363,7 +365,10 @@ function Diff({
   );
 }
 
-/** What a swap places: the set's name in its rarity colour, its levels and the power it goes into on one line, the pieces as small icons under it. */
+/**
+ * What a swap places: the set's name in its rarity colour, its levels and the power it goes into on
+ * one line, the pieces as small icons under it.
+ */
 function SwapLine({ gd, swap, phone }: { gd: GameData; swap: Swap; phone: boolean }) {
   const set = gd.boostSetById.get(swap.set);
   const [lo, hi] = set ? setLevelRange(set) : [0, 0];
@@ -759,7 +764,8 @@ function ResultRow({ gd, swap, kept, selected, phone, busy, onKeep, onSelect }: 
         onChange={onKeep}
         style={{ flexShrink: 0, width: phone ? 28 : 20, height: phone ? 28 : 20, margin: 0 }}
       />
-      {/* the keyboard's way to the row: Enter on it shows the swap, as a click anywhere on the row does (its name stands in for its text, so it says the warnings too) */}
+      {/* the keyboard's way to the row: Enter on it shows the swap, as a click anywhere on the row
+          does (its name stands in for its text, so it says the warnings too) */}
       <div
         {...pressKeys(onSelect, undefined, `${name}${warned ? `, ${warned}` : ''}: show its gains and losses`)}
         style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}
@@ -876,7 +882,10 @@ function ResultList({ gd, phone, hasSlots }: { gd: GameData; phone: boolean; has
   if (loading) return <div className="desc-text">Loading the build statistics...</div>;
   if (problem) return <div className="desc-text">{problem}</div>;
 
-  /** Tick or untick a swap's box. Its row then moves between the lists with no mouseleave, so the hover it leaves behind is cleared. */
+  /**
+   * Tick or untick a swap's box. Its row then moves between the lists with no mouseleave, so the
+   * hover it leaves behind is cleared.
+   */
   const toggle = (s: RankedSwap, isKept: boolean) => {
     const before = useFinder.getState().kept;
     if (isKept) drop(s.key);
@@ -1291,7 +1300,8 @@ export default function SetFinder({ skin }: { skin: Skin }) {
     else if (useFinder.getState().query.powers) setQuery({ powers: undefined });
     stopPickingPowers();
   };
-  // Escape closes the pane; from the desktop's shopping list it goes back to the search first, and from picking powers back to the pane
+  // Escape closes the pane; from the desktop's shopping list it goes back to the search first, and
+  // from picking powers back to the pane
   useEscape(() => (picking ? donePicking() : shopping && !phone ? setShopping(false) : close()));
   useFreshHover();
   // the statistics, and whether the finder can work on this build at all

@@ -117,7 +117,8 @@ class BuildTest(unittest.TestCase):
         )  # the left-out recipe's salvage is not listed
 
     def test_names_are_matched_without_case(self):
-        # the client spells one enhancement two ways (Crafted_Multi_strike / Crafted_Multi_Strike); the app looks names up in lower case
+        # the client spells one enhancement two ways (Crafted_Multi_strike / Crafted_Multi_Strike);
+        # the app looks names up in lower case
         other = SET.replace("Some_Set", "some_set")
         data, summary = recipes.build(
             decoded([recipe(SET, 30, [(1, "S_Brass")]), recipe(other, 31, [(1, "S_Brass")])]), "i28p4"
@@ -169,7 +170,8 @@ class BuildTest(unittest.TestCase):
                 self.assertTrue(any(want in p for p in problems), problems)
 
     def test_no_set_recipe_at_all_is_a_problem(self):
-        # the set list came back empty (a renamed field in a new client): a file with no recipes must not replace a good one
+        # the set list came back empty (a renamed field in a new client): a file with no recipes
+        # must not replace a good one
         d = decoded([recipe(SET, 30, [(1, "S_Brass")])])
         d["set_pieces"] = set()
         data, summary = recipes.build(d, "i28p4")

@@ -218,7 +218,10 @@ describe('export file names', () => {
 });
 
 describe('Hero Plan text above a legacy Mids chunk', () => {
-  /** A Fire Blast / Fire Manipulation chunk whose pick 0 has a Mids index the map lacks, with `head` pasted above it. */
+  /**
+   * A Fire Blast / Fire Manipulation chunk whose pick 0 has a Mids index the map lacks, with `head`
+   * pasted above it.
+   */
   async function withHead(head: string) {
     const sets = ['Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation'];
     const w = new ByteWriter();

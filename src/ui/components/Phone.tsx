@@ -239,7 +239,8 @@ export function phoneDesc(g: PhoneGeom, above = 0): Rect {
  * @param props.width Width of the row (default: the stage less both margins).
  * @param props.disabled Tabs shown grey and not tappable (nothing to choose there yet).
  * @param props.flash A tab that blinks green twice as it appears (it just became available).
- * @param props.testId The sliding row's data-testid (default "tabs"; a pane over a screen with tabs of its own names another).
+ * @param props.testId The sliding row's data-testid (default "tabs"; a pane over a screen with tabs
+ *   of its own names another).
  */
 export function PhoneTabs({
   skin,

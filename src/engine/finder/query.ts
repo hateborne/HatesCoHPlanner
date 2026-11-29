@@ -56,7 +56,10 @@ export interface GoalPick {
 /** A priority row that names a goal. */
 export type ChosenGoal = GoalPick & { goal: GoalId };
 
-/** A power a search is kept to: its entry in the build and the power there, so another build's entry of the same key is not taken for it. */
+/**
+ * A power a search is kept to: its entry in the build and the power there, so another build's entry
+ * of the same key is not taken for it.
+ */
 export interface PowerPick {
   key: string; // the power's entry key ('pick:<i>', 'grant:<power id>')
   power: number; // the power's id

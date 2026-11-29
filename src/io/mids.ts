@@ -246,7 +246,10 @@ class Translator {
     return this.gd.powerByName.get(n.toLowerCase())?.id;
   }
 
-  /** @return The name an export gives a power in Mids ('' when Mids has no such power and gives its name to another). */
+  /**
+   * @return The name an export gives a power in Mids ('' when Mids has no such power and gives its
+   *   name to another).
+   */
   midsPowerName(pid: number): string {
     const n = this.gd.power(pid).n;
     if (this.exportNames) return this.exportNames.get(n.toLowerCase()) ?? n;

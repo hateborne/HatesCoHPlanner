@@ -143,7 +143,8 @@ export function setGroupsOf(gd: GameData, entries: readonly BuildEntry[]): strin
  * @param q The search.
  * @param sections The bonuses this build's form lists (bonusChoices).
  * @param groups The set types this build's form lists (setGroupsOf).
- * @param powers The powers this build's search can go into (pickablePowers); absent: the search's powers are left as they are.
+ * @param powers The powers this build's search can go into (pickablePowers); absent: the search's
+ *   powers are left as they are.
  * @return The search without what the lists lack; the same object when nothing changed.
  */
 export function fitQuery(

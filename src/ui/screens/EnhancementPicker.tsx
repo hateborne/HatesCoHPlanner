@@ -163,11 +163,12 @@ function CapLabel() {
  *
  * Planner extras: "Max Slot/Build Level" at the top right (a browser setting) puts every
  * piece in at the highest level the build can use and greys the level box. Ctrl+Click (phones: a
- * tap while Select several is ticked, which a long press on a piece ticks) picks several pieces at once, up to the clicked slot plus the
- * power's empty slots; Place fills those slots left to right in the list's order, so no piece already
- * slotted elsewhere in the power is replaced. Several pieces share the level, attuned and booster
- * controls, and the details show their total after ED above each piece's own values. A set's name
- * shows the set's bonuses when hovered (phones: long pressed).
+ * tap while Select several is ticked, which a long press on a piece ticks) picks several pieces at
+ * once, up to the clicked slot plus the power's empty slots; Place fills those slots left to right
+ * in the list's order, so no piece already slotted elsewhere in the power is replaced. Several
+ * pieces share the level, attuned and booster controls, and the details show their total after ED
+ * above each piece's own values. A set's name shows the set's bonuses when hovered (phones: long
+ * pressed).
  *
  * Phones: the categories are one row that scrolls sideways, the set names sit in a frame of
  * their own, and the details leave out the piece's icon and name (its row is lit in the list).
@@ -291,7 +292,10 @@ export function EnhancementPicker({
     if (g) c.delete(`Special:${g.title}`);
     return c;
   });
-  /** Open or close a group, and remember that group only (a group opened for the slot's piece keeps its saved state). */
+  /**
+   * Open or close a group, and remember that group only (a group opened for the slot's piece keeps
+   * its saved state).
+   */
   const toggleGroup = (key: string) => {
     const next = new Set(closed);
     const nowClosed = !next.delete(key);
@@ -709,7 +713,8 @@ export function EnhancementPicker({
           {tab === 'Sets' ? (
             // the set names and the chosen set's pieces scroll separately
             <div style={{ display: 'flex', gap: 16, flexDirection: phone ? 'column' : 'row', height: '100%' }}>
-              {/* phones: the set names in a rounded box of their own (as tall as its list, up to setsH), apart from the tabs above and the pieces below */}
+              {/* phones: the set names in a rounded box of their own (as tall as its list, up to
+                  setsH), apart from the tabs above and the pieces below */}
               <div
                 className="scroll-y"
                 data-testid="picker:sets"

@@ -217,7 +217,8 @@ function PetPane({
   };
   return (
     <>
-      {/* a click outside closes it, and does nothing else; under the tooltips (65) and the phone's long-press card (66) */}
+      {/* a click outside closes it, and does nothing else; under the tooltips (65) and the phone's
+          long-press card (66) */}
       <div
         {...POPUP_LAYER}
         className="abs"

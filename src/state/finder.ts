@@ -47,7 +47,10 @@ export interface FinderStore {
   shopFor: string | null; // the server whose list `shop` is (enhancement ids are a server's own)
   shopOwned: Record<string, boolean[]>; // which pieces of each kept swap (by swap id) the player has; never saved: they join `shop` when the swap is applied
   settled: string[]; // ids of kept swaps whose pieces are on `shop` already ("Open as new build" was used)
-  /** Get ready for the build the pane opened on: download the statistics the first time, and say why it can't work if it can't. */
+  /**
+   * Get ready for the build the pane opened on: download the statistics the first time, and say why
+   * it can't work if it can't.
+   */
   prepare(): void;
   /** Change part of the search. */
   setQuery(patch: Partial<FinderQuery>): void;
@@ -59,11 +62,17 @@ export interface FinderStore {
   select(id: string | null): void;
   /** Step the lists to their next order (the sort label was clicked). */
   stepSort(): void;
-  /** Keep a swap (it replaces the one its power had) and rank the list again. Refused while a search runs: the list is on its way out. */
+  /**
+   * Keep a swap (it replaces the one its power had) and rank the list again. Refused while a search
+   * runs: the list is on its way out.
+   */
   keep(swap: RankedSwap): void;
   /** Let a power's kept swap go and rank the list again. */
   drop(key: string): void;
-  /** Put every kept swap into the build the planner holds, after the player agrees. Their pieces go on the shopping list. */
+  /**
+   * Put every kept swap into the build the planner holds, after the player agrees. Their pieces go
+   * on the shopping list.
+   */
   apply(): Promise<void>;
   /** Read the shopping list the browser keeps and download the game version's recipes (the list was opened). */
   openShopping(): void;

@@ -11,7 +11,10 @@ export const RECIPES_FOLDER = 'recipes';
 /** An invention salvage item: [display name, rarity (1 common, 2 uncommon, 3 rare), icon name]. */
 export type SalvageDef = [name: string, rarity: number, icon: string];
 
-/** Levels that take the same salvage: [first recipe level, last recipe level, salvage indexes]. Levels are the game's (1-based); an index is repeated when the recipe takes more than one. */
+/**
+ * Levels that take the same salvage: [first recipe level, last recipe level, salvage indexes].
+ * Levels are the game's (1-based); an index is repeated when the recipe takes more than one.
+ */
 export type RecipeTier = [from: number, to: number, salvage: number[]];
 
 /** The dropped recipe that makes one enhancement. */

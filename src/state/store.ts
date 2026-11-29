@@ -74,7 +74,10 @@ export interface DialogSection {
   lines: string[]; // one item per line, drawn as a bullet
 }
 
-/** A phrase in a dialog's text that opens a page in a new tab (an address in the planner's own code, never one from a build or file). */
+/**
+ * A phrase in a dialog's text that opens a page in a new tab (an address in the planner's own code,
+ * never one from a build or file).
+ */
 export interface DialogLink {
   phrase: string; // the words in the text to link (the first time they appear)
   href: string; // https address
@@ -594,7 +597,10 @@ async function isRemembered(code: string, server: string): Promise<boolean> {
   return false;
 }
 
-/** @return Whether a remembered build has a power picked (one with none is nothing to continue: checkBuild drops it). */
+/**
+ * @return Whether a remembered build has a power picked (one with none is nothing to continue:
+ *   checkBuild drops it).
+ */
 function hasPicks(b: Build): boolean {
   return Array.isArray(b.picks) && b.picks.some((p) => p);
 }
@@ -814,7 +820,10 @@ function writeSwitch(key: string, on: boolean): void {
   }
 }
 
-/** @return The build as it reaches the overview from leveling: its pieces raised to the cap when Max Slot/Build Level is on. */
+/**
+ * @return The build as it reaches the overview from leveling: its pieces raised to the cap when Max
+ *   Slot/Build Level is on.
+ */
 function atOverview(gd: GameData, b: Build): Build {
   return useStore.getState().enhAtCap ? raiseToCap(gd, b) : b;
 }

@@ -70,7 +70,10 @@ describe("booking a respec's slots again (rebookRespecSlots)", () => {
   const P = gd.core.schedule.power;
   const RECH = pid(gd, 'Boosts.Crafted_Recharge.Crafted_Recharge');
   const HASTEN = pid(gd, 'Pool.Speed.Hasten');
-  /** A Blaster whose Hasten (pick 6) holds empty slots at levels 2 and 41 and a slotted one at 28, its level 1 power one at 20. */
+  /**
+   * A Blaster whose Hasten (pick 6) holds empty slots at levels 2 and 41 and a slotted one at 28,
+   * its level 1 power one at 20.
+   */
   const blaster = (respecTo: number | undefined) => {
     const b = newBuild({
       dataVersion: gd.core.manifest.dataVersion,

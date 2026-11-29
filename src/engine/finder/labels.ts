@@ -194,7 +194,10 @@ export function shortPiece(name: string): string {
     .join('/');
 }
 
-/** @return What an enhancement of no set enhances, from its name: after "Invention: ", or between the brackets of an origin's. */
+/**
+ * @return What an enhancement of no set enhances, from its name: after "Invention: ", or between
+ *   the brackets of an origin's.
+ */
 function plainName(b: Power): string {
   const bracket = /\(([^)]+)\)\s*$/.exec(b.dn);
   if (bracket) return bracket[1]!;

@@ -140,7 +140,10 @@ function writeLines(path: string, lines: readonly string[]): void {
   writeFileSync(path, `${lines.join('\n')}\n`);
 }
 
-/** @return Whether a build's record is kept in full (a forum build, a link on record, an archetype's first build), not as a digest. */
+/**
+ * @return Whether a build's record is kept in full (a forum build, a link on record, an archetype's
+ *   first build), not as a digest.
+ */
 function keptInFull(name: string): boolean {
   return name.startsWith('forum/') || name.startsWith('link/') || name.startsWith('archetype/');
 }

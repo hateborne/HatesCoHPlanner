@@ -108,7 +108,10 @@ function addVariant<Variant extends { tags: string[] }>(
   else variants.push({ ...made, tags: [tag] } as Variant);
 }
 
-/** @return Whether a build's stored form and Mids exports are recorded, not its link alone (the sweep's hundreds are links only). */
+/**
+ * @return Whether a build's stored form and Mids exports are recorded, not its link alone (the
+ *   sweep's hundreds are links only).
+ */
 function recordedInFull(name: string): boolean {
   return !name.startsWith('pair/') && !name.startsWith('pool/');
 }

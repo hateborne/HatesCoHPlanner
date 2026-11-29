@@ -90,7 +90,8 @@ describe('version id prefixes', () => {
     for (const s of SERVERS) {
       const index = loadVersionIndex(s.id);
       const folders = readdirSync(dataDir(s.id), { withFileTypes: true })
-        // a server's folders of side files (pseudo-pets, real pets, power-info extras, recipes, the finder's statistics) sit beside its version folders and are none
+        // a server's folders of side files (pseudo-pets, real pets, power-info extras, recipes, the
+        // finder's statistics) sit beside its version folders and are none
         .filter(
           (d) =>
             d.isDirectory() &&

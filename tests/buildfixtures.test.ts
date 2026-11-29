@@ -73,7 +73,8 @@ describe('forum build fixtures import', () => {
     for (const p of build.picks) {
       if (!p) continue;
       const pw = gd.power(p.power);
-      // a power the game renamed since (Afterburner is Evasive Maneuvers now) still has its old name in its internal name; every other pick matches by display name
+      // a power the game renamed since (Afterburner is Evasive Maneuvers now) still has its old
+      // name in its internal name; every other pick matches by display name
       const old = (pw.n.split('.').pop() ?? '').replace(/_/g, ' ');
       const at = plan.findIndex((e) => e.level === p.level + 1 && (e.name === pw.dn || e.name === old));
       expect(at, `${pw.dn} at level ${p.level + 1}`).toBeGreaterThanOrEqual(0);

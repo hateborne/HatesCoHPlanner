@@ -174,7 +174,10 @@ describe('Mids interop', () => {
     ]);
   });
 
-  /** A legacy chunk of a Fire Blast / Fire Manipulation Blaster whose pick 0 has a Mids index the map lacks, and `head` above it. */
+  /**
+   * A legacy chunk of a Fire Blast / Fire Manipulation Blaster whose pick 0 has a Mids index the
+   * map lacks, and `head` above it.
+   */
   async function unknownPickChunk(head: string) {
     const sets = ['Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation'];
     const w = new ByteWriter();

@@ -125,7 +125,8 @@ describe('finder: lists for the screens', () => {
     expect(damage.same!.length).toBeGreaterThan(3);
     expect(damage.same).not.toContain(all.find((c) => c.label === 'Healing')!.key);
     expect(all.find((c) => c.label === 'Recharge')!.same).toBeUndefined();
-    // a list that names the bonus by another of its keys (another archetype's statistics could): carried over, not dropped
+    // a list that names the bonus by another of its keys (another archetype's statistics could):
+    // carried over, not dropped
     const sections = [
       {
         title: 'Status',

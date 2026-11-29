@@ -24,8 +24,8 @@ import { POPUP_LAYER } from '../floating.ts';
  * forward (askThreeWay: start a new build or open the remembered one) has a third button between
  * them and Cancel.
  * Escape cancels (a countdown message: once OK unlocks), and Cancel starts with the keyboard focus;
- * clicking outside does nothing, so a stray click can't decide for you. It sits above the Build menu's overlay (100), which asks some of these
- * questions.
+ * clicking outside does nothing, so a stray click can't decide for you. It sits above the Build
+ * menu's overlay (100), which asks some of these questions.
  */
 /**
  * The dialog's text with its link's phrase (the first time it appears) as a link opening in a new
