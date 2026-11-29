@@ -1,0 +1,4 @@
+# The Python formatter (`ruff format pipeline tools`), pinned to one release, so the pull request
+# check and a run at home lay the code out the same way:
+#   python -m pip install --no-deps -r pipeline/requirements-format.txt
+ruff==0.17.5

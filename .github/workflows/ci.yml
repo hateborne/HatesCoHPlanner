@@ -39,6 +39,8 @@ jobs:
       # the only package with one, works without it)
       - run: npm ci --ignore-scripts
       - run: npm run lint
+      # the code is laid out as Prettier writes it (`npm run format` fixes what this names)
+      - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
@@ -129,6 +131,22 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m compileall -q pipeline tools
+      # The Python is laid out as ruff writes it (`python -m ruff format pipeline tools` fixes what
+      # this names). ruff is the one thing this job installs, at the one release
+      # pipeline/requirements-format.txt names. Three tries at the download; if none works, the
+      # check is skipped and the run carries a warning, so an outage elsewhere never fails a pull
+      # request.
+      - name: Python is formatted (ruff)
+        run: |
+          for try in 1 2 3; do
+            if python -m pip install --disable-pip-version-check --no-deps -r pipeline/requirements-format.txt; then
+              python -m ruff format --check pipeline tools
+              exit
+            fi
+            echo "Install try ${try} of 3 failed."
+            if [ "${try}" != 3 ]; then sleep 10; fi
+          done
+          echo "::warning::ruff could not be installed, so this run did not check the Python's layout."
       # the pipeline checks that need no game files (the rest run on the owner's machine): the
       # release check (its manifests are written by the test, no network), the forced respec check,
       # the difference report between servers and the pseudo-pet export (synthetic data, no client),

@@ -264,6 +264,8 @@ owner's local inputs.
 npm ci               # install exactly what package-lock.json pins
 npm run dev          # dev server at http://localhost:5173/HatesCoHPlanner/
 npm run lint         # ESLint
+npm run format       # Prettier writes the TypeScript, scripts and CSS in its layout (format:check only looks)
+python -m ruff format pipeline tools   # the same for the Python (ruff, as pipeline/requirements-format.txt pins it)
 npm run typecheck    # tsc -b
 npm test             # vitest
 npx vitest run --config tests/goldenwrite.config.ts   # write the golden numbers again
@@ -283,17 +285,17 @@ python -m pipeline.recipes                       # a published version's recipes
 python -m pipeline.mids_map --game-version i28p4 # rebuild a published version's mids-map.json (no client)
 ```
 
-Before you hand back a change, run lint, typecheck and tests. Run the build for anything that
-touches configuration or dependencies.
+Before you hand back a change, run the formatter, lint, typecheck and tests. Run the build for
+anything that touches configuration or dependencies.
 
 ## Pull request checks (`.github/workflows/ci.yml`)
 
 | Check | Runs |
 |---|---|
-| Web app (lint, types, tests, build) | `npm ci --ignore-scripts` (no dependency install scripts run), lint, typecheck, test, build |
+| Web app (lint, types, tests, build) | `npm ci --ignore-scripts` (no dependency install scripts run), lint, `npm run format:check` (Prettier's layout), typecheck, test, build |
 | Browser tests (builds recreated through the screens) | `npm ci --ignore-scripts`, `npx playwright install --no-shell chromium` (Playwright's own Chromium, which only a change of the Playwright version moves; three tries, then the runner's own Chrome with a warning on the run), `npm run e2e` with four workers, no traces and one fixed seed for the random test (`HCP_E2E_SEED`); what a failed test left (a picture of the screen, its error note) is kept on the run for 7 days. Not among the ruleset's required checks until the owner adds it |
 | Dependency audit | `npm audit --omit=dev --audit-level=moderate` (shipped code), `node scripts/audit-dev.mjs` (tools: high and critical advisories, except the few its `ALLOWED` lets through, each with its reason, until a fixed release exists) |
-| Data pipeline (Python compiles) | `python -m compileall pipeline tools`; `python -m unittest pipeline.watch_test pipeline.forced_respec_test pipeline.compare_test pipeline.pets_test pipeline.henchmen_test pipeline.info_test pipeline.pvp_test pipeline.recipes_test pipeline.check_ids_test pipeline.patch_history_test pipeline.mids_map_test` (the release check, the forced respec check, the difference report, the pseudo-pet export, the real pets export, the power-info extras export, the PvP-only test, the recipe export, the stable ids check, the patch timeline's fields, the Mids map's power matching); `pipeline/check_ids.py` (every ids file well formed, and every id the base branch has kept unchanged, in each ids file the base branch holds); every JSON file under `public/data` and in `pipeline/` parses |
+| Data pipeline (Python compiles) | `python -m compileall pipeline tools`; `python -m ruff format --check pipeline tools` (ruff installed at the release `pipeline/requirements-format.txt` pins; three tries, then the check is skipped with a warning on the run); `python -m unittest pipeline.watch_test pipeline.forced_respec_test pipeline.compare_test pipeline.pets_test pipeline.henchmen_test pipeline.info_test pipeline.pvp_test pipeline.recipes_test pipeline.check_ids_test pipeline.patch_history_test pipeline.mids_map_test` (the release check, the forced respec check, the difference report, the pseudo-pet export, the real pets export, the power-info extras export, the PvP-only test, the recipe export, the stable ids check, the patch timeline's fields, the Mids map's power matching); `pipeline/check_ids.py` (every ids file well formed, and every id the base branch has kept unchanged, in each ids file the base branch holds); every JSON file under `public/data` and in `pipeline/` parses |
 | Privacy (no local paths or machine settings) | `pipeline/paths.local.json` untracked; no drive-letter, network-share or home-folder paths in tracked files |
 
 The checks always run as main's `ci.yml` has them (`pull_request_target`), on the pull request's own
@@ -334,6 +336,17 @@ it, and the full list of what counts: `docs/releases.md`.
   `NextButton`, `GameText`, `GameScroll`, ...) instead of new HTML styling.
 - Sizes and positions come from the client source through `metrics.ts`. Add a short comment
   naming the client function or file a number comes from.
+
+**Formatting**
+- A formatter lays the code out, and a pull request check holds it to that: Prettier for
+  TypeScript, the scripts and the CSS (`npm run format`; `.prettierrc.json`), ruff for the Python
+  (`python -m ruff format pipeline tools`; `ruff.toml`). Both write lines up to 120 wide. Neither
+  rewraps a comment.
+- They leave alone what a pipeline run generates (`.prettierignore`), and JSON, Markdown and YAML.
+- The commits that only ran a formatter are listed in `.git-blame-ignore-revs`, so `git blame`
+  looks past them (GitHub reads the file by itself; locally, once:
+  `git config blame.ignoreRevsFile .git-blame-ignore-revs`). A later run over the whole code is
+  added to that file the same way.
 
 **Dependencies**
 - Exact versions only (`--save-exact`).
