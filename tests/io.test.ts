@@ -16,7 +16,7 @@ const map = JSON.parse(
 ) as MidsMap;
 
 function sample(): Build {
-  const b = newBuild({
+  const build = newBuild({
     dataVersion: gd.core.manifest.dataVersion,
     name: 'Round Trip',
     at: gd.archetypeByName.get('class_blaster')!.id,
@@ -27,7 +27,7 @@ function sample(): Build {
     pickCount: 24,
   });
   const lotg = pid(gd, 'Boosts.Crafted_Luck_of_the_Gambler_F.Crafted_Luck_of_the_Gambler_F');
-  b.picks[0] = {
+  build.picks[0] = {
     power: pid(gd, 'Blaster_Ranged.Fire_Blast.Flares'),
     level: 0,
     slots: [
@@ -35,21 +35,21 @@ function sample(): Build {
       { level: 2 },
     ],
   };
-  b.picks[1] = {
+  build.picks[1] = {
     power: pid(gd, 'Blaster_Support.Fire_Manipulation.Ring_of_Fire'),
     level: 0,
     slots: [{ level: 0, enh: { boost: pid(gd, 'Boosts.Magic_Accuracy.Magic_Accuracy'), rel: 3 } }],
   };
-  b.picks[3] = {
+  build.picks[3] = {
     power: pid(gd, 'Pool.Leaping.Combat_Jumping'),
     level: 3,
     on: false,
     slots: [{ level: 3, enh: { boost: lotg, ioLevel: 49 } }],
   };
-  b.granted[pid(gd, 'Inherent.Fitness.Health')] = {
+  build.granted[pid(gd, 'Inherent.Fitness.Health')] = {
     slots: [{ level: 0, enh: { boost: pid(gd, 'Boosts.Generic_Heal.Generic_Heal') } }, { level: 2 }],
   };
-  return b;
+  return build;
 }
 
 describe('alignment', () => {
@@ -62,10 +62,10 @@ describe('alignment', () => {
   });
 
   it('round-trips a Praetorian build through the share URL and exports it to Mids as Loyalist', async () => {
-    const b = { ...sample(), alignment: 'Praetorian' as const };
-    expect((await decodeShare(await encodeShare(b))).alignment).toBe('Praetorian');
-    expect(exportMbd(gd, map, b).mbd.Alignment).toBe('Loyalist');
-    expect(importMbd(gd, map, { ...exportMbd(gd, map, b).mbd, Alignment: 'Resistance' }).build.alignment).toBe(
+    const build = { ...sample(), alignment: 'Praetorian' as const };
+    expect((await decodeShare(await encodeShare(build))).alignment).toBe('Praetorian');
+    expect(exportMbd(gd, map, build).mbd.Alignment).toBe('Loyalist');
+    expect(importMbd(gd, map, { ...exportMbd(gd, map, build).mbd, Alignment: 'Resistance' }).build.alignment).toBe(
       'Praetorian',
     );
   });
@@ -73,16 +73,16 @@ describe('alignment', () => {
 
 describe('share URL', () => {
   it('round-trips a build', async () => {
-    const b = sample();
-    const code = await encodeShare(b);
+    const build = sample();
+    const code = await encodeShare(build);
     expect(code.length).toBeLessThan(300);
-    expect(await decodeShare(code)).toEqual(b);
+    expect(await decodeShare(code)).toEqual(build);
   });
 
   it('keeps a relative level lower than -8 at -8 instead of wrapping it, and opens links made before as they were', async () => {
-    const b = sample();
-    b.picks[1]!.slots[0]!.enh!.rel = -10;
-    expect((await decodeShare(await encodeShare(b))).picks[1]!.slots[0]!.enh!.rel).toBe(-8);
+    const build = sample();
+    build.picks[1]!.slots[0]!.enh!.rel = -10;
+    expect((await decodeShare(await encodeShare(build))).picks[1]!.slots[0]!.enh!.rel).toBe(-8);
     // made by the encoder before this change: an SO at -3, -8 and -10 (the byte wrapped to +246)
     const old = await decodeShare('eJxjZGRm4pbk9c9JUQj2V_BJLUvNKWaQYLhpzcDAzLCAjYmVaQEbEwOI-MeAA7BmGlkUmDAAAM2BCk8');
     expect(old.name).toBe('Old SO Levels');
@@ -92,34 +92,34 @@ describe('share URL', () => {
 
 describe('Mids interop', () => {
   it('round-trips through .mbd', () => {
-    const b = sample();
-    const { mbd, warnings } = exportMbd(gd, map, b);
+    const build = sample();
+    const { mbd, warnings } = exportMbd(gd, map, build);
     expect(warnings).toEqual([]);
     expect(mbd.PowerSets.slice(0, 2)).toEqual(['Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation']);
     const back = importMbd(gd, map, JSON.parse(JSON.stringify(mbd)) as Mbd);
     expect(back.warnings).toEqual([]);
-    expect(back.build.picks[0]?.slots[0]?.enh).toEqual(b.picks[0]?.slots[0]?.enh);
-    expect(back.build.picks[1]?.slots[0]?.enh?.boost).toBe(b.picks[1]?.slots[0]?.enh?.boost);
-    expect(back.build.picks[3]?.slots[0]?.enh?.boost).toBe(b.picks[3]?.slots[0]?.enh?.boost);
+    expect(back.build.picks[0]?.slots[0]?.enh).toEqual(build.picks[0]?.slots[0]?.enh);
+    expect(back.build.picks[1]?.slots[0]?.enh?.boost).toBe(build.picks[1]?.slots[0]?.enh?.boost);
+    expect(back.build.picks[3]?.slots[0]?.enh?.boost).toBe(build.picks[3]?.slots[0]?.enh?.boost);
   });
 
   it('exports an outleveled SO at -3, the lowest Mids has, and says so', () => {
-    const b = sample();
-    b.picks[1]!.slots[0]!.enh!.rel = -8;
-    const { mbd, warnings } = exportMbd(gd, map, b);
+    const build = sample();
+    build.picks[1]!.slots[0]!.enh!.rel = -8;
+    const { mbd, warnings } = exportMbd(gd, map, build);
     const ring = mbd.PowerEntries.find((p) => p.PowerName.endsWith('Ring_of_Fire'));
     expect(ring?.SlotEntries[0]?.Enhancement?.RelativeLevel).toBe('MinusThree');
     expect(warnings).toEqual([expect.stringMatching(/outleveled.*below -3/)]);
   });
 
   it('round-trips the legacy MxDz chunk', async () => {
-    const b = sample();
-    const { text, warnings } = await buildToMxDz(gd, map, b);
+    const build = sample();
+    const { text, warnings } = await buildToMxDz(gd, map, build);
     expect(text.startsWith('|MxDz;')).toBe(true);
     expect(warnings).toEqual([]);
     const back = await importMidsText(gd, map, text);
-    expect(back.build.picks[0]?.power).toBe(b.picks[0]?.power);
-    expect(back.build.picks[3]?.slots[0]?.enh?.boost).toBe(b.picks[3]?.slots[0]?.enh?.boost);
+    expect(back.build.picks[0]?.power).toBe(build.picks[0]?.power);
+    expect(back.build.picks[3]?.slots[0]?.enh?.boost).toBe(build.picks[3]?.slots[0]?.enh?.boost);
   });
 
   it('reports an unknown MxDz power only when the build loses something, as the .mbd import does', async () => {

@@ -73,13 +73,13 @@ export function bonusContext(rules: BuildRules, level: number): EvalContext {
  * Measure one build.
  *
  * @param gd The game data the build was imported against.
- * @param b The build (after checkBuild).
+ * @param build The build (after checkBuild).
  * @param offer What the game's set bonuses offer the build's archetype (offerFor).
  * @return Its facts.
  */
-export function measure(gd: GameData, b: Build, offer: Offer): BuildFacts {
-  const rules = new BuildRules(gd, b);
-  const t = computeTotals(gd, rules, b, undefined, 'travel');
+export function measure(gd: GameData, build: Build, offer: Offer): BuildFacts {
+  const rules = new BuildRules(gd, build);
+  const t = computeTotals(gd, rules, build, undefined, 'travel');
   const ctx = bonusContext(rules, t.level);
   const entries = rules.entries().filter((e) => e.level <= t.level);
 
@@ -143,10 +143,10 @@ export function measure(gd: GameData, b: Build, offer: Offer): BuildFacts {
   }
 
   return {
-    at: b.at,
-    primary: b.primary,
-    secondary: b.secondary,
-    picks: b.picks.filter(Boolean).length,
+    at: build.at,
+    primary: build.primary,
+    secondary: build.secondary,
+    picks: build.picks.filter(Boolean).length,
     slots,
     filled,
     totals,
@@ -164,25 +164,25 @@ export function measure(gd: GameData, b: Build, offer: Offer): BuildFacts {
     boosted,
     ioLevels,
     issues: rules.issues().map((i) => i.message.replace(/\d+/g, 'N')),
-    signature: signature(b),
+    signature: signature(build),
   };
 }
 
 /**
  * A build's powers and slotting as one string, so the same build saved twice counts once.
  *
- * @param b The build.
+ * @param build The build.
  * @return The signature (its name and on/off switches left out).
  */
-export function signature(b: Build): string {
+export function signature(build: Build): string {
   const slot = (s: { enh?: { boost: number; ioLevel?: number; boosters?: number } }) =>
     s.enh ? `${s.enh.boost}@${s.enh.ioLevel ?? ''}+${s.enh.boosters ?? 0}` : '-';
-  const picks = b.picks.map((p) => (p ? `${p.power}:${p.slots.map(slot).join(',')}` : ''));
-  const granted = Object.keys(b.granted)
+  const picks = build.picks.map((p) => (p ? `${p.power}:${p.slots.map(slot).join(',')}` : ''));
+  const granted = Object.keys(build.granted)
     .map(Number)
     .sort((x, y) => x - y)
-    .map((id) => `${id}:${b.granted[id]!.slots.map(slot).join(',')}`);
-  return [b.at, b.primary, b.secondary, picks.join('|'), granted.join('|')].join('/');
+    .map((id) => `${id}:${build.granted[id]!.slots.map(slot).join(',')}`);
+  return [build.at, build.primary, build.secondary, picks.join('|'), granted.join('|')].join('/');
 }
 
 /** What the game's set bonuses offer one archetype, stat by stat. */

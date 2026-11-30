@@ -478,9 +478,9 @@ function linkComment(link: string, version: string): string {
 export async function linkedBuild(gd: GameData, m: Mbd): Promise<Build | undefined> {
   for (const code of linkCodes(m)) {
     try {
-      const b = await decodeShare(code);
-      if (b.dataVersion !== gd.core.manifest.dataVersion) continue;
-      const checked = checkBuild(gd, gd.server !== DEFAULT_SERVER ? { ...b, server: gd.server } : b).build;
+      const build = await decodeShare(code);
+      if (build.dataVersion !== gd.core.manifest.dataVersion) continue;
+      const checked = checkBuild(gd, gd.server !== DEFAULT_SERVER ? { ...build, server: gd.server } : build).build;
       if (checked) return checked;
     } catch {
       // a damaged code: the file is read from its Mids fields alone
@@ -527,7 +527,7 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
     );
   }
   const sched = gd.core.schedule.power;
-  const b: Build = {
+  const build: Build = {
     v: 1,
     // mapped onto this server's data, so it is its build
     ...(gd.server !== DEFAULT_SERVER ? { server: gd.server } : {}),
@@ -636,13 +636,13 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
       const counted = fromEntries.find((e) => e.key === `pick:${k}`);
       used.add(k);
       matched.add(k);
-      b.picks[k] = {
+      build.picks[k] = {
         power: fromPick.power,
         level: fromPick.level,
         slots: mergedSlots(p, refP, fromPick.slots, counted?.slots, gd.power(fromPick.power).dn),
       };
       // the link's switch: Mids rewrites StatInclude for every power when it saves (MidsReborn 3.8)
-      if (fromPick.on !== undefined) b.picks[k]!.on = fromPick.on;
+      if (fromPick.on !== undefined) build.picks[k]!.on = fromPick.on;
       return;
     }
     if (!p.PowerName) return;
@@ -668,7 +668,7 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
         return;
       }
       used.add(index);
-      b.picks[index] = { power: pid, level, slots: toSlots(p, name) };
+      build.picks[index] = { power: pid, level, slots: toSlots(p, name) };
       if (typeof p.StatInclude === 'boolean') stats.set(`pick:${index}`, p.StatInclude);
     } else {
       seen.add(pid);
@@ -677,13 +677,13 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
       const own = from?.granted[pid];
       if (refG && sameSlots(p, refG)) {
         // as the planner exported it: the link's record, or none where the link had none
-        if (own) b.granted[pid] = { ...own, slots: own.slots.map(copySlot) };
+        if (own) build.granted[pid] = { ...own, slots: own.slots.map(copySlot) };
         return;
       }
       const counted = fromEntries.find((e) => e.key === `grant:${pid}`);
-      b.granted[pid] = { slots: mergedSlots(p, refG, own?.slots ?? [], counted?.slots, name) };
+      build.granted[pid] = { slots: mergedSlots(p, refG, own?.slots ?? [], counted?.slots, name) };
       if (refG) {
-        if (own?.on !== undefined) b.granted[pid]!.on = own.on; // the link's switch, as for picks
+        if (own?.on !== undefined) build.granted[pid]!.on = own.on; // the link's switch, as for picks
       } else if (typeof p.StatInclude === 'boolean') stats.set(`grant:${pid}`, p.StatInclude);
     }
   });
@@ -695,8 +695,8 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
         return;
       }
       // a pick Mids has no record of: the link's, where its place is still free
-      if (!b.picks[k] && !b.picks.some((x) => x?.power === fromPick.power))
-        b.picks[k] = { ...fromPick, slots: fromPick.slots.map(copySlot) };
+      if (!build.picks[k] && !build.picks.some((x) => x?.power === fromPick.power))
+        build.picks[k] = { ...fromPick, slots: fromPick.slots.map(copySlot) };
       else
         warn.push(
           `${gd.power(fromPick.power).dn}, which Mids doesn't have, was left out: the build has another power in its place`,
@@ -705,19 +705,19 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
     // auto-granted powers Mids has no record of come back from the link
     for (const [key, g] of Object.entries(from.granted)) {
       const pid = Number(key);
-      if (!seen.has(pid) && !t.midsHas(pid)) b.granted[pid] = { ...g, slots: g.slots.map(copySlot) };
+      if (!seen.has(pid) && !t.midsHas(pid)) build.granted[pid] = { ...g, slots: g.slots.map(copySlot) };
     }
     // what Mids has no field for, while the picks are the link's
-    if (m.Alignment === ref!.mbd.Alignment) b.alignment = from.alignment;
-    if (from.petOn) b.petOn = { ...from.petOn };
+    if (m.Alignment === ref!.mbd.Alignment) build.alignment = from.alignment;
+    if (from.petOn) build.petOn = { ...from.petOn };
     if (!changed) {
-      if (from.exemplar !== undefined) b.exemplar = from.exemplar;
-      if (from.endLevel !== undefined) b.endLevel = from.endLevel;
-      if (from.respecTo !== undefined) b.respecTo = from.respecTo;
+      if (from.exemplar !== undefined) build.exemplar = from.exemplar;
+      if (from.endLevel !== undefined) build.endLevel = from.endLevel;
+      if (from.respecTo !== undefined) build.respecTo = from.respecTo;
     }
   }
-  applyStats(gd, b, stats);
-  return { build: b, warnings: warn };
+  applyStats(gd, build, stats);
+  return { build, warnings: warn };
 }
 
 /** @return A copy of a slot. */
@@ -751,24 +751,24 @@ const sameSlots = (a: MbdPower, b: MbdPower): boolean =>
  * earliest one Mids counts stays on.
  *
  * @param gd Game data.
- * @param b The imported build (changed in place).
+ * @param build The imported build (changed in place).
  * @param stats StatInclude by entry key ('pick:<index>' / 'grant:<powerId>').
  */
-function applyStats(gd: GameData, b: Build, stats: Map<string, boolean>): void {
+function applyStats(gd: GameData, build: Build, stats: Map<string, boolean>): void {
   const setOn = (key: string, on: boolean | undefined) => {
     const [kind, raw] = key.split(':');
     const n = Number(raw);
-    if (kind === 'pick' && b.picks[n]) b.picks[n]!.on = on;
-    if (kind === 'grant' && b.granted[n]) b.granted[n]!.on = on;
+    if (kind === 'pick' && build.picks[n]) build.picks[n]!.on = on;
+    if (kind === 'grant' && build.granted[n]) build.granted[n]!.on = on;
   };
   const powerOf = (key: string) => {
     const [kind, raw] = key.split(':');
     const n = Number(raw);
-    return kind === 'pick' ? b.picks[n]?.power : n;
+    return kind === 'pick' ? build.picks[n]?.power : n;
   };
   let defaults = new Map<string, boolean>();
   try {
-    const counted = new BuildRules(gd, b).entries();
+    const counted = new BuildRules(gd, build).entries();
     defaults = defaultsOf(gd, counted);
     for (const g of exclusiveGroups(counted)) {
       let kept = false;
@@ -781,7 +781,7 @@ function applyStats(gd: GameData, b: Build, stats: Map<string, boolean>): void {
   } catch {
     // a build the rules can't read yet: per-power defaults below, and checkBuild decides later
   }
-  const at = gd.core.archetypes.find((a) => a.id === b.at);
+  const at = gd.core.archetypes.find((a) => a.id === build.at);
   for (const [key, on] of stats) {
     const pid = powerOf(key);
     // a pet upgrade keeps its default (on): Mids leaves clicks out of its stats, upgrades included,
@@ -805,24 +805,24 @@ function applyStats(gd: GameData, b: Build, stats: Map<string, boolean>): void {
  *
  * @param gd Game data.
  * @param map Mids map.
- * @param b Build.
+ * @param build Build.
  * @param link The build's share link, for the build comment (the planner reads it back on import).
  * @return The file, the warnings, and each power entry's power (null for an empty pick).
  */
 export function exportMbd(
   gd: GameData,
   map: MidsMap,
-  b: Build,
+  build: Build,
   link?: string,
 ): { mbd: Mbd; warnings: string[]; powers: (number | null)[] } {
   const t = new Translator(gd, map);
   const warn: string[] = [];
-  const rules = new BuildRules(gd, b);
-  const at = gd.archetype(b.at);
-  const origin = gd.core.origins.find((o) => o.id === b.origin)!;
+  const rules = new BuildRules(gd, build);
+  const at = gd.archetype(build.at);
+  const origin = gd.core.origins.find((o) => o.id === build.origin)!;
   const pools: string[] = [];
   let epic = '';
-  for (const p of b.picks) {
+  for (const p of build.picks) {
     if (!p) continue;
     const ref = gd.setOfPower.get(p.power);
     if (!ref) continue;
@@ -902,7 +902,7 @@ export function exportMbd(
       })),
     };
   };
-  const PowerEntries: MbdPower[] = b.picks.map((p, i) => {
+  const PowerEntries: MbdPower[] = build.picks.map((p, i) => {
     const e = entries.find((x) => x.key === `pick:${i}`);
     return p && e ? entry(e.key, p.power, p.level, e.slots, p.on ?? undefined) : entry('', null, 0, [], false);
   });
@@ -922,11 +922,11 @@ export function exportMbd(
     Class: at.n,
     Origin: origin.n,
     // Mids has no plain Praetorian; Loyalist and Resistance only differ in its colors and labels
-    Alignment: b.alignment === 'Praetorian' ? 'Loyalist' : b.alignment,
-    Name: b.name,
+    Alignment: build.alignment === 'Praetorian' ? 'Loyalist' : build.alignment,
+    Name: build.name,
     Comment: link ? linkComment(link, gd.core.manifest.dataVersion) : '',
-    PowerSets: [gd.powerset(b.primary).n, gd.powerset(b.secondary).n, '', ...pools.slice(0, 4), epic],
-    LastPower: b.picks.length,
+    PowerSets: [gd.powerset(build.primary).n, gd.powerset(build.secondary).n, '', ...pools.slice(0, 4), epic],
+    LastPower: build.picks.length,
     PowerEntries,
   };
   for (const [setId, pids] of missing) {
@@ -1025,9 +1025,13 @@ export async function mbdToChunk(mbd: Mbd): Promise<string> {
 }
 
 /** Encode the legacy |MxDz; chunk (zlib + uppercase hex) for older Mids versions. */
-export async function buildToMxDz(gd: GameData, map: MidsMap, b: Build): Promise<{ text: string; warnings: string[] }> {
+export async function buildToMxDz(
+  gd: GameData,
+  map: MidsMap,
+  build: Build,
+): Promise<{ text: string; warnings: string[] }> {
   const t = new Translator(gd, map);
-  const { mbd, warnings, powers } = exportMbd(gd, map, b);
+  const { mbd, warnings, powers } = exportMbd(gd, map, build);
   const w = new ByteWriter();
   w.bytes(new Uint8Array([77, 120, 68, 12]));
   w.f32(3.2);
@@ -1039,7 +1043,7 @@ export async function buildToMxDz(gd: GameData, map: MidsMap, b: Build): Promise
   w.netString(mbd.Name ?? '');
   w.i32(mbd.PowerSets.length - 1);
   for (const s of mbd.PowerSets) w.netString(s);
-  w.i32(b.picks.length);
+  w.i32(build.picks.length);
   w.i32(mbd.PowerEntries.length - 1);
   mbd.PowerEntries.forEach((p, i) => {
     const pid = powers[i];

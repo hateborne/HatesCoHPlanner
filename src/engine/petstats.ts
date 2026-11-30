@@ -75,12 +75,12 @@ export function petPowerDefault(gd: GameData, p: Power): boolean {
  * its default (petPowerDefault).
  *
  * @param gd Game data (attribute names).
- * @param b The build.
+ * @param build The build.
  * @param p The pet's power.
  * @return Whether it counts.
  */
-export function petPowerOn(gd: GameData, b: Build, p: Power): boolean {
-  const on = b.petOn && Object.prototype.hasOwnProperty.call(b.petOn, p.n) ? b.petOn[p.n] : undefined;
+export function petPowerOn(gd: GameData, build: Build, p: Power): boolean {
+  const on = build.petOn && Object.prototype.hasOwnProperty.call(build.petOn, p.n) ? build.petOn[p.n] : undefined;
   return on ?? petPowerDefault(gd, p);
 }
 

@@ -188,7 +188,7 @@ describe('import problems: the message the user sees', () => {
 /** @return A build of an archetype with its first primary and secondary and no picks. */
 function starter(cls: string, picks: Build['picks'] = []): Build {
   const at = gd.archetypeByName.get(cls.toLowerCase())!;
-  const b = newBuild({
+  const build = newBuild({
     dataVersion: gd.core.manifest.dataVersion,
     name: 'Test',
     at: at.id,
@@ -198,8 +198,8 @@ function starter(cls: string, picks: Build['picks'] = []): Build {
     secondary: startingSets(gd, at.cats.sec, at)[0]!.id,
     pickCount: gd.core.schedule.power.length,
   });
-  picks.forEach((p, i) => (b.picks[i] = p));
-  return b;
+  picks.forEach((p, i) => (build.picks[i] = p));
+  return build;
 }
 
 describe('Mids epic pools under their own names', () => {
@@ -231,18 +231,21 @@ describe('Mids epic pools under their own names', () => {
       const set = gd.setById.get(sid(gd, game))!;
       const first = set.p.find((p, i) => (set.av[i] ?? 99) <= 34 && !gd.power(p).auto)!;
       for (const cls of FOR[mids]!) {
-        const b = starter(
+        const build = starter(
           cls,
           Array.from({ length: EPIC_PICK + 1 }, (_, i) =>
             i === EPIC_PICK ? { power: first, level: 34, slots: [] } : null,
           ),
         );
-        const option = new BuildRules(gd, b).powerOption(first, EPIC_PICK);
+        const option = new BuildRules(gd, build).powerOption(first, EPIC_PICK);
         expect(
           option.state === 'owned' || option.state === 'available',
           `${cls} taking ${game}: ${option.reason ?? ''}`,
         ).toBe(true);
-        const probe = new BuildRules(gd, { ...b, picks: b.picks.map(() => null) }).powerOption(first, EPIC_PICK);
+        const probe = new BuildRules(gd, { ...build, picks: build.picks.map(() => null) }).powerOption(
+          first,
+          EPIC_PICK,
+        );
         expect(probe.state, `${cls} taking ${game}: ${probe.reason ?? ''}`).toBe('available');
       }
     }
@@ -250,13 +253,13 @@ describe('Mids epic pools under their own names', () => {
 
   it('imports and exports a Defender with Ice Mastery under the Mids name', () => {
     const frozen = pid(gd, 'Epic.Defender_Ice_Mastery.Frozen_Armor');
-    const b = starter(
+    const build = starter(
       'Class_Defender',
       Array.from({ length: EPIC_PICK + 1 }, (_, i) =>
         i === EPIC_PICK ? { power: frozen, level: 34, slots: [] } : null,
       ),
     );
-    const out = exportMbd(gd, map, b).mbd;
+    const out = exportMbd(gd, map, build).mbd;
     expect(out.PowerEntries[EPIC_PICK]!.PowerName).toBe('Epic.Ice_Mastery_DefCorr.Frozen_Armor');
     expect(out.PowerSets).toContain('Epic.Ice_Mastery_DefCorr');
     const back = importMbd(gd, map, JSON.parse(JSON.stringify(out)) as Mbd);

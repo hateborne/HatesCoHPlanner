@@ -194,12 +194,12 @@ export function newBuild(args: {
  * Safe on a remembered build read back from storage before checkBuild: a missing or malformed
  * field counts as no work there.
  *
- * @param b The build.
+ * @param build The build.
  * @return True when it holds work.
  */
-export function hasWork(b: Build): boolean {
-  if (Array.isArray(b.picks) && b.picks.some((p) => p)) return true;
-  const granted: unknown = b.granted;
+export function hasWork(build: Build): boolean {
+  if (Array.isArray(build.picks) && build.picks.some((p) => p)) return true;
+  const granted: unknown = build.granted;
   if (!granted || typeof granted !== 'object') return false;
   return Object.values(granted as Record<string, unknown>).some((g) => {
     const slots = (g as { slots?: unknown } | null)?.slots;
@@ -208,6 +208,6 @@ export function hasWork(b: Build): boolean {
 }
 
 /** Deep copy (builds are small plain objects). */
-export function cloneBuild(b: Build): Build {
-  return JSON.parse(JSON.stringify(b)) as Build;
+export function cloneBuild(build: Build): Build {
+  return JSON.parse(JSON.stringify(build)) as Build;
 }

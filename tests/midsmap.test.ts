@@ -156,9 +156,9 @@ describe.each(Object.keys(LACKS))('Mids map %s', (version) => {
       if (bySi.get(firstSi.get(p)!) !== p) wrong.push(`${gd.power(p).n}: its first Mids index is another power's`);
     const sched = gd.core.schedule.power;
     for (const run of runs(powers, sched.length)) {
-      const b = blank(gd);
-      run.forEach((p, i) => (b.picks[i] = { power: p, level: sched[i]!, slots: [{ level: sched[i]! }] }));
-      const { mbd } = exportMbd(gd, map, b);
+      const build = blank(gd);
+      run.forEach((p, i) => (build.picks[i] = { power: p, level: sched[i]!, slots: [{ level: sched[i]! }] }));
+      const { mbd } = exportMbd(gd, map, build);
       const back = importMbd(gd, map, asMids(mbd)).build;
       run.forEach((p, i) => {
         const got = back.picks[i]?.power;
@@ -191,10 +191,10 @@ describe.each(Object.keys(LACKS))('Mids map %s', (version) => {
       const sched = gd.core.schedule.power;
       for (const [origin, boosts] of byOrigin) {
         for (const run of runs(boosts, sched.length * 6)) {
-          const b = blank(gd, origin);
-          const pri = gd.powerset(b.primary).p;
+          const build = blank(gd, origin);
+          const pri = gd.powerset(build.primary).p;
           runs(run, 6).forEach((pieces, i) => {
-            b.picks[i] = {
+            build.picks[i] = {
               power: pri[i % pri.length]!,
               level: sched[i]!,
               slots: pieces.map((id) => {
@@ -203,7 +203,7 @@ describe.each(Object.keys(LACKS))('Mids map %s', (version) => {
               }),
             };
           });
-          const { mbd } = exportMbd(gd, map, b, `#b=${await encodeShare(b)}`);
+          const { mbd } = exportMbd(gd, map, build, `#b=${await encodeShare(build)}`);
           const back = importMbd(gd, map, mbd, { link: await linkedBuild(gd, mbd) }).build;
           runs(run, 6).forEach((pieces, i) =>
             pieces.forEach((id, k) => {

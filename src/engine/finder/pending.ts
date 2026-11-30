@@ -48,12 +48,12 @@ export function isStale(swap: Swap, slots: readonly Slot[]): boolean {
 /**
  * A build with a swap's pieces in place.
  *
- * @param b The build (left as it is).
+ * @param build The build (left as it is).
  * @param swap The swap.
  * @return The new build.
  */
-export function applySwap(b: Build, swap: Swap): Build {
-  let out = b;
+export function applySwap(build: Build, swap: Swap): Build {
+  let out = build;
   for (const p of swap.pieces) out = setEnh(out, swap.key, p.slot, p.enh, swap.freeLevel);
   return out;
 }
@@ -61,12 +61,12 @@ export function applySwap(b: Build, swap: Swap): Build {
 /**
  * A build with every kept swap in place.
  *
- * @param b The build (left as it is).
+ * @param build The build (left as it is).
  * @param kept The kept swaps (one per power: see keepSwap).
  * @return The new build.
  */
-export function applySwaps(b: Build, kept: readonly Swap[]): Build {
-  return kept.reduce(applySwap, b);
+export function applySwaps(build: Build, kept: readonly Swap[]): Build {
+  return kept.reduce(applySwap, build);
 }
 
 /**

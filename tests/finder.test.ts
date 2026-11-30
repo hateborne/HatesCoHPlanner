@@ -64,7 +64,7 @@ function corruptor(): Build {
  * leveling order; the finder only refills slots.)
  */
 function brute(): Build {
-  const b = newBuild({
+  const build = newBuild({
     dataVersion: gd.core.manifest.dataVersion,
     at: gd.archetypeByName.get('class_brute')!.id,
     origin: gd.core.origins[0]!.id,
@@ -75,7 +75,7 @@ function brute(): Build {
   });
   const put = (i: number, name: string, pieces: string[]) => {
     const level = gd.core.schedule.power[i]!;
-    b.picks[i] = {
+    build.picks[i] = {
       power: pid(gd, name),
       level,
       slots: pieces.map((p): Slot => ({ level, enh: { boost: boost(p), ioLevel: 49 } })),
@@ -95,7 +95,7 @@ function brute(): Build {
     'Crafted_Recharge',
   ]);
   put(15, 'Pool.Fighting.Weave', ['Crafted_Defense_Buff', 'Crafted_Endurance_Discount']);
-  return b;
+  return build;
 }
 
 /** @return A build's rule issues as text, to tell which ones a change adds. */
@@ -108,9 +108,9 @@ function expectNoNewIssue(before: Set<string>, rules: BuildRules): void {
 }
 
 /** Expect quick line changes to equal the difference of two full totals, line by line. */
-function expectExact(b: Build, rules: BuildRules, after: Build, quick: Map<string, number>, what: string): void {
+function expectExact(build: Build, rules: BuildRules, after: Build, quick: Map<string, number>, what: string): void {
   const level = rules.lastLevel();
-  const t0 = computeTotals(gd, rules, b, level);
+  const t0 = computeTotals(gd, rules, build, level);
   const t1 = computeTotals(gd, rules.reslotted(after), after, level);
   for (const key of new Set([...t0.lines.keys(), ...t1.lines.keys(), ...quick.keys()])) {
     if (key === 'def.base') continue;
@@ -224,37 +224,35 @@ describe('finder: weights', () => {
 
 describe('finder: search', () => {
   it('ranks with figures that equal the full totals, and offers only legal swaps', async () => {
-    for (const b of [await dominator(), corruptor()]) {
-      const rules = new BuildRules(gd, b);
+    for (const build of [await dominator(), corruptor()]) {
+      const rules = new BuildRules(gd, build);
       const issues = issuesOf(rules);
       const found = [
-        ...findSwaps({ gd, stats, build: b, query: query({ tags: ALL_TAGS }), limit: 40 }).swaps,
+        ...findSwaps({ gd, stats, build, query: query({ tags: ALL_TAGS }), limit: 40 }).swaps,
         ...findSwaps({
           gd,
           stats,
-          build: b,
+          build,
           query: query({ goals: [{ goal: 'endurance', importance: 'high' }], attuned: true }),
           limit: 40,
         }).swaps,
       ];
       expect(found.length).toBeGreaterThan(20);
       for (const [i, s] of found.entries()) {
-        const after = applySwap(b, s);
+        const after = applySwap(build, s);
         // the rule check is slow: every fifth swap
         if (i % 5 === 0) expectNoNewIssue(issues, rules.reslotted(after));
-        expectExact(b, rules, after, new Map(s.lines), `${setOf(s).n} into ${s.key}`);
+        expectExact(build, rules, after, new Map(s.lines), `${setOf(s).n} into ${s.key}`);
         expect(isStale(s, rules.entries().find((e) => e.key === s.key)!.slots)).toBe(false);
       }
     }
   }, 60000);
 
   it('looks at uncommon and rare sets unless a tag lets more in', () => {
-    const b = corruptor();
+    const build = corruptor();
     const kinds = (tags: FinderQuery['tags']) =>
       new Set(
-        findSwaps({ gd, stats, build: b, query: query({ tags }), limit: 500 }).swaps.map(
-          (s) => setRarity(setOf(s))?.kind,
-        ),
+        findSwaps({ gd, stats, build, query: query({ tags }), limit: 500 }).swaps.map((s) => setRarity(setOf(s))?.kind),
       );
     expect([...kinds([])].sort()).toEqual(['rare', 'uncommon']);
     const all = kinds(ALL_TAGS);
@@ -267,9 +265,9 @@ describe('finder: search', () => {
   });
 
   it('keeps to the wanted bonus and its depth', () => {
-    const b = brute();
+    const build = brute();
     const run = (stat: string, depth: '2-3' | '4-6' | 'any') =>
-      findSwaps({ gd, stats, build: b, query: query({ main: { stat, depth } }), limit: 500 }).swaps;
+      findSwaps({ gd, stats, build, query: query({ main: { stat, depth } }), limit: 500 }).swaps;
     const shallow = run('recov', '2-3');
     const deep = run('recov', '4-6');
     expect(shallow.length).toBeGreaterThan(0);
@@ -278,7 +276,7 @@ describe('finder: search', () => {
     for (const s of deep) expect(s.count).toBeGreaterThanOrEqual(4);
     for (const s of [...shallow, ...deep]) expect(new Map(s.lines).get('recov') ?? 0).toBeGreaterThan(0);
     // the recovery comes from a bonus of the asked depth, not from a shallower one on the way there
-    const base = new FinderBase(gd, new BuildRules(gd, b), b);
+    const base = new FinderBase(gd, new BuildRules(gd, build), build);
     const givesRecovery = (s: Swap, lo: number, hi: number) =>
       setOf(s).bon.some(
         (x) =>
@@ -309,52 +307,52 @@ describe('finder: search', () => {
   });
 
   it('places crafted pieces at the highest level that works, or attuned ones when asked', () => {
-    const b = corruptor();
-    for (const s of findSwaps({ gd, stats, build: b, query: query({}) }).swaps) {
+    const build = corruptor();
+    for (const s of findSwaps({ gd, stats, build, query: query({}) }).swaps) {
       for (const p of s.pieces) expect(p.enh.ioLevel).toBe(Math.min(setOf(s).maxL - 1, 49 + 3));
     }
-    const attuned = findSwaps({ gd, stats, build: b, query: query({ attuned: true }) }).swaps;
+    const attuned = findSwaps({ gd, stats, build, query: query({ attuned: true }) }).swaps;
     expect(attuned.length).toBeGreaterThan(0);
     for (const s of attuned)
       for (const p of s.pieces) expect(gd.power(p.enh.boost).bup, gd.power(p.enh.boost).n).toBeTruthy();
   });
 
   it('offers a level 35 build sets it can use: pieces up to level 38, no level 50 sets', () => {
-    const b: Build = { ...truncateAbove(corruptor(), 34), endLevel: 34 };
-    const rules = new BuildRules(gd, b);
+    const build: Build = { ...truncateAbove(corruptor(), 34), endLevel: 34 };
+    const rules = new BuildRules(gd, build);
     const issues = issuesOf(rules);
-    const found = findSwaps({ gd, stats, build: b, query: query({ tags: ALL_TAGS }), limit: 500 }).swaps;
+    const found = findSwaps({ gd, stats, build, query: query({ tags: ALL_TAGS }), limit: 500 }).swaps;
     expect(found.length).toBeGreaterThan(10);
     for (const [i, s] of found.entries()) {
       expect(setRarity(setOf(s))?.kind).not.toBe('veryRare');
       expect(setOf(s).n.startsWith('Superior_')).toBe(false);
       for (const p of s.pieces) expect(p.enh.ioLevel ?? 0).toBeLessThanOrEqual(37); // 0-based: level 38
       // the rule check is slow: every tenth swap
-      if (i % 10 === 0) expectNoNewIssue(issues, rules.reslotted(applySwap(b, s)));
+      if (i % 10 === 0) expectNoNewIssue(issues, rules.reslotted(applySwap(build, s)));
     }
     // sets whose pieces start above the build's reach are left out
     expect(found.some((s) => setOf(s).minL > 38)).toBe(false);
   }, 60000);
 
   it('ranks again after each kept swap until the wanted bonus has no room left', () => {
-    const b = corruptor();
-    const rules = new BuildRules(gd, b);
+    const build = corruptor();
+    const rules = new BuildRules(gd, build);
     const issues = issuesOf(rules);
-    const rech = (x: Build) => computeTotals(gd, rules.reslotted(x), x).lines.get('rech')?.value ?? 0;
+    const rech = (given: Build) => computeTotals(gd, rules.reslotted(given), given).lines.get('rech')?.value ?? 0;
     let kept: Swap[] = [];
-    let total = rech(b);
+    let total = rech(build);
     for (let i = 0; i < 40; i++) {
       const top = findSwaps({
         gd,
         stats,
-        build: b,
+        build,
         kept,
         query: query({ main: { stat: 'rech', depth: 'any' } }),
         limit: 1,
       }).swaps[0];
       if (!top) break;
       kept = keepSwap(kept, top);
-      const now = rech(applySwaps(b, kept));
+      const now = rech(applySwaps(build, kept));
       // every kept swap adds recharge the totals really count (the rule of five and unique pieces respected)
       expect(now).toBeGreaterThan(total + 1e-9);
       total = now;
@@ -362,14 +360,14 @@ describe('finder: search', () => {
     expect(kept.length).toBeGreaterThan(2);
     expect(kept.length).toBeLessThan(40);
     expect(new Set(kept.map((k) => k.key)).size).toBe(kept.length);
-    expectNoNewIssue(issues, rules.reslotted(applySwaps(b, kept)));
-    expect(b).toEqual(corruptor()); // the build itself is never touched
+    expectNoNewIssue(issues, rules.reslotted(applySwaps(build, kept)));
+    expect(build).toEqual(corruptor()); // the build itself is never touched
   }, 60000);
 
   it('marks down and warns about a swap that guts the only self heal', () => {
-    const b = brute();
-    const rules = new BuildRules(gd, b);
-    const base = new FinderBase(gd, rules, b);
+    const build = brute();
+    const rules = new BuildRules(gd, build);
+    const base = new FinderBase(gd, rules, build);
     const q = query({ goals: [{ goal: 'resistance', importance: 'critical' }] });
     const scorer = new Scorer(base, weightsFor(gd, stats, base.at.n, q), new Map());
     const flames = rules.entries().find((e) => e.power.n === 'Brute_Defense.Fiery_Aura.Healing_Flames')!;
@@ -383,16 +381,14 @@ describe('finder: search', () => {
     expect(scored.crippled).toContainEqual(expect.objectContaining({ role: 'heal', aspect: 'rech' }));
     expect(scored.score).toBeLessThan(0);
     // and no search result guts it without saying so
-    for (const s of findSwaps({ gd, stats, build: b, query: q, limit: 500 }).swaps.filter(
-      (x) => x.key === flames.key,
-    )) {
+    for (const s of findSwaps({ gd, stats, build, query: q, limit: 500 }).swaps.filter((x) => x.key === flames.key)) {
       const heal = scorer.score(
         flames,
         base.state(flames, flames.slots),
         base.state(
           flames,
           rules
-            .reslotted(applySwap(b, s))
+            .reslotted(applySwap(build, s))
             .entries()
             .find((e) => e.key === flames.key)!.slots,
         ),
@@ -405,8 +401,8 @@ describe('finder: search', () => {
   });
 
   it('counts nothing past a cap', () => {
-    const b = brute();
-    const base = new FinderBase(gd, new BuildRules(gd, b), b);
+    const build = brute();
+    const base = new FinderBase(gd, new BuildRules(gd, build), build);
     expect(base.cap('def.03')).toBe(DEFENSE_SOFT_CAP);
     expect(base.cappedChange('def.03', 1)).toBeCloseTo(DEFENSE_SOFT_CAP - base.value('def.03'));
     const cap = base.cap('res.02')!; // fire resistance: Fire Shield alone is far from the Brute cap
@@ -415,25 +411,25 @@ describe('finder: search', () => {
   });
 
   it('says why it cannot search', () => {
-    const b = corruptor();
+    const build = corruptor();
     expect(queryProblem(query({ goals: [] }))).toMatch(/at least one/);
-    expect(findSwaps({ gd, stats, build: b, query: query({ goals: [] }) })).toEqual({
+    expect(findSwaps({ gd, stats, build, query: query({ goals: [] }) })).toEqual({
       swaps: [],
       considered: 0,
       stale: [],
       problem: 'Pick at least one priority.',
     });
-    expect(finderProblem(gd, b, stats)).toBeNull();
-    expect(finderProblem(gd, { ...b, dataVersion: 'i28p3' }, stats)).toMatch(/game version/);
-    expect(finderProblem(gd, b, null)).toMatch(/game version/);
-    expect(finderProblem(loadData(undefined, 'thunderspy'), b, stats)).toMatch(/Homecoming builds only/);
+    expect(finderProblem(gd, build, stats)).toBeNull();
+    expect(finderProblem(gd, { ...build, dataVersion: 'i28p3' }, stats)).toMatch(/game version/);
+    expect(finderProblem(gd, build, null)).toMatch(/game version/);
+    expect(finderProblem(loadData(undefined, 'thunderspy'), build, stats)).toMatch(/Homecoming builds only/);
   });
 
   it('reports its progress power by power, and stays fast', async () => {
-    const b = await dominator();
-    findSwaps({ gd, stats, build: b, query: query({}) }); // warm up
+    const build = await dominator();
+    findSwaps({ gd, stats, build, query: query({}) }); // warm up
     const started = performance.now();
-    const run = searchSwaps({ gd, stats, build: b, query: query({ tags: ALL_TAGS }) });
+    const run = searchSwaps({ gd, stats, build, query: query({ tags: ALL_TAGS }) });
     const steps: number[] = [];
     let step = run.next();
     while (!step.done) {
@@ -454,17 +450,17 @@ describe('finder: review fixes', () => {
   const entryOf = (rules: BuildRules, name: string): BuildEntry => rules.entries().find((e) => e.power.n === name)!;
 
   it('counts a piece held by two running powers once, as the totals do', () => {
-    const b = brute();
+    const build = brute();
     const level = gd.core.schedule.power[9]!;
     const skin = (): Slot => ({ level, enh: { boost: boost('Crafted_Impervious_Skin_E'), ioLevel: 29 } });
-    b.picks[1]!.slots.push(skin()); // Fire Shield
-    b.picks[9] = {
+    build.picks[1]!.slots.push(skin()); // Fire Shield
+    build.picks[9] = {
       power: pid(gd, 'Brute_Defense.Fiery_Aura.Plasma_Shield'),
       level,
       slots: [{ level, enh: { boost: boost('Crafted_Res_Damage'), ioLevel: 49 } }, skin()],
     };
-    const rules = new BuildRules(gd, b);
-    const base = new FinderBase(gd, rules, b);
+    const rules = new BuildRules(gd, build);
+    const base = new FinderBase(gd, rules, build);
     // its regeneration is in the totals once
     expect(base.totals.lines.get('regen')!.sources.filter((x) => /Impervious Skin/.test(x.name))).toHaveLength(1);
     for (const name of ['Brute_Defense.Fiery_Aura.Fire_Shield', 'Brute_Defense.Fiery_Aura.Plasma_Shield']) {
@@ -475,8 +471,11 @@ describe('finder: review fixes', () => {
       const out = base.delta(e, base.state(e, e.slots), base.state(e, emptied)).lines;
       expect(out.get('regen') ?? 0, name).toBeCloseTo(0, 9);
       const pick = Number(e.key.split(':')[1]);
-      const after: Build = { ...b, picks: b.picks.map((p, i) => (i === pick && p ? { ...p, slots: emptied } : p)) };
-      expectExact(b, rules, after, out, `emptying ${name}`);
+      const after: Build = {
+        ...build,
+        picks: build.picks.map((p, i) => (i === pick && p ? { ...p, slots: emptied } : p)),
+      };
+      expectExact(build, rules, after, out, `emptying ${name}`);
     }
     // and putting it into a third running power changes nothing either
     const weave = entryOf(rules, 'Pool.Fighting.Weave');
@@ -486,20 +485,20 @@ describe('finder: review fixes', () => {
   });
 
   it("works at the build's last level, whatever exemplar level the build shows", () => {
-    const b = corruptor();
-    const low: Build = { ...b, exemplar: 19 };
+    const build = corruptor();
+    const low: Build = { ...build, exemplar: 19 };
     const q = query({ tags: ALL_TAGS });
     expect(findSwaps({ gd, stats, build: low, query: q, limit: 30 })).toEqual(
-      findSwaps({ gd, stats, build: b, query: q, limit: 30 }),
+      findSwaps({ gd, stats, build, query: q, limit: 30 }),
     );
-    const swap = findSwaps({ gd, stats, build: b, query: q, limit: 1 }).swaps[0]!;
+    const swap = findSwaps({ gd, stats, build, query: q, limit: 1 }).swaps[0]!;
     expect(buildDiff(gd, new BuildRules(gd, low), applySwap(low, swap))).toEqual(
-      buildDiff(gd, new BuildRules(gd, b), applySwap(b, swap)),
+      buildDiff(gd, new BuildRules(gd, build), applySwap(build, swap)),
     );
   });
 
   it('counts the strength of a running toggle aimed at enemies, which no totals line shows', () => {
-    const b = newBuild({
+    const build = newBuild({
       dataVersion: gd.core.manifest.dataVersion,
       at: gd.archetypeByName.get('class_defender')!.id,
       origin: gd.core.origins[0]!.id,
@@ -509,14 +508,14 @@ describe('finder: review fixes', () => {
       pickCount: gd.core.schedule.power.length,
     });
     const debuff = (): Slot => ({ level: 0, enh: { boost: boost('Crafted_Defense_DeBuff'), ioLevel: 49 } });
-    b.picks[0] = {
+    build.picks[0] = {
       power: pid(gd, 'Defender_Buff.Radiation_Emission.Radiation_Infection'),
       level: 0,
       slots: [debuff(), debuff(), debuff()],
       on: true,
     };
-    const rules = new BuildRules(gd, b);
-    const base = new FinderBase(gd, rules, b);
+    const rules = new BuildRules(gd, build);
+    const base = new FinderBase(gd, rules, build);
     const scorer = new Scorer(base, weightsFor(gd, stats, base.at.n, query({})), new Map());
     const e = rules.entries().find((x) => x.key === 'pick:0')!;
     expect(base.totalsState.isOn(e)).toBe(true);
@@ -544,8 +543,8 @@ describe('finder: review fixes', () => {
 
   it('leaves a set piece in a slot the build does not have yet out of the count', () => {
     // Healing Flames holds two Miracle pieces, the second in a slot gained after the stop level
-    const b: Build = { ...brute(), endLevel: 20 };
-    const flames = b.picks[4]!;
+    const build: Build = { ...brute(), endLevel: 20 };
+    const flames = build.picks[4]!;
     for (const s of flames.slots) s.enh!.ioLevel = 23; // common IOs a level 21 character can use
     flames.slots[0] = { level: flames.level, enh: { boost: boost('Crafted_Miracle_A'), ioLevel: 23 } };
     flames.slots[3] = { level: 40, enh: { boost: boost('Crafted_Miracle_B'), ioLevel: 23 } };
@@ -553,7 +552,7 @@ describe('finder: review fixes', () => {
     const found = findSwaps({
       gd,
       stats,
-      build: b,
+      build,
       query: query({ goals: [{ goal: 'sustain', importance: 'high' }] }),
       limit: 500,
     }).swaps.filter((x) => x.key === 'pick:4' && x.set === set);
@@ -567,8 +566,8 @@ describe('finder: review fixes', () => {
 
 describe('finder: kept swaps', () => {
   it('holds one swap per power and leaves the build alone', () => {
-    const b = corruptor();
-    const found = findSwaps({ gd, stats, build: b, query: query({}), limit: 200 }).swaps;
+    const build = corruptor();
+    const found = findSwaps({ gd, stats, build, query: query({}), limit: 200 }).swaps;
     const first = found[0]!;
     const other = found.find((s) => s.key !== first.key)!;
     const again = found.find((s) => s.key === first.key && s.set !== first.set)!;
@@ -580,27 +579,27 @@ describe('finder: kept swaps', () => {
     expect(kept[1]!.set).toBe(again.set);
     expect(dropSwap(kept, other.key).map((k) => k.key)).toEqual([first.key]);
     const copy = corruptor();
-    const after = applySwaps(b, kept);
-    expect(b).toEqual(copy);
+    const after = applySwaps(build, kept);
+    expect(build).toEqual(copy);
     const entry = new BuildRules(gd, after).entries().find((e) => e.key === first.key)!;
     for (const p of again.pieces) expect(entry.slots[p.slot]!.enh).toEqual(p.enh);
   });
 
   it('offers a power with a kept swap a replacement worked out from its own slots', () => {
-    const b = corruptor();
-    const rules = new BuildRules(gd, b);
-    const first = findSwaps({ gd, stats, build: b, query: query({}), limit: 1 }).swaps[0]!;
-    const next = findSwaps({ gd, stats, build: b, kept: [first], query: query({}), limit: 500 }).swaps;
+    const build = corruptor();
+    const rules = new BuildRules(gd, build);
+    const first = findSwaps({ gd, stats, build, query: query({}), limit: 1 }).swaps[0]!;
+    const next = findSwaps({ gd, stats, build, kept: [first], query: query({}), limit: 500 }).swaps;
     // the kept swap itself is not offered again, and a kept swap made for another build is ignored
     expect(next.some((s) => s.key === first.key && s.set === first.set && s.count === first.count)).toBe(false);
-    const other = findSwaps({ gd, stats, build: b, kept: [{ ...first, power: -1 }], query: query({}), limit: 1 });
+    const other = findSwaps({ gd, stats, build, kept: [{ ...first, power: -1 }], query: query({}), limit: 1 });
     expect(other.swaps[0]).toEqual(first);
     expect(other.stale).toEqual([first.key]);
     // so is one made before the player changed the power's slots
     const edited = findSwaps({
       gd,
       stats,
-      build: b,
+      build,
       kept: [{ ...first, before: first.before.map(() => null) }],
       query: query({}),
       limit: 1,
@@ -610,22 +609,22 @@ describe('finder: kept swaps', () => {
     expect(first.before).toEqual(slotIds(rules.entries().find((e) => e.key === first.key)!.slots));
     const issues = issuesOf(rules);
     for (const s of next.filter((x) => x.key === first.key)) {
-      expectNoNewIssue(issues, rules.reslotted(applySwaps(b, keepSwap([first], s))));
+      expectNoNewIssue(issues, rules.reslotted(applySwaps(build, keepSwap([first], s))));
     }
     // with kept swaps in several powers, every offer is legal with all of them in
     const second = next.find((s) => s.key !== first.key)!;
     const both = [first, second];
-    const more = findSwaps({ gd, stats, build: b, kept: both, query: query({ tags: ALL_TAGS }), limit: 30 }).swaps;
+    const more = findSwaps({ gd, stats, build, kept: both, query: query({ tags: ALL_TAGS }), limit: 30 }).swaps;
     expect(more.length).toBeGreaterThan(0);
     for (const [i, s] of more.entries())
-      if (i % 3 === 0) expectNoNewIssue(issues, rules.reslotted(applySwaps(b, keepSwap(both, s))));
+      if (i % 3 === 0) expectNoNewIssue(issues, rules.reslotted(applySwaps(build, keepSwap(both, s))));
   }, 60000);
 });
 
 describe('finder: swaps together', () => {
   it('takes a set of swaps only when the game would take all of them on one build', () => {
-    const b = brute();
-    const rules = new BuildRules(gd, b);
+    const build = brute();
+    const rules = new BuildRules(gd, build);
     const set = gd.boostSets.find((s) => s.n === 'Steadfast_Protection')!.id;
     // Steadfast Protection's defense piece is unique: one per build
     const unique = (name: string): Swap => {
@@ -642,22 +641,22 @@ describe('finder: swaps together', () => {
     };
     const shield = unique('Brute_Defense.Fiery_Aura.Fire_Shield');
     const flames = unique('Brute_Defense.Fiery_Aura.Healing_Flames');
-    expect(swapsLegal(gd, b, [shield])).toBe(true);
-    expect(swapsLegal(gd, b, [flames], rules)).toBe(true);
-    expect(swapsLegal(gd, b, [shield, flames])).toBe(false);
+    expect(swapsLegal(gd, build, [shield])).toBe(true);
+    expect(swapsLegal(gd, build, [flames], rules)).toBe(true);
+    expect(swapsLegal(gd, build, [shield, flames])).toBe(false);
     // a swap written for another power is refused, not applied blind
-    expect(swapsLegal(gd, b, [{ ...shield, power: -1 }])).toBe(false);
-    expect(swapsLegal(gd, b, [])).toBe(true);
+    expect(swapsLegal(gd, build, [{ ...shield, power: -1 }])).toBe(false);
+    expect(swapsLegal(gd, build, [])).toBe(true);
   });
 });
 
 describe('finder: gains and losses', () => {
   it('lists what the full totals and the changed power gain and lose', () => {
-    const b = brute();
-    const rules = new BuildRules(gd, b);
+    const build = brute();
+    const rules = new BuildRules(gd, build);
     const flames = rules.entries().find((e) => e.power.n === 'Brute_Defense.Fiery_Aura.Healing_Flames')!;
     // four Miracle pieces over its heal and recharge enhancements: recovery, max HP and a healing bonus
-    const after = applySwap(b, {
+    const after = applySwap(build, {
       key: flames.key,
       power: flames.power.id,
       freeLevel: flames.level,
@@ -670,7 +669,7 @@ describe('finder: gains and losses', () => {
       before: slotIds(flames.slots),
     });
     const d = buildDiff(gd, rules, after);
-    const t0 = computeTotals(gd, rules, b);
+    const t0 = computeTotals(gd, rules, build);
     const t1 = computeTotals(gd, rules.reslotted(after), after);
     const rows = [...d.gains, ...d.losses];
     for (const r of rows) expect(r.before).not.toBeCloseTo(r.after, 9);
@@ -690,6 +689,6 @@ describe('finder: gains and losses', () => {
     expect(recharge.lowerIsBetter).toBe(true);
     expect(d.powers[0]!.gains.includes(recharge)).toBe(recharge.after < recharge.before);
     // nothing changed: nothing listed
-    expect(buildDiff(gd, rules, b)).toEqual({ gains: [], losses: [], powers: [] });
+    expect(buildDiff(gd, rules, build)).toEqual({ gains: [], losses: [], powers: [] });
   });
 });

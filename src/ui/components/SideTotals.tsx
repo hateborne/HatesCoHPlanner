@@ -36,16 +36,16 @@ export function SideTotals({ skin }: { skin: Skin }) {
   const stage = useStage();
   const preview = useMemo(() => {
     if (!open || !gd || !level) return null;
-    const b = previewBuild(gd, steps, level);
+    const build = previewBuild(gd, steps, level);
     const lvl = stepsOf(steps, level)[level.step]?.level ?? 49;
-    return { b, lvl, rules: new BuildRules(gd, b) };
+    return { build, lvl, rules: new BuildRules(gd, build) };
   }, [open, gd, steps, level]);
   const outOfCombat = useCombat((s) => s.outOfCombat);
   const totals = useMemo(
-    () => (preview && gd ? computeTotals(gd, preview.rules, preview.b, preview.lvl, outOfCombat) : null),
+    () => (preview && gd ? computeTotals(gd, preview.rules, preview.build, preview.lvl, outOfCombat) : null),
     [preview, gd, outOfCombat],
   );
-  const pets = usePetCards(gd, preview?.rules ?? null, preview?.b ?? null, preview?.lvl ?? 49);
+  const pets = usePetCards(gd, preview?.rules ?? null, preview?.build ?? null, preview?.lvl ?? 49);
   if (!gd) return null;
   const toggle = () => setOpen(!open);
   const line = phoneGeom(stage).line;
@@ -105,7 +105,7 @@ export function SideTotals({ skin }: { skin: Skin }) {
       ) : null}
       {/* drawn on the stage, over the pane; its switches are the overview's (none here) */}
       {open && preview ? (
-        <PetPaneLayer gd={gd} skin={SKINS[skinOf(preview.b.alignment)]} entries={pets} build={preview.b} />
+        <PetPaneLayer gd={gd} skin={SKINS[skinOf(preview.build.alignment)]} entries={pets} build={preview.build} />
       ) : null}
     </>
   );

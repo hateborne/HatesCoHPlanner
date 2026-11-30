@@ -140,7 +140,7 @@ export function buildDiff(
   const afterRules = rules.reslotted(after);
   const level = rules.lastLevel();
   // as the search reads them: in combat, travel speed and stealth counted (FinderBase)
-  const t0 = computeTotals(gd, rules, rules.b, level, 'travel');
+  const t0 = computeTotals(gd, rules, rules.build, level, 'travel');
   const t1 = computeTotals(gd, afterRules, after, level, 'travel');
 
   const rows: DiffRow[] = [];

@@ -13,7 +13,7 @@ const P = gd.core.schedule.power;
 /** A Bio Armor / Battle Axe tanker with the given picks (pick index -> power full name). */
 function tanker(picks: Record<number, string>): Build {
   const at = gd.archetypeByName.get('class_tanker')!;
-  const b = newBuild({
+  const build = newBuild({
     dataVersion: gd.core.manifest.dataVersion,
     at: at.id,
     origin: gd.core.origins[0]!.id,
@@ -23,8 +23,8 @@ function tanker(picks: Record<number, string>): Build {
     pickCount: P.length,
   });
   for (const [i, name] of Object.entries(picks))
-    b.picks[Number(i)] = { power: pid(gd, name), level: P[Number(i)]!, slots: [] };
-  return b;
+    build.picks[Number(i)] = { power: pid(gd, name), level: P[Number(i)]!, slots: [] };
+  return build;
 }
 
 const BIO = 'Tanker_Defense.Bio_Organic_Armor';
@@ -58,61 +58,61 @@ describe('granted powers', () => {
     for (const n of ['Efficient', 'Defensive', 'Offensive']) expect(names).not.toContain(`${BIO}.${n}_Adaptation`);
   });
   it('groups the Adaptations under Adaptation, all off until one is chosen', () => {
-    const b = tanker(base);
-    const r = new BuildRules(gd, b);
+    const build = tanker(base);
+    const r = new BuildRules(gd, build);
     const members = r.toggleGroups().get(pid(gd, `${BIO}.Evolution`))!;
     expect(members.map((m) => m.dn)).toEqual(['Efficient Adaptation', 'Defensive Adaptation', 'Offensive Adaptation']);
     expect(members.every((m) => !defaultOn(m))).toBe(true);
-    expect(computeTotals(gd, r, b).lines.get('dmg.00')?.sources ?? []).toEqual([]);
+    expect(computeTotals(gd, r, build).lines.get('dmg.00')?.sources ?? []).toEqual([]);
     const defensive = pid(gd, `${BIO}.Defensive_Adaptation`);
-    const b2 = setExclusive(
-      b,
+    const withDefensive = setExclusive(
+      build,
       members.map((m) => m.id),
       defensive,
     );
-    const dmg = computeTotals(gd, new BuildRules(gd, b2), b2).lines.get('dmg.00')!;
+    const dmg = computeTotals(gd, new BuildRules(gd, withDefensive), withDefensive).lines.get('dmg.00')!;
     expect(dmg.sources.map((s) => s.name)).toEqual(['Defensive Adaptation']);
     // the mode it sets turns on Hardened Carapace's Defensive Adaptation bonus (kDefensiveAdaptation Source.Mode?)
-    const res = (x: Build) => computeTotals(gd, new BuildRules(gd, x), x).lines.get('res.00')!.value;
-    expect(res(b2)).toBeGreaterThan(res(b) + 0.05);
+    const res = (given: Build) => computeTotals(gd, new BuildRules(gd, given), given).lines.get('res.00')!.value;
+    expect(res(withDefensive)).toBeGreaterThan(res(build) + 0.05);
     const offensive = setExclusive(
-      b,
+      build,
       members.map((m) => m.id),
       pid(gd, `${BIO}.Offensive_Adaptation`),
     );
     expect(computeTotals(gd, new BuildRules(gd, offensive), offensive).lines.get('dmg.00')!.value).toBeGreaterThan(0);
-    const b3 = setExclusive(
-      b2,
+    const withNone = setExclusive(
+      withDefensive,
       members.map((m) => m.id),
       undefined,
     );
-    expect(members.every((m) => b3.granted[m.id]?.on === undefined)).toBe(true);
+    expect(members.every((m) => withNone.granted[m.id]?.on === undefined)).toBe(true);
   });
 });
 
 describe('reopening a pick level', () => {
   it('keeps the pick slots and enhancements when the pick was cleared for editing', () => {
-    const b = tanker(base);
-    const hc = gd.power(b.picks[0]!.power);
+    const build = tanker(base);
+    const hc = gd.power(build.picks[0]!.power);
     const fits = gd.boosts.find((x) => canSlot(gd, hc, x, 0))!;
-    b.picks[0]!.slots = [{ level: 0, enh: { boost: fits.id } }, { level: 2 }, { level: 26 }];
-    const cleared = { ...b, picks: b.picks.map((p, i) => (i === 0 ? null : p)) };
-    const again = setPick(gd, cleared, 0, b.picks[0]!.power, b.picks[0]);
-    expect(again.picks[0]!.slots).toEqual(b.picks[0]!.slots);
+    build.picks[0]!.slots = [{ level: 0, enh: { boost: fits.id } }, { level: 2 }, { level: 26 }];
+    const cleared = { ...build, picks: build.picks.map((p, i) => (i === 0 ? null : p)) };
+    const again = setPick(gd, cleared, 0, build.picks[0]!.power, build.picks[0]);
+    expect(again.picks[0]!.slots).toEqual(build.picks[0]!.slots);
   });
 });
 
 describe('builds planned short of 50', () => {
   it('keeps the stop level through a share link', async () => {
-    const b = { ...tanker(base), endLevel: 19 };
-    expect((await decodeShare(await encodeShare(b))).endLevel).toBe(19);
+    const build = { ...tanker(base), endLevel: 19 };
+    expect((await decodeShare(await encodeShare(build))).endLevel).toBe(19);
     expect((await decodeShare(await encodeShare(tanker(base)))).endLevel).toBeUndefined();
   });
   it('computes totals at the stop level', () => {
-    const b = tanker(base);
-    const r = new BuildRules(gd, b);
-    expect(computeTotals(gd, r, { ...b, endLevel: 19 }).level).toBe(19);
-    expect(computeTotals(gd, r, b).level).toBe(49);
+    const build = tanker(base);
+    const r = new BuildRules(gd, build);
+    expect(computeTotals(gd, r, { ...build, endLevel: 19 }).level).toBe(19);
+    expect(computeTotals(gd, r, build).level).toBe(49);
   });
 });
 
@@ -153,8 +153,8 @@ describe('totals sections', () => {
   it('sums set bonuses per set (the user Blaster link: six Decimation in Burst)', async () => {
     const LINK =
       'eJwdzMtOwkAAQNE71BmeIowUCgq0WCwVW-y6nX_T-Ds-EhUXJkYTF8b_MUaJojI5yV1eIQTSBe_egGKtRVT63mSlRbT1ucmHFpF61yI6L4ClESiBokKFGjXOCgfujERJGjRo0iTjxpRRZVq08FmQcWuqqCo-AQGLf9emjqrTocM-I0acFtvwm-_AW9jGaaPRvIa7sM5dlEuXLh4eIT95D6dHSMyF6aP6DBjYjc9LuAdf-RA1JCSyYi7NmNKYgOd0gppwYCVkPKVT5JRDK-ExnSFnxBxZD-kcOefYSrgyKazyE-APA8cpuQ';
-    const b = await decodeShare(LINK);
-    const t = computeTotals(gd, new BuildRules(gd, b), b);
+    const build = await decodeShare(LINK);
+    const t = computeTotals(gd, new BuildRules(gd, build), build);
     const g = t.setGroups.find((x) => x.set.dn === 'Decimation')!;
     expect(g.counts).toEqual([6]);
     const stat = (label: string) => g.stats.find((s) => s.label === label)?.value ?? NaN;
@@ -164,8 +164,8 @@ describe('totals sections', () => {
     expect(stat('Max HP')).toBeCloseTo(0.01125, 4);
   });
   it('reads perception bonuses as a share of the base radius', () => {
-    const b = tanker(base);
-    const t = computeTotals(gd, new BuildRules(gd, b), b);
+    const build = tanker(base);
+    const t = computeTotals(gd, new BuildRules(gd, build), build);
     expect(t.perception).toBeCloseTo(500 * (1 + (t.lines.get('perc')?.value ?? 0)), 6);
     expect(t.speeds.run).toBeGreaterThanOrEqual(1);
   });

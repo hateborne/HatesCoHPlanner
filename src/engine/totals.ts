@@ -522,7 +522,7 @@ export interface TotalsState {
  *
  * @param gd Game data.
  * @param rules Rules view of the build.
- * @param b The build (for per-power toggles).
+ * @param build The build (for per-power toggles).
  * @param level 0-based level (default 49, or the exemplar or stop level).
  * @param outOfCombat The combat state (CombatState): by default the character is in combat, so a
  *   bonus a fight stops isn't counted; true counts it (the Out of Combat switch), and 'travel'
@@ -532,8 +532,8 @@ export interface TotalsState {
 export function totalsState(
   gd: GameData,
   rules: BuildRules,
-  b: Build,
-  level = b.exemplar ?? b.endLevel ?? 49,
+  build: Build,
+  level = build.exemplar ?? build.endLevel ?? 49,
   outOfCombat: CombatState = false,
 ): TotalsState {
   const owned = rules.ownedAt(level);
@@ -567,7 +567,7 @@ export function totalsState(
   };
 
   // a slotted piece's own effects work at the character's real level, which exemplaring leaves alone
-  const xpLevel = b.exemplar !== undefined && level === b.exemplar ? (b.endLevel ?? 49) : level;
+  const xpLevel = build.exemplar !== undefined && level === build.exemplar ? (build.endLevel ?? 49) : level;
   return { level, xpLevel, ctx, entries, isOn };
 }
 
@@ -726,7 +726,7 @@ export function lineBook(): LineBook {
  *
  * @param gd Game data.
  * @param rules Rules view of the build.
- * @param b The build (for per-power toggles).
+ * @param build The build (for per-power toggles).
  * @param level 0-based level to compute at (default 49, or the exemplar level).
  * @param outOfCombat The combat state (totalsState): in combat by default, out of it for the
  *   Out of Combat switch, or travelling for the set finder.
@@ -735,8 +735,8 @@ export function lineBook(): LineBook {
 export function computeTotals(
   gd: GameData,
   rules: BuildRules,
-  b: Build,
-  level = b.exemplar ?? b.endLevel ?? 49,
+  build: Build,
+  level = build.exemplar ?? build.endLevel ?? 49,
   outOfCombat: CombatState = false,
 ): Totals {
   const at: Archetype = rules.at;
@@ -745,7 +745,7 @@ export function computeTotals(
   const damageName = (i: number) => damageNameOf(gd, i);
   const defenseName = (i: number) => defenseNameOf(gd, i);
 
-  const state = totalsState(gd, rules, b, level, outOfCombat);
+  const state = totalsState(gd, rules, build, level, outOfCombat);
   const { ctx, entries, isOn } = state;
 
   const apply = (p: Power, m: Mod, strength: Map<number, number> | null, sourceName: string) => {

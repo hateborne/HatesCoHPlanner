@@ -31,7 +31,7 @@ const raw = (): Record<string, unknown> =>
 /** A Mastermind with every power of its primary picked as early as allowed (both upgrades included). */
 function mastermind(primary: string, skip: readonly string[] = []): Build {
   const pri = gd.setByName.get(`mastermind_summon.${primary.toLowerCase()}`)!;
-  const b = newBuild({
+  const build = newBuild({
     dataVersion: gd.core.manifest.dataVersion,
     at: gd.archetypeByName.get('class_mastermind')!.id,
     origin: gd.core.origins[0]!.id,
@@ -44,10 +44,10 @@ function mastermind(primary: string, skip: readonly string[] = []): Build {
   pri.p.forEach((id, k) => {
     if (skip.includes(gd.power(id).n)) return;
     while (P[i]! < (pri.av[k] ?? 0)) i++;
-    b.picks[i] = { power: id, level: P[i]!, slots: [{ level: P[i]! }] };
+    build.picks[i] = { power: id, level: P[i]!, slots: [{ level: P[i]! }] };
     i++;
   });
-  return b;
+  return build;
 }
 
 /** @return The version's data without its pets or real pets files (as the site has it before they come). */
@@ -59,10 +59,10 @@ const bareData = () =>
     boosts: { boosts: gd.boosts, bonusPowers: gd.bonusPowers, sets: gd.boostSets },
   });
 
-const cards = (b: Build, level = 49) => petCards(gd, new BuildRules(gd, b), b, level);
+const cards = (build: Build, level = 49) => petCards(gd, new BuildRules(gd, build), build, level);
 const card = (cs: readonly PetCard[], name: string) => cs.find((c) => c.name === name)!;
 const attack = (c: PetCard, name: string) => c.attacks.find((a) => a.name === name);
-const pickOf = (b: Build, power: string) => b.picks.find((p) => p?.power === pid(gd, power))!;
+const pickOf = (build: Build, power: string) => build.picks.find((p) => p?.power === pid(gd, power))!;
 /** @return A henchman minion's maximum hit points at level 50, from its class. */
 const minionHp = () => GameData.attrAt(gd.henchmen!.classes['Class_Henchman_Minion']!.max!, 'HitPoints', 49);
 /** @return A card's defense line of a type ("Melee"). */
@@ -82,8 +82,8 @@ const sourceNames = (c: PetCard, key: string) => (c.stats.lines.get(key)?.source
 
 describe('which pets a build makes', () => {
   it('spawns as many as the combat level allows (Battle Drones: 1, 2 from level 6, 3 from 18)', () => {
-    const b = mastermind('Robotics');
-    const drones = (level: number) => card(cards(b, level), 'Battle Drone').sources[0]!.count;
+    const build = mastermind('Robotics');
+    const drones = (level: number) => card(cards(build, level), 'Battle Drone').sources[0]!.count;
     expect(drones(0)).toBe(1);
     expect(drones(4)).toBe(1);
     expect(drones(5)).toBe(2);
@@ -134,7 +134,7 @@ describe('which pets a build makes', () => {
   });
 
   it('asks for the real pets file only for a build that makes a pet', () => {
-    const rules = (b: Build) => new BuildRules(gd, b).entries();
+    const rules = (build: Build) => new BuildRules(gd, build).entries();
     expect(makesPets(gd, rules(mastermind('Robotics')))).toBe(true);
     const scrapper = newBuild({
       dataVersion: gd.core.manifest.dataVersion,
@@ -186,8 +186,11 @@ describe('upgrades follow the build', () => {
     expect(attack(bare, 'Full Auto Laser')).toBeUndefined();
     expect(resTypes(bare, 'Supremacy (yours)')).toEqual([]);
     // at a level before Upgrade Robot is taken, only Equip Robot's attacks
-    const b = mastermind('Robotics');
-    const at20 = card(cards(b, pickOf(b, 'Mastermind_Summon.Robotics.Upgrade_Robot').level - 1), 'Battle Drone');
+    const build = mastermind('Robotics');
+    const at20 = card(
+      cards(build, pickOf(build, 'Mastermind_Summon.Robotics.Upgrade_Robot').level - 1),
+      'Battle Drone',
+    );
     expect(attack(at20, 'Heavy Laser Burst')).toBeDefined();
     expect(attack(at20, 'Full Auto Laser')).toBeUndefined();
   });
@@ -206,10 +209,10 @@ describe('upgrades follow the build', () => {
 
 describe('what a card counts', () => {
   it("enhances every pet power, upgrades' included, by the summon's slotting", () => {
-    const b = mastermind('Robotics');
+    const build = mastermind('Robotics');
     const so = gd.powerByName.get('boosts.generic_damage.generic_damage')!;
-    pickOf(b, 'Mastermind_Summon.Robotics.Battle_Drones').slots = [{ level: 0, enh: { boost: so.id, rel: 0 } }];
-    const drone = card(cards(b), 'Battle Drone');
+    pickOf(build, 'Mastermind_Summon.Robotics.Battle_Drones').slots = [{ level: 0, enh: { boost: so.id, rel: 0 } }];
+    const drone = card(cards(build), 'Battle Drone');
     for (const n of ['Laser Burst', 'Heavy Laser Burst', 'Full Auto Laser']) {
       const a = attack(drone, n)!;
       expect(a.damage.enh, n).toBeGreaterThan(a.damage.base);
@@ -217,10 +220,12 @@ describe('what a card counts', () => {
   });
 
   it("adds a pet aura IO slotted anywhere to every pet's defense", () => {
-    const b = mastermind('Robotics');
+    const build = mastermind('Robotics');
     const edict = gd.powerByName.get('boosts.crafted_edict_of_the_master_f.crafted_edict_of_the_master_f')!;
-    pickOf(b, 'Mastermind_Summon.Robotics.Battle_Drones').slots = [{ level: 0, enh: { boost: edict.id, ioLevel: 49 } }];
-    for (const c of cards(b)) {
+    pickOf(build, 'Mastermind_Summon.Robotics.Battle_Drones').slots = [
+      { level: 0, enh: { boost: edict.id, ioLevel: 49 } },
+    ];
+    for (const c of cards(build)) {
       expect(defLine(c, 'Melee')?.sources.find((s) => s.name === 'Edict of the Master')?.value, c.name).toBeCloseTo(
         0.05,
         6,
@@ -425,8 +430,8 @@ describe('what the wiki check found (Homecoming i28p4)', () => {
   });
 
   it("works a row's card out only when it is first asked for, and once", () => {
-    const b = mastermind('Robotics');
-    const rows = petEntries(gd, new BuildRules(gd, b), b, 49);
+    const build = mastermind('Robotics');
+    const rows = petEntries(gd, new BuildRules(gd, build), build, 49);
     expect(rows.map((r) => [r.name, petCount(r.sources)])).toEqual([
       ['Battle Drone', 'x3'],
       ['Protector Bot', 'x2'],
@@ -475,10 +480,15 @@ describe('fetching the real pets file', () => {
 });
 
 /** @return The build with a power picked in its first free pick (switched on or off when given). */
-function withPick(b: Build, power: string, on?: boolean): Build {
-  const i = b.picks.findIndex((p) => !p);
-  b.picks[i] = { power: pid(gd, power), level: P[i]!, slots: [{ level: P[i]! }], ...(on === undefined ? {} : { on }) };
-  return b;
+function withPick(build: Build, power: string, on?: boolean): Build {
+  const i = build.picks.findIndex((p) => !p);
+  build.picks[i] = {
+    power: pid(gd, power),
+    level: P[i]!,
+    slots: [{ level: P[i]! }],
+    ...(on === undefined ? {} : { on }),
+  };
+  return build;
 }
 
 describe("what lands on a pet (the pet pane's stats)", () => {
@@ -496,20 +506,20 @@ describe("what lands on a pet (the pet pane's stats)", () => {
   });
 
   it("counts the Mastermind's Supremacy, even with a switch stored off (the inherent always runs)", () => {
-    const b = mastermind('Robotics');
-    expect(sourceNames(card(cards(b), 'Battle Drone'), 'dmg.00')).toContain('Supremacy (yours)');
-    expect(sourceNames(card(cards(b), 'Battle Drone'), 'tohit')).toContain('Supremacy (yours)');
-    b.granted[pid(gd, 'Inherent.Inherent.Supremacy')] = { slots: [], on: false };
-    expect(sourceNames(card(cards(b), 'Battle Drone'), 'dmg.00')).toContain('Supremacy (yours)');
+    const build = mastermind('Robotics');
+    expect(sourceNames(card(cards(build), 'Battle Drone'), 'dmg.00')).toContain('Supremacy (yours)');
+    expect(sourceNames(card(cards(build), 'Battle Drone'), 'tohit')).toContain('Supremacy (yours)');
+    build.granted[pid(gd, 'Inherent.Inherent.Supremacy')] = { slots: [], on: false };
+    expect(sourceNames(card(cards(build), 'Battle Drone'), 'dmg.00')).toContain('Supremacy (yours)');
   });
 
   it("counts the Mastermind's toggles that reach its pets, and a click only once switched on", () => {
-    const b = withPick(mastermind('Robotics'), 'Pool.Leadership.Defense');
-    const drone = () => card(cards(b), 'Battle Drone');
+    const build = withPick(mastermind('Robotics'), 'Pool.Leadership.Defense');
+    const drone = () => card(cards(build), 'Battle Drone');
     expect(defLine(drone(), 'Melee')?.sources.map((s) => s.name)).toContain('Maneuvers (yours)');
-    withPick(b, 'Mastermind_Buff.Force_Field.Deflection_Shield');
+    withPick(build, 'Mastermind_Buff.Force_Field.Deflection_Shield');
     expect(sourcesNamed(drone(), 'Deflection Shield (yours)')).toEqual([]);
-    b.picks.find((p) => p?.power === pid(gd, 'Mastermind_Buff.Force_Field.Deflection_Shield'))!.on = true;
+    build.picks.find((p) => p?.power === pid(gd, 'Mastermind_Buff.Force_Field.Deflection_Shield'))!.on = true;
     expect(
       defLine(drone(), 'Melee')?.sources.find((s) => s.name === 'Deflection Shield (yours)')?.value,
     ).toBeGreaterThan(0);
@@ -526,12 +536,14 @@ describe("what lands on a pet (the pet pane's stats)", () => {
   });
 
   it("counts a pet's click buff it can keep up until switched off, and a collective one once whoever casts it", () => {
-    const b = mastermind('Robotics');
+    const build = mastermind('Robotics');
     const named = (c: PetCard) =>
       sourcesNamed(c, 'Force Shield (Protector Bot)').length +
       sourcesNamed(c, 'Force Shield (Protector Bot x2)').length;
-    expect(named(card(cards(setPetOn(b, 'Mastermind_Pets.Protector.Force_Shield', false)), 'Battle Drone'))).toBe(0);
-    const cs = cards(b);
+    expect(named(card(cards(setPetOn(build, 'Mastermind_Pets.Protector.Force_Shield', false)), 'Battle Drone'))).toBe(
+      0,
+    );
+    const cs = cards(build);
     // two Protector Bots cast it; its defense stacks once whoever casts it (CasterStackType Collective)
     const melee = defLine(card(cs, 'Battle Drone'), 'Melee')!.sources;
     expect(melee.filter((s) => s.name.startsWith('Force Shield')).map((s) => s.name)).toEqual([
@@ -543,9 +555,9 @@ describe("what lands on a pet (the pet pane's stats)", () => {
   });
 
   it('applies no upgrade switched off in the overview', () => {
-    const b = mastermind('Robotics');
-    pickOf(b, 'Mastermind_Summon.Robotics.Equip_Robot').on = false;
-    const drone = card(cards(b), 'Battle Drone');
+    const build = mastermind('Robotics');
+    pickOf(build, 'Mastermind_Summon.Robotics.Equip_Robot').on = false;
+    const drone = card(cards(build), 'Battle Drone');
     expect(attack(drone, 'Heavy Laser Burst')).toBeUndefined();
     expect(attack(drone, 'Full Auto Laser')).toBeDefined(); // Upgrade Robot is still on
   });
@@ -558,21 +570,21 @@ describe("what lands on a pet (the pet pane's stats)", () => {
   });
 
   it('counts every earned copy of a set bonus that reaches pets (Decimation in two attacks)', () => {
-    const b = mastermind('Robotics');
+    const build = mastermind('Robotics');
     const set = gd.boostSets.find((x) => x.n === 'Decimation')!;
     const pieces = [set.slots[0]![0]!, set.slots[1]![0]!];
     for (const power of [
       'Mastermind_Summon.Robotics.Pulse_Rifle_Blast',
       'Mastermind_Summon.Robotics.Pulse_Rifle_Burst',
     ]) {
-      const pick = pickOf(b, power);
+      const pick = pickOf(build, power);
       pick.slots = pieces.map((boost, i) => ({ level: pick.level + i, enh: { boost, ioLevel: 49 } }));
     }
-    const named = sourcesNamed(card(cards(b), 'Battle Drone'), 'Decimation (2)');
+    const named = sourcesNamed(card(cards(build), 'Battle Drone'), 'Decimation (2)');
     expect(named.length).toBeGreaterThan(0);
     // each line it reaches has two copies, one per power that earns it
     const perLine = new Map<number, number>();
-    for (const l of card(cards(b), 'Battle Drone').stats.lines.values()) {
+    for (const l of card(cards(build), 'Battle Drone').stats.lines.values()) {
       const n = l.sources.filter((x) => x.name === 'Decimation (2)').length;
       if (n) perLine.set(n, (perLine.get(n) ?? 0) + 1);
     }
@@ -595,7 +607,7 @@ describe("a buff its data gives to the others, not its caster (Grant Cover's def
     it(`reaches a ${server === 'homecoming' ? 'Homecoming' : 'Thunderspy'} Brute's Mu Striker`, () => {
       const data = withHenchmen(loadData(undefined, server), server);
       const S = data.core.schedule.power;
-      const b = newBuild({
+      const build = newBuild({
         ...(server === 'thunderspy' ? { server } : {}),
         dataVersion: data.core.manifest.dataVersion,
         at: data.archetypeByName.get('class_brute')!.id,
@@ -613,15 +625,15 @@ describe("a buff its data gives to the others, not its caster (Grant Cover's def
         'Epic.Brute_Mu_Mastery.Summon_Striker',
       ];
       names.forEach(
-        (n, i) => (b.picks[i] = { power: pid(data, n), level: S[i]!, slots: [{ level: S[i]! }], on: true }),
+        (n, i) => (build.picks[i] = { power: pid(data, n), level: S[i]!, slots: [{ level: S[i]! }], on: true }),
       );
-      const striker = petCards(data, new BuildRules(data, b), b, 49).find((c) => c.name === 'Mu Striker')!;
+      const striker = petCards(data, new BuildRules(data, build), build, 49).find((c) => c.name === 'Mu Striker')!;
       const melee = [...striker.stats.lines.values()].find((l) => l.key.startsWith('def.') && l.label === 'Melee');
       const from = (name: string) => melee?.sources.find((s) => s.name === name)?.value ?? 0;
       expect(from('Maneuvers (yours)')).toBeGreaterThan(0);
       expect(from('Grant Cover (yours)')).toBeGreaterThan(0);
       // and nothing of it lands on the Brute: the same group fails where the target is its caster
-      const mine = computeTotals(data, new BuildRules(data, b), b, 49);
+      const mine = computeTotals(data, new BuildRules(data, build), build, 49);
       const own = [...mine.lines.values()].find((l) => l.key.startsWith('def.') && l.label === 'Melee');
       expect(own?.sources.some((s) => s.name === 'Grant Cover')).toBe(false);
     });
@@ -633,7 +645,7 @@ describe('Thunderspy', () => {
     const thunderspyGd = withHenchmen(loadData(undefined, 'thunderspy'), 'thunderspy');
     const pri = thunderspyGd.setByName.get('mastermind_summon.robotics')!;
     const TP = thunderspyGd.core.schedule.power;
-    const b = newBuild({
+    const build = newBuild({
       server: 'thunderspy',
       dataVersion: thunderspyGd.core.manifest.dataVersion,
       at: thunderspyGd.archetypeByName.get('class_mastermind')!.id,
@@ -646,10 +658,10 @@ describe('Thunderspy', () => {
     let i = 0;
     pri.p.forEach((id, k) => {
       while (TP[i]! < (pri.av[k] ?? 0)) i++;
-      b.picks[i] = { power: id, level: TP[i]!, slots: [{ level: TP[i]! }] };
+      build.picks[i] = { power: id, level: TP[i]!, slots: [{ level: TP[i]! }] };
       i++;
     });
-    const cs = petCards(thunderspyGd, new BuildRules(thunderspyGd, b), b, 49);
+    const cs = petCards(thunderspyGd, new BuildRules(thunderspyGd, build), build, 49);
     const drone = cs.find((c) => c.name === 'Battle Drone')!;
     expect(drone.sources[0]!.count).toBe(3);
     expect(drone.stats.hpMax).toBeGreaterThan(500);
@@ -669,7 +681,7 @@ describe("a pet power's detailed info", () => {
   function poisoner(data: GameData, server?: string): Build {
     const sec = data.setByName.get('mastermind_buff.poison')!;
     const levels = data.core.schedule.power;
-    const b = newBuild({
+    const build = newBuild({
       ...(server ? { server } : {}),
       dataVersion: data.core.manifest.dataVersion,
       at: data.archetypeByName.get('class_mastermind')!.id,
@@ -681,8 +693,8 @@ describe("a pet power's detailed info", () => {
     });
     const k = sec.p.findIndex((id) => data.power(id).n === 'Mastermind_Buff.Poison.Poison_Trap');
     const i = levels.findIndex((l) => l >= (sec.av[k] ?? 0));
-    b.picks[i] = { power: sec.p[k]!, level: levels[i]!, slots: [{ level: levels[i]! }] };
-    return b;
+    build.picks[i] = { power: sec.p[k]!, level: levels[i]!, slots: [{ level: levels[i]! }] };
+    return build;
   }
 
   it.each([
@@ -692,9 +704,9 @@ describe("a pet power's detailed info", () => {
     "leaves the damage per cast cycle out for a power with neither cast time nor recharge (%s: Poison Trap's Self Destruct)",
     (_, load, server) => {
       const data = load();
-      const b = poisoner(data, server);
-      const at = data.archetype(b.at);
-      const cs = petCards(data, new BuildRules(data, b), b, 49);
+      const build = poisoner(data, server);
+      const at = data.archetype(build.at);
+      const cs = petCards(data, new BuildRules(data, build), build, 49);
       const trap = cs.find((c) => c.attacks.some((a) => a.name === 'Self Destruct'))!;
       expect(trap).toBeDefined();
       const boom = trap.attacks.find((a) => a.name === 'Self Destruct')!;
@@ -714,10 +726,10 @@ describe("a pet power's detailed info", () => {
   );
 
   it('keeps the damage per cast cycle for a pet attack that has a cycle', () => {
-    const b = mastermind('Robotics');
-    const drone = card(cards(b), 'Battle Drone');
+    const build = mastermind('Robotics');
+    const drone = card(cards(build), 'Battle Drone');
     const shot = drone.attacks.find((a) => a.damage.base > 0)!;
-    const rows = powerInfo(gd, gd.archetype(b.at), shot.power, drone.level, drone.strength, drone.run).stats.map(
+    const rows = powerInfo(gd, gd.archetype(build.at), shot.power, drone.level, drone.strength, drone.run).stats.map(
       (r) => `${r.label} ${segText(r.value)}`,
     );
     const cycle = rows.find((r) => r.startsWith('Damage Per Cast Cycle:'));

@@ -29,7 +29,7 @@ export function walkTo50(
 ): Build {
   const arch = gd.archetypeByName.get(at.toLowerCase());
   if (!arch) throw new Error(`no archetype ${at}`);
-  let b = newBuild({
+  let build = newBuild({
     dataVersion: gd.core.manifest.dataVersion,
     at: arch.id,
     origin: gd.core.origins[0]!.id,
@@ -39,7 +39,7 @@ export function walkTo50(
     pickCount: gd.core.schedule.power.length,
   });
   for (let i = 0; i < gd.core.schedule.power.length; i++) {
-    const r = new BuildRules(gd, b);
+    const r = new BuildRules(gd, build);
     const first = (ids: readonly number[]) =>
       ids.find((p) => !gd.power(p).auto && r.powerOption(p, i).state === 'available');
     const owned = r.ownedSets(r.ownedAt(r.pickLevel(i), i));
@@ -69,11 +69,11 @@ export function walkTo50(
         if (pick === undefined && !c.block) pick = first(c.set.p);
     }
     if (pick === undefined) throw new Error(`${at}: nothing to pick at pick ${i + 1}`);
-    b = setPick(gd, b, i, pick);
+    build = setPick(gd, build, i, pick);
   }
   // slots planned from one rules view (a new one per slot recomputes the granted powers every time);
   // BuildRules.issues() is what checks the result
-  const r = new BuildRules(gd, b);
+  const r = new BuildRules(gd, build);
   const entries = r.entries();
   const count = new Map(entries.map((e) => [e.key, e.slots.length]));
   for (let level = 0; level <= 49; level++) {
@@ -86,8 +86,8 @@ export function walkTo50(
       );
       if (!e) break;
       count.set(e.key, count.get(e.key)! + 1);
-      b = addSlot(b, e.key, level, e.level);
+      build = addSlot(build, e.key, level, e.level);
     }
   }
-  return b;
+  return build;
 }

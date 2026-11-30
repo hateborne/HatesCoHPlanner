@@ -62,7 +62,7 @@ async function dominator(): Promise<Build> {
  * attacks. (Not a legal leveling order; the finder only reads slots.)
  */
 function tanker(res: number): Build {
-  const b = newBuild({
+  const build = newBuild({
     dataVersion: gd.core.manifest.dataVersion,
     at: gd.archetypeByName.get('class_tanker')!.id,
     origin: gd.core.origins[0]!.id,
@@ -73,7 +73,7 @@ function tanker(res: number): Build {
   });
   const put = (i: number, name: string, pieces: string[]) => {
     const level = gd.core.schedule.power[i]!;
-    b.picks[i] = {
+    build.picks[i] = {
       power: pid(gd, name),
       level,
       slots: pieces.map((p): Slot => ({ level, enh: { boost: boost(p), ioLevel: 49 } })),
@@ -84,7 +84,7 @@ function tanker(res: number): Build {
   put(1, 'Tanker_Melee.Fiery_Melee.Scorch', ['Crafted_Damage', 'Crafted_Accuracy', 'Crafted_Obliteration_F']);
   put(2, 'Tanker_Defense.Fiery_Aura.Plasma_Sheild', armor);
   put(4, 'Tanker_Melee.Fiery_Melee.Fire_Sword_Circle', ['Crafted_Damage', 'Crafted_Accuracy']);
-  return b;
+  return build;
 }
 
 describe('finder: priorities', () => {
@@ -122,7 +122,7 @@ describe('finder: priorities', () => {
   });
 
   it('searches for nothing in a row without a goal, whatever its importance', async () => {
-    const b = await dominator();
+    const build = await dominator();
     const plain = query({ goals: [{ goal: 'recharge', importance: 'high' }] });
     const padded = query({
       goals: [{ importance: 'critical' }, { goal: 'recharge', importance: 'high' }, { importance: 'high' }],
@@ -131,12 +131,12 @@ describe('finder: priorities', () => {
     expect(queryProblem(padded)).toBeNull();
     expect(queryProblem(query({ goals: [{ importance: 'high' }] }))).toMatch(/at least one/);
     expect(weightsFor(gd, stats, 'Class_Dominator', padded)).toEqual(weightsFor(gd, stats, 'Class_Dominator', plain));
-    expect(findSwaps({ gd, stats, build: b, query: padded })).toEqual(findSwaps({ gd, stats, build: b, query: plain }));
+    expect(findSwaps({ gd, stats, build, query: padded })).toEqual(findSwaps({ gd, stats, build, query: plain }));
   });
 
   it('offers only swaps that are a gain in what the search names', async () => {
-    const b = await dominator();
-    const found = findSwaps({ gd, stats, build: b, query: query({}), limit: 500 }).swaps;
+    const build = await dominator();
+    const found = findSwaps({ gd, stats, build, query: query({}), limit: 500 }).swaps;
     expect(found.length).toBeGreaterThan(0);
     // a damage resistance search: every result raises some damage resistance
     for (const s of found)
@@ -149,7 +149,7 @@ describe('finder: priorities', () => {
     const other = findSwaps({
       gd,
       stats,
-      build: b,
+      build,
       query: query({ goals: [{ goal: 'endurance', importance: 'high' }] }),
       limit: 500,
     }).swaps;
@@ -189,7 +189,7 @@ describe('finder: caps in the gains and losses', () => {
     const some = tanker(3);
     const full = tanker(4);
     const cap = computeTotals(gd, new BuildRules(gd, full), full).lines.get('res.02')!.cap!;
-    const value = (b: Build) => computeTotals(gd, new BuildRules(gd, b), b).lines.get('res.02')!.value;
+    const value = (build: Build) => computeTotals(gd, new BuildRules(gd, build), build).lines.get('res.02')!.value;
     // the fixture must straddle the Tanker's cap for the three cases below
     expect(value(none)).toBeLessThan(cap);
     expect(value(some)).toBeGreaterThan(cap);
@@ -269,14 +269,14 @@ describe('finder: caps in the gains and losses', () => {
   });
 
   it('marks defense as a soft cap, and resistance as a cap', () => {
-    const b = tanker(3);
-    const rules = new BuildRules(gd, b);
+    const build = tanker(3);
+    const rules = new BuildRules(gd, build);
     // four Kinetic Combat pieces into Scorch: a defense set bonus, on a build far under 45%
-    const scorch = b.picks.findIndex((x) => x?.power === pid(gd, 'Tanker_Melee.Fiery_Melee.Scorch'));
-    const level = b.picks[scorch]!.level;
+    const scorch = build.picks.findIndex((x) => x?.power === pid(gd, 'Tanker_Melee.Fiery_Melee.Scorch'));
+    const level = build.picks[scorch]!.level;
     const withDef: Build = {
-      ...b,
-      picks: b.picks.map((x, i) =>
+      ...build,
+      picks: build.picks.map((x, i) =>
         x && i === scorch
           ? {
               ...x,
@@ -297,14 +297,14 @@ describe('finder: caps in the gains and losses', () => {
   });
 
   it("lists a proc whose rate the build's recharge moves, though its power's slots stay", () => {
-    const b = tanker(1);
-    const scorch = new BuildRules(gd, b).entries().find((e) => e.power.n === 'Tanker_Melee.Fiery_Melee.Scorch')!;
-    const circle = b.picks.findIndex((p) => p?.power === pid(gd, 'Tanker_Melee.Fiery_Melee.Fire_Sword_Circle'));
+    const build = tanker(1);
+    const scorch = new BuildRules(gd, build).entries().find((e) => e.power.n === 'Tanker_Melee.Fiery_Melee.Scorch')!;
+    const circle = build.picks.findIndex((p) => p?.power === pid(gd, 'Tanker_Melee.Fiery_Melee.Fire_Sword_Circle'));
     // five Obliteration pieces into Fire Sword Circle's (emptied) slots: a recharge set bonus for the build
-    const level = b.picks[circle]!.level;
+    const level = build.picks[circle]!.level;
     const withSlots = (slots: Slot[]): Build => ({
-      ...b,
-      picks: b.picks.map((p, i) => (p && i === circle ? { ...p, slots } : p)),
+      ...build,
+      picks: build.picks.map((p, i) => (p && i === circle ? { ...p, slots } : p)),
     });
     const empty = withSlots(Array.from({ length: 5 }, (): Slot => ({ level })));
     const filled = withSlots(
@@ -342,20 +342,20 @@ describe('finder: damage types a build deals', () => {
 
   it("gives no answer when a pet's damage can't be read", () => {
     // Burn deals its damage through a patch it makes: without the pets file the patch can't be read
-    const b = tanker(1);
+    const build = tanker(1);
     const level = gd.core.schedule.power[5]!;
-    b.picks[5] = { power: pid(gd, 'Tanker_Defense.Fiery_Aura.Burn'), level, slots: [{ level }] };
+    build.picks[5] = { power: pid(gd, 'Tanker_Defense.Fiery_Aura.Burn'), level, slots: [{ level }] };
     const bare = Object.create(gd, { pets: { value: null }, henchmen: { value: null } }) as typeof gd;
-    expect(damageTypesDealt(bare, new BuildRules(bare, b))).toBeNull();
+    expect(damageTypesDealt(bare, new BuildRules(bare, build))).toBeNull();
   });
 
   it('marks a damage bonus of a type the build does not deal, and none when it cannot tell', async () => {
-    const b = await dominator();
-    const rules = new BuildRules(gd, b);
+    const build = await dominator();
+    const rules = new BuildRules(gd, build);
     const found = findSwaps({
       gd,
       stats,
-      build: b,
+      build,
       query: query({ goals: [{ goal: 'singleTargetDamage', importance: 'high' }] }),
       limit: 200,
     }).swaps;
@@ -368,14 +368,14 @@ describe('finder: damage types a build deals', () => {
           !/^(special|unique)/i.test(gd.core.attribNames.Damage[Number(r.key.slice(4))]?.dn ?? ''),
       );
     const swap = found.find((s) => {
-      const d = buildDiff(gd, rules, applySwap(b, s));
+      const d = buildDiff(gd, rules, applySwap(build, s));
       return attack([...d.gains, ...d.losses]).length > 0;
     })!;
     expect(swap).toBeDefined();
     // the build's pets are all in the pets file, so there is an answer
     const mine = damageTypesDealt(gd, rules)!;
     expect(mine).not.toBeNull();
-    const d = buildDiff(gd, rules, applySwap(b, swap));
+    const d = buildDiff(gd, rules, applySwap(build, swap));
     const rows = attack([...d.gains, ...d.losses]);
     // a Symphony / Dark Dominator deals no fire damage: that bonus is set aside, a type it deals is not
     for (const r of rows) expect(!!r.unused, r.key).toBe(!mine.has(Number(r.key.slice(4))));
@@ -383,15 +383,15 @@ describe('finder: damage types a build deals', () => {
     expect(rows.some((r) => r.unused)).toBe(true);
     expect(rows.some((r) => !r.unused)).toBe(true);
     // the types handed in (the screen reads them once) give the same rows
-    expect(buildDiff(gd, rules, applySwap(b, swap), mine)).toEqual(d);
+    expect(buildDiff(gd, rules, applySwap(build, swap), mine)).toEqual(d);
     // with no answer nothing is called unused
-    const blind = buildDiff(gd, rules, applySwap(b, swap), null);
+    const blind = buildDiff(gd, rules, applySwap(build, swap), null);
     for (const r of attack([...blind.gains, ...blind.losses])) expect(r.unused, r.key).toBeUndefined();
   });
 
   /** @return A bare build of an archetype with these powers, one empty slot each. */
   const bare = (at: string, primary: string, secondary: string, powers: string[]): Build => {
-    const b = newBuild({
+    const build = newBuild({
       dataVersion: gd.core.manifest.dataVersion,
       at: gd.archetypeByName.get(at)!.id,
       origin: gd.core.origins[0]!.id,
@@ -402,33 +402,33 @@ describe('finder: damage types a build deals', () => {
     });
     powers.forEach((name, i) => {
       const level = gd.core.schedule.power[i]!;
-      b.picks[i] = { power: pid(gd, name), level, slots: [{ level }] };
+      build.picks[i] = { power: pid(gd, name), level, slots: [{ level }] };
     });
-    return b;
+    return build;
   };
 
   it('follows a power to the ones it redirects to', () => {
     // a Titan Weapons attack is a redirect: its damage is in the slow and the quick power it stands for
     const blow = power('Tanker_Melee.Titan_Weapons.Crushing_Blow');
     expect(blow.redir?.length).toBeGreaterThan(0);
-    const b = bare('class_tanker', 'Tanker_Defense.Fiery_Aura', 'Tanker_Melee.Titan_Weapons', [
+    const build = bare('class_tanker', 'Tanker_Defense.Fiery_Aura', 'Tanker_Melee.Titan_Weapons', [
       'Tanker_Melee.Titan_Weapons.Crushing_Blow',
     ]);
-    const dealt = damageTypesDealt(gd, new BuildRules(gd, b));
+    const dealt = damageTypesDealt(gd, new BuildRules(gd, build));
     // (the attacks also hold the fire damage Fiery Embrace adds, which counts as dealt)
     expect(dealt?.has(type('Smashing'))).toBe(true);
     expect(dealt?.has(type('Cold'))).toBe(false);
   });
 
   it("reads a real pet's attacks once the real pets file is there, and gives no answer before", () => {
-    const b = bare('class_mastermind', 'Mastermind_Summon.Robotics', 'Mastermind_Buff.Force_Field', [
+    const build = bare('class_mastermind', 'Mastermind_Summon.Robotics', 'Mastermind_Buff.Force_Field', [
       'Mastermind_Summon.Robotics.Battle_Drones',
     ]);
     // the file is fetched only for a build that needs it: until it comes, the drones' lasers can't be read
     const before = Object.create(gd, { henchmen: { value: null } }) as typeof gd;
-    expect(damageTypesDealt(before, new BuildRules(before, b))).toBeNull();
+    expect(damageTypesDealt(before, new BuildRules(before, build))).toBeNull();
     const full = withHenchmen(gd);
-    const dealt = damageTypesDealt(full, new BuildRules(full, b));
+    const dealt = damageTypesDealt(full, new BuildRules(full, build));
     expect(dealt).not.toBeNull();
     expect(dealt!.has(type('Energy'))).toBe(true);
     expect(dealt!.has(type('Fire'))).toBe(false);
@@ -468,8 +468,8 @@ describe('finder: procs', () => {
   });
 
   it('lists a damage proc taken out as damage a minute lost, with no warning', () => {
-    const b = tanker(1);
-    const rules = new BuildRules(gd, b);
+    const build = tanker(1);
+    const rules = new BuildRules(gd, build);
     const scorch = rules.entries().find((e) => e.power.n === 'Tanker_Melee.Fiery_Melee.Scorch')!;
     expect(isDamageProc(gd, zinger)).toBe(true);
     expect(isDamageProc(gd, gd.power(boost('Crafted_Damage')))).toBe(false);
@@ -513,7 +513,7 @@ describe('finder: procs', () => {
     ).toEqual(['procLost']);
 
     // the proc swapped for a damage IO
-    const picks = b.picks.map((p) =>
+    const picks = build.picks.map((p) =>
       p && p.power === scorch.power.id
         ? {
             ...p,
@@ -523,7 +523,7 @@ describe('finder: procs', () => {
           }
         : p,
     );
-    const d = buildDiff(gd, rules, { ...b, picks });
+    const d = buildDiff(gd, rules, { ...build, picks });
     const own = d.powers.find((x) => x.key === scorch.key)!;
     const lost = own.losses.find((r) => r.key.startsWith('proc:'))!;
     expect(lost.key).toBe(`proc:${zinger.id}:${figures[0]!.type}`);
@@ -531,12 +531,12 @@ describe('finder: procs', () => {
     expect(lost.before).toBeCloseTo(figures[0]!.damage, 6);
     expect(lost.after).toBe(0);
     // two of the same proc in the power are one row, worth twice as much
-    const twice = b.picks.map((p) =>
+    const twice = build.picks.map((p) =>
       p && p.power === scorch.power.id
         ? { ...p, slots: p.slots.map((s, i) => (i === 0 ? { level: s.level, enh: p.slots[2]!.enh } : s)) }
         : p,
     );
-    const both = buildDiff(gd, rules, { ...b, picks: twice }).powers.find((x) => x.key === scorch.key)!;
+    const both = buildDiff(gd, rules, { ...build, picks: twice }).powers.find((x) => x.key === scorch.key)!;
     const doubled = both.gains.filter((r) => r.key.startsWith('proc:'));
     expect(doubled).toHaveLength(1);
     expect(doubled[0]!.before).toBeCloseTo(figures[0]!.damage, 6);
@@ -585,12 +585,12 @@ describe('finder: the order of the lists', () => {
 
 describe('finder: powers to consider', () => {
   it('keeps a search to the powers it names', async () => {
-    const b = await dominator();
-    const rules = new BuildRules(gd, b);
+    const build = await dominator();
+    const rules = new BuildRules(gd, build);
     const all = findSwaps({
       gd,
       stats,
-      build: b,
+      build,
       query: query({ goals: [{ goal: 'endurance', importance: 'high' }] }),
       limit: 500,
     }).swaps;
@@ -600,7 +600,7 @@ describe('finder: powers to consider', () => {
     const only = findSwaps({
       gd,
       stats,
-      build: b,
+      build,
       query: query({
         goals: [{ goal: 'endurance', importance: 'high' }],
         powers: [{ key: entry.key, power: entry.power.id }],
@@ -610,14 +610,14 @@ describe('finder: powers to consider', () => {
     expect(only.length).toBeGreaterThan(0);
     expect(new Set(only.map((s) => s.key))).toEqual(new Set([entry.key]));
     // the same key naming another power (another build's) matches nothing
-    expect(findSwaps({ gd, stats, build: b, query: query({ powers: [{ key: entry.key, power: -1 }] }) }).swaps).toEqual(
+    expect(findSwaps({ gd, stats, build, query: query({ powers: [{ key: entry.key, power: -1 }] }) }).swaps).toEqual(
       [],
     );
     // a list naming no power is every power, never an empty search
     const none = findSwaps({
       gd,
       stats,
-      build: b,
+      build,
       query: query({ goals: [{ goal: 'endurance', importance: 'high' }], powers: [] }),
       limit: 500,
     }).swaps;
@@ -625,8 +625,8 @@ describe('finder: powers to consider', () => {
   });
 
   it('lists the powers a set could go into, and drops picked ones another build lacks', async () => {
-    const b = await dominator();
-    const rules = new BuildRules(gd, b);
+    const build = await dominator();
+    const rules = new BuildRules(gd, build);
     const pickable = pickablePowers(rules.entries(), (p) => rules.slottable(p), rules.lastLevel());
     expect(pickable.length).toBeGreaterThan(10);
     for (const p of pickable) expect(rules.entries().find((e) => e.key === p.key)!.slots.length).toBeGreaterThan(0);

@@ -186,8 +186,8 @@ describe('Infinitum, a Page 3 build', () => {
     expect(after.level).toBe(23);
     expect(after.slots.map((s) => s.enh)).toEqual(before.slots.map((s) => s.enh));
     // every slot level still grants exactly what it did
-    const count = (b: typeof build) =>
-      new BuildRules(gd, b)
+    const count = (counted: typeof build) =>
+      new BuildRules(gd, counted)
         .entries()
         .flatMap((e) => e.slots.slice(1).map((s) => s.level))
         .sort((a, b) => a - b);

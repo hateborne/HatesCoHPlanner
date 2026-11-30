@@ -15,7 +15,7 @@ const gd = loadData();
 
 /** @return A Homecoming build with one power picked (one with none is nothing to open). */
 function sample(name: string, power = 'Blaster_Ranged.Fire_Blast.Flares'): Build {
-  const b = newBuild({
+  const build = newBuild({
     dataVersion: gd.core.manifest.dataVersion,
     name,
     at: gd.archetypeByName.get('class_blaster')!.id,
@@ -25,8 +25,8 @@ function sample(name: string, power = 'Blaster_Ranged.Fire_Blast.Flares'): Build
     secondary: sid(gd, 'Blaster_Support.Fire_Manipulation'),
     pickCount: gd.core.schedule.power.length,
   });
-  b.picks[0] = { power: pid(gd, power), level: 0, slots: [{ level: 0 }] };
-  return b;
+  build.picks[0] = { power: pid(gd, power), level: 0, slots: [{ level: 0 }] };
+  return build;
 }
 
 describe('returning / markUsed', () => {
@@ -108,14 +108,14 @@ describe('a page load after a long break', () => {
   });
 
   it('starts a new build on the picked server, keeping the last build remembered', async () => {
-    const b = sample('Fire Guy');
-    const { useStore, local, done } = await visit({ build: b, lastUsed: away, lastServer: 'thunderspy' });
+    const build = sample('Fire Guy');
+    const { useStore, local, done } = await visit({ build, lastUsed: away, lastServer: 'thunderspy' });
     expect(useStore.getState().serverAsk?.preselect).toBe('thunderspy'); // the server last shown
     useStore.getState().closeServerAsk('thunderspy');
     await done;
     const s = useStore.getState();
     expect([s.view, s.server, s.build]).toEqual(['setup', 'thunderspy', undefined]);
-    expect(JSON.parse(local.m.get('hcp.current')!)).toEqual(b);
+    expect(JSON.parse(local.m.get('hcp.current')!)).toEqual(build);
   });
 
   it('reopens a build remembered from before the planner kept the time, with no question', async () => {
@@ -176,9 +176,9 @@ describe('a page load after a long break', () => {
   });
 
   it('offers nothing to continue for a build with no power picked yet', async () => {
-    const b = sample('Empty');
-    b.picks[0] = null;
-    const { useStore, done } = await visit({ build: b, lastUsed: away });
+    const build = sample('Empty');
+    build.picks[0] = null;
+    const { useStore, done } = await visit({ build, lastUsed: away });
     // the first-visit list, without Continue
     expect(useStore.getState().serverAsk?.resume).toBeUndefined();
     useStore.getState().closeServerAsk('homecoming');
@@ -189,7 +189,7 @@ describe('a page load after a long break', () => {
   it("drops a bare Thunderspy link that couldn't open once Homecoming is shown instead", async () => {
     const thunderspyGd = loadData(undefined, 'thunderspy');
     const at = thunderspyGd.archetypeByName.get('class_blaster')!;
-    const b = newBuild({
+    const build = newBuild({
       dataVersion: thunderspyGd.core.manifest.dataVersion,
       name: 'Spy',
       at: at.id,
@@ -199,12 +199,12 @@ describe('a page load after a long break', () => {
       secondary: thunderspyGd.setByName.get('blaster_support.fire_manipulation')!.id,
       pickCount: thunderspyGd.core.schedule.power.length,
     });
-    b.picks[0] = {
+    build.picks[0] = {
       power: thunderspyGd.powerByName.get('blaster_ranged.fire_blast.flares')!.id,
       level: 0,
       slots: [{ level: 0 }],
     };
-    const code = await encodeShare(b);
+    const code = await encodeShare(build);
     // Thunderspy's list loads but its game data doesn't: the link can't open
     const { useStore, history, done } = await visit({
       hash: `#b=${code}`,

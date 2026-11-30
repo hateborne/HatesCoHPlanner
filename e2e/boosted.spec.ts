@@ -74,11 +74,11 @@ function versions(boost: number): { crafted: number; attuned?: number } {
  * attuned (those with a boostable piece first), give them the treatments in turn, boost everything
  * else, then deal the boosted pieces their boosters.
  *
- * @param b The imported build.
+ * @param build The imported build.
  * @param rand The seeded random number generator.
  * @return The build the planner should end up with, the placements in overview order, and a log.
  */
-function plan(b: Build, rand: () => number): { want: Build; placements: Placement[]; log: string[] } {
+function plan(build: Build, rand: () => number): { want: Build; placements: Placement[]; log: string[] } {
   interface Group {
     key: string;
     power: string;
@@ -88,7 +88,7 @@ function plan(b: Build, rand: () => number): { want: Build; placements: Placemen
   }
   const groups: Group[] = [];
   const enhOf = new Map<string, SlottedEnh>();
-  for (const e of new BuildRules(gd, b).entries()) {
+  for (const e of new BuildRules(gd, build).entries()) {
     const byName = new Map<string, Group>();
     e.slots.forEach((s, i) => {
       if (!s.enh) return;
@@ -122,7 +122,7 @@ function plan(b: Build, rand: () => number): { want: Build; placements: Placemen
   shuffle(boosted, rand);
   const boostersOf = new Map(boosted.map((k, n) => [k, (n + 1) % (MAX_BOOSTERS + 1)]));
 
-  let want = b;
+  let want = build;
   const placements: Placement[] = [];
   const log: string[] = [];
   for (const g of groups) {

@@ -86,20 +86,22 @@ export const PATRON_WIKI = 'https://homecoming.wiki/wiki/Patron_Power_Pools';
  * November 25, 2026).
  *
  * @param gd Game data.
- * @param b The build.
+ * @param build The build.
  * @param set The epic set chosen.
  * @return The note, with "Patron Power Pools" linking to the wiki's page, or null when there is
  *   nothing to say (not a Patron pool, or another server).
  */
 export function patronArcNote(
   gd: GameData,
-  b: Build,
+  build: Build,
   set: Powerset,
 ): { text: string; link: { phrase: string; href: string } } | null {
   if (gd.server !== DEFAULT_SERVER || !isPatronSet(gd, set)) return null;
   const arcs = 'Patron Power Pools are unlocked by completing villain-only story arcs that unlock at level 35.';
   const text =
-    toAlignment(b.alignment) === 'Villain' ? arcs : `${arcs} One must change alignment to unlock these permanently.`;
+    toAlignment(build.alignment) === 'Villain'
+      ? arcs
+      : `${arcs} One must change alignment to unlock these permanently.`;
   return { text, link: { phrase: 'Patron Power Pools', href: PATRON_WIKI } };
 }
 
@@ -215,9 +217,9 @@ export class BuildRules {
 
   constructor(
     readonly gd: GameData,
-    readonly b: Build,
+    readonly build: Build,
   ) {
-    this.at = gd.archetype(b.at);
+    this.at = gd.archetype(build.at);
     this.pickLevels = gd.core.schedule.power;
   }
 
@@ -227,11 +229,11 @@ export class BuildRules {
    * Which powers are granted depends on the picks and power sets alone, so the copy keeps this
    * one's granted powers instead of working them out again (the costly part of a new BuildRules).
    *
-   * @param b A build that differs from this one in its slots' enhancements only.
+   * @param build A build that differs from this one in its slots' enhancements only.
    * @return Its rules.
    */
-  reslotted(b: Build): BuildRules {
-    const r = new BuildRules(this.gd, b);
+  reslotted(build: Build): BuildRules {
+    const r = new BuildRules(this.gd, build);
     r.grantedCache = this.granted();
     return r;
   }
@@ -245,8 +247,8 @@ export class BuildRules {
 
   /** @return How the build relates to a powerset (primary, pool, branch, ...). */
   setKind(set: Powerset): SetKind {
-    if (set.id === this.b.primary) return 'primary';
-    if (set.id === this.b.secondary) return 'secondary';
+    if (set.id === this.build.primary) return 'primary';
+    if (set.id === this.build.secondary) return 'secondary';
     const category = this.gd.categoryOfSet.get(set.id) ?? '';
     const categories = this.at.cats;
     if (category === categories.pri || category === categories.sec) return set.spa ? 'branch' : 'other';
@@ -279,7 +281,7 @@ export class BuildRules {
   /** @return Picks with a power, at or below level L, optionally excluding one pick index. */
   picksAt(level: number, exclude?: number): { i: number; pick: Pick }[] {
     const out: { i: number; pick: Pick }[] = [];
-    this.b.picks.forEach((pick, i) => {
+    this.build.picks.forEach((pick, i) => {
       if (pick && i !== exclude && pick.level <= level) out.push({ i, pick });
     });
     return out;
@@ -287,7 +289,7 @@ export class BuildRules {
 
   /** @return Powerset ids owned at level L given a set of owned powers. */
   ownedSets(owned: Set<number>): Set<number> {
-    const sets = new Set<number>([this.b.primary, this.b.secondary]);
+    const sets = new Set<number>([this.build.primary, this.build.secondary]);
     for (const n of INHERENT_SETS) {
       const s = this.gd.setByName.get(n.toLowerCase());
       if (s) sets.add(s.id);
@@ -306,7 +308,7 @@ export class BuildRules {
    * @param owned Power ids owned at that level.
    */
   ctx(level: number, owned: Set<number>): EvalContext {
-    return characterContext(this.gd, this.at, this.b, level, owned, this.ownedSets(owned));
+    return characterContext(this.gd, this.at, this.build, level, owned, this.ownedSets(owned));
   }
 
   // ---- auto-granted powers ---------------------------------------------------------------------
@@ -321,7 +323,7 @@ export class BuildRules {
     if (this.grantedCache) return this.grantedCache;
     const granted = new Map<number, number>();
     const picked = new Map<number, number>();
-    this.b.picks.forEach((p) => {
+    this.build.picks.forEach((p) => {
       if (p) picked.set(p.power, p.level);
     });
     for (let level = 0; level <= MAX_LEVEL; level++) {
@@ -422,10 +424,10 @@ export class BuildRules {
     const ref = this.gd.setOfPower.get(pid);
     const av = ref ? (ref.set.av[ref.index] ?? 0) : 0;
     const level = this.pickLevel(pickIndex);
-    const current = this.b.picks[pickIndex];
+    const current = this.build.picks[pickIndex];
     const owned = this.ownedAt(level, pickIndex);
     // Owned anywhere in the build (later picks too) shows as owned; it can't be picked twice.
-    const ownedLater = this.b.picks.some((pk, i) => pk && i !== pickIndex && pk.power === pid);
+    const ownedLater = this.build.picks.some((pk, i) => pk && i !== pickIndex && pk.power === pid);
     if (current?.power === pid) return { power: p, av, state: 'owned' };
     if (owned.has(pid) || ownedLater) return { power: p, av, state: 'owned' };
     const fail = (reason: string): PowerOption => ({ power: p, av, state: 'unavailable', reason });
@@ -479,8 +481,8 @@ export class BuildRules {
       });
     };
     for (const [main, category] of [
-      [this.b.primary, this.at.cats.pri],
-      [this.b.secondary, this.at.cats.sec],
+      [this.build.primary, this.at.cats.pri],
+      [this.build.secondary, this.at.cats.sec],
     ] as const) {
       add(this.gd.powerset(main));
       for (const s of this.gd.setsInCategory(category))
@@ -567,7 +569,7 @@ export class BuildRules {
   /** Every power in the build (picks in order, then auto-granted powers by grant level). */
   entries(): BuildEntry[] {
     const out: BuildEntry[] = [];
-    this.b.picks.forEach((pick, i) => {
+    this.build.picks.forEach((pick, i) => {
       if (!pick) return;
       const power = this.gd.power(pick.power);
       out.push({
@@ -583,7 +585,7 @@ export class BuildRules {
     const grants = [...this.granted()].sort((a, b) => a[1] - b[1] || a[0] - b[0]);
     for (const [pid, level] of grants) {
       const power = this.gd.power(pid);
-      const granted = this.b.granted[pid];
+      const granted = this.build.granted[pid];
       const inherent = isArchetypeInherent(this.gd, this.at, power);
       out.push({
         key: `grant:${pid}`,
@@ -672,10 +674,10 @@ export class BuildRules {
     const trained =
       forced !== undefined &&
       this.lastLevel() >= forced &&
-      this.b.picks.some((p, i) => !!p && this.pickLevel(i) >= forced);
+      this.build.picks.some((p, i) => !!p && this.pickLevel(i) >= forced);
     const reached = trained ? forced : undefined;
-    if (this.b.respecTo === undefined) return reached;
-    return reached === undefined ? this.b.respecTo : Math.max(this.b.respecTo, reached);
+    if (this.build.respecTo === undefined) return reached;
+    return reached === undefined ? this.build.respecTo : Math.max(this.build.respecTo, reached);
   }
 
   /**
@@ -714,13 +716,13 @@ export class BuildRules {
   /** Every rule the build currently breaks (flagged, never auto-fixed). */
   issues(): Issue[] {
     const out: Issue[] = [];
-    this.b.picks.forEach((pick, i) => {
+    this.build.picks.forEach((pick, i) => {
       if (!pick) return;
       const option = this.powerOption(pick.power, i);
       // powerOption reports the current pick as 'owned'; re-check it as if unpicked.
       const probe = new BuildRules(this.gd, {
-        ...this.b,
-        picks: this.b.picks.map((p, j) => (j === i ? null : p)),
+        ...this.build,
+        picks: this.build.picks.map((p, j) => (j === i ? null : p)),
       }).powerOption(pick.power, i);
       if (option.state !== 'owned' || probe.state !== 'available') {
         out.push({ key: `pick:${i}`, message: probe.reason ?? 'Not allowed at this level' });
@@ -754,7 +756,7 @@ export class BuildRules {
 
   /** @return The build's last level (0-based): its stop level, else 50. Slotting is judged there. */
   lastLevel(): number {
-    return this.b.endLevel ?? MAX_LEVEL;
+    return this.build.endLevel ?? MAX_LEVEL;
   }
 
   /** @return Every slotted enhancement the game would refuse in its slot (see enhRefusal). */
@@ -787,7 +789,7 @@ export class BuildRules {
     const gd = this.gd;
     const boost = gd.powerById.get(enh.boost);
     if (!boost) return 'Unknown enhancement';
-    const oi = gd.core.origins.findIndex((o) => o.id === this.b.origin);
+    const oi = gd.core.origins.findIndex((o) => o.id === this.build.origin);
     if (!canSlot(gd, e.power, boost, oi)) {
       return gd.core.origins.some((_, i) => canSlot(gd, e.power, boost, i))
         ? 'Not for this origin'
@@ -857,7 +859,7 @@ export class BuildRules {
   /** @return Pieces slotted in the build by short name (lower case) and the context their requirements read. */
   private slotted(): { counts: Map<string, number>; ctx: EvalContext } {
     if (this.slottedCache) return this.slottedCache;
-    const last = this.b.endLevel ?? MAX_LEVEL;
+    const last = this.build.endLevel ?? MAX_LEVEL;
     const counts = new Map<string, number>();
     for (const e of this.entries()) {
       if (e.level > last) continue;
@@ -1139,14 +1141,14 @@ export function pairProblem(
  * pairs (an older link, a saved build, an import) can hold one.
  *
  * @param gd The build's game data.
- * @param b The build.
+ * @param build The build.
  * @return What is wrong, or null when its sets go together (or aren't in this data).
  */
-export function buildPairProblem(gd: GameData, b: Build): string | null {
-  const at = gd.archetypeById.get(b.at);
-  const pri = gd.setById.get(b.primary);
-  const sec = gd.setById.get(b.secondary);
-  return at && pri && sec ? pairProblem(gd, at, pri, sec, b) : null;
+export function buildPairProblem(gd: GameData, build: Build): string | null {
+  const at = gd.archetypeById.get(build.at);
+  const pri = gd.setById.get(build.primary);
+  const sec = gd.setById.get(build.secondary);
+  return at && pri && sec ? pairProblem(gd, at, pri, sec, build) : null;
 }
 
 /**

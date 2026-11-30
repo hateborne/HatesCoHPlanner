@@ -25,7 +25,7 @@ const P = gd.core.schedule.power;
 const FT = 21; // ft/s per 1.0 of speed
 
 /** A new level-50 build of an archetype with the given primary and secondary. */
-function build(at: string, primary: string, secondary: string): Build {
+function makeBuild(at: string, primary: string, secondary: string): Build {
   return newBuild({
     dataVersion: gd.core.manifest.dataVersion,
     at: gd.archetypeByName.get(at.toLowerCase())!.id,
@@ -36,59 +36,60 @@ function build(at: string, primary: string, secondary: string): Build {
     pickCount: P.length,
   });
 }
-const blaster = () => build('Class_Blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation');
+const blaster = () => makeBuild('Class_Blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation');
 
 /** Put a power in pick i, its pieces in its free slot and slots gained at its own level. */
-function put(b: Build, i: number, power: string, pieces: SlottedEnh[] = [], on?: boolean): void {
-  b.picks[i] = { power: pid(gd, power), level: P[i]!, slots: pieces.map((enh) => ({ level: P[i]!, enh })), on };
+function put(build: Build, i: number, power: string, pieces: SlottedEnh[] = [], on?: boolean): void {
+  build.picks[i] = { power: pid(gd, power), level: P[i]!, slots: pieces.map((enh) => ({ level: P[i]!, enh })), on };
 }
 /** A set piece or IO by its short name ("Crafted_Luck_of_the_Gambler_A"), at level 50 when it has levels. */
 const io = (short: string): SlottedEnh => ({ boost: pid(gd, `Boosts.${short}.${short}`), ioLevel: 49 });
-const totals = (b: Build) => computeTotals(gd, new BuildRules(gd, b), b);
+const totals = (build: Build) => computeTotals(gd, new BuildRules(gd, build), build);
 // out of combat: a travel power's speed stops for a moment after each attack (src/engine/combat.ts)
-const moving = (b: Build) => computeTotals(gd, new BuildRules(gd, b), b, 49, /*outOfCombat=*/ true);
-const pieceIssues = (b: Build) => new BuildRules(gd, b).issues().filter((x) => x.slot !== undefined);
+const moving = (build: Build) => computeTotals(gd, new BuildRules(gd, build), build, 49, /*outOfCombat=*/ true);
+const pieceIssues = (build: Build) => new BuildRules(gd, build).issues().filter((x) => x.slot !== undefined);
 
 describe('current values are the class base x (1 + mods), capped (character_attribs.c CalcCur; character_mods.c ClampMax, ClampCur)', () => {
   it("multiplies Fly's class base of 1.5: 86.5 ft/s at 50 (adding gave 68.2)", () => {
-    const b = blaster();
-    put(b, 3, 'Pool.Flight.Fly');
+    const build = blaster();
+    put(build, 3, 'Pool.Flight.Fly');
     // Fly: Melee_SpeedFlying 1.365 x 1.1788 = +1.609062; Swift (Fitness): 1.365 x 0.1 = +0.1365
     // 1.5 x (1 + 1.609062 + 0.1365) = 4.118343, under the cap of 4.095 + 2.0475 (Fly) + 1 (Afterburner)
-    const fly = moving(b).speeds.fly;
+    const fly = moving(build).speeds.fly;
     expect(fly).toBeCloseTo(4.118343, 6);
     expect(fly * FT).toBeCloseTo(86.485, 3);
   });
 
   it("raises the run cap with Super Speed's Maximum mod, never past the class MaxMax", () => {
-    const b = blaster();
-    put(b, 3, 'Pool.Speed.Super_Speed');
+    const build = blaster();
+    put(build, 3, 'Pool.Speed.Super_Speed');
     // Super Speed: Melee_SpeedRunning 3.5 x 1; Swift: 3.5 x 0.1. 1 x (1 + 3.5 + 0.35) = 4.85
-    expect(moving(b).speeds.run).toBeCloseTo(4.85, 6);
+    expect(moving(build).speeds.run).toBeCloseTo(4.85, 6);
 
     // three level-50 Run IOs: 1 x (1 + 3.5 x (1 + s) + 0.35) is past the class maximum of 6.46,
     // which Super Speed raises by 1.938 to 8.398 (the class MaxMax)
     const run3 = [io('Crafted_Run'), io('Crafted_Run'), io('Crafted_Run')];
-    put(b, 3, 'Pool.Speed.Super_Speed', run3);
+    put(build, 3, 'Pool.Speed.Super_Speed', run3);
     const ss = gd.power(pid(gd, 'Pool.Speed.Super_Speed'));
-    const s = powerStrength(gd, gd.archetype(b.at), ss, run3, 49).post.get(gd.attribByName.get('SpeedRunning')!) ?? 0;
+    const s =
+      powerStrength(gd, gd.archetype(build.at), ss, run3, 49).post.get(gd.attribByName.get('SpeedRunning')!) ?? 0;
     const run = 1 + 3.5 * (1 + s) + 0.35;
     expect(run).toBeGreaterThan(6.46);
     expect(run).toBeLessThan(8.398);
-    expect(moving(b).speeds.run).toBeCloseTo(run, 6);
+    expect(moving(build).speeds.run).toBeCloseTo(run, 6);
 
     // Speed of Sound as well: its own +1.938 would make 10.336, held at the MaxMax of 8.398 (176.4 ft/s)
-    put(b, 5, 'Pool.Experimentation.Speed_of_Sound', run3);
-    expect(moving(b).speeds.run).toBeCloseTo(8.398, 6);
+    put(build, 5, 'Pool.Experimentation.Speed_of_Sound', run3);
+    expect(moving(build).speeds.run).toBeCloseTo(8.398, 6);
   });
 
   it('caps regeneration in absolute units: 0.25 x (1 + 10.65) is under the Scrapper maximum of 7.5', () => {
-    const b = build('Class_Scrapper', 'Scrapper_Melee.Broad_Sword', 'Scrapper_Defense.Regeneration');
-    put(b, 0, 'Scrapper_Melee.Broad_Sword.Slash');
-    put(b, 1, 'Scrapper_Defense.Regeneration.Fast_Healing');
-    put(b, 11, 'Scrapper_Defense.Regeneration.Integration');
-    put(b, 14, 'Scrapper_Defense.Regeneration.Instant_Healing', [], /*on=*/ true);
-    const t = totals(b);
+    const build = makeBuild('Class_Scrapper', 'Scrapper_Melee.Broad_Sword', 'Scrapper_Defense.Regeneration');
+    put(build, 0, 'Scrapper_Melee.Broad_Sword.Slash');
+    put(build, 1, 'Scrapper_Defense.Regeneration.Fast_Healing');
+    put(build, 11, 'Scrapper_Defense.Regeneration.Integration');
+    put(build, 14, 'Scrapper_Defense.Regeneration.Instant_Healing', [], /*on=*/ true);
+    const t = totals(build);
     // Instant Healing 6 + 2, Integration 1 + 0.5, Fast Healing 0.75, Health 0.4
     expect(t.lines.get('regen')!.value).toBeCloseTo(10.65, 6);
     // 0.25 x 11.65 = 2.9125 (of 7.5): / 0.6 x 1338.62 / 100 = 64.98 HP/s. Comparing 1 + 10.65 with
@@ -106,47 +107,47 @@ describe('current values are the class base x (1 + mods), capped (character_attr
 });
 
 describe('set bonuses count distinct pieces that work at the level (boostset.c boostset_FindBonuses)', () => {
-  const lotgBonuses = (b: Build, level = 49) =>
-    earnedBonuses(gd, new BuildRules(gd, b).entries(), level).filter((x) => x.set.n === 'Luck_of_the_Gambler');
+  const lotgBonuses = (build: Build, level = 49) =>
+    earnedBonuses(gd, new BuildRules(gd, build).entries(), level).filter((x) => x.set.n === 'Luck_of_the_Gambler');
   const twoPiece = 'Set_Bonus.Set_Bonus.Improved_Regeneration_4';
 
   it('counts a crafted and an attuned copy of one piece once', () => {
-    const b = blaster();
-    put(b, 3, 'Pool.Leaping.Combat_Jumping', [
+    const build = blaster();
+    put(build, 3, 'Pool.Leaping.Combat_Jumping', [
       io('Crafted_Luck_of_the_Gambler_A'),
       io('Attuned_Luck_of_the_Gambler_A'),
     ]);
-    const bon = lotgBonuses(b);
+    const bon = lotgBonuses(build);
     expect(bon.every((x) => x.slotted === 1)).toBe(true);
     expect(bon.some((x) => x.power.n === twoPiece)).toBe(false);
   });
 
   it('drops crafted pieces too high for an exemplar level; attuned ones always count', () => {
-    const b = blaster();
-    put(b, 3, 'Pool.Leaping.Combat_Jumping', [
+    const build = blaster();
+    put(build, 3, 'Pool.Leaping.Combat_Jumping', [
       io('Crafted_Luck_of_the_Gambler_A'),
       io('Crafted_Luck_of_the_Gambler_B'),
     ]);
-    expect(lotgBonuses(b, 49).some((x) => x.power.n === twoPiece)).toBe(true);
+    expect(lotgBonuses(build, 49).some((x) => x.power.n === twoPiece)).toBe(true);
     // a level-50 IO works from level 47 (0-based 46): at 30 neither piece counts
-    expect(lotgBonuses(b, 29)).toEqual([]);
-    put(b, 3, 'Pool.Leaping.Combat_Jumping', [
+    expect(lotgBonuses(build, 29)).toEqual([]);
+    put(build, 3, 'Pool.Leaping.Combat_Jumping', [
       io('Attuned_Luck_of_the_Gambler_A'),
       io('Attuned_Luck_of_the_Gambler_B'),
     ]);
-    expect(lotgBonuses(b, 29).some((x) => x.power.n === twoPiece)).toBe(true);
+    expect(lotgBonuses(build, 29).some((x) => x.power.n === twoPiece)).toBe(true);
   });
 
   it("leaves out PvP-only bonuses: Gladiator's Armor A-F in Tough earns 7 of its 12", () => {
-    const b = blaster();
-    put(b, 3, 'Pool.Fighting.Boxing');
+    const build = blaster();
+    put(build, 3, 'Pool.Fighting.Boxing');
     put(
-      b,
+      build,
       5,
       'Pool.Fighting.Tough',
       'ABCDEF'.split('').map((l) => io(`Crafted_Gladiators_Armor_${l}`)),
     );
-    const bon = earnedBonuses(gd, new BuildRules(gd, b).entries()).filter((x) => x.set.n === 'Gladiators_Armor');
+    const bon = earnedBonuses(gd, new BuildRules(gd, build).entries()).filter((x) => x.set.n === 'Gladiators_Armor');
     expect(bon).toHaveLength(7);
     expect(bon.some((x) => x.power.n.startsWith('Set_Bonus.PVP_Set_Bonus.'))).toBe(false);
   });
@@ -154,62 +155,62 @@ describe('set bonuses count distinct pieces that work at the level (boostset.c b
 
 describe('enhancement slot rules (boost.c power_ValidBoostSlotRequired; powers.c power_BoostCheckRequires)', () => {
   it('flags one set piece twice in a power (any of its versions)', () => {
-    const b = blaster();
-    put(b, 3, 'Pool.Leaping.Combat_Jumping', [
+    const build = blaster();
+    put(build, 3, 'Pool.Leaping.Combat_Jumping', [
       io('Crafted_Luck_of_the_Gambler_A'),
       io('Attuned_Luck_of_the_Gambler_A'),
     ]);
-    expect(pieceIssues(b).map((x) => [x.key, x.slot, x.message])).toEqual([
+    expect(pieceIssues(build).map((x) => [x.key, x.slot, x.message])).toEqual([
       ['pick:3', 0, 'Set piece slotted twice'],
       ['pick:3', 1, 'Set piece slotted twice'],
     ]);
   });
 
   it('flags a unique piece in two powers (BoostsSlotted> counts the whole character)', () => {
-    const b = build('Class_Tanker', 'Tanker_Defense.Invulnerability', 'Tanker_Melee.Super_Strength');
+    const build = makeBuild('Class_Tanker', 'Tanker_Defense.Invulnerability', 'Tanker_Melee.Super_Strength');
     // Steadfast Protection is made at 10 to 30
-    put(b, 0, 'Tanker_Defense.Invulnerability.Resist_Physical_Damage', [
+    put(build, 0, 'Tanker_Defense.Invulnerability.Resist_Physical_Damage', [
       { ...io('Crafted_Steadfast_Protection_B'), ioLevel: 29 },
     ]);
-    put(b, 1, 'Tanker_Melee.Super_Strength.Jab');
-    put(b, 2, 'Tanker_Defense.Invulnerability.Temp_Invulnerability', [io('Attuned_Steadfast_Protection_B')]);
+    put(build, 1, 'Tanker_Melee.Super_Strength.Jab');
+    put(build, 2, 'Tanker_Defense.Invulnerability.Temp_Invulnerability', [io('Attuned_Steadfast_Protection_B')]);
     const dn = (n: string) => gd.power(pid(gd, n)).dn;
-    expect(pieceIssues(b).map((x) => [x.key, x.message])).toEqual([
+    expect(pieceIssues(build).map((x) => [x.key, x.message])).toEqual([
       ['pick:0', `Unique, also slotted in ${dn('Tanker_Defense.Invulnerability.Temp_Invulnerability')}`],
       ['pick:2', `Unique, also slotted in ${dn('Tanker_Defense.Invulnerability.Resist_Physical_Damage')}`],
     ]);
   });
 
   it('treats the stealth pieces of the travel sets as one unique', () => {
-    const b = blaster();
+    const build = blaster();
     const sprint = pid(gd, 'Inherent.Inherent.Sprint');
-    b.granted[sprint] = { slots: [{ level: 0, enh: io('Crafted_Celerity_C') }] };
-    put(b, 3, 'Pool.Leaping.Combat_Jumping', [io('Crafted_Unbounded_Leap_C')]);
-    expect(pieceIssues(b).map((x) => x.message.startsWith('Unique, also slotted in'))).toEqual([true, true]);
+    build.granted[sprint] = { slots: [{ level: 0, enh: io('Crafted_Celerity_C') }] };
+    put(build, 3, 'Pool.Leaping.Combat_Jumping', [io('Crafted_Unbounded_Leap_C')]);
+    expect(pieceIssues(build).map((x) => x.message.startsWith('Unique, also slotted in'))).toEqual([true, true]);
   });
 
   it('asks level 50 of very rare and superior pieces', () => {
-    const b = blaster();
-    put(b, 0, 'Blaster_Ranged.Fire_Blast.Flares', [io('Crafted_Apocalypse_A')]);
-    expect(pieceIssues(b)).toEqual([]);
-    expect(pieceIssues({ ...b, endLevel: 39 }).map((x) => x.message)).toEqual(['Needs level 50']);
+    const build = blaster();
+    put(build, 0, 'Blaster_Ranged.Fire_Blast.Flares', [io('Crafted_Apocalypse_A')]);
+    expect(pieceIssues(build)).toEqual([]);
+    expect(pieceIssues({ ...build, endLevel: 39 }).map((x) => x.message)).toEqual(['Needs level 50']);
   });
 
   it('keeps archetype origin pieces to their archetype', () => {
-    const b = build('Class_Corruptor', 'Corruptor_Ranged.Fire_Blast', 'Corruptor_Buff.Kinetics');
-    put(b, 0, 'Corruptor_Ranged.Fire_Blast.Flares');
-    const r = new BuildRules(gd, b);
+    const build = makeBuild('Class_Corruptor', 'Corruptor_Ranged.Fire_Blast', 'Corruptor_Buff.Kinetics');
+    put(build, 0, 'Corruptor_Ranged.Fire_Blast.Flares');
+    const r = new BuildRules(gd, build);
     const flares = r.entries().find((e) => e.key === 'pick:0')!;
     expect(r.slotRefusal(flares, 0, gd.power(io('Attuned_Blasters_Wrath_A').boost))).toBe('Only for Blaster');
   });
 
   it('allows a piece the game allows, and refuses its second copy elsewhere', () => {
-    const b = blaster();
+    const build = blaster();
     const sup = io('Superior_Attuned_Superior_Blasters_Wrath_A');
-    put(b, 0, 'Blaster_Ranged.Fire_Blast.Flares', [sup]);
-    put(b, 2, 'Blaster_Ranged.Fire_Blast.Fire_Blast');
-    const r = new BuildRules(gd, b);
-    expect(pieceIssues(b)).toEqual([]);
+    put(build, 0, 'Blaster_Ranged.Fire_Blast.Flares', [sup]);
+    put(build, 2, 'Blaster_Ranged.Fire_Blast.Fire_Blast');
+    const r = new BuildRules(gd, build);
+    expect(pieceIssues(build)).toEqual([]);
     const [flares, blast] = ['pick:0', 'pick:2'].map((k) => r.entries().find((e) => e.key === k)!);
     expect(r.slotRefusal(flares!, 0, gd.power(sup.boost))).toBeNull();
     expect(r.slotRefusal(blast!, 0, gd.power(sup.boost))).toBe(`Unique, also slotted in ${flares!.power.dn}`);
@@ -219,9 +220,9 @@ describe('enhancement slot rules (boost.c power_ValidBoostSlotRequired; powers.c
 describe('what a slotted enhancement may be (boost.c power_IsValidBoost, boost_IsBoostable, boost_IsValidToSlotAtLevel)', () => {
   // Combat Jumping takes Defense, Jump and Endurance Reduction; the test builds are Science origin
   const cj = (pieces: SlottedEnh[], endLevel?: number) => {
-    const b = blaster();
-    put(b, 3, 'Pool.Leaping.Combat_Jumping', pieces);
-    return pieceIssues({ ...b, endLevel }).map((x) => x.message);
+    const build = blaster();
+    put(build, 3, 'Pool.Leaping.Combat_Jumping', pieces);
+    return pieceIssues({ ...build, endLevel }).map((x) => x.message);
   };
   const so = (short: string, rel?: number): SlottedEnh => ({ boost: pid(gd, `Boosts.${short}.${short}`), rel });
 
@@ -265,21 +266,21 @@ describe('what a slotted enhancement may be (boost.c power_IsValidBoost, boost_I
   });
 
   it('flags a common IO at a level the game does not make it at (multiples of 5 only); set pieces take any', () => {
-    const b = blaster();
-    put(b, 0, 'Blaster_Ranged.Fire_Blast.Flares', [
+    const build = blaster();
+    put(build, 0, 'Blaster_Ranged.Fire_Blast.Flares', [
       { ...io('Crafted_Damage'), ioLevel: 22 },
       { ...io('Crafted_Damage'), ioLevel: 24 },
     ]);
-    expect(pieceIssues(b).map((x) => x.message)).toEqual(['Made only at levels that are multiples of 5']);
+    expect(pieceIssues(build).map((x) => x.message)).toEqual(['Made only at levels that are multiples of 5']);
     expect(cj([{ ...io('Crafted_Kismet_A'), ioLevel: 22 }])).toEqual([]);
   });
 
   it('gives the handed-out pre-order pieces no made level: level 1 as /build_save lists them, usable from 1 (MinSlotLevel 0)', () => {
     const mote = pid(gd, 'Boosts.Generic_Might_of_the_Empire.Generic_Might_of_the_Empire');
     const flares = (pieces: SlottedEnh[], endLevel?: number) => {
-      const b = blaster();
-      put(b, 0, 'Blaster_Ranged.Fire_Blast.Flares', pieces);
-      return pieceIssues({ ...b, endLevel }).map((x) => x.message);
+      const build = blaster();
+      put(build, 0, 'Blaster_Ranged.Fire_Blast.Flares', pieces);
+      return pieceIssues({ ...build, endLevel }).map((x) => x.message);
     };
     expect(flares([{ boost: mote, ioLevel: 0 }])).toEqual([]);
     expect(flares([{ boost: mote, ioLevel: 0 }], 4)).toEqual([]);
@@ -304,11 +305,11 @@ describe('what a slotted enhancement may be (boost.c power_IsValidBoost, boost_I
   });
 
   it("refuses a piece in the picker when even its lowest level can't work yet (a common IO from level 7)", () => {
-    const b = blaster();
-    put(b, 3, 'Pool.Leaping.Combat_Jumping');
+    const build = blaster();
+    put(build, 3, 'Pool.Leaping.Combat_Jumping');
     const dbuff = gd.power(io('Crafted_Defense_Buff').boost);
     const at = (endLevel: number) => {
-      const r = new BuildRules(gd, { ...b, endLevel });
+      const r = new BuildRules(gd, { ...build, endLevel });
       return r.slotRefusal(
         r.entries().find((e) => e.key === 'pick:3')!,
         0,
@@ -353,10 +354,10 @@ describe('requirement evaluator', () => {
 
 describe('rules pinned from the data', () => {
   it('allows one specialized pool (the set buy requirement and its message)', () => {
-    const b = blaster();
-    put(b, 13, 'Pool.Sorcery.Mystic_Flight');
+    const build = blaster();
+    put(build, 13, 'Pool.Sorcery.Mystic_Flight');
     const exp = gd.powerset(sid(gd, 'Pool.Experimentation'));
-    expect(new BuildRules(gd, b).newSetBlock(exp, 15)).toBe(
+    expect(new BuildRules(gd, build).newSetBlock(exp, 15)).toBe(
       'You can only have one Specialized power pool in your build.',
     );
   });
@@ -381,17 +382,17 @@ describe('rules pinned from the data', () => {
   });
 
   it("charges a toggle's endurance per second, less its End Reduction", () => {
-    const b = blaster();
-    put(b, 3, 'Pool.Leaping.Combat_Jumping');
-    expect(totals(b).enduranceUsePerSecond).toBeCloseTo(0.0325 / 0.5, 6); // 0.065
+    const build = blaster();
+    put(build, 3, 'Pool.Leaping.Combat_Jumping');
+    expect(totals(build).enduranceUsePerSecond).toBeCloseTo(0.0325 / 0.5, 6); // 0.065
     // a level-50 End Reduction IO: +42.38% (under ED): 0.065 / 1.4238 = 0.04565
-    put(b, 3, 'Pool.Leaping.Combat_Jumping', [io('Crafted_Endurance_Discount')]);
-    expect(totals(b).enduranceUsePerSecond).toBeCloseTo(0.065 / 1.42384, 4);
+    put(build, 3, 'Pool.Leaping.Combat_Jumping', [io('Crafted_Endurance_Discount')]);
+    expect(totals(build).enduranceUsePerSecond).toBeCloseTo(0.065 / 1.42384, 4);
   });
 
   it('makes superior archetype origin pieces 1.25 x the regular ones', () => {
-    const b = blaster();
-    const at = gd.archetype(b.at);
+    const build = blaster();
+    const at = gd.archetype(build.at);
     const flares = gd.power(pid(gd, 'Blaster_Ranged.Fire_Blast.Flares'));
     const reg = enhValues(gd, at, flares, io('Attuned_Blasters_Wrath_A'), 49);
     const sup = enhValues(gd, at, flares, io('Superior_Attuned_Superior_Blasters_Wrath_A'), 49);

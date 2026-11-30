@@ -98,12 +98,12 @@ describe('share links made today', () => {
     const { build, fixes } = checkBuild(gd, await decodeShare(g.link));
     expect(fixes).toEqual([]);
     expect(build).not.toBeNull();
-    const b = build!;
-    expect(gd.archetype(b.at).n).toBe(g.at);
-    expect(b.endLevel).toBe(g.endLevel);
-    expect(b.respecTo).toBe(g.respecTo);
-    expect(b.alignment).toBe(g.alignment ?? 'Hero');
-    expect(new BuildRules(gd, b).issues()).toEqual([]);
+    const checked = build!;
+    expect(gd.archetype(checked.at).n).toBe(g.at);
+    expect(checked.endLevel).toBe(g.endLevel);
+    expect(checked.respecTo).toBe(g.respecTo);
+    expect(checked.alignment).toBe(g.alignment ?? 'Hero');
+    expect(new BuildRules(gd, checked).issues()).toEqual([]);
   });
 });
 
@@ -120,8 +120,8 @@ describe('every power set levels to 50', () => {
       for (let k = 0; k < Math.max(pri.length, sec.length); k++) {
         const p = pri[k % pri.length]!;
         const s = sec[k % sec.length]!;
-        const b = walkTo50(gd, at.n, p.id, s.id);
-        const r = new BuildRules(gd, b);
+        const build = walkTo50(gd, at.n, p.id, s.id);
+        const r = new BuildRules(gd, build);
         const unplaced = [...new Set(gd.core.schedule.slot)].reduce((n, l) => n + r.slotsLeft([l]), 0);
         const issues = r.issues().map((x) => x.message);
         if (issues.length || unplaced)

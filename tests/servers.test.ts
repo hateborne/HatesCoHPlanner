@@ -34,7 +34,7 @@ const thunderspy = serverById('thunderspy')!;
 
 /** A small Homecoming build (one power) for the round trips below. */
 function sample() {
-  const b = newBuild({
+  const build = newBuild({
     dataVersion: gd.core.manifest.dataVersion,
     name: 'Server Test',
     at: gd.archetypeByName.get('class_blaster')!.id,
@@ -44,8 +44,8 @@ function sample() {
     secondary: sid(gd, 'Blaster_Support.Fire_Manipulation'),
     pickCount: gd.core.schedule.power.length,
   });
-  b.picks[0] = { power: pid(gd, 'Blaster_Ranged.Fire_Blast.Flares'), level: 0, slots: [{ level: 0 }] };
-  return b;
+  build.picks[0] = { power: pid(gd, 'Blaster_Ranged.Fire_Blast.Flares'), level: 0, slots: [{ level: 0 }] };
+  return build;
 }
 
 /** @return The same data, labelled as another server's (what a second server's data set would be). */
@@ -352,28 +352,28 @@ describe('builds and servers', () => {
   });
 
   it('marks only builds for another server, so Homecoming builds stay as they were', () => {
-    const b = sample();
-    expect('server' in b).toBe(false);
-    expect(withServer(b, 'homecoming')).toBe(b);
-    expect(withServer(b, undefined)).toBe(b);
-    expect(withServer(b, 'rebirth')).toEqual({ ...b, server: 'rebirth' });
-    expect('server' in newBuild({ ...b, server: 'homecoming', pickCount: 24 })).toBe(false);
-    expect(newBuild({ ...b, server: 'rebirth', pickCount: 24 }).server).toBe('rebirth');
+    const build = sample();
+    expect('server' in build).toBe(false);
+    expect(withServer(build, 'homecoming')).toBe(build);
+    expect(withServer(build, undefined)).toBe(build);
+    expect(withServer(build, 'rebirth')).toEqual({ ...build, server: 'rebirth' });
+    expect('server' in newBuild({ ...build, server: 'homecoming', pickCount: 24 })).toBe(false);
+    expect(newBuild({ ...build, server: 'rebirth', pickCount: 24 }).server).toBe('rebirth');
   });
 
   it('ties a checked build to the server of the data it was checked against', () => {
-    const b = sample();
-    const home = checkBuild(gd, { ...b, server: 'rebirth' }).build!;
+    const build = sample();
+    const home = checkBuild(gd, { ...build, server: 'rebirth' }).build!;
     expect(home).not.toBeNull();
     expect('server' in home).toBe(false);
-    const other = checkBuild(asServer(gd, 'rebirth'), b).build!;
+    const other = checkBuild(asServer(gd, 'rebirth'), build).build!;
     expect(other.server).toBe('rebirth');
   });
 
   it('keeps the server out of the share code: the address carries it', async () => {
-    const b = sample();
-    const code = await encodeShare(b);
-    expect(await encodeShare({ ...b, server: 'rebirth' })).toBe(code);
+    const build = sample();
+    const code = await encodeShare(build);
+    expect(await encodeShare({ ...build, server: 'rebirth' })).toBe(code);
     expect('server' in (await decodeShare(code))).toBe(false);
   });
 

@@ -237,7 +237,7 @@ interface Store {
     secondary: number;
     respecTo?: number;
   }): void;
-  setBuild(b: Build): void;
+  setBuild(build: Build): void;
   toSetup(): void;
   toOverview(): void;
   choosePower(power: number | undefined): void;
@@ -276,13 +276,13 @@ interface Store {
    * @raise ImportProblem when the build is refused (checkBuild); another Error when its game data
    *   won't load (a fault on the planner's side).
    */
-  openBuild(b: Build): Promise<void>;
+  openBuild(build: Build): Promise<void>;
   /**
    * openBuild(), telling the user in the dialog when the build can't be opened.
    *
    * @return Whether it opened.
    */
-  loadBuild(b: Build): Promise<boolean>;
+  loadBuild(build: Build): Promise<boolean>;
 }
 
 const STORAGE_KEY = 'hcp.current';
@@ -314,14 +314,16 @@ let linkWhileLoading = false;
 export const LOAD_FAILED = "Couldn't load the game data. Check your connection, then try again.";
 
 /** @return What ties patch notes to one build (they are dropped when another build opens; a rename keeps them). */
-function buildTag(b: Build): string {
-  return [...(b.server ? [b.server] : []), b.dataVersion, b.at, b.primary, b.secondary].join('|');
+function buildTag(build: Build): string {
+  return [...(build.server ? [build.server] : []), build.dataVersion, build.at, build.primary, build.secondary].join(
+    '|',
+  );
 }
 
 /** Remember (or forget) the current build's patch notes for this tab. */
-function persistNotes(n: PatchNotes | null, b: Build | undefined): void {
+function persistNotes(n: PatchNotes | null, build: Build | undefined): void {
   try {
-    if (n && b) sessionStorage.setItem(NOTES_KEY, JSON.stringify({ ...n, tag: buildTag(b) }));
+    if (n && build) sessionStorage.setItem(NOTES_KEY, JSON.stringify({ ...n, tag: buildTag(build) }));
     else sessionStorage.removeItem(NOTES_KEY);
   } catch {
     /* storage unavailable: the notes last until the page closes */
@@ -329,10 +331,10 @@ function persistNotes(n: PatchNotes | null, b: Build | undefined): void {
 }
 
 /** @return This tab's remembered patch notes, when they belong to this build. */
-function restoreNotes(b: Build): PatchNotes | null {
+function restoreNotes(build: Build): PatchNotes | null {
   try {
     const raw = JSON.parse(sessionStorage.getItem(NOTES_KEY) ?? 'null') as (PatchNotes & { tag?: string }) | null;
-    if (!raw || raw.tag !== buildTag(b) || typeof raw.title !== 'string' || !Array.isArray(raw.lines)) return null;
+    if (!raw || raw.tag !== buildTag(build) || typeof raw.title !== 'string' || !Array.isArray(raw.lines)) return null;
     return { title: raw.title, lines: raw.lines.filter((l): l is string => typeof l === 'string') };
   } catch {
     return null;
@@ -440,13 +442,13 @@ function prefetch(s: GameServer, version?: unknown): void {
 /**
  * The server a build is for.
  *
- * @param b The build.
+ * @param build The build.
  * @return Its server.
  * @raise ImportProblem when the site doesn't carry it.
  */
-function buildServer(b: Build): GameServer {
-  const s = serverById(serverOf(b));
-  if (!s) throw unknownServer(String(b.server));
+function buildServer(build: Build): GameServer {
+  const s = serverById(serverOf(build));
+  if (!s) throw unknownServer(String(build.server));
   return s;
 }
 
@@ -465,9 +467,9 @@ function missingNote(missing: string | undefined, used: GameVersion): string | u
  * most recent build (localStorage, what a brand-new tab starts from). The address bar carries it
  * too (see the #b= sync below).
  */
-function persist(b: Build | undefined): void {
-  if (!b) return;
-  const raw = JSON.stringify(b);
+function persist(build: Build | undefined): void {
+  if (!build) return;
+  const raw = JSON.stringify(build);
   try {
     sessionStorage.setItem(STORAGE_KEY, raw);
   } catch {
@@ -485,11 +487,11 @@ function persist(b: Build | undefined): void {
  * this tab's (another tab may have saved its own there since). The tab's saved copy is compared,
  * not the build in memory: some steps (Back while leveling) change the build without saving it.
  *
- * @param b The build being cleared, if any.
+ * @param build The build being cleared, if any.
  */
-function forget(b: Build | undefined): void {
-  if (!b) return;
-  let own: string | null = JSON.stringify(b);
+function forget(build: Build | undefined): void {
+  if (!build) return;
+  let own: string | null = JSON.stringify(build);
   try {
     own = sessionStorage.getItem(STORAGE_KEY) ?? own;
     sessionStorage.removeItem(STORAGE_KEY);
@@ -510,8 +512,8 @@ function storedBuilds(): Build[] {
   const read = (get: () => Storage) => {
     try {
       const raw = get().getItem(STORAGE_KEY);
-      const b: unknown = raw ? JSON.parse(raw) : undefined;
-      return b && typeof b === 'object' ? [b as Build] : [];
+      const build: unknown = raw ? JSON.parse(raw) : undefined;
+      return build && typeof build === 'object' ? [build as Build] : [];
     } catch {
       return [];
     }
@@ -524,10 +526,10 @@ function storedBuilds(): Build[] {
  * @return This tab's build, else the browser's most recent one, the first `accept` takes
  *   (unchecked: see checkBuild).
  */
-function restore(accept: (b: Build) => boolean = () => true): Build | undefined {
-  return storedBuilds().find((b) => {
+function restore(accept: (build: Build) => boolean = () => true): Build | undefined {
+  return storedBuilds().find((build) => {
     try {
-      return accept(b);
+      return accept(build);
     } catch {
       return false;
     }
@@ -544,10 +546,10 @@ function restore(accept: (b: Build) => boolean = () => true): Build | undefined 
  * @return It (unchecked: open it through loadBuild), or undefined.
  */
 export function rememberedBuild(): Build | undefined {
-  const b = restore();
+  const build = restore();
   // one with a power picked: checkBuild refuses to open a build without any, so there is nothing
   // to offer back (the same test the return question uses)
-  return b && hasPicks(b) ? b : undefined;
+  return build && hasPicks(build) ? build : undefined;
 }
 
 /**
@@ -596,9 +598,9 @@ export async function askOverRemembered(
  * @return True when it is the code of a remembered build for that server.
  */
 async function isRemembered(code: string, server: string): Promise<boolean> {
-  for (const b of storedBuilds()) {
+  for (const build of storedBuilds()) {
     try {
-      if (serverOf(b) === server && (await encodeShare(b)) === code) return true;
+      if (serverOf(build) === server && (await encodeShare(build)) === code) return true;
     } catch {
       /* a damaged remembered build is nobody's code */
     }
@@ -610,13 +612,13 @@ async function isRemembered(code: string, server: string): Promise<boolean> {
  * @return Whether a remembered build has a power picked (one with none is nothing to continue:
  *   checkBuild drops it).
  */
-function hasPicks(b: Build): boolean {
-  return Array.isArray(b.picks) && b.picks.some((p) => p);
+function hasPicks(build: Build): boolean {
+  return Array.isArray(build.picks) && build.picks.some((p) => p);
 }
 
 /** @return The resume button's label for a build ('Continue "Fire Guy"', 'on Thunderspy'). */
-function resumeLabel(b: Build, server: GameServer): ResumeLabel {
-  const name = cleanName(b.name).trim();
+function resumeLabel(build: Build, server: GameServer): ResumeLabel {
+  const name = cleanName(build.name).trim();
   return { build: name ? `Continue "${name}"` : 'Continue your last build', server: `on ${server.label}` };
 }
 
@@ -658,8 +660,8 @@ export function previewBuild(gd: GameData, steps: LevelStep[], l: LevelContext):
   const step = stepsOf(steps, l)[l.step];
   if (!step) return l.base;
   if (l.sub === 'slots') {
-    let b = l.base;
-    const entries = new BuildRules(gd, b).entries();
+    let build = l.base;
+    const entries = new BuildRules(gd, build).entries();
     const pending = l.pendingSlots.map((key) => entries.find((x) => x.key === key));
     const span = new Set(step.slotLevels ?? []);
     // a freed-slot screen offers exactly the freed levels: other slots at those levels aren't its own
@@ -672,9 +674,9 @@ export function previewBuild(gd: GameData, steps: LevelStep[], l: LevelContext):
       taken,
     );
     pending.forEach((e, i) => {
-      if (e) b = addSlot(b, e.key, levels[i]!, e.level);
+      if (e) build = addSlot(build, e.key, levels[i]!, e.level);
     });
-    return b;
+    return build;
   }
   const pick = currentPick(steps, l);
   if (l.pendingPower === undefined || pick < 0) return l.base;
@@ -706,12 +708,12 @@ export function previewBuild(gd: GameData, steps: LevelStep[], l: LevelContext):
  * @param gd Game data.
  * @param steps The leveling steps.
  * @param l The screen being finished.
- * @param b The build it made (previewBuild).
+ * @param build The build it made (previewBuild).
  * @return The build to keep.
  */
-function booked(gd: GameData, steps: LevelStep[], l: LevelContext, b: Build): Build {
+function booked(gd: GameData, steps: LevelStep[], l: LevelContext, build: Build): Build {
   const step = stepsOf(steps, l)[l.step];
-  const top = b.respecTo;
+  const top = build.respecTo;
   if (
     l.sub !== 'slots' ||
     !l.flow ||
@@ -720,8 +722,8 @@ function booked(gd: GameData, steps: LevelStep[], l: LevelContext, b: Build): Bu
     top === undefined ||
     !l.pendingSlots.length
   )
-    return b;
-  return stepSlotLevels(step).some((lv) => lv <= top) ? rebookRespecSlots(gd, b) : b;
+    return build;
+  return stepSlotLevels(step).some((lv) => lv <= top) ? rebookRespecSlots(gd, build) : build;
 }
 
 /**
@@ -732,32 +734,33 @@ function booked(gd: GameData, steps: LevelStep[], l: LevelContext, b: Build): Bu
  * @param order Pick indices in the order the flow asks them (default: index order).
  */
 function withoutLevel(
-  b: Build,
+  build: Build,
   step: LevelStep,
   pick: number | null,
   dropLater: boolean,
   keepEnhanced = false,
   order?: number[],
 ): Build {
-  const nb = cloneBuild(b);
+  const updated = cloneBuild(build);
   const levels = stepSlotLevels(step);
   const first = Math.min(...levels);
   // "later" follows the flow's own order (a respec asks level 1's pick 1 before pick 0)
   const rank = (i: number) => (order ? order.indexOf(i) : i);
-  if (pick !== null) nb.picks = nb.picks.map((p, i) => (i === pick || (dropLater && rank(i) > rank(pick)) ? null : p));
-  else if (dropLater) nb.picks = nb.picks.map((p) => (p && p.level > step.level ? null : p));
+  if (pick !== null)
+    updated.picks = updated.picks.map((p, i) => (i === pick || (dropLater && rank(i) > rank(pick)) ? null : p));
+  else if (dropLater) updated.picks = updated.picks.map((p) => (p && p.level > step.level ? null : p));
   const drop = (lvl: number) => (dropLater ? lvl >= first : levels.includes(lvl));
   const filt = <T extends { level: number; enh?: unknown }>(slots: T[]) =>
     slots.filter((s, i) => i === 0 || !drop(s.level) || (keepEnhanced && !!s.enh));
-  for (const p of nb.picks) if (p) p.slots = filt(p.slots);
-  for (const g of Object.values(nb.granted)) g.slots = filt(g.slots);
-  return nb;
+  for (const p of updated.picks) if (p) p.slots = filt(p.slots);
+  for (const g of Object.values(updated.granted)) g.slots = filt(g.slots);
+  return updated;
 }
 
 /** @return Entry keys of the slots gained at these levels, one per slot (only empty ones if asked). */
-function slotKeysAt(gd: GameData, b: Build, levels: number[], emptyOnly = false): string[] {
+function slotKeysAt(gd: GameData, build: Build, levels: number[], emptyOnly = false): string[] {
   const keys: string[] = [];
-  for (const e of new BuildRules(gd, b).entries()) {
+  for (const e of new BuildRules(gd, build).entries()) {
     e.slots.forEach((s, i) => {
       if (i > 0 && levels.includes(s.level) && !(emptyOnly && s.enh)) keys.push(e.key);
     });
@@ -768,16 +771,16 @@ function slotKeysAt(gd: GameData, b: Build, levels: number[], emptyOnly = false)
 /** @return Whether undoing a level (and, with dropLater, everything after it) would discard an enhancement. */
 function dropsEnhancements(
   gd: GameData,
-  b: Build,
+  build: Build,
   step: LevelStep,
   pick: number | null,
   dropLater: boolean,
   order?: number[],
 ): boolean {
-  const after = withoutLevel(b, step, pick, dropLater, false, order);
-  const count = (x: Build) =>
-    new BuildRules(gd, x).entries().reduce((n, e) => n + e.slots.filter((s) => s.enh).length, 0);
-  return count(after) < count(b);
+  const after = withoutLevel(build, step, pick, dropLater, false, order);
+  const count = (given: Build) =>
+    new BuildRules(gd, given).entries().reduce((n, e) => n + e.slots.filter((s) => s.enh).length, 0);
+  return count(after) < count(build);
 }
 
 /**
@@ -833,8 +836,8 @@ function writeSwitch(key: string, on: boolean): void {
  * @return The build as it reaches the overview from leveling: its pieces raised to the cap when Max
  *   Slot/Build Level is on.
  */
-function atOverview(gd: GameData, b: Build): Build {
-  return useStore.getState().enhAtCap ? raiseToCap(gd, b) : b;
+function atOverview(gd: GameData, build: Build): Build {
+  return useStore.getState().enhAtCap ? raiseToCap(gd, build) : build;
 }
 
 /**
@@ -843,12 +846,12 @@ function atOverview(gd: GameData, b: Build): Build {
  * (a power the old one granted).
  *
  * @param gd Game data.
- * @param b The build before the swap.
+ * @param build The build before the swap.
  * @param p The piece.
  * @param pickKey The swapped pick's entry key.
  * @return The line.
  */
-function swapPieceLabel(gd: GameData, b: Build, p: SwapPiece, pickKey: string): string {
+function swapPieceLabel(gd: GameData, build: Build, p: SwapPiece, pickKey: string): string {
   const boost = gd.powerById.get(p.enh.boost);
   if (!boost) return 'Unknown enhancement';
   const ref = gd.boostSetOf.get(boost.id);
@@ -869,7 +872,7 @@ function swapPieceLabel(gd: GameData, b: Build, p: SwapPiece, pickKey: string): 
   const where =
     p.key === pickKey
       ? ''
-      : ` (in ${new BuildRules(gd, b).entries().find((e) => e.key === p.key)?.power.dn ?? 'a granted power'})`;
+      : ` (in ${new BuildRules(gd, build).entries().find((e) => e.key === p.key)?.power.dn ?? 'a granted power'})`;
   return `${name}${label ? ` (${label})` : ''}${where}`;
 }
 
@@ -890,8 +893,8 @@ export function startsMuted(stored: string | null): boolean {
 }
 
 /** @return Whether a step's picks are made and its slots (if it grants any) are all placed. */
-function stepDone(rules: BuildRules, b: Build, s: LevelStep): boolean {
-  return s.picks.every((k) => b.picks[k]) && (s.slots === 0 || rules.slotsLeft(stepSlotLevels(s)) <= 0);
+function stepDone(rules: BuildRules, build: Build, s: LevelStep): boolean {
+  return s.picks.every((k) => build.picks[k]) && (s.slots === 0 || rules.slotsLeft(stepSlotLevels(s)) <= 0);
 }
 
 /**
@@ -900,37 +903,37 @@ function stepDone(rules: BuildRules, b: Build, s: LevelStep): boolean {
  * (powers, then slots), after which leveling goes on.
  *
  * @param gd Game data.
- * @param b The build.
+ * @param build The build.
  * @param steps The leveling steps.
  * @return The respec flow (undefined when leveling), the step's index in it and the step; null
  *   when every step is done.
  */
 export function continueTarget(
   gd: GameData,
-  b: Build,
+  build: Build,
   steps: LevelStep[],
 ): { flow: LevelStep[] | undefined; step: number; target: LevelStep } | null {
-  const rules = new BuildRules(gd, b);
-  const rflow = b.respecTo !== undefined ? respecSteps(steps, b.respecTo) : undefined;
-  const ri = rflow ? rflow.findIndex((s) => !stepDone(rules, b, s)) : -1;
+  const rules = new BuildRules(gd, build);
+  const rflow = build.respecTo !== undefined ? respecSteps(steps, build.respecTo) : undefined;
+  const ri = rflow ? rflow.findIndex((s) => !stepDone(rules, build, s)) : -1;
   const flow = ri >= 0 ? rflow : undefined;
-  const step = flow ? ri : steps.findIndex((s) => !stepDone(rules, b, s));
+  const step = flow ? ri : steps.findIndex((s) => !stepDone(rules, build, s));
   return step < 0 ? null : { flow, step, target: (flow ?? steps)[step]! };
 }
 
 /** @return Whether a Respec build still has powers or slots to place (it offers Continue Respec). */
-export function respecUnfinished(gd: GameData, b: Build, steps: LevelStep[]): boolean {
-  if (b.respecTo === undefined) return false;
-  const rules = new BuildRules(gd, b);
-  return respecSteps(steps, b.respecTo).some((s) => !stepDone(rules, b, s));
+export function respecUnfinished(gd: GameData, build: Build, steps: LevelStep[]): boolean {
+  if (build.respecTo === undefined) return false;
+  const rules = new BuildRules(gd, build);
+  return respecSteps(steps, build.respecTo).some((s) => !stepDone(rules, build, s));
 }
 
 /**
  * @return Whether a pick is in a Respec build's respec (at or below its respec level): there the
  *   player is trusted more (the respec flow, Advanced Respec); picks after it level as usual.
  */
-export function inRespec(gd: GameData, b: Build, pick: number): boolean {
-  return b.respecTo !== undefined && (gd.core.schedule.power[pick] ?? MAX_LEVEL) <= b.respecTo;
+export function inRespec(gd: GameData, build: Build, pick: number): boolean {
+  return build.respecTo !== undefined && (gd.core.schedule.power[pick] ?? MAX_LEVEL) <= build.respecTo;
 }
 
 /**
@@ -1048,11 +1051,11 @@ async function finishSwap(gd: GameData, steps: LevelStep[], level: LevelContext)
  * then the next pick of a reopened level (`then`), on its own power screen.
  *
  * @param orig The build before the swap (Cancel on the slot screen restores it).
- * @param b The build after it.
+ * @param build The build after it.
  * @param freed The freed slots' levels, one per slot.
  * @param then Picks to reopen next (level 1's orb: its secondary pick).
  */
-function finishWith(orig: Build, b: Build, freed: number[], then?: number[]): void {
+function finishWith(orig: Build, build: Build, freed: number[], then?: number[]): void {
   if (freed.length) {
     // one screen for the freed slots, each keeping its own level (previewBuild spreads them)
     const levels = [...freed].sort((x, y) => x - y);
@@ -1063,7 +1066,7 @@ function finishWith(orig: Build, b: Build, freed: number[], then?: number[]): vo
         pickInStep: 0,
         mode: 'edit',
         sub: 'slots',
-        base: b,
+        base: build,
         orig,
         pendingSlots: [],
         flow: [step],
@@ -1073,8 +1076,8 @@ function finishWith(orig: Build, b: Build, freed: number[], then?: number[]): vo
     });
     return;
   }
-  persist(b);
-  useStore.setState({ build: b, view: 'overview', level: undefined });
+  persist(build);
+  useStore.setState({ build, view: 'overview', level: undefined });
   openNext(then);
 }
 
@@ -1429,23 +1432,23 @@ export const useStore = create<Store>((set, get) => ({
     }
   },
 
-  async openBuild(b) {
-    const server = buildServer(b);
+  async openBuild(build) {
+    const server = buildServer(build);
     const versions = await versionsFor(server);
-    const { version, missing } = resolveVersion(versions, b.dataVersion);
+    const { version, missing } = resolveVersion(versions, build.dataVersion);
     const gd = await dataFor(server, version);
     // checked before it replaces anything: an unusable build is refused, a repairable one repaired
-    const { build: nb, fixes } = checkBuild(gd, b);
-    if (!nb) throw refusedBuild(fixes);
+    const { build: checked, fixes } = checkBuild(gd, build);
+    if (!checked) throw refusedBuild(fixes);
     if (fixes.length) console.warn('build repaired:', fixes);
-    persist(nb);
+    persist(checked);
     persistNotes(null, undefined);
     set({
       server: server.id,
       versions,
       gd,
       steps: levelSteps(gd.core),
-      build: nb,
+      build: checked,
       view: 'overview',
       level: undefined,
       menuOpen: false,
@@ -1458,9 +1461,9 @@ export const useStore = create<Store>((set, get) => ({
     if (note) get().notify(note);
   },
 
-  async loadBuild(b) {
+  async loadBuild(build) {
     try {
-      await get().openBuild(b);
+      await get().openBuild(build);
       return true;
     } catch (e) {
       const f = describeImportFailure(e, "Couldn't open that build", "Couldn't open the build");
@@ -1738,29 +1741,29 @@ export const useStore = create<Store>((set, get) => ({
     // Respec build only, to that level at least (respecOnlyNote)
     const forced = levelUpRespec(gd, at);
     const respecTo = forced === undefined ? args.respecTo : Math.max(args.respecTo ?? MAX_LEVEL, forced);
-    const b = newBuild({
+    const build = newBuild({
       ...args,
       respecTo,
       server: gd.server,
       dataVersion: gd.core.manifest.dataVersion,
       pickCount: gd.core.schedule.power.length,
     });
-    persist(b);
+    persist(build);
     persistNotes(null, undefined);
     const flow = respecTo !== undefined ? respecSteps(get().steps, respecTo) : undefined;
     set({
-      build: b,
+      build,
       view: 'level',
-      level: { step: 0, pickInStep: 0, mode: 'wizard', sub: 'power', base: b, orig: b, pendingSlots: [], flow },
+      level: { step: 0, pickInStep: 0, mode: 'wizard', sub: 'power', base: build, orig: build, pendingSlots: [], flow },
       poolsBlinked: false,
       epicBlinked: false,
       patchNotes: null,
     });
   },
 
-  setBuild(b) {
-    persist(b);
-    set({ build: b });
+  setBuild(build) {
+    persist(build);
+    set({ build });
   },
 
   toSetup() {
@@ -1825,10 +1828,10 @@ export const useStore = create<Store>((set, get) => ({
       void finishSwap(gd, steps, level);
       return;
     }
-    const b = booked(gd, steps, level, previewBuild(gd, steps, level));
-    persist(b);
+    const build = booked(gd, steps, level, previewBuild(gd, steps, level));
+    persist(build);
     if (level.mode === 'edit') {
-      set({ build: b, view: 'overview', level: undefined });
+      set({ build, view: 'overview', level: undefined });
       openNext(level.then);
       return;
     }
@@ -1841,8 +1844,15 @@ export const useStore = create<Store>((set, get) => ({
       pickInStep++;
     } else if (level.sub !== 'slots' && current && current.slots > 0) {
       set({
-        build: b,
-        level: { ...level, base: b, sub: 'slots', pendingPower: undefined, pendingSet: undefined, pendingSlots: [] },
+        build,
+        level: {
+          ...level,
+          base: build,
+          sub: 'slots',
+          pendingPower: undefined,
+          pendingSet: undefined,
+          pendingSlots: [],
+        },
       });
       return;
     } else {
@@ -1851,20 +1861,20 @@ export const useStore = create<Store>((set, get) => ({
     }
     const next = flow[step];
     if (!next) {
-      const done = atOverview(gd, b);
+      const done = atOverview(gd, build);
       persist(done);
       set({ build: done, view: 'overview', level: undefined });
       return;
     }
     set({
-      build: b,
+      build,
       level: {
         step,
         pickInStep,
         mode: 'wizard',
         sub: next.picks.length ? 'power' : 'slots',
-        base: b,
-        orig: b,
+        base: build,
+        orig: build,
         pendingSlots: [],
         flow: level.flow,
       },
@@ -1998,12 +2008,12 @@ export const useStore = create<Store>((set, get) => ({
     if (!step) return;
     const now = previewBuild(gd, steps, level);
     // a respec stopped on its slot screens has every power: it ends at its respec level
-    const b = atOverview(gd, {
+    const build = atOverview(gd, {
       ...now,
       endLevel: level.flow && !step.picks.length ? (now.respecTo ?? 49) : step.level,
     });
-    persist(b);
-    set({ build: b, view: 'overview', level: undefined, menuOpen: openMenu });
+    persist(build);
+    set({ build, view: 'overview', level: undefined, menuOpen: openMenu });
   },
 
   continueLeveling() {
@@ -2012,14 +2022,14 @@ export const useStore = create<Store>((set, get) => ({
     const where = continueTarget(gd, build, steps);
     if (!where) return;
     const { flow, step, target } = where;
-    const b = cloneBuild(build);
-    if (flow) b.endLevel = build.respecTo! < 49 ? build.respecTo : undefined;
-    else delete b.endLevel;
-    persist(b);
-    const firstPick = target.picks.findIndex((k) => !b.picks[k]);
+    const updated = cloneBuild(build);
+    if (flow) updated.endLevel = build.respecTo! < 49 ? build.respecTo : undefined;
+    else delete updated.endLevel;
+    persist(updated);
+    const firstPick = target.picks.findIndex((k) => !updated.picks[k]);
     const sub: LevelSub = firstPick >= 0 ? 'power' : 'slots';
-    const pendingSlots = sub === 'slots' ? slotKeysAt(gd, b, stepSlotLevels(target), true) : [];
-    const base = sub === 'slots' ? withoutLevel(b, target, null, false, true) : b;
+    const pendingSlots = sub === 'slots' ? slotKeysAt(gd, updated, stepSlotLevels(target), true) : [];
+    const base = sub === 'slots' ? withoutLevel(updated, target, null, false, true) : updated;
     set({
       build: base,
       view: 'level',
@@ -2066,12 +2076,12 @@ if (typeof window !== 'undefined') {
   let timer = 0;
   useStore.subscribe((s, previous) => {
     if (s.build === previous.build || !s.build) return;
-    const b = s.build;
+    const build = s.build;
     window.clearTimeout(timer);
     timer = window.setTimeout(() => {
-      void encodeShare(b)
+      void encodeShare(build)
         .then((code) => {
-          if (useStore.getState().build !== b) return;
+          if (useStore.getState().build !== build) return;
           const want = `${addressPath(useStore.getState())}${location.search}#b=${code}`;
           // replaceState fires no hashchange, so this doesn't reload the build
           if (`${location.pathname}${location.search}${location.hash}` !== want)
@@ -2124,8 +2134,8 @@ if (typeof window !== 'undefined') {
 
 // The tab's title names the build ("HCP: <name>"), so a bookmark or a copied tab carries the name
 if (typeof document !== 'undefined') {
-  const showTitle = (b: Build | undefined) => {
-    const t = tabTitle(b?.name);
+  const showTitle = (build: Build | undefined) => {
+    const t = tabTitle(build?.name);
     if (document.title !== t) document.title = t;
   };
   showTitle(useStore.getState().build);
@@ -2161,15 +2171,15 @@ export function readPastedLink(): void {
     ? Promise.reject(unknownServer(named.unknown))
     : decodeShare(m[1]!).then((d) => withServer(d, shareServer(named, d.dataVersion)));
   void decoding.then(
-    async (b) => {
+    async (linked) => {
       // the build open now, after the waits above (it may have changed meanwhile)
       const current = useStore.getState().build;
       // the link's name isn't checked yet: shown as the planner would keep it
-      const incoming = cleanName(b.name) ? `"${cleanName(b.name)}"` : 'another build';
+      const incoming = cleanName(linked.name) ? `"${cleanName(linked.name)}"` : 'another build';
       // as the Build menu does: a build with work is only replaced once the user agrees (and the
       // link to the build already open replaces nothing)
       if (current && hasWork(current)) {
-        if ((await encodeShare(current)) === m[1] && serverOf(current) === serverOf(b)) return;
+        if ((await encodeShare(current)) === m[1] && serverOf(current) === serverOf(linked)) return;
         const keep = await saveFirstText(current);
         const ok = await useStore.getState().askConfirm({
           title: 'Replace the current build?',
@@ -2199,7 +2209,7 @@ export function readPastedLink(): void {
           return;
         }
       }
-      await loadBuild(b); // loads its game version, checks it first, and says when it can't
+      await loadBuild(linked); // loads its game version, checks it first, and says when it can't
     },
     (e: unknown) => {
       // a bad link leaves the current build alone, and says why
@@ -2344,13 +2354,13 @@ export function warnInvalidPair(): void {
     console.error("couldn't check the build's power sets", e);
   }
   if (!problem || !build) return;
-  const r = reopening;
+  const reopened = reopening;
   if (
-    r &&
-    serverOf(r) === serverOf(build) &&
-    r.at === build.at &&
-    r.primary === build.primary &&
-    r.secondary === build.secondary
+    reopened &&
+    serverOf(reopened) === serverOf(build) &&
+    reopened.at === build.at &&
+    reopened.primary === build.primary &&
+    reopened.secondary === build.secondary
   )
     return;
   const text = `${problem}. The game won't start a character with these two sets, so this build's level 1 powers can't be picked (they're flagged in red). The build is kept as it is. To play it, start a new build with sets that go together.`;
