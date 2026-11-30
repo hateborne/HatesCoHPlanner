@@ -91,9 +91,10 @@ The list is complete: nothing else is shortened.
 | `dx`, `dy`, `cx`, `cy` | an offset, a centre | 37 | `barCX` becomes `barCx`, `headCX` `headingCx` |
 | `rect` | a rectangle as numbers, the browser's word (`DOMRect`) | `Rect`, `StageRect` | |
 | `attrib` | an attribute, as the game writes it (`AttribMod`) | 41 | `attr` (15 + 6 in Python) goes |
-| `enh` | a slotted enhancement (`SlottedEnh`; section 3) | not counted | never an enhancement as the data defines it, which is a `boost` |
+| `enh` | a slotted enhancement (`SlottedEnh`; section 3) | not counted | never an enhancement as the data defines it, which is a `boost`; a value with enhancements in is `enhanced` (`enhancedRecharge`, not `enhRech`) |
 | `args` | a function's arguments | about 10 | the full word `arguments` is JavaScript's own |
 | `info` | the power info, as the game names its window | 75 | |
+| `mez` | a control effect (hold, stun, sleep, ...), as the game and its players name it | 7 | `MEZ`, `MEZ_NAMES`, `mezKeys` |
 
 **Acronyms are words**, not short forms: `hp`, `ppm`, `pvp`, `pve`, `aoe`, `url`, `json`, `html`,
 `css`, `rgb`, `px`, `ms`, `ui`, `db`, `mbd` (the Mids file type).
@@ -101,6 +102,10 @@ The list is complete: nothing else is shortened.
 **Words a library owns** stay as the library spells them where they are its own: React's `ref`,
 `props`, `key`, `className`; the DOM's `src`, `zIndex` and the other style names; Playwright's
 `page`.
+
+**The client's own prefixes** stay in the power info's lines, which are ported from the client's
+source statement by statement: `f` (a number) and `pch` (a text), as in `fMagnitude`, `fDuration`,
+`pchMagnitude`, `pchTail`. Nowhere else.
 
 **Type names spell the word out**: `gd: GameData`, `ctx: EvalContext`,
 `at: Archetype`. So `LevelCtx` becomes `LevelContext`, `StageCtx` becomes `StageContext`.
@@ -114,16 +119,18 @@ Everything else in full. The short forms in the code that go:
 | `idx` | `index` | 13 / 18 |
 | `dmg` | `damage` | 23 / 0 |
 | `rech` | `recharge` | 38 / 0 |
-| `end` (endurance) | `endurance` | about 60 / 3 (`endLevel` is the other `end` and is stored) |
+| the set finder's strings `'out'`, `'acc'`, `'rech'`, `'end'`, `'ctrl'` | `'output'`, `'accuracy'`, `'recharge'`, `'endurance'` (an aspect) and `'control'` (a role), in the channels too (`'control.output'`). They are not the stored line keys `'acc'` and `'rech'`, which keep their spelling | 5 / 0 |
+| `end` (endurance) | `endurance` (`enduranceMax`, `enduranceUse`, `enduranceDiscount`) | about 60 / 3 (`endLevel` is the other `end` and is stored; an end level, an edge and an ending keep the word `end`) |
 | `acc` | `accuracy` | 25 / 0 (the two `acc` that are running sums become `sums`) |
 | `def` (defense) | `defense` | about 22 / 0 |
 | `Def` (definition: `RecipeDef`, `SalvageDef`, `GoalDef`) | `Definition` | 8 / 6 |
 | `res` (resistance) | `resistance` | about 15 / 0 |
 | `res` (a result) | `result` | 11 / 8 |
 | `regen`, `recov` | `regeneration`, `recovery` | 4 / 0 |
+| `rng`, `prot` | `range`, `protection` | 1, 1 / 0 |
 | `str` (strength) | `strength` | 14 / 0 |
 | `str`, `txt` (a string) | `text`; `String` where the name is about the type (`isString`, `popString`, `optionalString`) | about 15 / 2 |
-| `mag`, `dur`, `ch`, `sc` | `magnitude`, `duration`, `chance`, `scale` | 18, 24, 12, 28 / 0, 0, 1, 0 |
+| `mag`, `dur`, `ch`, `sc` | `magnitude`, `duration`, `chance`, `scale`; a `ch` that is a channel or a character and a `sc` that is a score say so (`channel`, `character`, `score`) | 18, 24, 12, 28 / 0, 0, 1, 0 |
 | `req`, `reqs`, `requires` as a noun | `requirement`, `requirements` (`evalRequires` becomes `evalRequirement`); a `req` that is a request is `request` | 16 / 9, and the `requires` names |
 | `tbl` | `table` | 18 / 2 |
 | `cat` | `category` | 18 / 4 |

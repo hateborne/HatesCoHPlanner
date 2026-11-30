@@ -14,8 +14,8 @@ import { loadData, pid, sid } from './helpers/data.ts';
 const gd = loadData();
 const steps = levelSteps(gd.core);
 const P = gd.core.schedule.power;
-const DMG = pid(gd, 'Boosts.Crafted_Damage.Crafted_Damage');
-const RECH = pid(gd, 'Boosts.Crafted_Recharge.Crafted_Recharge');
+const DAMAGE_BOOST = pid(gd, 'Boosts.Crafted_Damage.Crafted_Damage');
+const RECHARGE_BOOST = pid(gd, 'Boosts.Crafted_Recharge.Crafted_Recharge');
 const BOLT = pid(gd, 'Peacebringer_Offensive.Luminous_Blast.Gleaming_Bolt');
 const INNER_LIGHT = pid(gd, 'Peacebringer_Offensive.Luminous_Blast.Build_Up');
 const QUANTUM = pid(gd, 'Peacebringer_Defensive.Luminous_Aura.Quantum_Boost');
@@ -40,8 +40,8 @@ function peacebringer(respecTo?: number): Build {
     power: BOLT,
     level: P[0]!,
     slots: [
-      { level: 0, enh: { boost: DMG, ioLevel: 49 } },
-      { level: S1!, enh: { boost: RECH, ioLevel: 49 } },
+      { level: 0, enh: { boost: DAMAGE_BOOST, ioLevel: 49 } },
+      { level: S1!, enh: { boost: RECHARGE_BOOST, ioLevel: 49 } },
       { level: S1! },
     ],
   };
@@ -98,7 +98,7 @@ describe('swapping a power on the overview', () => {
     await tick();
     expect(store().view).toBe('overview');
     expect(store().build!.picks[0]!.power).toBe(INNER_LIGHT);
-    expect(store().build!.picks[0]!.slots.map((s) => s.enh?.boost)).toEqual([undefined, RECH, undefined]);
+    expect(store().build!.picks[0]!.slots.map((s) => s.enh?.boost)).toEqual([undefined, RECHARGE_BOOST, undefined]);
   });
 
   it("asks nothing when the swap drops nothing (a power that isn't slotted)", async () => {
@@ -163,12 +163,16 @@ describe('taking a power the build has later at an earlier pick', () => {
       power: CJ,
       level: P[3]!,
       slots: [
-        { level: P[3]!, enh: { boost: RECH, ioLevel: 49 } },
-        { level: slotBetween, enh: { boost: RECH, ioLevel: 49 } },
+        { level: P[3]!, enh: { boost: RECHARGE_BOOST, ioLevel: 49 } },
+        { level: slotBetween, enh: { boost: RECHARGE_BOOST, ioLevel: 49 } },
         { level: slotAfter },
       ],
     };
-    build.picks[6] = { power: GLINT, level: P[6]!, slots: [{ level: P[6]!, enh: { boost: DMG, ioLevel: 49 } }] };
+    build.picks[6] = {
+      power: GLINT,
+      level: P[6]!,
+      slots: [{ level: P[6]!, enh: { boost: DAMAGE_BOOST, ioLevel: 49 } }],
+    };
     return build;
   }
 
@@ -194,12 +198,12 @@ describe('taking a power the build has later at an earlier pick', () => {
     expect(build.picks[3]).toEqual({
       power: GLINT,
       level: P[3],
-      slots: [{ level: P[3], enh: { boost: DMG, ioLevel: 49 } }],
+      slots: [{ level: P[3], enh: { boost: DAMAGE_BOOST, ioLevel: 49 } }],
     });
     expect(build.picks[6]).toEqual({
       power: CJ,
       level: P[6],
-      slots: [{ level: P[6], enh: { boost: RECH, ioLevel: 49 } }, { level: slotAfter }],
+      slots: [{ level: P[6], enh: { boost: RECHARGE_BOOST, ioLevel: 49 } }, { level: slotAfter }],
       on: undefined,
     });
   });
@@ -322,7 +326,11 @@ describe('taking a power the build has later at an earlier pick', () => {
   it('a pick chosen again may take a power the build has later still, chaining on to that pick', async () => {
     const HASTEN = pid(gd, 'Pool.Speed.Hasten');
     const orig = makeBuild(49);
-    orig.picks[9] = { power: HASTEN, level: P[9]!, slots: [{ level: P[9]!, enh: { boost: RECH, ioLevel: 49 } }] };
+    orig.picks[9] = {
+      power: HASTEN,
+      level: P[9]!,
+      slots: [{ level: P[9]!, enh: { boost: RECHARGE_BOOST, ioLevel: 49 } }],
+    };
     swap(orig, 3, GLINT);
     store().closeConfirm(true);
     await tick();
@@ -348,7 +356,7 @@ describe('taking a power the build has later at an earlier pick', () => {
     expect([l.sub, l.mode, l.chain?.freed]).toEqual(['power', 'edit', [slotBetween, slotAfter]]);
     expect(steps[l.step]!.picks[l.pickInStep]).toBe(9);
     expect(l.base.picks[6]).toMatchObject({ power: HASTEN, level: P[6] });
-    expect(l.base.picks[6]!.slots[0]!.enh?.boost).toBe(RECH); // it moves with its enhancement
+    expect(l.base.picks[6]!.slots[0]!.enh?.boost).toBe(RECHARGE_BOOST); // it moves with its enhancement
     expect(l.orig).toBe(orig);
     store().choosePower(CJ);
     store().finishLevel();
@@ -377,9 +385,9 @@ describe('review fixes', () => {
     const after = gd.core.schedule.slot.find((l) => l > P[6]!)!;
     build.granted[BOLT] = {
       slots: [
-        { level: P[3]!, enh: { boost: RECH, ioLevel: 49 } },
-        { level: between, enh: { boost: DMG, ioLevel: 49 } },
-        { level: after, enh: { boost: DMG, ioLevel: 49 } },
+        { level: P[3]!, enh: { boost: RECHARGE_BOOST, ioLevel: 49 } },
+        { level: between, enh: { boost: DAMAGE_BOOST, ioLevel: 49 } },
+        { level: after, enh: { boost: DAMAGE_BOOST, ioLevel: 49 } },
       ],
     };
     swap(build, 3, GLINT);
@@ -392,8 +400,8 @@ describe('review fixes', () => {
     await tick();
     const base = store().level!.base;
     expect(base.granted[BOLT]!.slots).toEqual([
-      { level: P[3]!, enh: { boost: RECH, ioLevel: 49 } },
-      { level: after, enh: { boost: DMG, ioLevel: 49 } },
+      { level: P[3]!, enh: { boost: RECHARGE_BOOST, ioLevel: 49 } },
+      { level: after, enh: { boost: DAMAGE_BOOST, ioLevel: 49 } },
     ]);
     expect(store().level!.flow![0]!.slotLevels).toEqual([between]);
   });

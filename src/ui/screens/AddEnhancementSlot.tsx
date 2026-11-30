@@ -195,7 +195,7 @@ function PowInfoBox({ power, set, skin }: { power?: Power; set?: Powerset; skin:
   const px = 14 * S;
   const textStyle = { fontFamily: "'Montreal'", fontSize: px, lineHeight: `${Math.round(1.255 * px)}px` };
   const name = power?.dn.toUpperCase() ?? '';
-  const nameSc = Math.min(1, fitScale(FONTS.title_14, name, vx(width)));
+  const nameScale = Math.min(1, fitScale(FONTS.title_14, name, vx(width)));
   const headerH = Math.max(75, 30 + h1 + Math.round(1.255 * px) + 5);
   return (
     <>
@@ -205,7 +205,7 @@ function PowInfoBox({ power, set, skin }: { power?: Power; set?: Powerset; skin:
         <>
           <GameText
             font="title_14"
-            scale={nameSc}
+            scale={nameScale}
             x={vx(tx) + 80 * S}
             y={vy(ty) + 28 * S}
             colors={['#ffffff', '#ffffff']}

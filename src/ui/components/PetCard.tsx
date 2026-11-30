@@ -95,7 +95,7 @@ export function petCount(sources: readonly PetSource[]): string {
 /** @return A source's line: the power, whom it is used on, how many, over and for how long ("Battle Drones: x3"). */
 function sourceText(s: PetSource): string {
   const n = s.count ? `x${s.count}${s.extra ? ` (up to ${s.extra} more)` : ''}` : `up to ${s.extra}`;
-  return `${s.from}${s.on ? ` on a ${s.on}` : ''}: ${n}${s.over ? ` over ${prettyDuration(s.over)}` : ''}${s.dur ? `, for ${prettyDuration(s.dur)}` : ''}`;
+  return `${s.from}${s.on ? ` on a ${s.on}` : ''}: ${n}${s.over ? ` over ${prettyDuration(s.over)}` : ''}${s.duration ? `, for ${prettyDuration(s.duration)}` : ''}`;
 }
 
 /**

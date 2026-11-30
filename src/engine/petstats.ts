@@ -263,7 +263,7 @@ export function petStats(input: PetStatsInput, pet: StatPet): Totals {
   };
 
   // its own powers: what lands on itself
-  let endUse = 0;
+  let enduranceUse = 0;
   const toggles: { name: string; perSecond: number; slotted: number }[] = [];
   for (const p of pet.powers) {
     if (p.life || !petPowerOn(gd, build, p)) continue;
@@ -330,14 +330,14 @@ export function petStats(input: PetStatsInput, pet: StatPet): Totals {
   const discount = book.lines.get('endrdx')?.value ?? 0;
   for (const t of toggles) {
     const cost = t.perSecond / Math.max(0.01, 1 + discount + t.slotted);
-    endUse += cost;
+    enduranceUse += cost;
     book.add('enduse', 'End use', -cost, t.name);
   }
   return {
     ...finishTotals(gd, classTables(gd, file, pet.cls), level, book),
     setGroups: [],
     bonusesOver5: 0,
-    enduranceUsePerSecond: endUse,
+    enduranceUsePerSecond: enduranceUse,
     bonuses: [],
   };
 }

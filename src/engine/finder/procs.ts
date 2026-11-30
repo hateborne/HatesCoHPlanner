@@ -74,7 +74,7 @@ export interface ProcFigure {
 /** A PPM group of an enhancement that deals damage. */
 interface DamageProc {
   ppm: number; // its procs per minute
-  hits: { type: number; tbl: string; sc: number }[]; // what it deals: damage type, class table and scale
+  hits: { type: number; tbl: string; scale: number }[]; // what it deals: damage type, class table and scale
 }
 
 /** @return The PPM groups of an enhancement that deal damage. */
@@ -92,7 +92,7 @@ function damageProcs(gd: GameData, boost: Power): DamageProc[] {
           .flatMap((m) =>
             m.a
               .filter((a) => a >= first && a < hp && a !== heal)
-              .map((a) => ({ type: (a - first) / 4, tbl: m.tbl, sc: m.sc })),
+              .map((a) => ({ type: (a - first) / 4, tbl: m.tbl, scale: m.sc })),
           );
         if (hits.length) out.push({ ppm: rate, hits });
       }
@@ -154,7 +154,7 @@ export function procFigures(
           boost: boost.id,
           type: h.type,
           perMin,
-          damage: perMin * Math.abs(gd.table(at, h.tbl, level) * h.sc),
+          damage: perMin * Math.abs(gd.table(at, h.tbl, level) * h.scale),
         });
     }
   }

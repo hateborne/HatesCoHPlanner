@@ -15,7 +15,7 @@ const GLOW_H = 56;
 const BURST_SPARKS = 10; // electric_display: sparks per burst frame
 const GLOW_SCALE = 1.2; // electric_display: the glow halves at 1.2x the spark's scale
 // drawPowerAndEnhancements' electric_init scale: MIN(1, .8 x scale x screenScale), scale 1
-const SC = Math.min(1, 0.8 * S);
+const SCALE = Math.min(1, 0.8 * S);
 // electric_display's own screenScale: the mean of the x and y screen scales
 const AVG = (SX + SY) / 2;
 // SlotRing's desktop size (EnhncTray_Ring 70 x 70 at scale .5): the effect is sized for it
@@ -24,10 +24,10 @@ const RING = vs(35);
 // (scale up to .9, stretched by SX x SY); the glow halves fit inside both
 const HALF = Math.ceil(
   Math.max(
-    SPARK_PX * SC * AVG * Math.SQRT1_2,
+    SPARK_PX * SCALE * AVG * Math.SQRT1_2,
     (0.9 * SPARK_PX * Math.hypot(SX, SY)) / 2,
-    GLOW_W * GLOW_SCALE * SC * AVG,
-    (GLOW_H / 2) * GLOW_SCALE * SC * AVG,
+    GLOW_W * GLOW_SCALE * SCALE * AVG,
+    (GLOW_H / 2) * GLOW_SCALE * SCALE * AVG,
   ),
 );
 
@@ -164,9 +164,9 @@ export function ElectricFlash({
   const half = HALF * k;
 
   useEffect(() => {
-    const gc = glowRef.current?.getContext('2d');
-    const sc = sparkRef.current?.getContext('2d');
-    if (!gc || !sc) return;
+    const glowCanvas2d = glowRef.current?.getContext('2d');
+    const sparkCanvas2d = sparkRef.current?.getContext('2d');
+    if (!glowCanvas2d || !sparkCanvas2d) return;
     const sparks = SPARK_TEXTURES.map((t) => texture(ui(t, skin)));
     const glowL = texture(ui(GLOW_L_TEXTURE, skin));
     const glowR = texture(ui(GLOW_R_TEXTURE, skin));
@@ -182,7 +182,7 @@ export function ElectricFlash({
     // re-samples the same 82 px art, and a respec can keep dozens of these alive on a phone);
     // drawing is in stage px with the origin at the center
     const prepare = (canvas2d: CanvasRenderingContext2D) => {
-      const px = Math.max(getDevPx(), SC * AVG * k);
+      const px = Math.max(getDevPx(), SCALE * AVG * k);
       const size = Math.round((2 * half) / px);
       if (canvas2d.canvas.width !== size) canvas2d.canvas.width = canvas2d.canvas.height = size;
       canvas2d.setTransform(1, 0, 0, 1, 0, 0);
@@ -194,29 +194,29 @@ export function ElectricFlash({
     if (!start) {
       // over already: clear anything an earlier run drew before it was stopped (frames paused in
       // a background tab, then the ring resized)
-      prepare(gc);
-      prepare(sc);
+      prepare(glowCanvas2d);
+      prepare(sparkCanvas2d);
       return;
     }
 
     const frame = (now: number) => {
       const step = tickStep(last, now); // TIMESTEP
       last = now;
-      prepare(gc);
-      prepare(sc);
-      sc.globalCompositeOperation = 'lighter';
-      const sparkW = SPARK_PX * SC * AVG * k;
-      const glowW = GLOW_W * GLOW_SCALE * SC * AVG * k;
-      const glowH = GLOW_H * GLOW_SCALE * SC * AVG * k;
+      prepare(glowCanvas2d);
+      prepare(sparkCanvas2d);
+      sparkCanvas2d.globalCompositeOperation = 'lighter';
+      const sparkW = SPARK_PX * SCALE * AVG * k;
+      const glowW = GLOW_W * GLOW_SCALE * SCALE * AVG * k;
+      const glowH = GLOW_H * GLOW_SCALE * SCALE * AVG * k;
       glow ??= glowImage(glowL, glowR);
       fx.forEach((f, i) => {
         if (f.total > 0 && f.total > f.timer) {
           // color 0xffffff00 | (int)(255 sin(pi (T - t) / T))
           const a = Math.trunc(255 * Math.sin((Math.PI * (f.total - f.timer)) / f.total)) / 255;
-          gc.globalAlpha = a;
-          if (glow) gc.drawImage(glow, -glowW, -glowH / 2, 2 * glowW, glowH);
-          sc.globalAlpha = a;
-          if (ready(sparks[i]!)) drawRotated(sc, sparks[i]!, sparkW, sparkW, f.angle);
+          glowCanvas2d.globalAlpha = a;
+          if (glow) glowCanvas2d.drawImage(glow, -glowW, -glowH / 2, 2 * glowW, glowH);
+          sparkCanvas2d.globalAlpha = a;
+          if (ready(sparks[i]!)) drawRotated(sparkCanvas2d, sparks[i]!, sparkW, sparkW, f.angle);
           f.timer += step;
           if (f.timer > f.total) {
             f.timer = 0;
@@ -235,18 +235,18 @@ export function ElectricFlash({
       });
       if (burst > 0) {
         // Enhnc_Spark01 at sc = (rand() % 10) x .1, screen-scaled by (sx, sy) like any shell sprite
-        sc.globalAlpha = 1;
+        sparkCanvas2d.globalAlpha = 1;
         for (let n = 0; n < BURST_SPARKS; n++) {
           const r = rand(10) * 0.1;
           if (r > 0 && ready(sparks[0]!))
-            drawRotated(sc, sparks[0]!, SPARK_PX * r * SX * k, SPARK_PX * r * SY * k, randAngle());
+            drawRotated(sparkCanvas2d, sparks[0]!, SPARK_PX * r * SX * k, SPARK_PX * r * SY * k, randAngle());
         }
         burst--;
       }
       age += step;
       if (flashOver(age, duration)) {
-        prepare(gc);
-        prepare(sc);
+        prepare(glowCanvas2d);
+        prepare(sparkCanvas2d);
         return;
       }
       raf = requestAnimationFrame(frame);

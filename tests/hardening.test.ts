@@ -49,34 +49,34 @@ function peacebringer(): Build {
   };
   return build;
 }
-const DMG = () => pid(gd, 'Boosts.Crafted_Damage.Crafted_Damage');
+const DAMAGE_BOOST = () => pid(gd, 'Boosts.Crafted_Damage.Crafted_Damage');
 
-const RECH = () => pid(gd, 'Boosts.Crafted_Recharge.Crafted_Recharge');
+const RECHARGE_BOOST = () => pid(gd, 'Boosts.Crafted_Recharge.Crafted_Recharge');
 const NOVA_BOLT = () => pid(gd, 'Peacebringer_Offensive.Luminous_Blast.Bright_Nova_Bolt');
 
 describe('swapping a pick that holds enhancements', () => {
   it('keeps what the new power takes and drops the rest (Gleaming Bolt -> Inner Light)', () => {
     const build = peacebringer();
     build.picks[0]!.slots = [
-      { level: 0, enh: { boost: DMG(), ioLevel: 49 } },
-      { level: 2, enh: { boost: RECH(), ioLevel: 49 } },
+      { level: 0, enh: { boost: DAMAGE_BOOST(), ioLevel: 49 } },
+      { level: 2, enh: { boost: RECHARGE_BOOST(), ioLevel: 49 } },
       { level: 4 },
     ];
     const sw = swapPick(gd, build, 0, pid(gd, 'Peacebringer_Offensive.Luminous_Blast.Build_Up'));
-    expect(sw.dropped.map((d) => [d.slot, d.enh.boost])).toEqual([[0, DMG()]]);
-    expect(sw.kept.map((d) => [d.slot, d.enh.boost])).toEqual([[1, RECH()]]);
+    expect(sw.dropped.map((d) => [d.slot, d.enh.boost])).toEqual([[0, DAMAGE_BOOST()]]);
+    expect(sw.kept.map((d) => [d.slot, d.enh.boost])).toEqual([[1, RECHARGE_BOOST()]]);
     expect(sw.freed).toEqual([]);
     // every slot stays, the damage one emptied
     expect(sw.build.picks[0]!.slots).toEqual([
       { level: 0 },
-      { level: 2, enh: { boost: RECH(), ioLevel: 49 } },
+      { level: 2, enh: { boost: RECHARGE_BOOST(), ioLevel: 49 } },
       { level: 4 },
     ]);
     expect(build.picks[0]!.slots[0]!.enh).toBeDefined(); // the old build is untouched
   });
   it('frees every bought slot when the new power takes none (Incandescence -> Quantum Acceleration)', () => {
     const build = peacebringer();
-    build.picks[1]!.slots = [{ level: 0 }, { level: 6, enh: { boost: RECH(), ioLevel: 49 } }, { level: 2 }];
+    build.picks[1]!.slots = [{ level: 0 }, { level: 6, enh: { boost: RECHARGE_BOOST(), ioLevel: 49 } }, { level: 2 }];
     const sw = swapPick(gd, build, 1, pid(gd, 'Peacebringer_Defensive.Luminous_Aura.Quantum_Boost'));
     expect(sw.build.picks[1]!.slots).toEqual([]);
     expect(sw.freed).toEqual([2, 6]); // lowest first
@@ -84,7 +84,9 @@ describe('swapping a pick that holds enhancements', () => {
   });
   it('drops the powers the old one granted, with their slots (Bright Nova -> Bright Nova Bolt)', () => {
     const build = peacebringer();
-    build.granted[NOVA_BOLT()] = { slots: [{ level: P[5]!, enh: { boost: DMG(), ioLevel: 49 } }, { level: 30 }] };
+    build.granted[NOVA_BOLT()] = {
+      slots: [{ level: P[5]!, enh: { boost: DAMAGE_BOOST(), ioLevel: 49 } }, { level: 30 }],
+    };
     const sw = swapPick(gd, build, 5, pid(gd, 'Peacebringer_Offensive.Luminous_Blast.Radiant_Strike'));
     expect(sw.dropped.map((d) => d.key)).toEqual([`grant:${NOVA_BOLT()}`]);
     expect(sw.freed).toEqual([30]);
@@ -108,13 +110,13 @@ describe('Build Level or Set Max Level', () => {
     ).toBeNull();
   });
   it('caps a common IO at a multiple of 5, the only levels it is made at', () => {
-    expect(capLevel(gd, gd.power(DMG()), 19)).toBe(19); // a level 20 build: level 23 -> 20
-    expect(capLevel(gd, gd.power(DMG()), 21)).toBe(24); // a level 22 build: 25
-    expect(capLevel(gd, gd.power(DMG()), 4)).toBe(9); // below 10: its lowest, 10
-    expect(madeLevel(gd, gd.power(DMG()), 33)).toBe(29);
+    expect(capLevel(gd, gd.power(DAMAGE_BOOST()), 19)).toBe(19); // a level 20 build: level 23 -> 20
+    expect(capLevel(gd, gd.power(DAMAGE_BOOST()), 21)).toBe(24); // a level 22 build: 25
+    expect(capLevel(gd, gd.power(DAMAGE_BOOST()), 4)).toBe(9); // below 10: its lowest, 10
+    expect(madeLevel(gd, gd.power(DAMAGE_BOOST()), 33)).toBe(29);
     expect(madeLevel(gd, gd.power(TC()), 33)).toBe(33); // a set piece: any level of its set
     const build = peacebringer();
-    build.picks[1]!.slots = [{ level: 0, enh: { boost: DMG(), ioLevel: 9 } }];
+    build.picks[1]!.slots = [{ level: 0, enh: { boost: DAMAGE_BOOST(), ioLevel: 9 } }];
     expect(raiseToCap(gd, { ...build, endLevel: 31 }).picks[1]!.slots[0]!.enh!.ioLevel).toBe(34);
     expect(raiseToCap(gd, { ...build, endLevel: 30 }).picks[1]!.slots[0]!.enh!.ioLevel).toBe(29);
   });
@@ -124,7 +126,7 @@ describe('Build Level or Set Max Level', () => {
       { level: 0, enh: { boost: TC(), ioLevel: 24 } },
       { level: 2, enh: { boost: SP(), ioLevel: 29 } },
     ];
-    build.granted[NOVA_BOLT()] = { slots: [{ level: P[5]!, enh: { boost: DMG(), ioLevel: 49 } }] };
+    build.granted[NOVA_BOLT()] = { slots: [{ level: P[5]!, enh: { boost: DAMAGE_BOOST(), ioLevel: 49 } }] };
     const up = raiseToCap(gd, { ...build, endLevel: 31 });
     expect(up.picks[1]!.slots.map((s) => s.enh!.ioLevel)).toEqual([34, 29]);
     expect(up.granted[NOVA_BOLT()]!.slots[0]!.enh!.ioLevel).toBe(49); // above a level 32 cap: kept
@@ -175,13 +177,13 @@ describe('checking builds from outside the app', () => {
   it("drops an enhancement value that isn't a whole number, and keeps whole numbers for the rules to flag", () => {
     const build = peacebringer();
     build.picks[0]!.slots = [
-      { level: 0, enh: { boost: DMG(), ioLevel: 2.5, boosters: '5' as unknown as number } },
-      { level: 2, enh: { boost: DMG(), ioLevel: 49, boosters: 9 } },
+      { level: 0, enh: { boost: DAMAGE_BOOST(), ioLevel: 2.5, boosters: '5' as unknown as number } },
+      { level: 2, enh: { boost: DAMAGE_BOOST(), ioLevel: 49, boosters: 9 } },
     ];
     const c = checkBuild(gd, build);
     expect(c.build!.picks[0]!.slots.map((s) => s.enh)).toEqual([
-      { boost: DMG() },
-      { boost: DMG(), ioLevel: 49, boosters: 9 },
+      { boost: DAMAGE_BOOST() },
+      { boost: DAMAGE_BOOST(), ioLevel: 49, boosters: 9 },
     ]);
     expect(c.fixes.filter((f) => f.includes('dropped a bad enhancement'))).toHaveLength(2);
   });

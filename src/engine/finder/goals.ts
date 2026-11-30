@@ -31,11 +31,11 @@ export const SHARE_FLOOR = 0.25;
 // UNCONFIRMED default: the totals carry no line for these, so the statistics have no unit for them
 export const OUTPUT_UNIT = 0.04;
 
-/** A power channel: a role and what enhancements change about it ('singleTarget.out', 'heal.rech'). */
+/** A power channel: a role and what enhancements change about it ('singleTarget.output', 'heal.recharge'). */
 export type Channel = `${Role}.${Aspect}`;
 
-const ROLES: Role[] = ['singleTarget', 'aoe', 'heal', 'ctrl', 'other'];
-const ASPECTS: Aspect[] = ['out', 'acc', 'rech', 'end'];
+const ROLES: Role[] = ['singleTarget', 'aoe', 'heal', 'control', 'other'];
+const ASPECTS: Aspect[] = ['output', 'accuracy', 'recharge', 'endurance'];
 
 /** Every channel. */
 export const CHANNELS: Channel[] = ROLES.flatMap((r) => ASPECTS.map((a): Channel => `${r}.${a}`));
@@ -60,34 +60,37 @@ const each = (aspect: Aspect, part: number): Partial<Record<Channel, number>> =>
 const GOAL_DEFINITIONS: Record<GoalId | 'utility', GoalDefinition> = {
   defense: { stats: { def: 1 }, shares: true, channels: {} },
   resistance: { stats: { res: 1 }, shares: true, channels: {} },
-  recharge: { stats: { rech: 1 }, channels: each('rech', 0.25) },
+  recharge: { stats: { rech: 1 }, channels: each('recharge', 0.25) },
   singleTargetDamage: {
     stats: { dmg: 1, acc: 0.5, tohit: 0.5, rech: 0.5 },
-    channels: { 'singleTarget.out': 1, 'singleTarget.acc': 0.5, 'singleTarget.rech': 0.5 },
+    channels: { 'singleTarget.output': 1, 'singleTarget.accuracy': 0.5, 'singleTarget.recharge': 0.5 },
   },
   aoeDamage: {
     stats: { dmg: 1, acc: 0.5, tohit: 0.5, rech: 0.5 },
-    channels: { 'aoe.out': 1, 'aoe.acc': 0.5, 'aoe.rech': 0.5 },
+    channels: { 'aoe.output': 1, 'aoe.accuracy': 0.5, 'aoe.recharge': 0.5 },
   },
   balancedDamage: {
     stats: { dmg: 1, acc: 0.5, tohit: 0.5, rech: 0.5 },
     channels: {
-      'singleTarget.out': 0.5,
-      'singleTarget.acc': 0.25,
-      'singleTarget.rech': 0.25,
-      'aoe.out': 0.5,
-      'aoe.acc': 0.25,
-      'aoe.rech': 0.25,
+      'singleTarget.output': 0.5,
+      'singleTarget.accuracy': 0.25,
+      'singleTarget.recharge': 0.25,
+      'aoe.output': 0.5,
+      'aoe.accuracy': 0.25,
+      'aoe.recharge': 0.25,
     },
   },
-  sustain: { stats: { hp: 1, regen: 1, heal: 1, absorb: 1 }, channels: { 'heal.out': 1, 'heal.rech': 1 } },
-  endurance: { stats: { recov: 1, endmax: 1, endrdx: 1, enduse: 1 }, channels: each('end', 1) },
-  accuracy: { stats: { acc: 1, tohit: 1 }, channels: each('acc', 0.5) },
-  control: { stats: { rech: 0.25, acc: 0.25 }, channels: { 'ctrl.out': 1, 'ctrl.acc': 0.5, 'ctrl.rech': 0.5 } },
+  sustain: { stats: { hp: 1, regen: 1, heal: 1, absorb: 1 }, channels: { 'heal.output': 1, 'heal.recharge': 1 } },
+  endurance: { stats: { recov: 1, endmax: 1, endrdx: 1, enduse: 1 }, channels: each('endurance', 1) },
+  accuracy: { stats: { acc: 1, tohit: 1 }, channels: each('accuracy', 0.5) },
+  control: {
+    stats: { rech: 0.25, acc: 0.25 },
+    channels: { 'control.output': 1, 'control.accuracy': 0.5, 'control.recharge': 0.5 },
+  },
   status: { stats: { mezres: 1, mezprot: 1, resx: 1 }, channels: {} },
   movement: { stats: { run: 0.25, fly: 0.25, jumpspd: 0.25, jumph: 0.25 }, channels: {} },
   // never offered: what the other powers' own slotting is for (a buff's strength, a debuff's)
-  utility: { stats: {}, channels: { 'other.out': 1 } },
+  utility: { stats: {}, channels: { 'other.output': 1 } },
 };
 
 /** What a search's goals make each stat and channel worth. */
@@ -234,15 +237,15 @@ export function weightsFor(gd: GameData, stats: FinderStats, atName: string, q: 
   }
   const channel = new Map<Channel, number>();
   const channelLoss = new Map<Channel, number>();
-  for (const ch of CHANNELS) {
-    const most = Math.max(0, ...definitions.map((d) => d.channels[ch] ?? 0));
+  for (const channelKey of CHANNELS) {
+    const most = Math.max(0, ...definitions.map((d) => d.channels[channelKey] ?? 0));
     let named = 0;
-    for (const c of chosen) named += c.importance * (c.definition.channels[ch] ?? 0);
-    if (named) askedChannel.set(ch, named);
+    for (const c of chosen) named += c.importance * (c.definition.channels[channelKey] ?? 0);
+    if (named) askedChannel.set(channelKey, named);
     const w = BASELINE * most + named;
     if (!w) continue;
-    channel.set(ch, w);
-    channelLoss.set(ch, Math.max(w, LOSS_WEIGHT * most));
+    channel.set(channelKey, w);
+    channelLoss.set(channelKey, Math.max(w, LOSS_WEIGHT * most));
   }
 
   // a channel's unit: the global bonus that does the same for every power
@@ -253,16 +256,16 @@ export function weightsFor(gd: GameData, stats: FinderStats, atName: string, q: 
     singleTarget: damage,
     aoe: damage,
     heal: healing,
-    ctrl: OUTPUT_UNIT,
+    control: OUTPUT_UNIT,
     other: OUTPUT_UNIT,
   };
-  const aspectUnit: Record<Exclude<Aspect, 'out'>, number> = {
-    acc: unit.get('acc') ?? OUTPUT_UNIT,
-    rech: unit.get('rech') ?? OUTPUT_UNIT,
-    end: unit.get('endrdx') ?? OUTPUT_UNIT,
+  const aspectUnit: Record<Exclude<Aspect, 'output'>, number> = {
+    accuracy: unit.get('acc') ?? OUTPUT_UNIT,
+    recharge: unit.get('rech') ?? OUTPUT_UNIT,
+    endurance: unit.get('endrdx') ?? OUTPUT_UNIT,
   };
   const channelUnit = Object.fromEntries(
-    ROLES.flatMap((r) => ASPECTS.map((a) => [`${r}.${a}`, a === 'out' ? outUnit[r] : aspectUnit[a]])),
+    ROLES.flatMap((r) => ASPECTS.map((a) => [`${r}.${a}`, a === 'output' ? outUnit[r] : aspectUnit[a]])),
   ) as Record<Channel, number>;
   return { stat, statLoss, unit, channel, channelLoss, channelUnit, asked, askedChannel };
 }

@@ -10,8 +10,8 @@ import { PetRow } from './PetCard.tsx';
 
 const pct = (v: number) => `${(v * 100).toFixed(2)}%`;
 // Smash, Lethal, Fire, Cold, Energy, Neg, Psi, Toxic, Melee, Ranged, AoE
-const DEF_ORDER = [3, 4, 5, 6, 7, 8, 9, 10, 1, 0, 2];
-const RES_ORDER = [0, 1, 2, 3, 4, 5, 6, 9]; // Smash, Lethal, Fire, Cold, Energy, Neg, Psi, Toxic
+const DEFENSE_ORDER = [3, 4, 5, 6, 7, 8, 9, 10, 1, 0, 2];
+const RESISTANCE_ORDER = [0, 1, 2, 3, 4, 5, 6, 9]; // Smash, Lethal, Fire, Cold, Energy, Neg, Psi, Toxic
 export const MPH = 21 * 0.681818; // a speed of 1.0 (21 ft/s) in mph
 
 // bonus / penalty colors: more of every colored stat helps, so above its neutral value is good
@@ -378,17 +378,17 @@ export const TotalsPanel = memo(function TotalsPanel({
   };
 
   const hp = t.hpMax.toFixed(1);
-  const regen = `${t.regenerationPerSecond.toFixed(2)}/s`;
-  const recov = `${t.recoveryPerSecond.toFixed(2)}/s`;
+  const regeneration = `${t.regenerationPerSecond.toFixed(2)}/s`;
+  const recovery = `${t.recoveryPerSecond.toFixed(2)}/s`;
   const bal = t.recoveryPerSecond - t.enduranceUsePerSecond;
   const past = (raw: number, shown: number, text: string) => (raw > shown + 1e-6 ? text : undefined);
   const hpOver = past(t.hpRaw, t.hpMax, t.hpRaw.toFixed(1));
-  const regenOver = past(
+  const regenerationOver = past(
     t.regenerationPerSecondRaw,
     t.regenerationPerSecond,
     `${t.regenerationPerSecondRaw.toFixed(2)}/s`,
   );
-  const recovOver = past(t.recoveryPerSecondRaw, t.recoveryPerSecond, `${t.recoveryPerSecondRaw.toFixed(2)}/s`);
+  const recoveryOver = past(t.recoveryPerSecondRaw, t.recoveryPerSecond, `${t.recoveryPerSecondRaw.toFixed(2)}/s`);
   const ft = (x: number) => `${x.toFixed(1)} ft`;
   const speed = (label: string, key: string, mult: number) =>
     row(mult, {
@@ -404,7 +404,7 @@ export const TotalsPanel = memo(function TotalsPanel({
     for (const l of t.lines.values()) if (prefix.test(l.key) && (!best || l.value > best.value)) best = l;
     return best;
   };
-  const resRow = (label: string, l: StatLine | undefined) =>
+  const resistanceRow = (label: string, l: StatLine | undefined) =>
     row(l?.value || (l?.chances?.length ?? 0), { label, value: pct(l?.value ?? 0), tone: l?.value ?? 0, line: l });
   const mezKeys = Object.keys(MEZ);
   const hasSets = t.setGroups.length > 0 || t.bonusesOver5 > 0;
@@ -422,24 +422,29 @@ export const TotalsPanel = memo(function TotalsPanel({
           line: L('hp'),
           cap: !!hpOver,
         }),
-        row(t.endMax, { label: 'Max End', value: t.endMax.toFixed(1), tone: v('endmax'), line: L('endmax') }),
+        row(t.enduranceMax, {
+          label: 'Max End',
+          value: t.enduranceMax.toFixed(1),
+          tone: v('endmax'),
+          line: L('endmax'),
+        }),
         row(t.regenerationPerSecond, {
           label: 'Regeneration',
-          value: regen,
-          openValue: `${regen} (${pct(1 + v('regen'))})`,
+          value: regeneration,
+          openValue: `${regeneration} (${pct(1 + v('regen'))})`,
           tone: v('regen'),
-          over: regenOver,
+          over: regenerationOver,
           line: L('regen'),
-          cap: !!regenOver,
+          cap: !!regenerationOver,
         }),
         row(t.recoveryPerSecond, {
           label: 'Recovery',
-          value: recov,
-          openValue: `${recov} (${pct(1 + v('recov'))})`,
+          value: recovery,
+          openValue: `${recovery} (${pct(1 + v('recov'))})`,
           tone: v('recov'),
-          over: recovOver,
+          over: recoveryOver,
           line: L('recov'),
-          cap: !!recovOver,
+          cap: !!recoveryOver,
         }),
         // recovery minus what the running toggles drain; expands into each toggle's cost
         row(bal, {
@@ -498,7 +503,7 @@ export const TotalsPanel = memo(function TotalsPanel({
         }),
       ])}
       {section('resistance', 'Damage Resistance', () =>
-        RES_ORDER.map((i) => {
+        RESISTANCE_ORDER.map((i) => {
           const k = `res.${String(i).padStart(2, '0')}`;
           return row(v(k), {
             key: k,
@@ -512,7 +517,7 @@ export const TotalsPanel = memo(function TotalsPanel({
         }),
       )}
       {section('defense', 'Defense', () =>
-        DEF_ORDER.map((i) => {
+        DEFENSE_ORDER.map((i) => {
           const k = `def.${String(i).padStart(2, '0')}`;
           return row(v(k), {
             key: k,
@@ -526,13 +531,13 @@ export const TotalsPanel = memo(function TotalsPanel({
         }),
       )}
       {section('debuff', 'Debuff Resistance', () => [
-        resRow('Regeneration', L('resx.Regeneration')),
-        resRow('Recovery', L('resx.Recovery')),
-        resRow('ToHit', L('resx.ToHit')),
-        resRow('Recharge Time', L('resx.RechargeTime')),
-        resRow('Defense', strongest(/^resx\.Defense(Type\d+)?$/)),
-        resRow('Endurance', L('resx.Endurance')),
-        resRow('Slow (Run/Fly Speed)', strongest(/^resx\.Speed(Running|Flying)$/)),
+        resistanceRow('Regeneration', L('resx.Regeneration')),
+        resistanceRow('Recovery', L('resx.Recovery')),
+        resistanceRow('ToHit', L('resx.ToHit')),
+        resistanceRow('Recharge Time', L('resx.RechargeTime')),
+        resistanceRow('Defense', strongest(/^resx\.Defense(Type\d+)?$/)),
+        resistanceRow('Endurance', L('resx.Endurance')),
+        resistanceRow('Slow (Run/Fly Speed)', strongest(/^resx\.Speed(Running|Flying)$/)),
       ])}
       {section('protection', 'Status Protection', () =>
         mezKeys.map((a) => {
@@ -548,7 +553,7 @@ export const TotalsPanel = memo(function TotalsPanel({
           });
         }),
       )}
-      {section('statusres', 'Status Resistance', () => mezKeys.map((a) => resRow(MEZ[a]!, L(`mezres.${a}`))))}
+      {section('statusres', 'Status Resistance', () => mezKeys.map((a) => resistanceRow(MEZ[a]!, L(`mezres.${a}`))))}
       {pets?.length
         ? section('pets', 'Pets and Minions', () => pets.map((c) => <PetRow key={c.key} entry={c} />))
         : null}

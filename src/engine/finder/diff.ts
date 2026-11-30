@@ -53,7 +53,7 @@ const DERIVED: Record<
   { label: string; of: (t: Totals) => number; raw?: (t: Totals) => number; lowerIsBetter?: boolean }
 > = {
   hp: { label: 'Max HP', of: (t) => t.hpMax, raw: (t) => t.hpRaw },
-  endmax: { label: 'Max End', of: (t) => t.endMax },
+  endmax: { label: 'Max End', of: (t) => t.enduranceMax },
   regen: { label: 'Regeneration', of: (t) => t.regenerationPerSecond, raw: (t) => t.regenerationPerSecondRaw },
   recov: { label: 'Recovery', of: (t) => t.recoveryPerSecond, raw: (t) => t.recoveryPerSecondRaw },
   enduse: { label: 'Endurance use', of: (t) => t.enduranceUsePerSecond, lowerIsBetter: true },
@@ -178,8 +178,8 @@ export function buildDiff(
   }
 
   const before = new Map(rules.entries().map((e) => [e.key, e]));
-  const rech0 = t0.lines.get('rech')?.capped ?? 0;
-  const rech1 = t1.lines.get('rech')?.capped ?? 0;
+  const recharge0 = t0.lines.get('rech')?.capped ?? 0;
+  const recharge1 = t1.lines.get('rech')?.capped ?? 0;
   const holdsProc = (slots: readonly Slot[]) =>
     slots.some((s) => {
       // an enhancement the data doesn't know holds no proc, nor does a slot placed past the level worked out
@@ -192,9 +192,10 @@ export function buildDiff(
     if (!was) continue;
     const changed = !sameSlots(was.slots, e.slots);
     // a click's procs fire more or less often when the build's recharge moves, though its own slots stay
-    if (!changed && !(Math.abs(rech1 - rech0) > EPSILON && e.power.type === 'Click' && holdsProc(e.slots))) continue;
-    const a = slottedNumbers(gd, rules.at, e.power, was.slots, t0.level, rech0);
-    const b = slottedNumbers(gd, rules.at, e.power, e.slots, t1.level, rech1);
+    if (!changed && !(Math.abs(recharge1 - recharge0) > EPSILON && e.power.type === 'Click' && holdsProc(e.slots)))
+      continue;
+    const a = slottedNumbers(gd, rules.at, e.power, was.slots, t0.level, recharge0);
+    const b = slottedNumbers(gd, rules.at, e.power, e.slots, t1.level, recharge1);
     const own: DiffRow[] = [];
     const row = (key: string, label: string, x: number, y: number, lowerIsBetter = false) =>
       own.push({ key, label, before: x, after: y, lowerIsBetter });

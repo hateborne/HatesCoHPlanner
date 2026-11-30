@@ -69,7 +69,7 @@ export class FinderBase {
   readonly level: number; // 0-based level the totals are worked out at: the build's last level
   readonly last: number; // the build's last level: slotting is judged there
   private readonly copies = new Map<number, number>(); // bonus power id -> copies the build earns
-  private readonly endDiscount: number; // attribute offset of EnduranceDiscount
+  private readonly enduranceDiscount: number; // attribute offset of EnduranceDiscount
   // the running toggles: entry key -> base cost per second and slotted endurance reduction
   private readonly toggles = new Map<string, { perSecond: number; discount: number }>();
   private readonly running: BuildEntry[] = []; // the powers that run, in the totals' order
@@ -98,7 +98,7 @@ export class FinderBase {
     this.totalsState = totalsState(gd, rules, build, this.level, 'travel');
     this.vecs = new BonusVecs(gd, this.at, this.level, this.totalsState.ctx);
     for (const bn of this.totals.bonuses) this.copies.set(bn.power.id, (this.copies.get(bn.power.id) ?? 0) + 1);
-    this.endDiscount = gd.attribByName.get('EnduranceDiscount') ?? 368;
+    this.enduranceDiscount = gd.attribByName.get('EnduranceDiscount') ?? 368;
     for (const e of this.totalsState.entries) {
       if (!this.totalsState.isOn(e)) continue;
       const at = this.running.length;
@@ -114,7 +114,7 @@ export class FinderBase {
       const p = e.power;
       if (p.type !== 'Toggle' || !p.end || !p.ap || !this.totalsState.isOn(e)) continue;
       const usable = e.slots.filter((s) => s.level <= this.level).map((s) => s.enh);
-      const discount = powerStrength(gd, this.at, p, usable, this.level).post.get(this.endDiscount) ?? 0;
+      const discount = powerStrength(gd, this.at, p, usable, this.level).post.get(this.enduranceDiscount) ?? 0;
       this.toggles.set(e.key, { perSecond: p.end / p.ap, discount });
     }
     this.hpRoom = GameData.attrAt(this.at.maxMax, 'HitPoints', this.level) - this.totals.hpBase;
@@ -150,7 +150,7 @@ export class FinderBase {
       if (current) current.copies++;
       else bonuses.set(key, { ref: { power: bn.power, global: bn.global, set: bn.set }, copies: 1 });
     }
-    return { slots, strength, lines, bonuses, discount: strength.get(this.endDiscount) ?? 0 };
+    return { slots, strength, lines, bonuses, discount: strength.get(this.enduranceDiscount) ?? 0 };
   }
 
   /**

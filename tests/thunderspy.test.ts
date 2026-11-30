@@ -325,8 +325,8 @@ describe('Thunderspy totals', () => {
         level: gd.core.schedule.power[10]!,
         slots: [{ level: gd.core.schedule.power[10]! }],
       };
-      const prot = computeTotals(gd, new BuildRules(gd, build), build).lines.get('mezprot.Knock');
-      expect(prot?.value, gd.server).toBeGreaterThan(0);
+      const protection = computeTotals(gd, new BuildRules(gd, build), build).lines.get('mezprot.Knock');
+      expect(protection?.value, gd.server).toBeGreaterThan(0);
     }
   });
 });

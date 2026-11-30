@@ -220,10 +220,10 @@ describe('what reads the totals', () => {
     ]);
     const rules = new BuildRules(gd, build);
     const smash = gd.attribByName.get('DamageType00')!;
-    const inFight = damageBoost(gd, rules, 49, false).str.get(smash)!;
-    const outOfIt = damageBoost(gd, rules, 49, true).str.get(smash)!;
+    const inFight = damageBoost(gd, rules, 49, false).strength.get(smash)!;
+    const outOfIt = damageBoost(gd, rules, 49, true).strength.get(smash)!;
     expect(outOfIt - inFight).toBeCloseTo(0.6, 4);
-    expect(damageBoost(gd, rules, 49, false).str.get(smash)).toBe(inFight);
+    expect(damageBoost(gd, rules, 49, false).strength.get(smash)).toBe(inFight);
   });
 
   it("the set finder's travel state: speed as out of combat, a fight's defense not", () => {

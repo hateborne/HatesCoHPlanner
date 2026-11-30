@@ -127,21 +127,21 @@ describe("each client's notes read the requirements its check reads", () => {
     const avg = pi.stats.find((s) => s.label === 'Average Damage:');
     return {
       lines: pi.effects.map((e) => [segText(e.line), ...e.notes.map(segText)].join(' / ')),
-      dmg: avg ? segText(avg.value) : null,
+      damage: avg ? segText(avg.value) : null,
     };
   };
 
   it('notes and leaves out the hit on Homecoming', () => {
     const hc = lines('homecoming');
     expect(hc.lines).toEqual(['62.56 fire damage on target / Only if hidden or target placated']);
-    expect(hc.dmg).toBe(null);
+    expect(hc.damage).toBe(null);
   });
 
   it('lists and counts it bare on Thunderspy', () => {
     const thunderspyLines = lines('thunderspy');
     expect(thunderspyLines.lines).toEqual([expect.stringMatching(/^[\d.]+ fire damage on target$/)]);
-    expect(thunderspyLines.dmg).not.toBe(null);
-    expect(thunderspyLines.lines[0]!.startsWith(thunderspyLines.dmg!)).toBe(true);
+    expect(thunderspyLines.damage).not.toBe(null);
+    expect(thunderspyLines.lines[0]!.startsWith(thunderspyLines.damage!)).toBe(true);
   });
 });
 
@@ -152,7 +152,7 @@ describe('Thunderspy\'s "Applies to" note (the owner\'s screenshots, Thunderspy,
     const avg = pi.stats.find((s) => s.label === 'Average Damage:');
     return {
       lines: pi.effects.map((e) => [segText(e.line), ...e.notes.map(segText)].join(' / ')),
-      dmg: avg ? segText(avg.value) : null,
+      damage: avg ? segText(avg.value) : null,
     };
   };
 
@@ -160,14 +160,14 @@ describe('Thunderspy\'s "Applies to" note (the owner\'s screenshots, Thunderspy,
     const fb = show(thunderspyGd, 'class_blaster', 'blaster_ranged.fire_blast.fire_blast');
     expect(fb.lines[0]).toBe('62.56 fire damage on target / Applies to enemies');
     expect(fb.lines[1]).toBe('4 Ticks of 80.00% chance for 9.38 fire damage over 3.10s on target after 0.50s delay');
-    expect(fb.dmg).toBe('84.72');
+    expect(fb.damage).toBe('84.72');
   });
 
   it('says "Applies to allies" for any other requirement that names the target (Stygian Circle, Judgement)', () => {
     // Stygian Circle's heals require the target's rank and say nothing of friends
-    const sc = show(thunderspyGd, 'class_warshade', 'warshade_defensive.umbral_aura.stygian_circle').lines;
-    expect(sc[0]).toMatch(/^20\.00 endurance on self after 0\.25s delay \/ unresistable$/i); // no requirement: no note
-    expect(sc.slice(1)).toEqual([
+    const stygianCircle = show(thunderspyGd, 'class_warshade', 'warshade_defensive.umbral_aura.stygian_circle').lines;
+    expect(stygianCircle[0]).toMatch(/^20\.00 endurance on self after 0\.25s delay \/ unresistable$/i); // no requirement: no note
+    expect(stygianCircle.slice(1)).toEqual([
       '321.27 heal on self after 0.25s delay / Applies to allies',
       '535.45 heal on self after 0.25s delay / Applies to allies',
     ]);

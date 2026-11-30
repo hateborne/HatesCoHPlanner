@@ -174,7 +174,7 @@ function LevelLog({
   const stage = useStage();
   const g = phoneGeom(stage, false);
   const button = phoneMenuButton(g);
-  const sc = LOG_BUTTON_SCALE;
+  const scale = LOG_BUTTON_SCALE;
   const end = build.endLevel ?? 49;
   const paneTop = g.line + 6;
   const paneW = stage.w - 16;
@@ -280,7 +280,7 @@ function LevelLog({
         // level with the menu button
         y={phoneTopRowY(g)}
         w={LOG_BUTTON_W}
-        scale={sc}
+        scale={scale}
         noBox
         text={`1 - ${end + 1}`}
         state={open ? 'selected' : 'standard'}

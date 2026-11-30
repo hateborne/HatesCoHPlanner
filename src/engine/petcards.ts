@@ -63,7 +63,7 @@ export interface PetSource {
   from: string; // the power's name
   count: number; // how many it makes at this level for sure
   extra: number; // how many more it may make (groups with a chance below 1)
-  dur?: number; // their lifetime in seconds, for pets that don't stay
+  duration?: number; // their lifetime in seconds, for pets that don't stay
   over?: number; // seconds over which it makes them, when it spreads them out (Hell on Earth)
   on?: string; // the pet it must be used on (Soul Extraction on a fallen Lich)
 }
@@ -235,7 +235,7 @@ function petCtxOf(
 function fieldOf(at: Archetype, level: number, variants: readonly Variant[], combat: EvalContext): FieldPet[] {
   const out = new Map<string, FieldPet>();
   for (const v of variants) {
-    if (v.source.dur || v.source.on || v.source.count <= 0) continue;
+    if (v.source.duration || v.source.on || v.source.count <= 0) continue;
     const had = out.get(v.key);
     if (had) {
       had.count += v.source.count;
@@ -354,12 +354,12 @@ export function petEntries(
       const on = targetsNamed(k.makes[0]!.req ?? [])
         .map(nameOfVillain)
         .join(' or ');
-      const dur = k.makes.find((m) => m.dur)?.dur;
+      const duration = k.makes.find((m) => m.dur)?.dur;
       const source: PetSource = {
         from: e.power.dn,
         count: k.makes.filter((m) => !maybe(m)).length,
         extra: k.makes.filter(maybe).length,
-        ...(dur ? { dur } : {}),
+        ...(duration ? { duration } : {}),
         ...(over ? { over } : {}),
         ...(on ? { on } : {}),
       };
@@ -377,7 +377,7 @@ export function petEntries(
       if (row) {
         row.variants.push(variant);
         const same = row.entry.sources.find(
-          (s) => s.from === source.from && s.dur === source.dur && s.on === source.on,
+          (s) => s.from === source.from && s.duration === source.duration && s.on === source.on,
         );
         if (same) {
           same.count += source.count;
@@ -638,14 +638,14 @@ function card(
   const others: PetPowerLines[] = [];
   const hp = gd.attribByName.get('HitPoints') ?? 80;
   const d0 = gd.attribByName.get('DefenseType00') ?? 104;
-  const allDef = gd.attribByName.get('Defense') ?? d0 + 80;
-  const regen = gd.attribByName.get('Regeneration') ?? 232;
+  const allDefense = gd.attribByName.get('Defense') ?? d0 + 80;
+  const regeneration = gd.attribByName.get('Regeneration') ?? 232;
   // the pet's own resistance, defense and regeneration are its stats': its other powers' lines leave
   // them out (the Maintenance Drone's "can't regenerate", -1000000 x Melee_Ones, reads as none there)
-  const selfResDef = (m: Mod, a: number) =>
+  const selfResistanceDefense = (m: Mod, a: number) =>
     m.tg === 'Caster' &&
     ((m.asp === 'Resistance' && a >= 0 && a < hp) ||
-      (m.asp === 'Current' && ((a >= d0 && a <= allDef) || a === regen)));
+      (m.asp === 'Current' && ((a >= d0 && a <= allDefense) || a === regeneration)));
   const listed: [Power, string | undefined][] = [
     ...own.map((p): [Power, undefined] => [p, undefined]),
     ...[...v.powers.cond.values()].map(({ power, when }): [Power, string] => [power, when]),
@@ -654,7 +654,7 @@ function card(
     // the client's power info lists neither a hidden power (costume and mode changes) nor, here, one
     // that only lasts a while after the pet spawns (Materialization)
     if (p.si === 0 || p.life) continue;
-    const info = powerInfo(gd, at, p, level, v.strength, { ...run, omit: selfResDef, noFlagNotes: true });
+    const info = powerInfo(gd, at, p, level, v.strength, { ...run, omit: selfResistanceDefense, noFlagNotes: true });
     const powerNumbers = info.numbers;
     // an attack hurts foes (the Maintenance Drone's Repair takes its own hit points to heal a friend)
     if (powerNumbers.damage.base > 0 && (p.ea ?? [p.tgt]).includes('Foe')) {
@@ -698,16 +698,16 @@ function card(
  * @return One line per kind of pet it makes (none for a power that makes none).
  */
 function summonLines(file: HenchmenFile, power: string): InfoEffect[] {
-  const byKind = new Map<string, { dn: string; n: number; dur?: number }>();
+  const byKind = new Map<string, { dn: string; n: number; duration?: number }>();
   for (const m of file.makes[power] ?? []) {
     const kind = file.pets[m.pet];
     if (!kind) continue;
-    const k = byKind.get(kind.dn) ?? { dn: kind.dn, n: 0, ...(m.dur ? { dur: m.dur } : {}) };
+    const k = byKind.get(kind.dn) ?? { dn: kind.dn, n: 0, ...(m.dur ? { duration: m.dur } : {}) };
     k.n++;
     byKind.set(kind.dn, k);
   }
   return [...byKind.values()].map((k) => ({
-    line: [{ text: `Summons ${k.n} ${k.dn}${k.dur ? ` for ${prettyDuration(k.dur)}` : ''}` }],
+    line: [{ text: `Summons ${k.n} ${k.dn}${k.duration ? ` for ${prettyDuration(k.duration)}` : ''}` }],
     notes: [],
   }));
 }

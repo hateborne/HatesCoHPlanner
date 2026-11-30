@@ -20,14 +20,14 @@ function gaze(letter: string, level: number): SlottedEnh {
 const GAZE = ['A', 'B', 'C', 'E'].map((l) => gaze(l, 30));
 
 describe('slotted bonuses on the power info', () => {
-  const str = powerStrength(gd, at, blind, GAZE, LEVEL).post;
-  const info = powerInfo(gd, at, blind, LEVEL, str);
+  const strength = powerStrength(gd, at, blind, GAZE, LEVEL).post;
+  const info = powerInfo(gd, at, blind, LEVEL, strength);
   const stat = (label: string) => info.stats.find((r) => r.label === label)!;
 
   it('puts each bonus on the row it changes', () => {
-    expect(stat('Recharge Time:').bonus).toBe(str.get(gd.attribByName.get('RechargeTime')!));
-    expect(stat('Accuracy:').bonus).toBe(str.get(gd.attribByName.get('Accuracy')!));
-    expect(stat('Endurance Cost:').bonus).toBe(str.get(gd.attribByName.get('EnduranceDiscount')!));
+    expect(stat('Recharge Time:').bonus).toBe(strength.get(gd.attribByName.get('RechargeTime')!));
+    expect(stat('Accuracy:').bonus).toBe(strength.get(gd.attribByName.get('Accuracy')!));
+    expect(stat('Endurance Cost:').bonus).toBe(strength.get(gd.attribByName.get('EnduranceDiscount')!));
     expect(stat('Recharge Time:').bonus).toBeCloseTo(0.5874, 3);
     expect(stat('Endurance Cost:').bonus).toBeCloseTo(0.1523, 3);
     // the bonus is the one behind the row's own numbers
@@ -44,15 +44,15 @@ describe('slotted bonuses on the power info', () => {
   it('puts the hold bonus on the hold lines, and none on the damage line', () => {
     const holds = info.effects.filter((e) => segText(e.line).includes('magnitude hold for'));
     expect(holds.length).toBeGreaterThan(0);
-    for (const h of holds) expect(h.bonus).toBe(str.get(gd.attribByName.get('Held')!));
+    for (const h of holds) expect(h.bonus).toBe(strength.get(gd.attribByName.get('Held')!));
     const damage = info.effects.find((e) => segText(e.line).includes('psionic damage'))!;
     expect(damage.bonus).toBeUndefined();
   });
 
   it('gives a damage line its own enhancement', () => {
-    const DMG = gd.attribByName.get('DamageType00')!;
+    const DAMAGE = gd.attribByName.get('DamageType00')!;
     const all = new Map<number, number>();
-    for (let i = 0; i < 20; i++) all.set(DMG + i * 4, 0.95);
+    for (let i = 0; i < 20; i++) all.set(DAMAGE + i * 4, 0.95);
     const hit = powerInfo(gd, at, blind, LEVEL, all);
     expect(hit.stats.find((r) => r.label === 'Average Damage:')!.bonus).toBeCloseTo(0.95, 9);
     expect(hit.effects.find((e) => segText(e.line).includes('psionic damage'))!.bonus).toBeCloseTo(0.95, 9);

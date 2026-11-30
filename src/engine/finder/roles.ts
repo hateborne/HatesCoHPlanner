@@ -11,24 +11,24 @@ import { ORIGIN_COUNT } from '../enhance.ts';
  * A power's job: a single-target attack, an area attack, a heal for its own user, a control
  * (hold, stun, sleep, immobilize, confuse, fear), or anything else (buffs, debuffs, armor, travel).
  */
-export type Role = 'singleTarget' | 'aoe' | 'heal' | 'ctrl' | 'other';
+export type Role = 'singleTarget' | 'aoe' | 'heal' | 'control' | 'other';
 
 /** What enhancements can improve about a power in one of its roles. */
-export type Aspect = 'out' | 'acc' | 'rech' | 'end';
+export type Aspect = 'output' | 'accuracy' | 'recharge' | 'endurance';
 
 /** One role of a power. */
 export interface PowerRole {
   role: Role; // the job
-  out: number[]; // attribute offsets whose enhancement strength is this role's output (damage, heal, hold duration)
+  output: number[]; // attribute offsets whose enhancement strength is this role's output (damage, heal, hold duration)
 }
 
 /** A power's roles and the general aspects its slots can improve. */
 export interface PowerRoles {
   roles: PowerRole[]; // an attack that also holds has two
   onSelf: boolean; // its effects land on its own user (a self buff, an aura that includes the caster)
-  acc: boolean; // takes accuracy enhancements
-  rech: boolean; // a click that takes recharge enhancements and has a recharge time
-  end: boolean; // takes endurance reduction and has a cost
+  accuracy: boolean; // takes accuracy enhancements
+  recharge: boolean; // a click that takes recharge enhancements and has a recharge time
+  endurance: boolean; // takes endurance reduction and has a cost
 }
 
 // enhancement type -> the status attribute whose duration it lengthens
@@ -131,29 +131,29 @@ export function rolesOf(gd: GameData, p: Power): PowerRoles {
       p,
       (m) => m.asp === 'Absolute' && m.tg !== 'Caster' && m.a.some((a) => a >= first && a < hp && a !== heal),
     );
-    const out = dealt ? dealt.a.filter((a) => a >= first && a < hp && a !== heal).slice(0, 1) : [first];
-    roles.push({ role: AREAS.has(p.area ?? '') || (p.maxT ?? 1) > 1 ? 'aoe' : 'singleTarget', out });
+    const output = dealt ? dealt.a.filter((a) => a >= first && a < hp && a !== heal).slice(0, 1) : [first];
+    roles.push({ role: AREAS.has(p.area ?? '') || (p.maxT ?? 1) > 1 ? 'aoe' : 'singleTarget', output });
   }
-  if (types.has('Heal_Boost') && isSelfHeal(gd, p)) roles.push({ role: 'heal', out: [attr('DamageType07') ?? 28] });
+  if (types.has('Heal_Boost') && isSelfHeal(gd, p)) roles.push({ role: 'heal', output: [attr('DamageType07') ?? 28] });
   const mez = Object.entries(MEZ_OF_BOOST)
     .filter(([type]) => types.has(type))
     .map(([, name]) => attr(name))
     .filter((a): a is number => a !== undefined);
-  if (mez.length) roles.push({ role: 'ctrl', out: mez });
+  if (mez.length) roles.push({ role: 'control', output: mez });
   if (!roles.length) {
-    const out = new Set<number>();
+    const output = new Set<number>();
     for (const [type, name] of Object.entries(ATTRIB_OF_BOOST)) {
       const a = types.has(type) ? attr(name) : undefined;
-      if (a !== undefined) out.add(a);
+      if (a !== undefined) output.add(a);
     }
-    roles.push({ role: 'other', out: [...out] });
+    roles.push({ role: 'other', output: [...output] });
   }
   return {
     roles,
     onSelf: (p.ea ?? [p.tgt]).includes('Caster'),
-    acc: types.has('Accuracy_Boost'),
+    accuracy: types.has('Accuracy_Boost'),
     // a toggle or auto power recharges once and then stays on: its recharge is not worth a slot
-    rech: p.type === 'Click' && types.has('Recharge_Boost') && (p.rech ?? 0) > 0,
-    end: types.has('EnduranceDiscount_Boost') && (p.end ?? 0) > 0,
+    recharge: p.type === 'Click' && types.has('Recharge_Boost') && (p.rech ?? 0) > 0,
+    endurance: types.has('EnduranceDiscount_Boost') && (p.end ?? 0) > 0,
   };
 }

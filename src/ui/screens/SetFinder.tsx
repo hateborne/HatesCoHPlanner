@@ -278,15 +278,15 @@ function PowerHead({
   const p = gd.power(power);
   // the overview's bar at a smaller scale; its ring reaches 19 units left of its center and its box
   // is 32 units tall (Overview.tsx)
-  const sc = phone ? 1.25 : 1.1;
+  const scale = phone ? 1.25 : 1.1;
   return (
-    <div data-testid={`finder:power:${power}`} style={{ position: 'relative', height: 36 * sc, marginBottom: 2 }}>
+    <div data-testid={`finder:power:${power}`} style={{ position: 'relative', height: 36 * scale, marginBottom: 2 }}>
       <CheckBar
         skin={skin}
-        x={20 * sc}
-        y={18 * sc}
-        w={width - 32 * sc}
-        scale={sc}
+        x={20 * scale}
+        y={18 * scale}
+        w={width - 32 * scale}
+        scale={scale}
         text={p.dn}
         state="standard"
         icon={icon('powers', p.icon || 'power_missing')}
@@ -1197,7 +1197,7 @@ function PickPowers({ skin, onDone }: { skin: Skin; onDone: () => void }) {
           style={{ left: 0, top: box.y - 10, width: stage.w, height: box.h + 20, background: '#000' }}
         />
       ) : null}
-      <FlatFrame x={box.x} y={box.y} w={box.w} h={box.h} sc={S} border={color} back="#000" />
+      <FlatFrame x={box.x} y={box.y} w={box.w} h={box.h} scale={S} border={color} back="#000" />
       <GameText
         font="game_12"
         scale={S}

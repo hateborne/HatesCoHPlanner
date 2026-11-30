@@ -68,7 +68,7 @@ const slotAndNext = () => {
 
 describe("booking a respec's slots again (rebookRespecSlots)", () => {
   const P = gd.core.schedule.power;
-  const RECH = pid(gd, 'Boosts.Crafted_Recharge.Crafted_Recharge');
+  const RECHARGE_BOOST = pid(gd, 'Boosts.Crafted_Recharge.Crafted_Recharge');
   const HASTEN = pid(gd, 'Pool.Speed.Hasten');
   /**
    * A Blaster whose Hasten (pick 6) holds empty slots at levels 2 and 41 and a slotted one at 28,
@@ -95,7 +95,12 @@ describe("booking a respec's slots again (rebookRespecSlots)", () => {
     build.picks[6] = {
       power: HASTEN,
       level: P[6]!,
-      slots: [{ level: P[6]! }, { level: 2 }, { level: 28, enh: { boost: RECH, ioLevel: 49 } }, { level: 40 }],
+      slots: [
+        { level: P[6]! },
+        { level: 2 },
+        { level: 28, enh: { boost: RECHARGE_BOOST, ioLevel: 49 } },
+        { level: 40 },
+      ],
     };
     return build;
   };
@@ -105,17 +110,21 @@ describe("booking a respec's slots again (rebookRespecSlots)", () => {
     expect(build.picks[0]!.slots.map((s) => s.level)).toEqual([P[0], 2]);
     // Hasten's: the slotted one keeps its level (locked), the level 41 one (after the respec) stays
     expect(build.picks[6]!.slots.map((s) => s.level)).toEqual([P[6], 20, 28, 40]);
-    expect(build.picks[6]!.slots.map((s) => s.enh?.boost)).toEqual([undefined, undefined, RECH, undefined]);
+    expect(build.picks[6]!.slots.map((s) => s.enh?.boost)).toEqual([undefined, undefined, RECHARGE_BOOST, undefined]);
   });
 
   it('keeps a slotted slot where it is, the empty ones moving round it in level order', () => {
     const build = blaster(29);
     // the empty slot below Hasten's level is the only one to move: to 20, past nothing
-    build.picks[6]!.slots = [{ level: P[6]! }, { level: 2 }, { level: 15, enh: { boost: RECH, ioLevel: 49 } }];
+    build.picks[6]!.slots = [
+      { level: P[6]! },
+      { level: 2 },
+      { level: 15, enh: { boost: RECHARGE_BOOST, ioLevel: 49 } },
+    ];
     const after = rebookRespecSlots(gd, build);
     expect(after.picks[6]!.slots.map((s) => [s.level, s.enh?.boost])).toEqual([
       [P[6], undefined],
-      [15, RECH],
+      [15, RECHARGE_BOOST],
       [20, undefined],
     ]);
   });

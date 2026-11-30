@@ -61,7 +61,7 @@ async function dominator(): Promise<Build> {
  * enhancements, against the Tanker's 90% cap), each with `res` common resistance IOs, and two
  * attacks. (Not a legal leveling order; the finder only reads slots.)
  */
-function tanker(res: number): Build {
+function tanker(resistance: number): Build {
   const build = newBuild({
     dataVersion: gd.core.manifest.dataVersion,
     at: gd.archetypeByName.get('class_tanker')!.id,
@@ -79,7 +79,7 @@ function tanker(res: number): Build {
       slots: pieces.map((p): Slot => ({ level, enh: { boost: boost(p), ioLevel: 49 } })),
     };
   };
-  const armor = Array.from({ length: res }, () => 'Crafted_Res_Damage');
+  const armor = Array.from({ length: resistance }, () => 'Crafted_Res_Damage');
   put(0, 'Tanker_Defense.Fiery_Aura.Fire_Shield', armor);
   put(1, 'Tanker_Melee.Fiery_Melee.Scorch', ['Crafted_Damage', 'Crafted_Accuracy', 'Crafted_Obliteration_F']);
   put(2, 'Tanker_Defense.Fiery_Aura.Plasma_Sheild', armor);
@@ -153,10 +153,10 @@ describe('finder: priorities', () => {
       query: query({ goals: [{ goal: 'endurance', importance: 'high' }] }),
       limit: 500,
     }).swaps;
-    const noRes = other.filter((s) => !s.lines.some(([key, change]) => key.startsWith('res.') && change > 0));
-    expect(noRes.length).toBeGreaterThan(0);
+    const noResistance = other.filter((s) => !s.lines.some(([key, change]) => key.startsWith('res.') && change > 0));
+    expect(noResistance.length).toBeGreaterThan(0);
     const ids = new Set(found.map((s) => `${s.key}|${s.set}|${s.count}`));
-    for (const s of noRes) expect(ids.has(`${s.key}|${s.set}|${s.count}`)).toBe(false);
+    for (const s of noResistance) expect(ids.has(`${s.key}|${s.set}|${s.count}`)).toBe(false);
   });
 });
 
@@ -274,7 +274,7 @@ describe('finder: caps in the gains and losses', () => {
     // four Kinetic Combat pieces into Scorch: a defense set bonus, on a build far under 45%
     const scorch = build.picks.findIndex((x) => x?.power === pid(gd, 'Tanker_Melee.Fiery_Melee.Scorch'));
     const level = build.picks[scorch]!.level;
-    const withDef: Build = {
+    const withDefense: Build = {
       ...build,
       picks: build.picks.map((x, i) =>
         x && i === scorch
@@ -288,10 +288,10 @@ describe('finder: caps in the gains and losses', () => {
           : x,
       ),
     };
-    const d = buildDiff(gd, rules, withDef);
-    const def = [...d.gains, ...d.losses].filter((r) => r.key.startsWith('def.'));
-    expect(def.length).toBeGreaterThan(0);
-    for (const r of def) expect(r).toMatchObject({ softCap: true, atCap: false, wasAtCap: false });
+    const d = buildDiff(gd, rules, withDefense);
+    const defenseRows = [...d.gains, ...d.losses].filter((r) => r.key.startsWith('def.'));
+    expect(defenseRows.length).toBeGreaterThan(0);
+    for (const r of defenseRows) expect(r).toMatchObject({ softCap: true, atCap: false, wasAtCap: false });
     for (const r of [...d.gains, ...d.losses].filter((x) => !x.key.startsWith('def.')))
       expect(r.softCap, r.key).toBeUndefined();
   });
@@ -314,8 +314,8 @@ describe('finder: caps in the gains and losses', () => {
       })),
     );
     const d = buildDiff(gd, new BuildRules(gd, empty), filled);
-    const rech = d.gains.find((r) => r.key === 'rech')!;
-    expect(rech.after).toBeGreaterThan(rech.before);
+    const recharge = d.gains.find((r) => r.key === 'rech')!;
+    expect(recharge.after).toBeGreaterThan(recharge.before);
     // Scorch holds the same pieces on both sides, yet its proc now fires more often: a row of its own, and only that
     const own = d.powers.find((x) => x.key === scorch.key)!;
     // it is marked as not re-slotted, so the screen lists it under the gains, not with the swap's own power
@@ -703,16 +703,16 @@ describe('finder: what a swap replaces, in short', () => {
 
 describe('finder: what is a warning', () => {
   it('does not warn about a power slotted for less recharge', () => {
-    const scored = (aspect: 'out' | 'rech' | 'acc') =>
+    const scored = (aspect: 'output' | 'recharge' | 'accuracy') =>
       ({
         needs: [],
         wasted: [],
         capLost: [],
         crippled: [{ role: 'singleTarget', aspect, lost: 0.23, only: false }],
       }) as unknown as Scored;
-    expect(warningsOf(gd, scored('rech'), [])).toEqual([]);
-    expect(warningsOf(gd, scored('out'), []).map((w) => w.kind)).toEqual(['crippled']);
-    expect(warningsOf(gd, scored('acc'), []).map((w) => w.kind)).toEqual(['crippled']);
+    expect(warningsOf(gd, scored('recharge'), [])).toEqual([]);
+    expect(warningsOf(gd, scored('output'), []).map((w) => w.kind)).toEqual(['crippled']);
+    expect(warningsOf(gd, scored('accuracy'), []).map((w) => w.kind)).toEqual(['crippled']);
   });
 });
 

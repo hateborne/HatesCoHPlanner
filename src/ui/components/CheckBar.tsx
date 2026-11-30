@@ -340,7 +340,7 @@ export function CheckBar(props: CheckBarProps) {
               isPower={isPower}
               colors={colors}
               base={base}
-              sc={lit ? scale + 0.1 : scale}
+              scale={lit ? scale + 0.1 : scale}
               down={!!down}
               gray={state === 'unselectable'}
               icon={icon}
@@ -370,7 +370,7 @@ export function OnSwitch({ skin, on, size, gray = false }: { skin: Skin; on: boo
   const colors = gray ? skin.unselectable : on ? skin.selected : skin.standard;
   return (
     <span style={{ position: 'absolute', left: size / 2, top: size / 2, width: 0, height: 0, pointerEvents: 'none' }}>
-      <CheckBox skin={skin} colors={colors} base={colors.base} sc={size / 32} down={on && !gray} gray={gray} />
+      <CheckBox skin={skin} colors={colors} base={colors.base} scale={size / 32} down={on && !gray} gray={gray} />
     </span>
   );
 }
@@ -440,7 +440,7 @@ function CheckBox({
   isPower,
   colors,
   base,
-  sc,
+  scale,
   down,
   gray,
   icon,
@@ -449,21 +449,23 @@ function CheckBox({
   isPower?: boolean;
   colors: ElementColors;
   base: string;
-  sc: number;
+  scale: number;
   down: boolean;
   gray: boolean;
   icon?: string;
 }) {
   const directory = 'creation/common/checkbox';
   const praet = skin.name === 'praetorian';
-  const size = 32 * sc;
+  const size = 32 * scale;
   const o = -size / 2;
   // an icon is drawn on its own (the bar's bulb frame rings it); only isPower adds the power ring
   // and hole (drawCheckBox, uiUtilMenu.c:612-645 -- the slot screens pass isPower 0)
-  const iconSprite = icon ? <Sprite source={icon} x={-16 * sc} y={-16 * sc} w={32 * sc} h={32 * sc} z={10} /> : null;
+  const iconSprite = icon ? (
+    <Sprite source={icon} x={-16 * scale} y={-16 * scale} w={32 * scale} h={32 * scale} z={10} />
+  ) : null;
   if (isPower) {
-    const ring = 38 * sc;
-    const hole = 64 * sc * 0.5;
+    const ring = 38 * scale;
+    const hole = 64 * scale * 0.5;
     return (
       <>
         <Sprite
@@ -564,10 +566,10 @@ function CheckBox({
         <>
           <Sprite
             source={ui('creation/enhancements/enhnctray_ringhole', skin)}
-            x={(-64 * 0.25 * sc) / 2}
-            y={(-64 * 0.25 * sc) / 2}
-            w={64 * 0.25 * sc}
-            h={64 * 0.25 * sc}
+            x={(-64 * 0.25 * scale) / 2}
+            y={(-64 * 0.25 * scale) / 2}
+            w={64 * 0.25 * scale}
+            h={64 * 0.25 * scale}
             z={9}
             tint={base}
           />

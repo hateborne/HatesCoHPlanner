@@ -68,11 +68,11 @@ export interface Scored {
 export class Scorer {
   private readonly roles = new Map<number, PowerRoles>(); // power id -> its roles
   // the build's powers per role
-  private readonly counts: Record<Role, number> = { singleTarget: 0, aoe: 0, heal: 0, ctrl: 0, other: 0 };
+  private readonly counts: Record<Role, number> = { singleTarget: 0, aoe: 0, heal: 0, control: 0, other: 0 };
   private readonly shares = new Map<string, number>(); // entry key and role -> the power's share of the role's output
-  private readonly acc: number; // attribute offset of Accuracy
-  private readonly rech: number; // attribute offset of RechargeTime
-  private readonly end: number; // attribute offset of EnduranceDiscount
+  private readonly accuracy: number; // attribute offset of Accuracy
+  private readonly recharge: number; // attribute offset of RechargeTime
+  private readonly enduranceDiscount: number; // attribute offset of EnduranceDiscount
 
   /**
    * Read the build's powers: their roles, and each one's share of its role's output.
@@ -87,17 +87,17 @@ export class Scorer {
     readonly needs: ReadonlyMap<string, number>,
   ) {
     const gd = base.gd;
-    this.acc = gd.attribByName.get('Accuracy') ?? 356;
-    this.rech = gd.attribByName.get('RechargeTime') ?? 360;
-    this.end = gd.attribByName.get('EnduranceDiscount') ?? 368;
+    this.accuracy = gd.attribByName.get('Accuracy') ?? 356;
+    this.recharge = gd.attribByName.get('RechargeTime') ?? 360;
+    this.enduranceDiscount = gd.attribByName.get('EnduranceDiscount') ?? 368;
     // each power's output per second in its roles, unenhanced: an attack's average damage or a
     // heal's hit points over its activation and recharge time (a toggle's: its activation period)
     const output = new Map<string, number>();
-    const totals: Record<Role, number> = { singleTarget: 0, aoe: 0, heal: 0, ctrl: 0, other: 0 };
+    const totals: Record<Role, number> = { singleTarget: 0, aoe: 0, heal: 0, control: 0, other: 0 };
     for (const e of base.totalsState.entries) {
       if (!base.rules.slottable(e.power)) continue;
       const roles = this.rolesOf(e).roles;
-      const n = roles.some((r) => r.role !== 'ctrl' && r.role !== 'other')
+      const n = roles.some((r) => r.role !== 'control' && r.role !== 'other')
         ? powerInfo(gd, base.at, e.power, base.level, null).numbers
         : undefined;
       const cycle = e.power.type === 'Click' ? (n?.cast ?? 0) + (n?.recharge.base ?? 0) : (e.power.ap ?? 0);
@@ -109,7 +109,7 @@ export class Scorer {
             : r.role === 'singleTarget' || r.role === 'aoe'
               ? (n?.damage.base ?? 0)
               : 1;
-        const perSecond = r.role === 'ctrl' || r.role === 'other' ? 1 : amount / Math.max(0.5, cycle);
+        const perSecond = r.role === 'control' || r.role === 'other' ? 1 : amount / Math.max(0.5, cycle);
         output.set(`${e.key}|${r.role}`, perSecond);
         totals[r.role] += perSecond;
       }
@@ -186,11 +186,11 @@ export class Scorer {
     const count = (role: Role, aspect: Aspect, attrs: number[], guard: boolean) => {
       const { gain, lost } = change(attrs);
       if (!gain) return;
-      const ch: Channel = `${role}.${aspect}`;
-      const w = (gain < 0 ? weights.channelLoss : weights.channel).get(ch) ?? 0;
-      score += (w * gain * this.shareOf(e, role)) / weights.channelUnit[ch];
-      asked += ((weights.askedChannel.get(ch) ?? 0) * gain * this.shareOf(e, role)) / weights.channelUnit[ch];
-      if (guard && lost >= 1 - CRIPPLE_RATIO && !crippled.some((c) => c.aspect === aspect && aspect !== 'out')) {
+      const channel: Channel = `${role}.${aspect}`;
+      const w = (gain < 0 ? weights.channelLoss : weights.channel).get(channel) ?? 0;
+      score += (w * gain * this.shareOf(e, role)) / weights.channelUnit[channel];
+      asked += ((weights.askedChannel.get(channel) ?? 0) * gain * this.shareOf(e, role)) / weights.channelUnit[channel];
+      if (guard && lost >= 1 - CRIPPLE_RATIO && !crippled.some((c) => c.aspect === aspect && aspect !== 'output')) {
         crippled.push({ role, aspect, lost, only: this.counts[role] === 1 });
         score -= CRIPPLE_PENALTY * lost;
       }
@@ -198,10 +198,10 @@ export class Scorer {
     for (const r of roles.roles) {
       // a running power's buffs on its own user are already in the totals lines; one aimed at
       // enemies or allies (a debuff toggle) moves no line, so its strength counts here
-      if (!(r.role === 'other' && running && roles.onSelf)) count(r.role, 'out', r.out, /*guard=*/ true);
-      if (roles.acc) count(r.role, 'acc', [this.acc], /*guard=*/ true);
-      if (roles.rech) count(r.role, 'rech', [this.rech], /*guard=*/ true);
-      if (roles.end) count(r.role, 'end', [this.end], /*guard=*/ false);
+      if (!(r.role === 'other' && running && roles.onSelf)) count(r.role, 'output', r.output, /*guard=*/ true);
+      if (roles.accuracy) count(r.role, 'accuracy', [this.accuracy], /*guard=*/ true);
+      if (roles.recharge) count(r.role, 'recharge', [this.recharge], /*guard=*/ true);
+      if (roles.endurance) count(r.role, 'endurance', [this.enduranceDiscount], /*guard=*/ false);
     }
 
     const needs: NeedMove[] = [];
