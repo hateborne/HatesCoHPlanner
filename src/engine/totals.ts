@@ -237,9 +237,9 @@ const standing = (m: Mod) => m.app !== 'OnDeactivate' && m.app !== 'OnExpire';
  *
  * @param effs The groups.
  * @param ctx Requirement context.
- * @param fn Called per mod.
+ * @param visit Called per mod.
  */
-export function walkEffects(effs: Effect[] | undefined, ctx: EvalContext, fn: (m: Mod) => void): void {
+export function walkEffects(effs: Effect[] | undefined, ctx: EvalContext, visit: (m: Mod) => void): void {
   for (const e of effs ?? []) {
     if (e.ch !== undefined && e.ch < 1) continue;
     if (e.ppm) continue;
@@ -247,8 +247,8 @@ export function walkEffects(effs: Effect[] | undefined, ctx: EvalContext, fn: (m
     if (e.tag?.some((t) => t.toLowerCase() === 'stealthcrit')) continue;
     if (!evalRequires(e.req, ctx)) continue;
     // a mod stopped by an event the combat state has just set off (Hide's defense in combat)
-    for (const m of e.m ?? []) if (standing(m) && !(m.sup && ctx.suppressed?.(m.sup, m.a))) fn(m);
-    walkEffects(e.sub, ctx, fn);
+    for (const m of e.m ?? []) if (standing(m) && !(m.sup && ctx.suppressed?.(m.sup, m.a))) visit(m);
+    walkEffects(e.sub, ctx, visit);
   }
 }
 
@@ -265,14 +265,14 @@ export function walkEffects(effs: Effect[] | undefined, ctx: EvalContext, fn: (m
  * @param gd Game data (attribute names).
  * @param effs The effects.
  * @param ctx Requirement context.
- * @param fn Called per status-effect mod with the chance it lands at (0..1).
+ * @param visit Called per status-effect mod with the chance it lands at (0..1).
  * @param chance The chance of the effect holding these (for sub effects).
  */
 function walkChanceStatus(
   gd: GameData,
   effs: Effect[] | undefined,
   ctx: EvalContext,
-  fn: (m: Mod, chance: number) => void,
+  visit: (m: Mod, chance: number) => void,
   chance = 1,
 ): void {
   for (const e of effs ?? []) {
@@ -282,10 +282,10 @@ function walkChanceStatus(
       for (const m of e.m ?? []) {
         if (!standing(m)) continue;
         const status = m.a.every((a) => MEZ_NAMES.includes(gd.attribName.get(a) ?? ''));
-        if (status && (m.asp === 'Resistance' || m.asp === 'Current')) fn(m, ch);
+        if (status && (m.asp === 'Resistance' || m.asp === 'Current')) visit(m, ch);
       }
     }
-    walkChanceStatus(gd, e.sub, ctx, fn, ch);
+    walkChanceStatus(gd, e.sub, ctx, visit, ch);
   }
 }
 
@@ -447,11 +447,11 @@ export function attribLines(gd: GameData, m: Mod, base: number, strength: Map<nu
  *
  * @param bn The earned bonus (its power, and whether it is a piece's global).
  * @param ctx Requirement context of the character.
- * @param fn Called with each mod.
+ * @param visit Called with each mod.
  */
-function walkBonusMods(bn: { power: Power; global: boolean }, ctx: EvalContext, fn: (m: Mod) => void): void {
-  walkEffects(bn.power.eff, ctx, (m) => (m.tg === 'Caster' || (!bn.global && affectsSelf(bn.power, m))) && fn(m));
-  walkEffects(bn.power.act, ctx, fn);
+function walkBonusMods(bn: { power: Power; global: boolean }, ctx: EvalContext, visit: (m: Mod) => void): void {
+  walkEffects(bn.power.eff, ctx, (m) => (m.tg === 'Caster' || (!bn.global && affectsSelf(bn.power, m))) && visit(m));
+  walkEffects(bn.power.act, ctx, visit);
 }
 
 /**
@@ -492,8 +492,8 @@ export function bonusLines(
 function lineSum(gd: GameData): { add: (l: ModLine) => void; lines: () => ModLine[] } {
   const sum = new Map<string, ModLine>();
   const put = (l: ModLine) => {
-    const cur = sum.get(l.key);
-    if (cur) cur.value += l.value;
+    const current = sum.get(l.key);
+    if (current) current.value += l.value;
     else sum.set(l.key, { ...l });
   };
   return {
@@ -584,42 +584,42 @@ export function totalsState(
  *
  * @param gd Game data.
  * @param at The character's archetype.
- * @param st The totals state.
+ * @param state The totals state.
  * @param e The power and its slots.
  * @param pieceApplied Boost ids whose own effects are already counted; this power's are added.
- * @param fn Called with each line and the display name of its source (the power, or the piece).
+ * @param visit Called with each line and the display name of its source (the power, or the piece).
  * @return The power's enhancement strength by attribute (after ED).
  */
 function walkRunning(
   gd: GameData,
   at: Archetype,
-  st: TotalsState,
+  state: TotalsState,
   e: { power: Power; slots: Slot[] },
   pieceApplied: Set<number>,
-  fn: (l: ModLine, source: string) => void,
+  visit: (l: ModLine, source: string) => void,
 ): Map<number, number> {
   const p = e.power;
-  const slots = e.slots.filter((s) => s.level <= st.level);
+  const slots = e.slots.filter((s) => s.level <= state.level);
   const str = powerStrength(
     gd,
     at,
     p,
     slots.map((s) => s.enh),
-    st.level,
+    state.level,
   ).post;
   const take = (m: Mod, source: string) => {
-    for (const l of modLines(gd, at, st.level, p, m, str)) fn(l, source);
+    for (const l of modLines(gd, at, state.level, p, m, str)) visit(l, source);
   };
-  walkEffects(p.eff, st.ctx, (m) => take(m, p.dn));
-  walkEffects(p.act, st.ctx, (m) => take(m, p.dn));
-  for (const id of workingPieces(gd, st, e.slots)) {
+  walkEffects(p.eff, state.ctx, (m) => take(m, p.dn));
+  walkEffects(p.act, state.ctx, (m) => take(m, p.dn));
+  for (const id of workingPieces(gd, state, e.slots)) {
     if (pieceApplied.has(id)) continue;
     pieceApplied.add(id);
     const boost = gd.power(id);
     const enhancing = new Set(boostMods(boost));
     walkEffects(
       boost.eff,
-      st.ctx,
+      state.ctx,
       (m) => m.tg === 'Caster' && !enhancing.has(m) && !isNullMod(gd, m) && take(m, boost.dn),
     );
   }
@@ -631,15 +631,15 @@ function walkRunning(
  * totals' level, and working at the character's real level.
  *
  * @param gd Game data.
- * @param st The totals state.
+ * @param state The totals state.
  * @param slots The power's slots.
  * @return Their enhancement ids, in slot order (a piece slotted twice is listed twice).
  */
-export function workingPieces(gd: GameData, st: TotalsState, slots: readonly Slot[]): number[] {
+export function workingPieces(gd: GameData, state: TotalsState, slots: readonly Slot[]): number[] {
   const out: number[] = [];
   for (const s of slots) {
-    const boost = s.enh && s.level <= st.level ? gd.powerById.get(s.enh.boost) : undefined;
-    if (s.enh && boost && effectiveness(gd, boost, s.enh, st.xpLevel) > 0) out.push(boost.id);
+    const boost = s.enh && s.level <= state.level ? gd.powerById.get(s.enh.boost) : undefined;
+    if (s.enh && boost && effectiveness(gd, boost, s.enh, state.xpLevel) > 0) out.push(boost.id);
   }
   return out;
 }
@@ -651,7 +651,7 @@ export function workingPieces(gd: GameData, st: TotalsState, slots: readonly Slo
  *
  * @param gd Game data.
  * @param at The character's archetype.
- * @param st The totals state of the build the power is in.
+ * @param state The totals state of the build the power is in.
  * @param e The power and the slots to read it with.
  * @param skip Enhancement ids whose own effects another running power already gives (a piece in
  *   two running powers counts once).
@@ -661,12 +661,12 @@ export function workingPieces(gd: GameData, st: TotalsState, slots: readonly Slo
 export function runningLines(
   gd: GameData,
   at: Archetype,
-  st: TotalsState,
+  state: TotalsState,
   e: { power: Power; slots: Slot[] },
   skip?: Iterable<number>,
 ): { lines: ModLine[]; strength: Map<number, number> } {
   const sum = lineSum(gd);
-  const strength = walkRunning(gd, at, st, e, new Set<number>(skip), (l) => sum.add(l));
+  const strength = walkRunning(gd, at, state, e, new Set<number>(skip), (l) => sum.add(l));
   return { lines: sum.lines(), strength };
 }
 
@@ -745,8 +745,8 @@ export function computeTotals(
   const damageName = (i: number) => damageNameOf(gd, i);
   const defenseName = (i: number) => defenseNameOf(gd, i);
 
-  const st = totalsState(gd, rules, b, level, outOfCombat);
-  const { ctx, entries, isOn } = st;
+  const state = totalsState(gd, rules, b, level, outOfCombat);
+  const { ctx, entries, isOn } = state;
 
   const apply = (p: Power, m: Mod, strength: Map<number, number> | null, sourceName: string) => {
     for (const l of modLines(gd, at, level, p, m, strength)) add(l.key, l.label, l.value, sourceName);
@@ -778,7 +778,7 @@ export function computeTotals(
   for (const e of entries) {
     if (!isOn(e)) continue;
     const p = e.power;
-    const str = walkRunning(gd, at, st, e, pieceApplied, (l, source) => add(l.key, l.label, l.value, source));
+    const str = walkRunning(gd, at, state, e, pieceApplied, (l, source) => add(l.key, l.label, l.value, source));
     if (p.type === 'Toggle' && p.end && p.ap) {
       toggles.push({
         name: p.dn,
@@ -815,10 +815,10 @@ export function computeTotals(
     const take = (m: Mod) => {
       apply(bn.power, m, null, label);
       if (!g) return;
-      for (const st of bonusStats(bn.power, m)) {
-        const cur = g.stats.get(st.label);
-        if (cur) cur.value += st.value;
-        else g.stats.set(st.label, { ...st });
+      for (const figure of bonusStats(bn.power, m)) {
+        const current = g.stats.get(figure.label);
+        if (current) current.value += figure.value;
+        else g.stats.set(figure.label, { ...figure });
       }
     };
     walkBonusMods(bn, ctx, take);
@@ -901,8 +901,8 @@ export function finishTotals(gd: GameData, at: ClassTables, level: number, book:
   // a class's maximum endurance (every archetype's is 100) and what its powers add
   const endMax = GameData.attrAt(at.max, 'Endurance', level, 100) + (lines.get('endmax')?.value ?? 0);
   // CalcCur: the class base times (1 + the summed mods), e.g. Fly's 1.5 x (1 + 1.61)
-  const cur = (attr: string, dflt: number, key: string) =>
-    GameData.attrAt(at.base, attr, level, dflt) * (1 + (lines.get(key)?.value ?? 0));
+  const currentValue = (attr: string, fallback: number, key: string) =>
+    GameData.attrAt(at.base, attr, level, fallback) * (1 + (lines.get(key)?.value ?? 0));
   // ClampCur against attrMax: the class maximum plus Maximum-aspect raises, which ClampMax holds
   // under the class's MaxMax (Super Speed lifts the run cap from 6.46 to 8.398)
   const capOf = (attr: string, key: string) =>
@@ -913,10 +913,10 @@ export function finishTotals(gd: GameData, at: ClassTables, level: number, book:
   // ClampCur against attrMin too: the class minimum (one it doesn't list is 0), so a class that
   // can't regenerate (the Maintenance Drone's -999999 regeneration) shows none, not a loss
   const floorOf = (attr: string) => GameData.attrAt(at.min, attr, level, 0);
-  const capped = (attr: string, dflt: number, key: string) =>
-    Math.max(floorOf(attr), Math.min(cur(attr, dflt, key), capOf(attr, key)));
-  const regenRaw = cur('Regeneration', 0.25, 'regen');
-  const recovRaw = cur('Recovery', 1, 'recov');
+  const capped = (attr: string, fallback: number, key: string) =>
+    Math.max(floorOf(attr), Math.min(currentValue(attr, fallback, key), capOf(attr, key)));
+  const regenRaw = currentValue('Regeneration', 0.25, 'regen');
+  const recovRaw = currentValue('Recovery', 1, 'recov');
   // per second: the regeneration or recovery value as a share of max HP or endurance
   const perSecond = (v: number, max: number) => v * (1 / 0.6) * (max / 100);
   return {

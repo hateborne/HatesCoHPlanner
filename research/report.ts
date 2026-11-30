@@ -70,14 +70,14 @@ const FAMILY: Record<string, string> = {
 export { statLabel };
 
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
-const num = (v: number) => (Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2));
+const formatNumber = (v: number) => (Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2));
 
 // stats the totals keep as plain amounts (hit points, endurance points, protection magnitude, feet)
 const PLAIN = new Set(['hp', 'endmax', 'absorb', 'stealth', 'enduse']);
 
 /** @return A stat's value as the totals show it: a plain amount, or a percentage. */
 function amount(key: string, v: number): string {
-  return PLAIN.has(key) || family(key) === 'mezprot' ? num(v) : pct(v);
+  return PLAIN.has(key) || family(key) === 'mezprot' ? formatNumber(v) : pct(v);
 }
 
 /** @return A markdown table. */
@@ -99,14 +99,14 @@ function tallyRows(t: Tally, top = 1000): [string, number][] {
 
 /** A group's stats added up by family: the share spent, the share offered and the lift. */
 function familyRows(g: FinderGroup): { family: string; share: number; offered: number }[] {
-  const acc = new Map<string, { share: number; offered: number }>();
+  const sums = new Map<string, { share: number; offered: number }>();
   for (const [key, s] of Object.entries(g.stats)) {
-    const a = acc.get(family(key)) ?? { share: 0, offered: 0 };
+    const a = sums.get(family(key)) ?? { share: 0, offered: 0 };
     a.share += s.share;
     a.offered += s.lift ? s.share / s.lift : 0;
-    acc.set(family(key), a);
+    sums.set(family(key), a);
   }
-  return [...acc].map(([key, a]) => ({ family: key, ...a })).sort((a, b) => b.share - a.share);
+  return [...sums].map(([key, a]) => ({ family: key, ...a })).sort((a, b) => b.share - a.share);
 }
 
 /**

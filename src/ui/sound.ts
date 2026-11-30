@@ -82,9 +82,9 @@ export function loadSounds(): Promise<void> {
  * support, are ignored -- the client also plays nothing for a name it has no file for).
  *
  * @param name Sound name, e.g. 'powerselect2', 'n_select', 'n_archetype_class_blaster'.
- * @param opts.noInterrupt sndPlayNoInterrupt: leave it alone if it is already playing.
+ * @param options.noInterrupt sndPlayNoInterrupt: leave it alone if it is already playing.
  */
-export function play(name: string, opts?: { noInterrupt?: boolean }): void {
+export function play(name: string, options?: { noInterrupt?: boolean }): void {
   if (useStore.getState().muted || missing.has(name)) return;
   try {
     let a = cache.get(name);
@@ -97,7 +97,7 @@ export function play(name: string, opts?: { noInterrupt?: boolean }): void {
       a.addEventListener('error', () => missing.add(name), { once: true });
       cache.set(name, a);
     }
-    if (opts?.noInterrupt && !a.paused && !a.ended) return;
+    if (options?.noInterrupt && !a.paused && !a.ended) return;
     a.currentTime = 0;
     void a.play().catch(() => undefined);
   } catch {
@@ -185,9 +185,9 @@ const pageUp = (view: string) => view !== 'loading' && view !== 'error';
 
 if (typeof window !== 'undefined') {
   listenForGesture(true);
-  useStore.subscribe((s, prev) => {
-    if (s.musicOn !== prev.musicOn) syncMusic();
+  useStore.subscribe((s, previous) => {
+    if (s.musicOn !== previous.musicOn) syncMusic();
     // Sound switched on; or left on by an earlier visit, once the page is up (its downloads first)
-    if (!s.muted && (prev.muted || (pageUp(s.view) && !pageUp(prev.view)))) void loadSounds();
+    if (!s.muted && (previous.muted || (pageUp(s.view) && !pageUp(previous.view)))) void loadSounds();
   });
 }

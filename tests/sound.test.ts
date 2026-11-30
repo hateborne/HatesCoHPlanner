@@ -34,7 +34,7 @@ afterEach(() => {
  */
 async function page(
   stored: Record<string, string> = {},
-  opts: { browser?: boolean; fetch?: (file: string) => Promise<unknown> } = {},
+  options: { browser?: boolean; fetch?: (file: string) => Promise<unknown> } = {},
 ) {
   const asked: string[] = [];
   const played: string[] = []; // what each sound played was made from
@@ -59,11 +59,11 @@ async function page(
   vi.stubGlobal('fetch', async (url: string) => {
     const file = String(url).split('/').pop()!;
     asked.push(file);
-    if (opts.fetch) await opts.fetch(file);
+    if (options.fetch) await options.fetch(file);
     return { ok: true, blob: async () => new Blob(['ogg']) };
   });
   // a browser's window, for the module to hook its switches up to (vitest's own has none)
-  if (opts.browser) {
+  if (options.browser) {
     vi.stubGlobal('window', {
       addEventListener: () => undefined,
       removeEventListener: () => undefined,

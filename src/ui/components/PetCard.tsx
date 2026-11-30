@@ -32,7 +32,7 @@ const MARK_W = 20; // the totals rows' +/- column (TotalsPanel), so a pet's name
 const SWITCH = 18; // a pet power's switch, the size of the text beside it
 // the pet pane's sections, remembered apart from the build's totals: Base starts open, the rest
 // (Powers included) closed
-const PANE_SECTIONS: SectionMemory = { key: 'hcp.petpane.sections', dflt: { base: true } };
+const PANE_SECTIONS: SectionMemory = { key: 'hcp.petpane.sections', fallback: { base: true } };
 
 /**
  * The Pets and Minions rows of a build at a level (petEntries; each card is worked out when first

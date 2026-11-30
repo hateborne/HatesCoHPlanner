@@ -63,7 +63,7 @@ export interface LineDelta {
  */
 export class FinderBase {
   readonly at: Archetype; // the build's archetype
-  readonly st: TotalsState; // the totals state the quick figures are worked out against
+  readonly totalsState: TotalsState; // the totals state the quick figures are worked out against
   readonly totals: Totals; // the build's full totals, worked out once
   readonly vecs: BonusVecs; // what each bonus adds, kept per search
   readonly level: number; // 0-based level the totals are worked out at: the build's last level
@@ -95,24 +95,24 @@ export class FinderBase {
     this.level = this.last;
     // in combat, but with travel speed and stealth counted: a travel power is slotted for getting about
     this.totals = computeTotals(gd, rules, build, this.level, 'travel');
-    this.st = totalsState(gd, rules, build, this.level, 'travel');
-    this.vecs = new BonusVecs(gd, this.at, this.level, this.st.ctx);
+    this.totalsState = totalsState(gd, rules, build, this.level, 'travel');
+    this.vecs = new BonusVecs(gd, this.at, this.level, this.totalsState.ctx);
     for (const bn of this.totals.bonuses) this.copies.set(bn.power.id, (this.copies.get(bn.power.id) ?? 0) + 1);
     this.endDiscount = gd.attribByName.get('EnduranceDiscount') ?? 368;
-    for (const e of this.st.entries) {
-      if (!this.st.isOn(e)) continue;
+    for (const e of this.totalsState.entries) {
+      if (!this.totalsState.isOn(e)) continue;
       const at = this.running.length;
       this.running.push(e);
       this.place.set(e.key, at);
-      for (const id of new Set(workingPieces(gd, this.st, e.slots))) {
+      for (const id of new Set(workingPieces(gd, this.totalsState, e.slots))) {
         const list = this.holders.get(id);
         if (list) list.push(at);
         else this.holders.set(id, [at]);
       }
     }
-    for (const e of this.st.entries) {
+    for (const e of this.totalsState.entries) {
       const p = e.power;
-      if (p.type !== 'Toggle' || !p.end || !p.ap || !this.st.isOn(e)) continue;
+      if (p.type !== 'Toggle' || !p.end || !p.ap || !this.totalsState.isOn(e)) continue;
       const usable = e.slots.filter((s) => s.level <= this.level).map((s) => s.enh);
       const discount = powerStrength(gd, this.at, p, usable, this.level).post.get(this.endDiscount) ?? 0;
       this.toggles.set(e.key, { perSecond: p.end / p.ap, discount });
@@ -133,8 +133,10 @@ export class FinderBase {
     const at = this.place.get(e.key);
     if (at !== undefined) {
       // a piece an earlier running power holds gives its own effects there, not here
-      const earlier = workingPieces(this.gd, this.st, slots).filter((id) => (this.holders.get(id)?.[0] ?? at) < at);
-      const run = runningLines(this.gd, this.at, this.st, { power: e.power, slots }, earlier);
+      const earlier = workingPieces(this.gd, this.totalsState, slots).filter(
+        (id) => (this.holders.get(id)?.[0] ?? at) < at,
+      );
+      const run = runningLines(this.gd, this.at, this.totalsState, { power: e.power, slots }, earlier);
       addLines(lines, run.lines);
       strength = run.strength;
     } else {
@@ -144,8 +146,8 @@ export class FinderBase {
     const bonuses: EntryState['bonuses'] = new Map();
     for (const bn of earnedBonuses(this.gd, [{ ...e, slots }], this.level)) {
       const key = `${bn.power.id}${bn.global ? 'g' : 's'}`;
-      const cur = bonuses.get(key);
-      if (cur) cur.copies++;
+      const current = bonuses.get(key);
+      if (current) current.copies++;
       else bonuses.set(key, { ref: { power: bn.power, global: bn.global, set: bn.set }, copies: 1 });
     }
     return { slots, strength, lines, bonuses, discount: strength.get(this.endDiscount) ?? 0 };
@@ -176,8 +178,8 @@ export class FinderBase {
 
     const at = this.place.get(e.key);
     if (at !== undefined) {
-      const was = new Set(workingPieces(this.gd, this.st, from.slots));
-      const now = new Set(workingPieces(this.gd, this.st, to.slots));
+      const was = new Set(workingPieces(this.gd, this.totalsState, from.slots));
+      const now = new Set(workingPieces(this.gd, this.totalsState, to.slots));
       for (const id of new Set([...was, ...now])) {
         if (was.has(id) === now.has(id)) continue;
         const held = this.holders.get(id) ?? [];
@@ -185,8 +187,8 @@ export class FinderBase {
         const next = held.find((i) => i > at);
         if (next === undefined) continue;
         const other = this.running[next]!;
-        const all = runningLines(this.gd, this.at, this.st, other);
-        const without = runningLines(this.gd, this.at, this.st, other, [id]);
+        const all = runningLines(this.gd, this.at, this.totalsState, other);
+        const without = runningLines(this.gd, this.at, this.totalsState, other, [id]);
         // taken out here: the later power gives the piece's effects from now on; put in here: it stops
         const sign = was.has(id) ? 1 : -1;
         addLines(lines, all.lines, sign);

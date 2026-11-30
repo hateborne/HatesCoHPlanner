@@ -68,7 +68,7 @@ export interface Scored {
 export class Scorer {
   private readonly roles = new Map<number, PowerRoles>(); // power id -> its roles
   // the build's powers per role
-  private readonly counts: Record<Role, number> = { st: 0, aoe: 0, heal: 0, ctrl: 0, other: 0 };
+  private readonly counts: Record<Role, number> = { singleTarget: 0, aoe: 0, heal: 0, ctrl: 0, other: 0 };
   private readonly shares = new Map<string, number>(); // entry key and role -> the power's share of the role's output
   private readonly acc: number; // attribute offset of Accuracy
   private readonly rech: number; // attribute offset of RechargeTime
@@ -93,8 +93,8 @@ export class Scorer {
     // each power's output per second in its roles, unenhanced: an attack's average damage or a
     // heal's hit points over its activation and recharge time (a toggle's: its activation period)
     const output = new Map<string, number>();
-    const totals: Record<Role, number> = { st: 0, aoe: 0, heal: 0, ctrl: 0, other: 0 };
-    for (const e of base.st.entries) {
+    const totals: Record<Role, number> = { singleTarget: 0, aoe: 0, heal: 0, ctrl: 0, other: 0 };
+    for (const e of base.totalsState.entries) {
       if (!base.rules.slottable(e.power)) continue;
       const roles = this.rolesOf(e).roles;
       const n = roles.some((r) => r.role !== 'ctrl' && r.role !== 'other')
@@ -104,7 +104,11 @@ export class Scorer {
       for (const r of roles) {
         this.counts[r.role]++;
         const amount =
-          r.role === 'heal' ? (n?.heal.base ?? 0) : r.role === 'st' || r.role === 'aoe' ? (n?.damage.base ?? 0) : 1;
+          r.role === 'heal'
+            ? (n?.heal.base ?? 0)
+            : r.role === 'singleTarget' || r.role === 'aoe'
+              ? (n?.damage.base ?? 0)
+              : 1;
         const perSecond = r.role === 'ctrl' || r.role === 'other' ? 1 : amount / Math.max(0.5, cycle);
         output.set(`${e.key}|${r.role}`, perSecond);
         totals[r.role] += perSecond;
@@ -162,7 +166,7 @@ export class Scorer {
     }
 
     const roles = this.rolesOf(e);
-    const running = e.level <= base.level && base.st.isOn(e);
+    const running = e.level <= base.level && base.totalsState.isOn(e);
     const crippled: Crippled[] = [];
     // over the attributes an aspect is made of: the mean change in strength, and the largest share
     // of a multiplier lost (a debuff toggle slotted for one of the three things it takes is gutted

@@ -457,7 +457,7 @@ export function Setup() {
       end = 44 + gd.core.archetypes.length * R;
     } else {
       const list = tab === 2 ? pris : secs;
-      const val = tab === 2 ? pri : sec;
+      const value = tab === 2 ? pri : sec;
       const setv = tab === 2 ? setPri : setSec;
       if (!list.length)
         bars.push(
@@ -478,8 +478,8 @@ export function Setup() {
             wd={BW}
             noBox
             text={s.dn}
-            state={lock ? 'unselectable' : s.id === val ? 'selected' : 'standard'}
-            down={s.id === val}
+            state={lock ? 'unselectable' : s.id === value ? 'selected' : 'standard'}
+            down={s.id === value}
             title={lock}
             clickSounds={SELECT}
             hoverSounds
@@ -609,9 +609,9 @@ export function Setup() {
         </div>
       </GameScroll>
       {[
-        { col: cPri, sets: pris, val: pri, set: setPri },
-        { col: cSec, sets: secs, val: sec, set: setSec },
-      ].map(({ col, sets, val, set }) => (
+        { col: cPri, sets: pris, value: pri, set: setPri },
+        { col: cSec, sets: secs, value: sec, set: setSec },
+      ].map(({ col, sets, value, set }) => (
         <GameScroll
           key={col.x}
           skin={skin}
@@ -633,8 +633,8 @@ export function Setup() {
                 scale={1}
                 noBox
                 text={s.dn}
-                state={clashes.has(s.id) ? 'unselectable' : s.id === val ? 'selected' : 'standard'}
-                down={s.id === val}
+                state={clashes.has(s.id) ? 'unselectable' : s.id === value ? 'selected' : 'standard'}
+                down={s.id === value}
                 title={clashes.get(s.id)}
                 clickSounds={SELECT}
                 hoverSounds

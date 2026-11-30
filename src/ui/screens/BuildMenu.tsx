@@ -235,10 +235,12 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
    * showing another version, and the build must be written out against the data it was made on.
    */
   const buildData = async () => {
-    const st = useStore.getState();
-    const b = st.build!;
+    const store = useStore.getState();
+    const b = store.build!;
     const bgd =
-      st.gd && st.gd.core.manifest.dataVersion === b.dataVersion ? st.gd : await st.dataForVersion(b.dataVersion);
+      store.gd && store.gd.core.manifest.dataVersion === b.dataVersion
+        ? store.gd
+        : await store.dataForVersion(b.dataVersion);
     return { bgd, map: await loadMidsMap(bgd) };
   };
   /** Mids is an untrusted reference: a failed export says so instead of failing silently. */
@@ -290,21 +292,21 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
         await importBuildTxt(t);
         return;
       }
-      const st = useStore.getState();
+      const store = useStore.getState();
       // a server MidsReborn has no database for reads share links only: Mids text is refused as
       // that, anything else as text the planner doesn't read there
       if (!shown.midsDb) throw notReadableOn(shown, t);
       const parsed = await parseMidsText(t);
       const made = parsed.kind === 'mbd' ? midsMadeOn(parsed.mbd) : undefined;
       const { version, move } = versions ? importTarget(versions, made) : { version: undefined, move: false };
-      const tgd = version ? await st.dataForVersion(version.id) : gd;
-      const res = await importParsed(tgd, await loadMidsMap(tgd), parsed);
-      let b = res.build;
+      const tgd = version ? await store.dataForVersion(version.id) : gd;
+      const result = await importParsed(tgd, await loadMidsMap(tgd), parsed);
+      let b = result.build;
       let changes: string[] = [];
       if (move && made && version) {
         const fit = fitToPatch(tgd, b);
         const still = fit.remaining.map((i) => `Still flagged: ${issueLine(tgd, fit.build, i)}`);
-        const ok = await st.askConfirm({
+        const ok = await store.askConfirm({
           title: `Open on ${version.label}?`,
           text:
             `This build was made on ${madeOnLabel(made)}, which the planner doesn't carry. It can open on ${version.label}, the nearest patch it has` +
@@ -324,7 +326,7 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
         changes = fit.changes;
       }
       if (!(await replaceOk(b.name))) return;
-      await open(b, res.warnings);
+      await open(b, result.warnings);
       if (changes.length && version)
         useStore.getState().setPatchNotes({ title: `Changes for ${version.label}`, lines: changes });
       // loading a build closes this menu, so the note on approximate data goes to the notice line
@@ -340,10 +342,10 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
    * never for an archetype planned as Respec only).
    */
   const importBuildTxt = async (t: string) => {
-    const st = useStore.getState();
-    const tgd = versions ? await st.dataForVersion(versions.default) : gd;
+    const store = useStore.getState();
+    const tgd = versions ? await store.dataForVersion(versions.default) : gd;
     const imp = readBuildTxt(tgd, t);
-    const picked = await st.askChoices({
+    const picked = await store.askChoices({
       title: 'Import a /build_save file',
       text: `${imp.summary}.\nThe file doesn't record the alignment, or the level each enhancement slot was added at.`,
       okLabel: 'Import',
@@ -560,7 +562,7 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
                       if (f)
                         readBuildFile(f).then(
                           (s) => doImport(s, f.name),
-                          (err: unknown) => fail(err, `Couldn't import "${f.name}"`),
+                          (error: unknown) => fail(error, `Couldn't import "${f.name}"`),
                         );
                     }}
                   />

@@ -234,13 +234,13 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
   const removalOrder = (e: BuildEntry, from: Slot[], usable: number[], now: EntryState): number[] => {
     const order = usable.filter((i) => !from[i]!.enh);
     let left = usable.filter((i) => !!from[i]!.enh);
-    const cur = from.slice();
+    const current = from.slice();
     while (left.length > 1) {
       let best = left[0]!;
       let bestScore = -Infinity;
       for (const i of left) {
-        const trial = cur.slice();
-        trial[i] = emptied(cur[i]!);
+        const trial = current.slice();
+        trial[i] = emptied(current[i]!);
         const sc = scorer.score(e, now, base.state(e, trial)).score - keepValue(from[i]!);
         if (sc > bestScore) {
           bestScore = sc;
@@ -248,7 +248,7 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
         }
       }
       order.push(best);
-      cur[best] = emptied(cur[best]!);
+      current[best] = emptied(current[best]!);
       left = left.filter((i) => i !== best);
     }
     return [...order, ...left];
@@ -372,7 +372,7 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
   // the powers a swap may go into: every one with slots, or only those the search names (an empty
   // list names none, so it is every power)
   const named = q.powers?.length ? new Set(q.powers.map((x) => `${x.key}|${x.power}`)) : null;
-  const entries = base.st.entries.filter(
+  const entries = base.totalsState.entries.filter(
     (e) => e.level <= base.last && rules.slottable(e.power) && (!named || named.has(`${e.key}|${e.power.id}`)),
   );
   const found: Found[] = [];

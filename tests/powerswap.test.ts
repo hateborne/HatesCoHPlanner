@@ -54,7 +54,7 @@ function peacebringer(respecTo?: number): Build {
 }
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
-const st = () => useStore.getState();
+const store = () => useStore.getState();
 
 /** Open the overview on a build and reopen one of its picks with another power chosen. */
 function swap(b: Build, pick: number, power: number, advanced = false) {
@@ -67,9 +67,9 @@ function swap(b: Build, pick: number, power: number, advanced = false) {
     confirm: null,
     advancedRespec: advanced,
   });
-  st().editPick(pick);
-  st().choosePower(power);
-  st().finishLevel();
+  store().editPick(pick);
+  store().choosePower(power);
+  store().finishLevel();
 }
 
 beforeEach(() => useStore.setState({ confirm: null, level: undefined }));
@@ -77,7 +77,7 @@ beforeEach(() => useStore.setState({ confirm: null, level: undefined }));
 describe('swapping a power on the overview', () => {
   it('asks first, naming the powers and the enhancements dropped and kept', async () => {
     swap(peacebringer(), 0, INNER_LIGHT);
-    const c = st().confirm!;
+    const c = store().confirm!;
     expect(c.title).toBe('Change power?');
     expect(c.text).toBe(
       'Changing Gleaming Bolt to Inner Light for the level 1 power choice will drop the following enhancements:',
@@ -88,40 +88,40 @@ describe('swapping a power on the overview', () => {
       { heading: 'The following enhancements will be kept:', lines: ['Invention: Recharge Reduction (50)'] },
     ]);
     // Cancel stays on the power screen with nothing changed
-    st().closeConfirm(false);
+    store().closeConfirm(false);
     await tick();
-    expect(st().view).toBe('level');
-    expect(st().build!.picks[0]!.power).toBe(BOLT);
+    expect(store().view).toBe('level');
+    expect(store().build!.picks[0]!.power).toBe(BOLT);
     // OK makes the change
-    st().finishLevel();
-    st().closeConfirm(true);
+    store().finishLevel();
+    store().closeConfirm(true);
     await tick();
-    expect(st().view).toBe('overview');
-    expect(st().build!.picks[0]!.power).toBe(INNER_LIGHT);
-    expect(st().build!.picks[0]!.slots.map((s) => s.enh?.boost)).toEqual([undefined, RECH, undefined]);
+    expect(store().view).toBe('overview');
+    expect(store().build!.picks[0]!.power).toBe(INNER_LIGHT);
+    expect(store().build!.picks[0]!.slots.map((s) => s.enh?.boost)).toEqual([undefined, RECH, undefined]);
   });
 
   it("asks nothing when the swap drops nothing (a power that isn't slotted)", async () => {
     swap(peacebringer(), 1, pid(gd, 'Peacebringer_Defensive.Luminous_Aura.Shining_Shield'));
-    expect(st().confirm).toBeNull();
-    expect(st().view).toBe('overview');
+    expect(store().confirm).toBeNull();
+    expect(store().view).toBe('overview');
   });
 
   it('takes the player to the slots it freed, each keeping its level', async () => {
     swap(peacebringer(), 1, QUANTUM);
-    expect(st().confirm!.text).toMatch(
+    expect(store().confirm!.text).toMatch(
       /^Changing Incandescence to Quantum Acceleration for the level 1 power choice frees 2 enhancement slots\. You'll place them next\.$/,
     );
-    st().closeConfirm(true);
+    store().closeConfirm(true);
     await tick();
-    const l = st().level!;
+    const l = store().level!;
     expect([l.sub, l.mode, l.freed]).toEqual(['slots', 'edit', true]);
     expect(l.flow![0]!.slotLevels).toEqual([S2, S2]);
-    st().addPendingSlot('pick:0');
-    st().addPendingSlot('pick:0');
-    st().finishLevel();
-    const b = st().build!;
-    expect(st().view).toBe('overview');
+    store().addPendingSlot('pick:0');
+    store().addPendingSlot('pick:0');
+    store().finishLevel();
+    const b = store().build!;
+    expect(store().view).toBe('overview');
     expect(b.picks[1]!.slots).toEqual([]);
     expect(b.picks[0]!.slots.map((s) => s.level)).toEqual([0, S1, S1, S2, S2]);
   });
@@ -129,23 +129,23 @@ describe('swapping a power on the overview', () => {
   it('Cancel on the freed-slot screen undoes the whole swap', async () => {
     const b = peacebringer();
     swap(b, 1, QUANTUM);
-    st().closeConfirm(true);
+    store().closeConfirm(true);
     await tick();
-    st().cancelLevel();
-    expect(st().view).toBe('overview');
-    expect(st().build).toBe(b);
+    store().cancelLevel();
+    expect(store().view).toBe('overview');
+    expect(store().build).toBe(b);
   });
 
   it('asks nothing in Advanced Respec (a Respec build only)', async () => {
     swap(peacebringer(49), 0, INNER_LIGHT, /*advanced=*/ true);
-    expect(st().confirm).toBeNull();
-    expect(st().build!.picks[0]!.power).toBe(INNER_LIGHT);
+    expect(store().confirm).toBeNull();
+    expect(store().build!.picks[0]!.power).toBe(INNER_LIGHT);
     swap(peacebringer(49), 1, QUANTUM, /*advanced=*/ true);
-    expect(st().confirm).toBeNull();
-    expect(st().level!.freed).toBe(true);
+    expect(store().confirm).toBeNull();
+    expect(store().level!.freed).toBe(true);
     // a leveling build still asks
     swap(peacebringer(), 0, INNER_LIGHT, /*advanced=*/ true);
-    expect(st().confirm).not.toBeNull();
+    expect(store().confirm).not.toBeNull();
   });
 });
 
@@ -175,19 +175,19 @@ describe('taking a power the build has later at an earlier pick', () => {
   it('offers the later power on the earlier pick', () => {
     swap(build(), 3, GLINT);
     // it was offered: chosen and Finish pressed, the question is up
-    expect(st().confirm).not.toBeNull();
+    expect(store().confirm).not.toBeNull();
   });
 
   it('a leveling build moves the old power up, freeing the slots gained before its new level', async () => {
     swap(build(), 3, GLINT);
-    const c = st().confirm!;
+    const c = store().confirm!;
     expect(c.text).toBe(
       `Taking Glinting Eye at level ${P[3]! + 1} moves Combat Jumping to level ${P[6]! + 1}. It frees 1 enhancement slot gained before level ${P[6]! + 1}; you'll place it next. The following enhancements will be dropped:`,
     );
     expect(c.sections).toEqual([{ heading: '', lines: ['Invention: Recharge Reduction (50)'] }]);
-    st().closeConfirm(true);
+    store().closeConfirm(true);
     await tick();
-    const l = st().level!;
+    const l = store().level!;
     expect(l.freed).toBe(true);
     expect(l.flow![0]!.slotLevels).toEqual([slotBetween]);
     const b = l.base;
@@ -214,22 +214,22 @@ describe('taking a power the build has later at an earlier pick', () => {
     b.picks[9] = { power: GLINT, level: P[9]!, slots: [{ level: P[9]! }] };
     b.picks[6] = null;
     swap(b, 3, GLINT);
-    const c = st().confirm!;
+    const c = store().confirm!;
     expect(c.title).toBe("Can't swap these powers");
     expect(c.text).toMatch(
       /^Taking Glinting Eye at level 4 would move Combat Jumping to level \d+, but Combat Jumping can't be taken there: /,
     );
-    st().closeConfirm(true);
+    store().closeConfirm(true);
     await tick();
-    expect(st().view).toBe('level');
-    expect(st().level!.sub).toBe('power');
-    expect(st().build).toBe(b);
+    expect(store().view).toBe('level');
+    expect(store().level!.sub).toBe('power');
+    expect(store().build).toBe(b);
   });
 
   it('a Respec build empties the later pick and has the old power chosen there again', async () => {
     const orig = build(49);
     swap(orig, 3, GLINT);
-    const c = st().confirm!;
+    const c = store().confirm!;
     expect(c.text).toBe(
       `Selecting Glinting Eye instead of Combat Jumping at level ${P[3]! + 1} will require that Combat Jumping be reselected at level ${P[6]! + 1}, as well as reinserting enhancement slots.`,
     );
@@ -239,22 +239,22 @@ describe('taking a power the build has later at an earlier pick', () => {
         lines: ['Invention: Recharge Reduction (50)', 'Invention: Recharge Reduction (50)'],
       },
     ]);
-    st().closeConfirm(true);
+    store().closeConfirm(true);
     await tick();
     // the level-10 power screen, Combat Jumping offered first
-    let l = st().level!;
+    let l = store().level!;
     expect([l.sub, l.mode, l.pendingPower, l.chain?.freed]).toEqual(['power', 'edit', CJ, [slotBetween, slotAfter]]);
     expect(l.base.picks[6]).toBeNull();
-    st().finishLevel();
+    store().finishLevel();
     await tick();
     // then the freed slots
-    l = st().level!;
+    l = store().level!;
     expect(l.freed).toBe(true);
     expect(l.flow![0]!.slotLevels).toEqual([slotBetween, slotAfter]);
     expect(l.base.picks[6]).toEqual({ power: CJ, level: P[6], slots: [], on: undefined });
     // Cancel undoes it all
-    st().cancelLevel();
-    expect(st().build).toBe(orig);
+    store().cancelLevel();
+    expect(store().build).toBe(orig);
   });
 
   it('greys a later power that cannot be taken this early, saying why', () => {
@@ -276,8 +276,8 @@ describe('taking a power the build has later at an earlier pick', () => {
 
   it('asks nothing in Advanced Respec', () => {
     swap(build(49), 3, GLINT, /*advanced=*/ true);
-    expect(st().confirm).toBeNull();
-    expect(st().level!.chain).toBeDefined();
+    expect(store().confirm).toBeNull();
+    expect(store().level!.chain).toBeDefined();
   });
 
   it("a Respec build's freed slots placed on a later power are booked at or after its level when they can be", async () => {
@@ -288,16 +288,16 @@ describe('taking a power the build has later at an earlier pick', () => {
     expect(below(orig)).toBe(0);
     // Quantum Acceleration takes no bought slots: Incandescence's two (at an early level) are freed
     swap(orig, 1, QUANTUM);
-    st().closeConfirm(true);
+    store().closeConfirm(true);
     await tick();
     // both go on Glinting Eye, taken later than that level
-    st().addPendingSlot('pick:6');
-    st().addPendingSlot('pick:6');
-    const placed = previewBuild(gd, steps, st().level!);
+    store().addPendingSlot('pick:6');
+    store().addPendingSlot('pick:6');
+    const placed = previewBuild(gd, steps, store().level!);
     expect(below(placed)).toBe(2);
-    st().finishLevel();
-    const b = st().build!;
-    expect(st().view).toBe('overview');
+    store().finishLevel();
+    const b = store().build!;
+    expect(store().view).toBe('overview');
     // the same levels, handed out again: one empty slot level is past both Combat Jumping's and
     // Glinting Eye's levels, so one slot below its power's level is the fewest there can be
     expect(
@@ -322,41 +322,41 @@ describe('taking a power the build has later at an earlier pick', () => {
     const orig = build(49);
     orig.picks[9] = { power: HASTEN, level: P[9]!, slots: [{ level: P[9]!, enh: { boost: RECH, ioLevel: 49 } }] };
     swap(orig, 3, GLINT);
-    st().closeConfirm(true);
+    store().closeConfirm(true);
     await tick();
     // pick 6 chosen again: Hasten, taken at pick 9, is offered there
-    let l = st().level!;
+    let l = store().level!;
     const base = l.base;
     const rules = new BuildRules(gd, base);
     expect(earlierOption(gd, base, 6, rules.powerOption(HASTEN, 6)).state).toBe('available');
-    st().choosePower(HASTEN);
+    store().choosePower(HASTEN);
     // the preview moves Hasten instead of counting it twice
-    const shown = previewBuild(gd, steps, st().level!);
+    const shown = previewBuild(gd, steps, store().level!);
     expect(shown.picks.filter((p) => p?.power === HASTEN)).toHaveLength(1);
     expect(shown.picks[9]).toBeNull();
-    st().finishLevel();
-    const c = st().confirm!;
+    store().finishLevel();
+    const c = store().confirm!;
     expect(c.text).toBe(
       `Selecting Hasten at level ${P[6]! + 1} will require that a power be reselected at level ${P[9]! + 1}.`,
     );
-    st().closeConfirm(true);
+    store().closeConfirm(true);
     await tick();
     // pick 9 is chosen next, the slots to place still gathered
-    l = st().level!;
+    l = store().level!;
     expect([l.sub, l.mode, l.chain?.freed]).toEqual(['power', 'edit', [slotBetween, slotAfter]]);
     expect(steps[l.step]!.picks[l.pickInStep]).toBe(9);
     expect(l.base.picks[6]).toMatchObject({ power: HASTEN, level: P[6] });
     expect(l.base.picks[6]!.slots[0]!.enh?.boost).toBe(RECH); // it moves with its enhancement
     expect(l.orig).toBe(orig);
-    st().choosePower(CJ);
-    st().finishLevel();
+    store().choosePower(CJ);
+    store().finishLevel();
     await tick();
-    l = st().level!;
+    l = store().level!;
     expect(l.freed).toBe(true);
     expect(l.flow![0]!.slotLevels).toEqual([slotBetween, slotAfter]);
     // Undo Swap still undoes it all
-    st().cancelLevel();
-    expect(st().build).toBe(orig);
+    store().cancelLevel();
+    expect(store().build).toBe(orig);
   });
 });
 
@@ -381,19 +381,19 @@ describe('review fixes', () => {
       ],
     };
     swap(b, 3, GLINT);
-    const c = st().confirm!;
+    const c = store().confirm!;
     expect(c.text).toMatch(
       /^Taking Glinting Eye at level 4 moves Bright Nova to level 10\. It frees 1 enhancement slot gained before level 10; you'll place it next\. The following enhancements will be dropped:$/,
     );
     expect(c.sections![0]!.lines).toEqual(['Invention: Damage (50) (in Bright Nova Bolt)']);
-    st().closeConfirm(true);
+    store().closeConfirm(true);
     await tick();
-    const nb = st().level!.base;
+    const nb = store().level!.base;
     expect(nb.granted[BOLT]!.slots).toEqual([
       { level: P[3]!, enh: { boost: RECH, ioLevel: 49 } },
       { level: after, enh: { boost: DMG, ioLevel: 49 } },
     ]);
-    expect(st().level!.flow![0]!.slotLevels).toEqual([between]);
+    expect(store().level!.flow![0]!.slotLevels).toEqual([between]);
   });
 
   it('lists the picks a swap leaves breaking a rule, and asks even when nothing is dropped', () => {
@@ -403,7 +403,7 @@ describe('review fixes', () => {
     b.picks[4] = { power: pid(gd, 'Pool.Leaping.Long_Jump'), level: P[4]!, slots: [{ level: P[4]! }] };
     b.picks[leapAt] = { power: LEAP, level: P[leapAt]!, slots: [{ level: P[leapAt]! }] };
     swap(b, 3, pid(gd, 'Peacebringer_Offensive.Luminous_Blast.Gleaming_Blast'));
-    const c = st().confirm!;
+    const c = store().confirm!;
     expect(c.text).toBe('Changing Combat Jumping to Gleaming Blast for the level 4 power choice.');
     expect(c.sections).toEqual([
       {
@@ -420,7 +420,7 @@ describe('review fixes', () => {
     b.picks[6] = { power: GLINT, level: P[6]!, slots: [{ level: P[6]! }] };
     delete b.endLevel; // continued past its respec level
     swap(b, 3, GLINT, /*advanced=*/ true);
-    expect(st().confirm!.text).toMatch(/^Taking Glinting Eye at level 4 moves Combat Jumping to level 10\./);
+    expect(store().confirm!.text).toMatch(/^Taking Glinting Eye at level 4 moves Combat Jumping to level 10\./);
   });
 
   it('the totals preview never holds the power twice', () => {
@@ -436,9 +436,9 @@ describe('review fixes', () => {
       confirm: null,
       advancedRespec: false,
     });
-    st().editPick(3);
-    st().choosePower(GLINT);
-    const pv = previewBuild(gd, steps, st().level!);
+    store().editPick(3);
+    store().choosePower(GLINT);
+    const pv = previewBuild(gd, steps, store().level!);
     expect(pv.picks.filter((p) => p?.power === GLINT)).toHaveLength(1);
     expect(pv.picks[6]?.power).toBe(CJ);
   });
@@ -469,41 +469,41 @@ describe("level 1's orb", () => {
       advancedRespec: false,
     });
     const level1 = steps.find((s) => s.level === 0)!;
-    st().editPick(level1.picks[0]!, level1.picks.slice(1));
+    store().editPick(level1.picks[0]!, level1.picks.slice(1));
     return level1;
   };
 
   it('opens the primary pick, then the secondary, then the overview', () => {
     const level1 = reopenLevelOne(peacebringer());
-    expect(st().level).toMatchObject({ mode: 'edit', pickInStep: 0 });
-    st().choosePower(BOLT); // unchanged: no question
-    st().finishLevel();
-    expect(st().view).toBe('level');
-    expect(st().level).toMatchObject({ mode: 'edit', pickInStep: level1.picks.indexOf(1) });
-    st().finishLevel();
-    expect(st().view).toBe('overview');
-    expect(st().level).toBeUndefined();
+    expect(store().level).toMatchObject({ mode: 'edit', pickInStep: 0 });
+    store().choosePower(BOLT); // unchanged: no question
+    store().finishLevel();
+    expect(store().view).toBe('level');
+    expect(store().level).toMatchObject({ mode: 'edit', pickInStep: level1.picks.indexOf(1) });
+    store().finishLevel();
+    expect(store().view).toBe('overview');
+    expect(store().level).toBeUndefined();
   });
 
   it('goes on to the secondary after a swap it asked about, keeping the swap', async () => {
     reopenLevelOne(peacebringer());
-    st().choosePower(INNER_LIGHT);
-    st().finishLevel();
-    st().closeConfirm(true);
+    store().choosePower(INNER_LIGHT);
+    store().finishLevel();
+    store().closeConfirm(true);
     await tick();
-    expect(st().view).toBe('level');
-    expect(st().level?.pickInStep).toBe(1);
-    expect(st().build!.picks[0]!.power).toBe(INNER_LIGHT);
+    expect(store().view).toBe('level');
+    expect(store().level?.pickInStep).toBe(1);
+    expect(store().build!.picks[0]!.power).toBe(INNER_LIGHT);
     // Cancel on the secondary keeps the primary's change
-    st().cancelLevel();
-    expect(st().view).toBe('overview');
-    expect(st().build!.picks[0]!.power).toBe(INNER_LIGHT);
+    store().cancelLevel();
+    expect(store().view).toBe('overview');
+    expect(store().build!.picks[0]!.power).toBe(INNER_LIGHT);
   });
 
   it('stops at the first screen on Cancel', () => {
     reopenLevelOne(peacebringer());
-    st().cancelLevel();
-    expect(st().view).toBe('overview');
-    expect(st().build!.picks[0]!.power).toBe(BOLT);
+    store().cancelLevel();
+    expect(store().view).toBe('overview');
+    expect(store().build!.picks[0]!.power).toBe(BOLT);
   });
 });

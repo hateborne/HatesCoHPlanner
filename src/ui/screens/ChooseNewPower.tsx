@@ -129,8 +129,8 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
     const tab = initialTab(gd, steps, level);
     let pools = false;
     let epic = false;
-    const st = useStore.getState();
-    if (level.mode === 'wizard' && tab !== 2 && !(st.poolsBlinked && st.epicBlinked)) {
+    const store = useStore.getState();
+    if (level.mode === 'wizard' && tab !== 2 && !(store.poolsBlinked && store.epicBlinked)) {
       const r = new BuildRules(gd, level.base);
       const pk = currentPick(steps, level);
       const t = phoneTabState(
@@ -138,8 +138,8 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
         pk,
         r.setOptions(pk).filter((o) => o.column === 2),
       );
-      pools = t.unlocked && !st.poolsBlinked;
-      epic = t.epicUnlocked && !st.epicBlinked;
+      pools = t.unlocked && !store.poolsBlinked;
+      epic = t.epicUnlocked && !store.epicBlinked;
     }
     return { key: pickKey, tab, pools, epic };
   };

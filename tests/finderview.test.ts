@@ -31,7 +31,7 @@ describe('finder: words', () => {
     expect(warningText(gd, { kind: 'crippled', role: 'heal', aspect: 'out', lost: 0.4, only: true })).toBe(
       "This power loses 40% of its healing. It is the build's only self heal.",
     );
-    expect(warningText(gd, { kind: 'crippled', role: 'st', aspect: 'acc', lost: 0.251, only: false })).toBe(
+    expect(warningText(gd, { kind: 'crippled', role: 'singleTarget', aspect: 'acc', lost: 0.251, only: false })).toBe(
       'This power loses 25% of its accuracy.',
     );
     expect(warningText(gd, { kind: 'needDropped', stat: 'mezprot.Knock', before: 8, after: 4, typical: 7 })).toBe(

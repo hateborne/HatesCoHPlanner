@@ -132,17 +132,17 @@ const standing = (m: Mod) => m.app !== 'OnDeactivate' && m.app !== 'OnExpire';
  * @param ctx Requirement context (the caster's, its target the pet).
  * @param main The pet is the power's main target: groups only for others are left out, else groups
  *   only for the main target are.
- * @param fn Called per mod.
+ * @param visit Called per mod.
  */
-function walkLanding(effs: Effect[] | undefined, ctx: EvalContext, main: boolean, fn: (m: Mod) => void): void {
+function walkLanding(effs: Effect[] | undefined, ctx: EvalContext, main: boolean, visit: (m: Mod) => void): void {
   for (const e of effs ?? []) {
     if ((e.ch !== undefined && e.ch < 1) || e.ppm || e.fl?.includes('HitRollFail')) continue;
     if (e.fl?.includes(main ? 'SecondaryTargetsOnly' : 'MainTargetOnly')) continue;
     if (!evalRequires(e.req, ctx)) continue;
     // a mod's own delayed requirement is tested as it lands (Supremacy's low-level henchmen, its leash)
     for (const m of e.m ?? [])
-      if (standing(m) && !(m.sup && ctx.suppressed?.(m.sup, m.a)) && evalRequires(m.dreq, ctx)) fn(m);
-    walkLanding(e.sub, ctx, main, fn);
+      if (standing(m) && !(m.sup && ctx.suppressed?.(m.sup, m.a)) && evalRequires(m.dreq, ctx)) visit(m);
+    walkLanding(e.sub, ctx, main, visit);
   }
 }
 

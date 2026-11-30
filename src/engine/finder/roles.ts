@@ -11,7 +11,7 @@ import { ORIGIN_COUNT } from '../enhance.ts';
  * A power's job: a single-target attack, an area attack, a heal for its own user, a control
  * (hold, stun, sleep, immobilize, confuse, fear), or anything else (buffs, debuffs, armor, travel).
  */
-export type Role = 'st' | 'aoe' | 'heal' | 'ctrl' | 'other';
+export type Role = 'singleTarget' | 'aoe' | 'heal' | 'ctrl' | 'other';
 
 /** What enhancements can improve about a power in one of its roles. */
 export type Aspect = 'out' | 'acc' | 'rech' | 'end';
@@ -132,7 +132,7 @@ export function rolesOf(gd: GameData, p: Power): PowerRoles {
       (m) => m.asp === 'Absolute' && m.tg !== 'Caster' && m.a.some((a) => a >= first && a < hp && a !== heal),
     );
     const out = dealt ? dealt.a.filter((a) => a >= first && a < hp && a !== heal).slice(0, 1) : [first];
-    roles.push({ role: AREAS.has(p.area ?? '') || (p.maxT ?? 1) > 1 ? 'aoe' : 'st', out });
+    roles.push({ role: AREAS.has(p.area ?? '') || (p.maxT ?? 1) > 1 ? 'aoe' : 'singleTarget', out });
   }
   if (types.has('Heal_Boost') && isSelfHeal(gd, p)) roles.push({ role: 'heal', out: [attr('DamageType07') ?? 28] });
   const mez = Object.entries(MEZ_OF_BOOST)

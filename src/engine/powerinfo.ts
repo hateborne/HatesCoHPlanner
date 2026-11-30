@@ -86,8 +86,8 @@ function parseMarkup(s: string, startColor?: string): Seg[] {
   const push = (t: string) => {
     const text = t.replace(/&nbsp;/g, ' ');
     if (!text) return;
-    const prev = out[out.length - 1];
-    if (prev && prev.color === color && !!prev.italic === italic) prev.text += text;
+    const previous = out[out.length - 1];
+    if (previous && previous.color === color && !!previous.italic === italic) previous.text += text;
     else {
       const seg: Seg = { text };
       if (color) seg.color = color;
@@ -133,7 +133,7 @@ export function prettyDuration(time: number): string {
 
 // ---- strings (menuMessages.ms) -----------------------------------------------------------------
 
-const TXT = {
+const TEXT = {
   title: '<color #ffffff>{PowerName} <color #aaaaaa>as used by level {level} <color #80e080>{className}',
   totalDamage: 'Average Damage:',
   activationTime: 'Activation Time:',
@@ -443,12 +443,12 @@ const ASPECT: Record<string, AType> = {
  * @return Its magnitude and duration.
  */
 function magAndDur(table: number, m: Mod): { mag: number; dur: number } {
-  const val = table * m.sc;
+  const value = table * m.sc;
   switch (m.t) {
     case 'Duration':
-      return { mag: m.mag ?? 1, dur: val };
+      return { mag: m.mag ?? 1, dur: value };
     case 'Magnitude':
-      return { mag: val, dur: m.dur ?? 0 };
+      return { mag: value, dur: m.dur ?? 0 };
     // the mod's own magnitude, as for Duration: the pipeline leaves it out when it is 1 (the
     // Singularity's Gravitational Pull reads "1.00 magnitude repel" in game)
     case 'Constant':
@@ -661,9 +661,9 @@ function attribValueMarkup(
   const b1 = 1 + boosted;
   let s: string;
   /** "enh (base)", told to `seen` (whether the enhancements move the value). */
-  const two = (fmt: (n: number) => string, enhV: number, baseV: number, suffix: string): string => {
+  const two = (formatValue: (n: number) => string, enhV: number, baseV: number, suffix: string): string => {
     seen?.(enhV, baseV);
-    return `${fmt(enhV)}${suffix} (${fmt(baseV)}${suffix})`;
+    return `${formatValue(enhV)}${suffix} (${formatValue(baseV)}${suffix})`;
   };
 
   if (offset === 28 || offset === O['HitPoints'] || offset === O['Regeneration']) {
@@ -828,8 +828,8 @@ export function powerInfo(
     const client = gd.info?.attr[String(offset)];
     if (client) return client;
     if (offset >= 0 && offset < 80) {
-      const nm = DAMAGE_NAMES[offset / 4];
-      if (nm) return nm;
+      const name = DAMAGE_NAMES[offset / 4];
+      if (name) return name;
       const dn = gd.core.attribNames.Damage[offset / 4]?.dn;
       return dn ? (/unique/i.test(dn) ? 'unique' : `${dn.replace(/_/g, ' ').toLowerCase()} damage`) : null;
     }
@@ -1334,10 +1334,10 @@ export function powerInfo(
   const row = (label: string, markup: string, bonus?: number): InfoRow =>
     bonus === undefined ? { label, value: parseMarkup(markup) } : { label, value: parseMarkup(markup), bonus };
   /** "enh (base)" when they differ and enhanced values are shown, else the base. */
-  const pair = (enhV: number, baseV: number, fmt: (n: number) => string, suffix = ''): string =>
+  const pair = (enhV: number, baseV: number, formatValue: (n: number) => string, suffix = ''): string =>
     showBoth && enhV !== baseV
-      ? `${fmt(enhV)}${suffix} (${fmt(baseV)}${suffix})`
-      : `${fmt(showBoth ? enhV : baseV)}${suffix}`;
+      ? `${formatValue(enhV)}${suffix} (${formatValue(baseV)}${suffix})`
+      : `${formatValue(showBoth ? enhV : baseV)}${suffix}`;
 
   // with the build's damage boosts the damage rows read the boosted damage in place of the
   // enhanced one: "boosted (base)"
@@ -1346,7 +1346,7 @@ export function powerInfo(
     // its bonus is read back from the damage: parts of it (a pet's) may take no enhancement
     stats.push(
       row(
-        TXT.totalDamage,
+        TEXT.totalDamage,
         `<color #ff4b4b>${pair(dmgShown, dmgBase, f2)}`,
         bonusOf(dmgTotal / dmgBase - 1, dmgTotal, dmgBase),
       ),
@@ -1354,20 +1354,20 @@ export function powerInfo(
   }
   const timed = power.type !== 'Auto';
   if (timed && dmgBase && cast) {
-    stats.push(row(TXT.damagePerAct, `<color #ff4b4b>${pair(dmgShown / cast, dmgBase / cast, f2)}`));
+    stats.push(row(TEXT.damagePerAct, `<color #ff4b4b>${pair(dmgShown / cast, dmgBase / cast, f2)}`));
   }
   // a power with neither a cast time nor a recharge has no cycle to divide by (a pet's Self
   // Destruct): the row is left out, as the one above is for a power with no cast time
   if (timed && dmgBase && cast + baseRech > 0 && cast + enhRech > 0) {
     const dpc = dmgBase / (cast + baseRech);
     const dpcEnh = dmgShown / (cast + enhRech);
-    stats.push(row(TXT.damagePerCast, `<color #ff4b4b>${pair(dpcEnh, dpc, f2)}`));
+    stats.push(row(TEXT.damagePerCast, `<color #ff4b4b>${pair(dpcEnh, dpc, f2)}`));
   }
   if (timed) {
-    stats.push(row(TXT.activationTime, `<color #ffffff>${prettyDuration(cast)}`));
+    stats.push(row(TEXT.activationTime, `<color #ffffff>${prettyDuration(cast)}`));
     stats.push(
       row(
-        TXT.rechargeTime,
+        TEXT.rechargeTime,
         `<color #ffffff>${pair(enhRech, baseRech, prettyDuration)}`,
         bonusOf(rechBoost, enhRech, baseRech),
       ),
@@ -1377,7 +1377,7 @@ export function powerInfo(
         const ap = power.ap || 1;
         stats.push(
           row(
-            TXT.enduranceCost,
+            TEXT.enduranceCost,
             `<color #45bdff>${pair(enhEnd / ap, baseEnd / ap, f2, '/s')}`,
             bonusOf(eff(O['EnduranceDiscount']), enhEnd, baseEnd),
           ),
@@ -1385,7 +1385,7 @@ export function powerInfo(
       } else {
         stats.push(
           row(
-            TXT.enduranceCost,
+            TEXT.enduranceCost,
             `<color #45bdff>${pair(enhEnd, baseEnd, f2)}`,
             bonusOf(eff(O['EnduranceDiscount']), enhEnd, baseEnd),
           ),
@@ -1396,7 +1396,7 @@ export function powerInfo(
   if (baseAcc)
     stats.push(
       row(
-        TXT.accuracy,
+        TEXT.accuracy,
         `<color #ffed61>${pair(enhAcc, baseAcc, f2, 'X')}`,
         bonusOf(eff(O['Accuracy']), enhAcc, baseAcc),
       ),
@@ -1404,24 +1404,24 @@ export function powerInfo(
   if (baseInt)
     stats.push(
       row(
-        TXT.interruptTime,
+        TEXT.interruptTime,
         `<color #ffffff>${pair(enhInt, baseInt, prettyDuration)}`,
         bonusOf(eff(O['InterruptTime']), enhInt, baseInt),
       ),
     );
   const ref = gd.setOfPower.get(power.id);
   const av = ref?.set.av[ref.index] ?? 0;
-  if (av > 0) stats.push(row(TXT.availableLevel, `<color #ffffff>${av + 1}`));
+  if (av > 0) stats.push(row(TEXT.availableLevel, `<color #ffffff>${av + 1}`));
 
   // ---- target info (power_AddTargetInfo) ----
   const target: InfoRow[] = [];
-  target.push(row(TXT.powerType, `<color #ffffff>${POWER_TYPE[power.type] ?? 'Unknown'}`));
-  target.push(row(TXT.targetType, `<color #ffffff>${TARGET_TYPE[power.tgt] ?? 'Unknown'}`));
+  target.push(row(TEXT.powerType, `<color #ffffff>${POWER_TYPE[power.type] ?? 'Unknown'}`));
+  target.push(row(TEXT.targetType, `<color #ffffff>${TARGET_TYPE[power.tgt] ?? 'Unknown'}`));
   if (power.rng) {
     const enhRng = power.rng * (1 + eff(O['Range']));
     target.push(
       row(
-        TXT.powerRange,
+        TEXT.powerRange,
         `<color #ffffff>${pair(enhRng, power.rng, f2, ' ft.')}`,
         bonusOf(eff(O['Range']), enhRng, power.rng),
       ),
@@ -1436,16 +1436,16 @@ export function powerInfo(
     else if (area === 'Cone') {
       a = `Cone -- ${f2(power.rad ?? 0)} ft. radius<br>${f2(((power.arc ?? 0) * 180) / Math.PI)} degree arc`;
     } else if (area === 'Sphere') a = `AoE -- ${f2(power.rad ?? 0)} ft. radius`;
-    else if (area === 'Location') a = TXT.locationTarget;
-    else a = TXT.singleTarget;
-    if (power.maxT) a += `<br>${TXT.maxTargets.replace('{max}', String(power.maxT))}`;
-    target.push(row(TXT.effectArea, `<color #ffffff>${a}`));
+    else if (area === 'Location') a = TEXT.locationTarget;
+    else a = TEXT.singleTarget;
+    if (power.maxT) a += `<br>${TEXT.maxTargets.replace('{max}', String(power.maxT))}`;
+    target.push(row(TEXT.effectArea, `<color #ffffff>${a}`));
   }
   if (power.atk && power.atk.length) {
     const names = power.atk.map((o) => {
       return attrName(o) ?? String(o);
     });
-    target.push(row(TXT.attackTypes, `<color #ffffff>${names.join(', ')}`));
+    target.push(row(TEXT.attackTypes, `<color #ffffff>${names.join(', ')}`));
   }
   // the "Aggro Type" row (AIReport), from the version's info file
   const aggro = gd.info?.aggro[power.n];
@@ -1458,7 +1458,7 @@ export function powerInfo(
     (o >= (O['Knockup'] ?? 324) && o <= (O['Repel'] ?? 332));
   const isDamageOff = (o: number) => o >= 0 && o < hp;
 
-  const chanceText = (pct: number) => TXT.chanceForMiss.replace('{chance}', f2(pct));
+  const chanceText = (pct: number) => TEXT.chanceForMiss.replace('{chance}', f2(pct));
   const off100 = (pct: number) => Math.abs(pct - 100) > 1e-6;
 
   /**
@@ -1534,7 +1534,7 @@ export function powerInfo(
               : undefined;
         if (dn) {
           out.push({
-            line: parseMarkup(`<color #52ff7d>${TXT.powerGrant.replace('{powerName}', dn)}`),
+            line: parseMarkup(`<color #52ff7d>${TEXT.powerGrant.replace('{powerName}', dn)}`),
             notes: [],
           });
         }
@@ -1573,17 +1573,17 @@ export function powerInfo(
       // its kind for the same target and aspect are left out
       let allKind: AllKind['name'] | null = null;
       const kind = ALL_KINDS.find((k) => k.has(offset, O));
-      const st = kind && groups.get(allKey(m, kind));
-      if (kind && st && st.flag > 1) {
-        if (++st.shown >= kind.count && --st.sets > 0) {
-          st.flag = 1;
-          st.shown = 0;
+      const group = kind && groups.get(allKey(m, kind));
+      if (kind && group && group.flag > 1) {
+        if (++group.shown >= kind.count && --group.sets > 0) {
+          group.flag = 1;
+          group.shown = 0;
         }
         continue;
       }
-      if (kind && st && st.flag === 1) {
-        st.flag++;
-        st.shown++;
+      if (kind && group && group.flag === 1) {
+        group.flag++;
+        group.shown++;
         allKind = kind.name;
       }
       let iTicks = 0;
@@ -1591,7 +1591,7 @@ export function powerInfo(
         if (pet && pet.dur && ap) iTicks = Math.floor(Math.fround(Math.fround(pet.dur) / Math.fround(ap))) + 1;
         else if (fDuration) iTicks = tickCount(fDuration, m.per);
         if (iTicks > 1) {
-          pchTicks = TXT.ticksOf.replace('{ticks}', String(iTicks));
+          pchTicks = TEXT.ticksOf.replace('{ticks}', String(iTicks));
           if (off100(fTick) && cancelOnMiss) pchChance2 = chanceText(fTick);
         }
       }
@@ -1647,25 +1647,25 @@ export function powerInfo(
 
       let pchTail = '';
       if (iTicks > 1) {
-        pchTail = TXT.overTime.replace('{duration}', prettyDuration(shownDur));
+        pchTail = TEXT.overTime.replace('{duration}', prettyDuration(shownDur));
       } else if ((pet || type === 'Click') && shownDur) {
         if (both && eType === 'Cur' && isStatus(offset)) {
           // boosted hold effects lengthen the duration instead of the magnitude
           pchTail =
-            TXT.forDurationBoosted.replace('{boostedDuration}', prettyDuration(shownDur * (1 + boosted))) +
+            TEXT.forDurationBoosted.replace('{boostedDuration}', prettyDuration(shownDur * (1 + boosted))) +
             `(${prettyDuration(shownDur)})<color #aaaaaa>`;
           if (boosted) moved = true;
-        } else pchTail = TXT.forDuration.replace('{duration}', prettyDuration(shownDur));
+        } else pchTail = TEXT.forDuration.replace('{duration}', prettyDuration(shownDur));
       }
-      const pchTarget = m.tg === 'Caster' ? TXT.onSelf : TXT.onTarget;
-      const pchDelay = t.delay ? TXT.afterDelay.replace('{seconds}', prettyDuration(t.delay)) : '';
+      const pchTarget = m.tg === 'Caster' ? TEXT.onSelf : TEXT.onTarget;
+      const pchDelay = t.delay ? TEXT.afterDelay.replace('{seconds}', prettyDuration(t.delay)) : '';
 
       const line = parseMarkup(pchChance + pchTicks + pchChance2 + value + pchType + pchTail + pchTarget + pchDelay);
       // the power's own enhancements behind the value: a damage line's `boosted` counts the build's boosts too
       const own = dmgLine ? eff(offset) : boosted;
       // the sentence starts in the default (white) color unless the markup says otherwise
       const notes: Seg[][] = [];
-      const note = (txt: string) => notes.push([{ text: txt, color: NOTE_COLOR, italic: true }]);
+      const note = (text: string) => notes.push([{ text, color: NOTE_COLOR, italic: true }]);
       // the client's order: the tag mode, the requirement notes, the effect's own note, the flags
       if (t.mode) note(t.mode);
       if (t.tags.includes('Overpower') && !noted) note('Overpower'); // else the effect's own note says it, as in game
@@ -1673,8 +1673,8 @@ export function powerInfo(
       if (t.info) notes.push(parseMarkup(t.info, NOTE_COLOR).map((g) => ({ ...g, italic: true })));
       const flagNotes = !runAs?.noFlagNotes;
       if (flagNotes && m.fl?.includes('IgnoreStrength'))
-        note(gd.info?.text.IgnoresBuffsAndEnhancements ?? TXT.ignoresBuffs);
-      if (flagNotes && m.fl?.includes('IgnoreResistance')) note(gd.info?.text.Unresistable ?? TXT.unresistable);
+        note(gd.info?.text.IgnoresBuffsAndEnhancements ?? TEXT.ignoresBuffs);
+      if (flagNotes && m.fl?.includes('IgnoreResistance')) note(gd.info?.text.Unresistable ?? TEXT.unresistable);
       out.push(moved && own ? { line, notes, bonus: own } : { line, notes });
     }
   };
@@ -1737,7 +1737,7 @@ export function powerInfo(
   effectLines(power.n, all, power.type, power.ap ?? 0, ownTable, runCls, showBoth, null, 0, effects, /*mods=*/ true);
 
   const title = parseMarkup(
-    TXT.title
+    TEXT.title
       .replace('{PowerName}', power.dn)
       .replace('{level}', String(level + 1))
       .replace('{className}', at.dn),

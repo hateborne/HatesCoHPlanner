@@ -87,7 +87,7 @@ The list is complete: nothing else is shortened.
 | `id` | an id | 208 | |
 | `at` | the archetype (`Archetype`) | 313 bare | also a string 24, a number 22, a rectangle or point 18: those take other words (`atId`, `atName`, `anchor`) |
 | `min`, `max` | minimum, maximum | 153 | |
-| `x`, `y`, `w`, `h` | position and size | 377, 178, 163, 141 | `wd` (16) and `ht` (4) go; `width` and `height` stay where CSS names them |
+| `x`, `y`, `w`, `h` | position and size | 377, 178, 163, 141 | `wd` (16) and `ht` (4) go; `width` and `height` stay where CSS names them. An inner rectangle's are `innerX`, `innerY`, `innerW` (`ix`, `iy`, `iw` go) |
 | `dx`, `dy`, `cx`, `cy` | an offset, a centre | 37 | `barCX` becomes `barCx` |
 | `rect` | a rectangle as numbers, the browser's word (`DOMRect`) | `Rect`, `StageRect` | |
 | `attrib` | an attribute, as the game writes it (`AttribMod`) | 41 | `attr` (15 + 6 in Python) goes |
@@ -111,7 +111,7 @@ Everything else in full. The short forms in the code that go:
 |---|---|---|
 | `lvl`, `lv`, `lev`, `lvls` | `level`, `levels` | 40 / 12 |
 | `desc` | `description`; `descending` where it is a sort order | 44 / 0 |
-| `idx`, `ix` | `index` | 14 / 18 |
+| `idx` | `index` | 13 / 18 |
 | `dmg` | `damage` | 23 / 0 |
 | `rech` | `recharge` | 38 / 0 |
 | `end` (endurance) | `endurance` | about 60 / 3 (`endLevel` is the other `end` and is stored) |
@@ -122,9 +122,9 @@ Everything else in full. The short forms in the code that go:
 | `res` (a result) | `result` | 11 / 8 |
 | `regen`, `recov` | `regeneration`, `recovery` | 4 / 0 |
 | `str` (strength) | `strength` | 14 / 0 |
-| `str`, `txt` (a string) | `text` (`isStr` becomes `isString`) | about 15 / 2 |
+| `str`, `txt` (a string) | `text`; `String` where the name is about the type (`isString`, `popString`, `optionalString`) | about 15 / 2 |
 | `mag`, `dur`, `ch`, `sc` | `magnitude`, `duration`, `chance`, `scale` | 18, 24, 12, 28 / 0, 0, 1, 0 |
-| `req`, `reqs`, `requires` as a noun | `requirement`, `requirements` (`evalRequires` becomes `evalRequirement`) | 16 / 9, and the `requires` names |
+| `req`, `reqs`, `requires` as a noun | `requirement`, `requirements` (`evalRequires` becomes `evalRequirement`); a `req` that is a request is `request` | 16 / 9, and the `requires` names |
 | `tbl` | `table` | 18 / 2 |
 | `cat` | `category` | 18 / 4 |
 | `grp`, `fam` | `group`, `family` | 8, 9 / 0, 1 |
@@ -142,14 +142,15 @@ Everything else in full. The short forms in the code that go:
 | `src` (not the DOM's), `dst`, `dest` | `source`, `destination` | about 20 / 33 |
 | `pos` | `position` | 0 / 22 |
 | `val`, `vals` | `value`, `values` | 10 / 14 |
-| `num` | what it numbers (`formatNumber`, `numbers`, `count`); never bare `number`, the language's type word | 12 / 4 |
-| `opt`, `opts` | `option`, `options` | 14 / 0 |
-| `fn`, `cb` | the callback's own verb (`visit`, `onAttribMod`) | 13 / 12 |
+| `num` | what it numbers (`formatNumber`, `powerNumbers`, `slottedCount`); `Number` where the name is about the type (`isFiniteNumber`, `asNumber`, `popNumber`). Never bare `number`, the language's type word, nor bare `numbers`, `isNumber` or `toNumber`, which libraries own | 12 / 4 |
+| `opt`, `opts` | `option`, `options`; `optional` where it is a test for a value that may be missing (`optionalString`) | 14 / 0 |
+| `fn`, `cb` | the callback's own verb (`visit`, `makeRequest`, `onAttribMod`), or what it is called for the platform it stands in for (`handler`, `listener`); a `fn` that is no callback says what it holds (`operation`, `redirectSource`) | 13 / 12 |
 | `msg`, `err`, `tmp` | `message`, `error`, `temporary` | 3 / 7 |
-| `st` | `store`, `state` or `totalsState`, whichever it is | 38 / 0 |
+| `st` | what it is: `store`, `state` (a `TotalsState` variable too: the function `totalsState()` is in scope beside it; a field is `totalsState`), `stack`, `step`, `stage`, `group`, `granted`, `figure`, `boostSet`. A React state pair says whose (`scrollState`, `setScrollState`): `setState` is React's own. The set finder's `st` is `singleTarget` (`singleTargetDamage`) | 40 / 0 |
 | `dflt` | `fallback` (`default` is a word the language keeps) | 8 / 0 |
 | `def` (the default) | a name that says what it is the default of (`defaultVersion`, `defaultVersionId`), or `fallback` (`fallbackServer`) | 3 / 0 |
-| `sel`, `mid`, `bg`, `sz`, `anim`, `calc` | `selected`, `middle`, `background`, `size`, `animation`, `calculated` | 3, 6, 3, 1, 1, 1 / 0 |
+| `sel`, `mid`, `bg`, `sz`, `anim` | `selected`, `middle`, `background`, `size`, `animation` | 3, 6, 3, 1, 1 / 0 |
+| `calc` | `calculate` (the one name is a function) | 1 / 0 |
 | `colour` | `color` in code ("colour" stays in prose) | 1 / 0 |
 | `ts` (Thunderspy's game data, in tests) | `thunderspyGd`. A server's short name is never a name: `HC` and `TS` become `HOMECOMING_VERSIONS` and `THUNDERSPY_VERSIONS` | about 60 / 0 |
 | `nm` | `name` | 1 / 0 |
@@ -238,7 +239,7 @@ call. That call stays as its library spells it (`statSync`, `Path.stat()`; 4 use
 | The whole address that opens a build | `shareLink` | "share link" | bare `link` (11). A test's helper named `shareLink` returns a share code (1): it takes that word |
 | A Mids file and what is read from it | `mbd` | ".mbd file" | none: as today |
 | MidsReborn, the application | `mids` | "Mids", "MidsReborn" | none: as today |
-| The game's own build file | `buildTxt` | "build.txt" | `txt` alone (5); `buildTxt` is the one name where `Txt` stays, as the file's own name |
+| The game's own build file | `buildTxt` | "build.txt" | `txt` alone (5); `buildTxt` is the one name where `Txt` stays, as the file's own name. Its types spell the rest out: `BuildTxtEnhancement`, `BuildTxtPower`, `BuildTxtImport` |
 | A pet with powers of its own (the `henchmen/` files) | `pet` | "pet" | `henchmen` anywhere but the published folder's name. Mind the folders: the stored `henchmen/` holds pets and the stored `pets/` holds pseudo-pets (section 8). `pipeline/henchmen.py` and its test are named in the pull request checks, so their rename waits for the pipeline's own words (section 11) and takes two pull requests |
 | A pseudo-pet (the `pets/` files) | `pseudoPet` | "pseudo-pet" | bare `pseudo` (10 / 1) |
 

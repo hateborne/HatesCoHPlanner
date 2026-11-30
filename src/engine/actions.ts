@@ -43,10 +43,10 @@ export function slotsFor(b: Build, key: string): { slots: Slot[]; set: (s: Slot[
 export function setPick(gd: GameData, b: Build, i: number, power: number, carry?: Pick | null): Build {
   const nb = cloneBuild(b);
   const level = gd.core.schedule.power[i] ?? 49;
-  const prev = nb.picks[i] ?? carry;
+  const previous = nb.picks[i] ?? carry;
   const p = gd.power(power);
   const oi = originIndex(gd, nb);
-  const slots: Slot[] = (prev?.slots ?? []).map((s) => {
+  const slots: Slot[] = (previous?.slots ?? []).map((s) => {
     if (!s.enh) return { level: s.level };
     const boost = gd.powerById.get(s.enh.boost);
     return boost && canSlot(gd, p, boost, oi) ? { ...s } : { level: s.level };
@@ -88,7 +88,7 @@ export interface SwapResult {
 export function swapPick(gd: GameData, b: Build, i: number, power: number): SwapResult {
   const before = new BuildRules(gd, b).entries();
   const nb = setPick(gd, b, i, power);
-  const prev = b.picks[i]?.slots ?? [];
+  const previous = b.picks[i]?.slots ?? [];
   const pick = nb.picks[i]!;
   const p = gd.power(power);
   const rules = new BuildRules(gd, nb);
@@ -98,7 +98,7 @@ export function swapPick(gd: GameData, b: Build, i: number, power: number): Swap
   const dropped: SwapPiece[] = [];
   const kept: SwapPiece[] = [];
   const freed: number[] = [];
-  prev.forEach((s, k) => {
+  previous.forEach((s, k) => {
     if (s.enh) (pick.slots[k]?.enh ? kept : dropped).push({ key, slot: k, enh: s.enh });
     if (k > 0 && k >= pick.slots.length) freed.push(s.level);
   });
@@ -265,8 +265,8 @@ export function moveLater(
   if (slots[0]) slots[0].level = level;
   nb.picks[pick] = { ...moving, level, slots };
   nb.picks[later] = null;
-  const opt = new BuildRules(gd, nb).powerOption(old.power, later);
-  const refusal = opt.state === 'available' ? null : (opt.reason ?? 'not allowed at that level');
+  const option = new BuildRules(gd, nb).powerOption(old.power, later);
+  const refusal = option.state === 'available' ? null : (option.reason ?? 'not allowed at that level');
   const put = putLater(gd, nb, later, old, `pick:${pick}`);
   // granted powers now granted later: the slots gained before their new level go
   const rules = new BuildRules(gd, put.build);

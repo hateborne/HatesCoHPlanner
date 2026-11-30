@@ -93,14 +93,14 @@ export function statAmount(key: string, value: number, signed = false): string {
 }
 
 const ROLE_OUTPUT: Record<Role, string> = {
-  st: 'damage',
+  singleTarget: 'damage',
   aoe: 'damage',
   heal: 'healing',
   ctrl: 'control duration',
   other: 'effect',
 };
 const ROLE_NAME: Record<Role, string> = {
-  st: 'single-target attack',
+  singleTarget: 'single-target attack',
   aoe: 'area attack',
   heal: 'self heal',
   ctrl: 'control',
@@ -224,9 +224,9 @@ export function replacedLines(gd: GameData, ids: readonly number[]): string[] {
     const b = gd.powerById.get(id);
     const ref = b ? gd.boostSetOf.get(id) : undefined;
     if (!b || !ref) continue;
-    const cur = bySet.get(ref.set.id) ?? { name: ref.set.dn, size: ref.set.slots.length, pieces: [] };
-    cur.pieces.push(shortPiece(pieceName(b, ref.set.dn)));
-    bySet.set(ref.set.id, cur);
+    const current = bySet.get(ref.set.id) ?? { name: ref.set.dn, size: ref.set.slots.length, pieces: [] };
+    current.pieces.push(shortPiece(pieceName(b, ref.set.dn)));
+    bySet.set(ref.set.id, current);
   }
   const whole: string[] = [];
   const part: string[] = [];

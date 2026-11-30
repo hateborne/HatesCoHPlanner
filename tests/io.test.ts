@@ -273,14 +273,14 @@ describe('Mids interop', () => {
     }
     const raw = w.done();
     const hex = Buffer.from(deflateSync(raw)).toString('hex').toUpperCase();
-    const res = await importMidsText(
+    const result = await importMidsText(
       gd,
       map,
       `Level 1: Gash -- x\n|MxDz;${raw.length};${hex.length / 2};${hex.length};HEX;|\n${hex}\n|----|`,
     );
-    expect(res.build.picks[0]?.power).toBe(gash);
-    expect(res.build.picks.filter(Boolean)).toHaveLength(1);
-    expect(res.warnings).toEqual(["A power couldn't be identified, so it was left out"]);
+    expect(result.build.picks[0]?.power).toBe(gash);
+    expect(result.build.picks.filter(Boolean)).toHaveLength(1);
+    expect(result.warnings).toEqual(["A power couldn't be identified, so it was left out"]);
   });
 
   /**
@@ -369,9 +369,9 @@ describe('Mids interop', () => {
     // every version, by index and by name, is the same build
     for (const version of [1.01, 3.1, 3.2]) {
       for (const qualified of [false, true]) {
-        const res = await importMidsText(gd, map, legacyCode(version, qualified));
-        expect(res.warnings, `version ${version}, qualified ${qualified}`).toEqual([]);
-        expect(res.build, `version ${version}, qualified ${qualified}`).toEqual(want);
+        const result = await importMidsText(gd, map, legacyCode(version, qualified));
+        expect(result.warnings, `version ${version}, qualified ${qualified}`).toEqual([]);
+        expect(result.build, `version ${version}, qualified ${qualified}`).toEqual(want);
       }
     }
   });

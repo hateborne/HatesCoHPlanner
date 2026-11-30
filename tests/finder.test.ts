@@ -132,11 +132,11 @@ describe('finder: what a power is for', () => {
   it('reads roles from the enhancements a power accepts and what it does', () => {
     const role = (name: string) => rolesOf(gd, power(name)).roles.map((r) => r.role);
     expect(role('Sentinel_Ranged.Fire_Blast.Fire_Ball')).toEqual(['aoe']);
-    expect(role('Sentinel_Ranged.Fire_Blast.Blaze')).toEqual(['st']);
+    expect(role('Sentinel_Ranged.Fire_Blast.Blaze')).toEqual(['singleTarget']);
     expect(role('Brute_Defense.Fiery_Aura.Healing_Flames')).toEqual(['heal']);
     expect(role('Pool.Fighting.Weave')).toEqual(['other']);
     // a hold that also does damage has both jobs
-    expect(role('Dominator_Control.Symphony_Control.Hymn_of_Dissonance')).toEqual(['st', 'ctrl']);
+    expect(role('Dominator_Control.Symphony_Control.Hymn_of_Dissonance')).toEqual(['singleTarget', 'ctrl']);
     expect(isSelfHeal(gd, power('Brute_Defense.Fiery_Aura.Healing_Flames'))).toBe(true);
     expect(isSelfHeal(gd, power('Pool.Fighting.Weave'))).toBe(false);
     // a toggle on its own user against one aimed at enemies; only a click's recharge is worth a slot
@@ -200,7 +200,12 @@ describe('finder: weights', () => {
   });
 
   it('counts an "all damage" bonus once, and the healing bonus as sustain', () => {
-    const w = weightsFor(gd, stats, 'Class_Blaster', query({ goals: [{ goal: 'stDamage', importance: 'medium' }] }));
+    const w = weightsFor(
+      gd,
+      stats,
+      'Class_Blaster',
+      query({ goals: [{ goal: 'singleTargetDamage', importance: 'medium' }] }),
+    );
     const attack = [...w.stat.keys()].filter((k) => k.startsWith('dmg.') && k !== 'dmg.07');
     expect(attack.length).toBeGreaterThan(5);
     // every attack damage type together is worth what the goal gives damage: 1 x Medium, plus the baseline
@@ -514,7 +519,7 @@ describe('finder: review fixes', () => {
     const base = new FinderBase(gd, rules, b);
     const scorer = new Scorer(base, weightsFor(gd, stats, base.at.n, query({})), new Map());
     const e = rules.entries().find((x) => x.key === 'pick:0')!;
-    expect(base.st.isOn(e)).toBe(true);
+    expect(base.totalsState.isOn(e)).toBe(true);
     const stripped = e.slots.map((x) => ({ level: x.level }));
     const scored = scorer.score(e, base.state(e, e.slots), base.state(e, stripped));
     expect([...scored.lines.keys()].filter((k) => k !== 'enduse')).toEqual([]);

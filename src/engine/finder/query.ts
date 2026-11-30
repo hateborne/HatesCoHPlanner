@@ -15,7 +15,7 @@ export type GoalId =
   | 'defense'
   | 'resistance'
   | 'recharge'
-  | 'stDamage'
+  | 'singleTargetDamage'
   | 'aoeDamage'
   | 'balancedDamage'
   | 'sustain'
@@ -30,7 +30,7 @@ export const GOALS: { id: GoalId; name: string }[] = [
   { id: 'defense', name: 'Defense' },
   { id: 'resistance', name: 'Damage Resistance' },
   { id: 'recharge', name: 'Recharge' },
-  { id: 'stDamage', name: 'Single-target damage' },
+  { id: 'singleTargetDamage', name: 'Single-target damage' },
   { id: 'aoeDamage', name: 'Area damage' },
   { id: 'balancedDamage', name: 'Balanced damage' },
   { id: 'sustain', name: 'Sustain' },
@@ -108,10 +108,10 @@ export function setGoalAt(
   patch: { goal?: GoalId | null; importance?: Importance },
 ): GoalPick[] {
   const rows = Array.from({ length: MAX_GOALS }, (_, k): GoalPick => goals[k] ?? { importance: 'medium' });
-  const cur = rows[i];
-  if (!cur) return rows;
-  const goal = patch.goal === undefined ? cur.goal : (patch.goal ?? undefined);
-  const importance = patch.importance ?? cur.importance;
+  const current = rows[i];
+  if (!current) return rows;
+  const goal = patch.goal === undefined ? current.goal : (patch.goal ?? undefined);
+  const importance = patch.importance ?? current.importance;
   return rows.map((r, k) =>
     k === i
       ? goal

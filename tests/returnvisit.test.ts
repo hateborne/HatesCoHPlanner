@@ -71,7 +71,7 @@ describe('returning / markUsed', () => {
       const on = new Map<string, () => void>();
       let t = 1000;
       trackUse(
-        { addEventListener: (type: string, fn: () => void) => void on.set(type, fn) } as unknown as Window,
+        { addEventListener: (type: string, listener: () => void) => void on.set(type, listener) } as unknown as Window,
         () => t,
       );
       expect([...on.keys()].sort()).toEqual(['keydown', 'pointerdown', 'wheel']);

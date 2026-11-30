@@ -74,16 +74,18 @@ afterEach(() => {
  * Load the planner the way a browser would: the site's files served from public/ (the ones
  * `net.failing` matches fail), the given storage and address, and window events kept to fire.
  *
- * @param opts What the browser holds: the remembered build, the last use, the address.
+ * @param options What the browser holds: the remembered build, the last use, the address.
  * @return The store module, the address, both storages, the network switch, the load and `fire`.
  */
-async function visit(opts: { build?: Build; lastUsed?: number; path?: string; hash?: string; failing?: RegExp } = {}) {
+async function visit(
+  options: { build?: Build; lastUsed?: number; path?: string; hash?: string; failing?: RegExp } = {},
+) {
   const local = memory({
-    ...(opts.build ? { 'hcp.current': JSON.stringify(opts.build) } : {}),
-    ...(opts.lastUsed !== undefined ? { [LAST_USED_KEY]: String(opts.lastUsed) } : {}),
+    ...(options.build ? { 'hcp.current': JSON.stringify(options.build) } : {}),
+    ...(options.lastUsed !== undefined ? { [LAST_USED_KEY]: String(options.lastUsed) } : {}),
   });
   const session = memory();
-  const loc = { pathname: opts.path ?? BASE, hash: opts.hash ?? '', search: '' };
+  const loc = { pathname: options.path ?? BASE, hash: options.hash ?? '', search: '' };
   const history = {
     state: null,
     replaceState: vi.fn((_s: unknown, _t: string, url: string) => {
@@ -98,10 +100,10 @@ async function visit(opts: { build?: Build; lastUsed?: number; path?: string; ha
   vi.stubGlobal('sessionStorage', session);
   vi.stubGlobal('history', history);
   vi.stubGlobal('window', {
-    setTimeout: (fn: () => void, ms?: number) => {
+    setTimeout: (handler: () => void, ms?: number) => {
       const t = setTimeout(() => {
         timers.delete(t);
-        fn();
+        handler();
       }, ms);
       timers.add(t);
       return t;
@@ -110,10 +112,11 @@ async function visit(opts: { build?: Build; lastUsed?: number; path?: string; ha
       timers.delete(t);
       clearTimeout(t);
     },
-    addEventListener: (type: string, fn: () => void) => handlers.set(type, [...(handlers.get(type) ?? []), fn]),
+    addEventListener: (type: string, listener: () => void) =>
+      handlers.set(type, [...(handlers.get(type) ?? []), listener]),
     removeEventListener: () => undefined,
   });
-  const net: { failing?: RegExp } = { failing: opts.failing };
+  const net: { failing?: RegExp } = { failing: options.failing };
   vi.stubGlobal('fetch', (url: string) => {
     const rel = String(url).split('?')[0]!.slice(BASE.length);
     if (net.failing?.test(rel)) return Promise.reject(new TypeError('Failed to fetch'));
@@ -170,17 +173,17 @@ describe("the dialog's three-way question", () => {
   it('answers ok or alt by its buttons, cancel by Escape, and replaced when a newer dialog takes its place', async () => {
     const { useStore } = await visit({ path: `${BASE}Homecoming/` });
     const q = { title: 'Q', text: 'T', okLabel: 'Start new', altLabel: 'Open it' };
-    const answer = async (close: (st: ReturnType<typeof useStore.getState>) => void) => {
+    const answer = async (close: (store: ReturnType<typeof useStore.getState>) => void) => {
       const p = useStore.getState().askThreeWay(q);
       await vi.waitFor(() => expect(useStore.getState().confirm?.altLabel).toBe('Open it'));
       close(useStore.getState());
       return p;
     };
-    expect(await answer((st) => st.closeConfirm(true))).toBe('ok');
-    expect(await answer((st) => st.closeConfirm('alt'))).toBe('alt');
-    expect(await answer((st) => st.closeConfirm(false))).toBe('cancel'); // Escape and Cancel
+    expect(await answer((store) => store.closeConfirm(true))).toBe('ok');
+    expect(await answer((store) => store.closeConfirm('alt'))).toBe('alt');
+    expect(await answer((store) => store.closeConfirm(false))).toBe('cancel'); // Escape and Cancel
     // a newer dialog taking its place is no answer: 'replaced', so a caller can tell it from Cancel
-    expect(await answer((st) => void st.askConfirm({ title: 'newer', text: '' }))).toBe('replaced');
+    expect(await answer((store) => void store.askConfirm({ title: 'newer', text: '' }))).toBe('replaced');
     useStore.getState().closeConfirm(false);
     // a plain question has no second way: 'alt' leaves it open
     const plain = useStore.getState().askConfirm({ title: 'Plain', text: '' });

@@ -110,13 +110,13 @@ export function setUsage(
 ): Record<string, FinderSetUse> {
   const perAt = new Map<number, number>();
   for (const f of facts) perAt.set(f.at, (perAt.get(f.at) ?? 0) + 1);
-  const acc = new Map<number, { builds: number; pieces: number[]; at: Map<number, number> }>();
+  const sums = new Map<number, { builds: number; pieces: number[]; at: Map<number, number> }>();
   for (const f of facts) {
     const seen = new Set<number>();
     for (const u of f.sets) {
       if (u.pieces < 2) continue;
-      let a = acc.get(u.set);
-      if (!a) acc.set(u.set, (a = { builds: 0, pieces: [0, 0, 0, 0, 0], at: new Map() }));
+      let a = sums.get(u.set);
+      if (!a) sums.set(u.set, (a = { builds: 0, pieces: [0, 0, 0, 0, 0], at: new Map() }));
       a.pieces[Math.min(u.pieces, 6) - 2]!++;
       if (seen.has(u.set)) continue;
       seen.add(u.set);
@@ -125,7 +125,7 @@ export function setUsage(
     }
   }
   const out: Record<string, FinderSetUse> = {};
-  for (const [id, a] of [...acc].sort((x, y) => setName(x[0]).localeCompare(setName(y[0]), 'en'))) {
+  for (const [id, a] of [...sums].sort((x, y) => setName(x[0]).localeCompare(setName(y[0]), 'en'))) {
     const at: Record<string, number> = {};
     for (const [atId, n] of [...a.at].sort((x, y) => atName(x[0]).localeCompare(atName(y[0]), 'en')))
       at[atName(atId)] = round(n / perAt.get(atId)!);

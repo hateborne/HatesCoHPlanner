@@ -18,7 +18,7 @@ export interface EvalContext {
    * powers of a set (Category.Set) or of a whole category (Homecoming's epic gates use
    * `Epic ownPowerNum? 0 >`: owns at least one power from an epic pool).
    */
-  ownsPowerNum?(name: string): number;
+  ownedPowerCount?(name: string): number;
   /** @return A character property: archetype, origin, level (1-based), alignment, type. */
   prop(name: string): string | number;
   /**
@@ -72,7 +72,7 @@ export interface EvalContext {
   suppressed?(sup: unknown, attribs?: readonly number[]): boolean;
 }
 
-type Val = number | string;
+type Value = number | string;
 
 const LITERAL_INT = /^[+-]?\d+$/;
 const LITERAL_FLOAT = /^[+-]?(\d+\.\d*|\.\d+|\d+\.)([eE][+-]?\d+)?$/;
@@ -97,18 +97,18 @@ export function evalRequires(tokens: readonly string[] | undefined, ctx: EvalCon
  * @return The top of the stack as a number (0 for an empty stack).
  */
 export function evalValue(tokens: readonly string[], ctx: EvalContext): number {
-  const st: Val[] = [];
+  const stack: Value[] = [];
 
   const owns = (s: string): number => (ctx.ownsPower(s) || ctx.ownsSet(s) ? 1 : 0);
-  const toNum = (v: Val | undefined): number => {
+  const asNumber = (v: Value | undefined): number => {
     if (v === undefined) return 0;
     if (typeof v === 'number') return v;
     return owns(v);
   };
-  const popNum = (): number => toNum(st.pop());
-  const popRaw = (): Val => st.pop() ?? 0;
-  const popStr = (): string => {
-    const v = st.pop();
+  const popNumber = (): number => asNumber(stack.pop());
+  const popRaw = (): Value => stack.pop() ?? 0;
+  const popString = (): string => {
+    const v = stack.pop();
     return v === undefined ? '' : String(v);
   };
 
@@ -117,44 +117,44 @@ export function evalValue(tokens: readonly string[], ctx: EvalContext): number {
     if (tok === '') continue;
     switch (tok) {
       case '&&': {
-        const b = popNum();
-        const a = popNum();
-        st.push(a && b ? 1 : 0);
+        const b = popNumber();
+        const a = popNumber();
+        stack.push(a && b ? 1 : 0);
         continue;
       }
       case '||': {
-        const b = popNum();
-        const a = popNum();
-        st.push(a || b ? 1 : 0);
+        const b = popNumber();
+        const a = popNumber();
+        stack.push(a || b ? 1 : 0);
         continue;
       }
       case '!':
-        st.push(popNum() ? 0 : 1);
+        stack.push(popNumber() ? 0 : 1);
         continue;
       case '>':
       case '<':
       case '>=':
       case '<=': {
-        const b = popNum();
-        const a = popNum();
+        const b = popNumber();
+        const a = popNumber();
         const r = tok === '>' ? a > b : tok === '<' ? a < b : tok === '>=' ? a >= b : a <= b;
-        st.push(r ? 1 : 0);
+        stack.push(r ? 1 : 0);
         continue;
       }
       case '==': {
         const b = popRaw();
         const a = popRaw();
         if (typeof a === 'string' && typeof b === 'string') {
-          st.push(a.toLowerCase() === b.toLowerCase() ? 1 : 0);
+          stack.push(a.toLowerCase() === b.toLowerCase() ? 1 : 0);
         } else {
-          st.push(toNum(a) === toNum(b) ? 1 : 0);
+          stack.push(asNumber(a) === asNumber(b) ? 1 : 0);
         }
         continue;
       }
       case 'eq': {
         const b = popRaw();
         const a = popRaw();
-        st.push(typeof a === 'string' && typeof b === 'string' && a === b ? 1 : 0);
+        stack.push(typeof a === 'string' && typeof b === 'string' && a === b ? 1 : 0);
         continue;
       }
       case '+':
@@ -162,15 +162,15 @@ export function evalValue(tokens: readonly string[], ctx: EvalContext): number {
       case '*':
       case '/':
       case '%': {
-        const b = popNum();
-        const a = popNum();
+        const b = popNumber();
+        const a = popNumber();
         let r = 0;
         if (tok === '+') r = a + b;
         else if (tok === '-') r = a - b;
         else if (tok === '*') r = a * b;
         else if (tok === '/') r = b === 0 ? 0 : a / b;
         else r = b === 0 ? 0 : Math.trunc(a) % Math.trunc(b);
-        st.push(r);
+        stack.push(r);
         continue;
       }
       default:
@@ -178,55 +178,55 @@ export function evalValue(tokens: readonly string[], ctx: EvalContext): number {
     }
 
     if (tok.startsWith('@')) {
-      st.push(tok.slice(1));
+      stack.push(tok.slice(1));
       continue;
     }
     if (tok.startsWith('$')) {
-      st.push(ctx.prop(tok.slice(1).toLowerCase()));
+      stack.push(ctx.prop(tok.slice(1).toLowerCase()));
       continue;
     }
 
-    const fn = tok.toLowerCase();
-    switch (fn) {
+    const operation = tok.toLowerCase();
+    switch (operation) {
       case 'pow': {
-        const b = popNum();
-        const a = popNum();
-        st.push(Math.pow(a, b));
+        const b = popNumber();
+        const a = popNumber();
+        stack.push(Math.pow(a, b));
         continue;
       }
       case 'negate':
-        st.push(-popNum());
+        stack.push(-popNumber());
         continue;
       case 'minmax': {
-        const hi = popNum();
-        const lo = popNum();
-        const v = popNum();
-        st.push(Math.min(hi, Math.max(lo, v)));
+        const hi = popNumber();
+        const lo = popNumber();
+        const v = popNumber();
+        stack.push(Math.min(hi, Math.max(lo, v)));
         continue;
       }
       case 'dup': {
-        const v = st[st.length - 1];
-        st.push(v ?? 0);
+        const v = stack[stack.length - 1];
+        stack.push(v ?? 0);
         continue;
       }
       case 'drop':
       case 'forget':
-        st.pop();
+        stack.pop();
         continue;
       case 'powerset?':
-        st.push(ctx.ownsSet(popStr()) ? 1 : 0);
+        stack.push(ctx.ownsSet(popString()) ? 1 : 0);
         continue;
       case 'owned?':
-        st.push(ctx.hasBadge?.(popStr()) ? 1 : 0);
+        stack.push(ctx.hasBadge?.(popString()) ? 1 : 0);
         continue;
       case 'ownpower?':
       case 'source.ownpower?':
       case 'enabledpower?':
-        st.push(ctx.ownsPower(popStr()) ? 1 : 0);
+        stack.push(ctx.ownsPower(popString()) ? 1 : 0);
         continue;
       case 'ownpowernum?': {
-        const name = popStr();
-        st.push(ctx.ownsPowerNum ? ctx.ownsPowerNum(name) : ctx.ownsPower(name) ? 1 : 0);
+        const name = popString();
+        stack.push(ctx.ownedPowerCount ? ctx.ownedPowerCount(name) : ctx.ownsPower(name) ? 1 : 0);
         continue;
       }
       case 'char>':
@@ -234,54 +234,54 @@ export function evalValue(tokens: readonly string[], ctx: EvalContext): number {
       case 'ent>':
       case 'source>':
       case 'owner>': {
-        const name = popStr().toLowerCase();
-        if (name === 'enttype') st.push('player');
-        else if (name === 'entref') st.push('source');
-        else if (name.startsWith('arch') || name.startsWith('rank')) st.push(ctx.prop('archetype'));
-        else st.push(ctx.prop(name));
+        const name = popString().toLowerCase();
+        if (name === 'enttype') stack.push('player');
+        else if (name === 'entref') stack.push('source');
+        else if (name.startsWith('arch') || name.startsWith('rank')) stack.push(ctx.prop('archetype'));
+        else stack.push(ctx.prop(name));
         continue;
       }
       case 'target>': {
-        const name = popStr().toLowerCase();
-        if (name === 'entref') st.push(ctx.targetIsSource ? 'source' : 'target');
-        else st.push(name === 'enttype' ? (ctx.targetEntType ?? 'critter') : (ctx.targetProp?.(name) ?? 0));
+        const name = popString().toLowerCase();
+        if (name === 'entref') stack.push(ctx.targetIsSource ? 'source' : 'target');
+        else stack.push(name === 'enttype' ? (ctx.targetEntType ?? 'critter') : (ctx.targetProp?.(name) ?? 0));
         continue;
       }
       case 'target.villainname>':
-        st.push(ctx.targetVillain?.(popStr()) ? 1 : 0);
+        stack.push(ctx.targetVillain?.(popString()) ? 1 : 0);
         continue;
       case 'source.owner>':
       case 'source.creator>':
         if (ctx.ownerProp) {
-          st.push(ctx.ownerProp(popStr().toLowerCase()));
+          stack.push(ctx.ownerProp(popString().toLowerCase()));
           continue;
         }
         break; // no creator: answered 0 below, as before
       case 'mode?':
       case 'source.mode?':
       case 'target.mode?':
-        st.push(ctx.inMode?.(popStr()) ? 1 : 0);
+        stack.push(ctx.inMode?.(popString()) ? 1 : 0);
         continue;
       case 'powerboostsslotted>': {
-        const name = popStr();
-        st.push(ctx.powerBoostsSlotted?.(name) ?? 0);
+        const name = popString();
+        stack.push(ctx.powerBoostsSlotted?.(name) ?? 0);
         continue;
       }
       case 'boostsslotted>': {
-        const name = popStr();
-        st.push(ctx.boostsSlotted?.(name) ?? 0);
+        const name = popString();
+        stack.push(ctx.boostsSlotted?.(name) ?? 0);
         continue;
       }
       case 'target.eventtimesince>':
       case 'eventtimesince>': {
-        const since = ctx.sinceEvent?.(popStr());
-        st.push(since ?? 1e9);
+        const since = ctx.sinceEvent?.(popString());
+        stack.push(since ?? 1e9);
         continue;
       }
       case 'source.eventtimesince>': {
         // the combat state's answer; else 0, as every unknown `>` function reads
-        const since = ctx.sinceEvent?.(popStr());
-        st.push(since ?? 0);
+        const since = ctx.sinceEvent?.(popString());
+        stack.push(since ?? 0);
         continue;
       }
       case 'isvip?':
@@ -289,29 +289,29 @@ export function evalValue(tokens: readonly string[], ctx: EvalContext): number {
       case 'loyaltypointsearned>':
       case 'badgecount':
       case 'now':
-        st.push(0);
+        stack.push(0);
         continue;
       default:
         break;
     }
     // Any other `name?` / `name>` function is account, badge, mode, tag or world state that a
     // planner cannot know: consume its argument and answer 0.
-    if (fn.endsWith('?') || fn.endsWith('>')) {
+    if (operation.endsWith('?') || operation.endsWith('>')) {
       popRaw();
-      st.push(0);
+      stack.push(0);
       continue;
     }
     if (LITERAL_INT.test(tok)) {
-      st.push(parseInt(tok, 10));
+      stack.push(parseInt(tok, 10));
       continue;
     }
     if (tok.includes('.') && LITERAL_FLOAT.test(tok)) {
-      st.push(parseFloat(tok));
+      stack.push(parseFloat(tok));
       continue;
     }
-    st.push(tok);
+    stack.push(tok);
   }
-  return toNum(st[st.length - 1]);
+  return asNumber(stack[stack.length - 1]);
 }
 
 // First characters the client's power-info check reads as a two-operand operator (0x1404dfdd0's
@@ -347,8 +347,8 @@ const INFO_BINARY_FIRST = new Set(['%', '*', '+', '-', '/', '>', '?']);
  * @return Whether the client counts the requirement as met.
  */
 export function infoRequires(tokens: readonly string[], cls: string, owner: string | null, pvp = false): boolean {
-  const st: number[] = [];
-  const pop = (): number => (st.length ? st.pop()! : 0);
+  const stack: number[] = [];
+  const pop = (): number => (stack.length ? stack.pop()! : 0);
   const is = (a: string | undefined, b: string | null): boolean =>
     a !== undefined && b !== null && a.toLowerCase() === b.toLowerCase();
   for (let i = 0; i < tokens.length;) {
@@ -356,22 +356,24 @@ export function infoRequires(tokens: readonly string[], cls: string, owner: stri
     const lt = t.toLowerCase();
     if (lt === 'arch') {
       const who = tokens[i + 1]?.toLowerCase();
-      if (who === 'source>') st.push(is(tokens[i + 2], cls) ? 1 : 0);
-      else if (who === 'source.owner>' || who === 'source.creator>') st.push(is(tokens[i + 2], owner) ? 1 : 0);
-      else st.push(1);
-      st.push(1);
+      if (who === 'source>') stack.push(is(tokens[i + 2], cls) ? 1 : 0);
+      else if (who === 'source.owner>' || who === 'source.creator>') stack.push(is(tokens[i + 2], owner) ? 1 : 0);
+      else stack.push(1);
+      stack.push(1);
       i += 3;
     } else if (lt === 'source.ownpower?' || lt === 'target.ownpower?') {
       pop();
-      st.push(1);
+      stack.push(1);
       if (i < tokens.length - 1 && tokens[i + 1] === '!') i++;
       i++;
     } else if (lt === 'enttype') {
-      st.push(tokens[i + 1]?.toLowerCase() === 'target>' ? (is(tokens[i + 2], pvp ? 'player' : 'critter') ? 1 : 0) : 1);
-      st.push(1);
+      stack.push(
+        tokens[i + 1]?.toLowerCase() === 'target>' ? (is(tokens[i + 2], pvp ? 'player' : 'critter') ? 1 : 0) : 1,
+      );
+      stack.push(1);
       i += 3;
     } else if (lt === 'ispvpmap?') {
-      st.push(pvp ? 1 : 0);
+      stack.push(pvp ? 1 : 0);
       i++;
     } else {
       if (t.length > 1 && t.endsWith('>')) {
@@ -382,15 +384,15 @@ export function infoRequires(tokens: readonly string[], cls: string, owner: stri
       } else if (t === '&&' || t === '||') {
         const a = pop();
         const b = pop();
-        st.push(t === '&&' ? (a && b ? 1 : 0) : a || b ? 1 : 0);
+        stack.push(t === '&&' ? (a && b ? 1 : 0) : a || b ? 1 : 0);
         i++;
         continue;
       } else if (t === '!') {
-        st.push(pop() ? 0 : 1);
+        stack.push(pop() ? 0 : 1);
         i++;
         continue;
       } else if (lt === 'eq' || t === '==') {
-        st.push(pop() === pop() ? 1 : 0);
+        stack.push(pop() === pop() ? 1 : 0);
         i++;
         continue;
       } else if (lt === 'minmax') {
@@ -398,9 +400,9 @@ export function infoRequires(tokens: readonly string[], cls: string, owner: stri
         pop();
         pop();
       }
-      st.push(1);
+      stack.push(1);
       i++;
     }
   }
-  return (st[0] ?? 0) !== 0;
+  return (stack[0] ?? 0) !== 0;
 }

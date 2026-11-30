@@ -387,7 +387,7 @@ describe('builds and servers', () => {
     const mbd = exportMbd(gd, map, sample()).mbd;
     expect('server' in importMbd(gd, map, mbd).build).toBe(false);
     expect(importMbd(asServer(gd, 'rebirth'), map, mbd).build.server).toBe('rebirth');
-    const txt = [
+    const text = [
       'Server Test: Level 2 Science Class_Blaster',
       '',
       'Character Profile:',
@@ -398,7 +398,7 @@ describe('builds and servers', () => {
       '\tEMPTY',
     ].join('\n');
     const finish = (data: GameData) =>
-      finishBuildTxt(data, readBuildTxt(data, txt), { alignment: 'Hero', respec: true });
+      finishBuildTxt(data, readBuildTxt(data, text), { alignment: 'Hero', respec: true });
     expect('server' in finish(gd)).toBe(false);
     expect(finish(asServer(gd, 'rebirth')).server).toBe('rebirth');
   });

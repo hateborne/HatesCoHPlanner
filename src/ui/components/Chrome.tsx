@@ -941,11 +941,11 @@ export function InfoButton({
         : S,
     ) * press;
   const directory = 'hud/common/select_buttons/genericbutton';
-  const st = lit && down ? 'press' : 'rest';
+  const pressState = lit && down ? 'press' : 'rest';
   const piece = (side: 'l' | 'mid' | 'r', px0: number, pw: number) => (
     <>
       <Sprite
-        source={ui(`${directory}_${st}_${side}_dropshadow`, skin)}
+        source={ui(`${directory}_${pressState}_${side}_dropshadow`, skin)}
         x={px0}
         y={0}
         w={pw}
@@ -953,9 +953,25 @@ export function InfoButton({
         z={0}
         tint={drop}
       />
-      <Sprite source={ui(`${directory}_${st}_${side}_meat`, skin)} x={px0} y={0} w={pw} h={ht} z={1} tint={color} />
-      <Sprite source={ui(`${directory}_${st}_${side}_shadow`, skin)} x={px0} y={0} w={pw} h={ht} z={2} tint={color} />
-      <Sprite source={ui(`${directory}_${st}_${side}_highlight`, skin)} x={px0} y={0} w={pw} h={ht} z={2} />
+      <Sprite
+        source={ui(`${directory}_${pressState}_${side}_meat`, skin)}
+        x={px0}
+        y={0}
+        w={pw}
+        h={ht}
+        z={1}
+        tint={color}
+      />
+      <Sprite
+        source={ui(`${directory}_${pressState}_${side}_shadow`, skin)}
+        x={px0}
+        y={0}
+        w={pw}
+        h={ht}
+        z={2}
+        tint={color}
+      />
+      <Sprite source={ui(`${directory}_${pressState}_${side}_highlight`, skin)} x={px0} y={0} w={pw} h={ht} z={2} />
     </>
   );
   const cap = 24 * sc;

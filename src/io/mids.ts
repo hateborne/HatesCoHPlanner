@@ -659,17 +659,17 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
     // an auto-granted power of the link moved into the picks' places is still one
     if (i < sched.length && !linkGrants.has(pid)) {
       changed = true;
-      let idx = sched[i] === level && !used.has(i) ? i : -1;
-      if (idx < 0) idx = sched.findIndex((l, k) => l === level && !used.has(k));
-      if (idx < 0) {
+      let index = sched[i] === level && !used.has(i) ? i : -1;
+      if (index < 0) index = sched.findIndex((l, k) => l === level && !used.has(k));
+      if (index < 0) {
         warn.push(
           `${name} was taken at level ${readable(String(p.Level))}, which has no free power pick, so it was left out`,
         );
         return;
       }
-      used.add(idx);
-      b.picks[idx] = { power: pid, level, slots: toSlots(p, name) };
-      if (typeof p.StatInclude === 'boolean') stats.set(`pick:${idx}`, p.StatInclude);
+      used.add(index);
+      b.picks[index] = { power: pid, level, slots: toSlots(p, name) };
+      if (typeof p.StatInclude === 'boolean') stats.set(`pick:${index}`, p.StatInclude);
     } else {
       seen.add(pid);
       const j = ref ? ref.powers.findIndex((x, k) => k >= sched.length && x === pid) : -1;
@@ -1000,10 +1000,10 @@ async function brotliDecompress(input: Uint8Array, limit: number): Promise<Uint8
   let at = 0;
   try {
     for (;;) {
-      const res = ds.decompress(input.subarray(at), BROTLI_STEP);
-      const { buf, code } = res;
-      at += res.input_offset;
-      res.free();
+      const result = ds.decompress(input.subarray(at), BROTLI_STEP);
+      const { buf, code } = result;
+      at += result.input_offset;
+      result.free();
       total += buf.length;
       if (total > limit) throw new TooLarge(`decompressed data passed ${limit} bytes`);
       chunks.push(buf);
@@ -1412,8 +1412,8 @@ const DAMAGED_CODE = () =>
 const LIMITS = IMPORT_LIMITS.mids;
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
-const optStr = (v: unknown) => v === undefined || v === null || typeof v === 'string';
-const optNum = (v: unknown) => v === undefined || v === null || (typeof v === 'number' && Number.isFinite(v));
+const optionalString = (v: unknown) => v === undefined || v === null || typeof v === 'string';
+const optionalNumber = (v: unknown) => v === undefined || v === null || (typeof v === 'number' && Number.isFinite(v));
 
 /** @return Whether a Mids slot entry has the shape importMbd reads. */
 function isMbdSlot(s: unknown): boolean {
@@ -1422,11 +1422,11 @@ function isMbdSlot(s: unknown): boolean {
   if (e === undefined || e === null) return true;
   return (
     isObj(e) &&
-    optStr(e.Uid) &&
-    optStr(e.Enhancement) &&
-    optStr(e.Grade) &&
-    optStr(e.RelativeLevel) &&
-    optNum(e.IoLevel)
+    optionalString(e.Uid) &&
+    optionalString(e.Enhancement) &&
+    optionalString(e.Grade) &&
+    optionalString(e.RelativeLevel) &&
+    optionalNumber(e.IoLevel)
   );
 }
 
@@ -1439,17 +1439,23 @@ function isMbdSlot(s: unknown): boolean {
  * @return True for a readable build file.
  */
 function isMbd(j: unknown): j is Mbd {
-  if (!isObj(j) || typeof j.Class !== 'string' || !optStr(j.Origin) || !optStr(j.Alignment) || !optStr(j.Name))
+  if (
+    !isObj(j) ||
+    typeof j.Class !== 'string' ||
+    !optionalString(j.Origin) ||
+    !optionalString(j.Alignment) ||
+    !optionalString(j.Name)
+  )
     return false;
   if (
     j.BuiltWith !== undefined &&
     j.BuiltWith !== null &&
-    !(isObj(j.BuiltWith) && optStr(j.BuiltWith.Database) && optStr(j.BuiltWith.GameVersion))
+    !(isObj(j.BuiltWith) && optionalString(j.BuiltWith.Database) && optionalString(j.BuiltWith.GameVersion))
   )
     return false;
   if (
     j.PowerSets !== undefined &&
-    !(Array.isArray(j.PowerSets) && j.PowerSets.length <= LIMITS.sets && j.PowerSets.every(optStr))
+    !(Array.isArray(j.PowerSets) && j.PowerSets.length <= LIMITS.sets && j.PowerSets.every(optionalString))
   )
     return false;
   const entries = j.PowerEntries;
@@ -1457,8 +1463,8 @@ function isMbd(j: unknown): j is Mbd {
   return entries.every(
     (p) =>
       isObj(p) &&
-      optStr(p.PowerName) &&
-      optNum(p.Level) &&
+      optionalString(p.PowerName) &&
+      optionalNumber(p.Level) &&
       (p.StatInclude === undefined || p.StatInclude === null || typeof p.StatInclude === 'boolean') &&
       Array.isArray(p.SlotEntries) &&
       p.SlotEntries.length <= LIMITS.slots &&
@@ -1528,8 +1534,8 @@ export async function importParsed(gd: GameData, map: MidsMap, p: MidsParsed): P
     throw e instanceof EndOfData ? DAMAGED_CODE() : e; // the data ran out: a damaged code
   }
   const { mbd, warnings } = legacy;
-  const res = importMbd(gd, map, mbd, { gameNames: true });
-  return { build: res.build, warnings: [...warnings, ...res.warnings] };
+  const result = importMbd(gd, map, mbd, { gameNames: true });
+  return { build: result.build, warnings: [...warnings, ...result.warnings] };
 }
 
 /** Import any Mids text (parseMidsText, then importParsed) against one game version's data. */

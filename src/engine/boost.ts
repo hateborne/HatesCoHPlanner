@@ -64,7 +64,7 @@ function workOut(gd: GameData, rules: BuildRules, level: number, outOfCombat: bo
     cap.set(off, (lineCap(at, `dmg.${nn}`, level) ?? 4) + 1);
   }
 
-  const st = totalsState(gd, rules, rules.b, level, outOfCombat);
+  const state = totalsState(gd, rules, rules.b, level, outOfCombat);
   const chanceMod = gd.attribByName.get('GlobalChanceMod') ?? 484;
   const setMode = gd.attribByName.get('SetMode') ?? 473;
   const modeNames = gd.core.attribNames.Mode ?? [];
@@ -80,11 +80,11 @@ function workOut(gd: GameData, rules: BuildRules, level: number, outOfCombat: bo
       modesOf(g.sub);
     }
   };
-  for (const e of st.entries) {
+  for (const e of state.entries) {
     const p = e.power;
     modesOf(p.eff);
     modesOf(p.act);
-    if (!st.isOn(e)) continue;
+    if (!state.isOn(e)) continue;
     const lower = p.n.toLowerCase();
     for (const [end, tag] of TAG_RAISERS) {
       if (!lower.endsWith(end) || tags.includes(tag)) continue;
@@ -92,6 +92,6 @@ function workOut(gd: GameData, rules: BuildRules, level: number, outOfCombat: bo
       if (has) tags.push(tag);
     }
   }
-  const modes = new Set([...switchModes].filter((n) => st.ctx.inMode?.(n)));
+  const modes = new Set([...switchModes].filter((n) => state.ctx.inMode?.(n)));
   return { str, cap, switchTags: SWITCH_TAGS, tags, switchModes, modes };
 }
