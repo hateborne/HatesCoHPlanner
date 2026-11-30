@@ -10,7 +10,7 @@ import { SKIN_VARIANTS } from './skinvariants.ts';
 export type SkinName = 'hero' | 'villain' | 'praetorian';
 
 /** One element state's colors (setElemColors: base, frame, fill, text, text2, highlight). */
-export interface ElemColors {
+export interface ElementColors {
   base: string;
   frame: string;
   fill: string;
@@ -22,9 +22,9 @@ export interface ElemColors {
 export interface Skin {
   name: SkinName;
   prefix: '' | 'v_' | 'p_';
-  standard: ElemColors;
-  selected: ElemColors;
-  unselectable: ElemColors;
+  standard: ElementColors;
+  selected: ElementColors;
+  unselectable: ElementColors;
   title: [string, string]; // heading gradient (top, bottom)
   heading: [string, string]; // set headings: setHeadingFontFromSkin(1) (uiUtilMenu.c)
   description: string; // level-up description text (uiLevelPower.c gTextAttr)
@@ -65,7 +65,7 @@ const CLR_HIGH_N = 0xffffff88;
 const CLR_GREY = 0xa0a0a0ff;
 const DARK_GREY = 0x444444ff;
 
-const grey: ElemColors = {
+const grey: ElementColors = {
   base: rgba(0x1e1e1eff),
   frame: rgba(0x444444ff),
   fill: rgba(0x6e6e6e68),

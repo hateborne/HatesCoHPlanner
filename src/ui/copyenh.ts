@@ -69,8 +69,10 @@ export type CopyAnswer = { text: string } | { later: Promise<string> };
 
 /** @return Whether the browser's own copy has something to do: selected text, or a text box in use. */
 function browsersOwn(): boolean {
-  const el = document.activeElement;
-  return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || !!window.getSelection()?.toString();
+  const element = document.activeElement;
+  return (
+    element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || !!window.getSelection()?.toString()
+  );
 }
 
 /**

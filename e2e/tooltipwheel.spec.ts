@@ -13,7 +13,7 @@ const box = (page: Page) =>
   page
     .locator('.scroll-y')
     .filter({ hasText: 'Only using Incendiary Ammo' })
-    .evaluate((el) => ({ top: el.scrollTop, shown: el.clientHeight, full: el.scrollHeight }));
+    .evaluate((element) => ({ top: element.scrollTop, shown: element.clientHeight, full: element.scrollHeight }));
 
 test('a tall power tooltip scrolls with the wheel, then lets the screen have it', async ({ page }, info) => {
   test.skip(info.project.name === 'phone', 'phones have no hover tooltips');

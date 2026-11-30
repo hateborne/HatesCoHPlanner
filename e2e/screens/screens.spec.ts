@@ -119,7 +119,8 @@ async function settle(page: Page): Promise<void> {
  *   three seconds of frames, whatever still moves then).
  */
 function scrolledOut(): Promise<void> {
-  const places = () => [...document.querySelectorAll('*')].map((el) => `${el.scrollLeft}:${el.scrollTop}`).join();
+  const places = () =>
+    [...document.querySelectorAll('*')].map((element) => `${element.scrollLeft}:${element.scrollTop}`).join();
   return new Promise((done) => {
     let last = places();
     let same = 0;
@@ -159,8 +160,8 @@ async function redraw(page: Page): Promise<void> {
   if (!size) return;
   // each scrolled element's place among the page's elements, and how far it was scrolled each way
   const scrolled = await page.evaluate(() =>
-    [...document.querySelectorAll('*')].flatMap((el, at) =>
-      el.scrollTop > 0 || el.scrollLeft > 0 ? [[at, el.scrollLeft, el.scrollTop]] : [],
+    [...document.querySelectorAll('*')].flatMap((element, at) =>
+      element.scrollTop > 0 || element.scrollLeft > 0 ? [[at, element.scrollLeft, element.scrollTop]] : [],
     ),
   );
   await page.setViewportSize({ width: size.width + REDRAW_PX, height: size.height + REDRAW_PX });
@@ -171,10 +172,10 @@ async function redraw(page: Page): Promise<void> {
   await page.evaluate((places) => {
     const all = document.querySelectorAll('*');
     for (const [at, left, top] of places) {
-      const el = all[at!];
-      if (!el) continue;
-      el.scrollLeft = left!;
-      el.scrollTop = top!;
+      const element = all[at!];
+      if (!element) continue;
+      element.scrollLeft = left!;
+      element.scrollTop = top!;
     }
   }, scrolled);
   await frames(page);
@@ -187,20 +188,20 @@ async function redraw(page: Page): Promise<void> {
  */
 function scrollOn(): boolean {
   let moved = false;
-  for (const el of document.querySelectorAll<HTMLElement>('*')) {
-    const room = el.scrollHeight - el.clientHeight;
-    if (room <= 1 || el.clientHeight === 0) continue;
-    const flow = getComputedStyle(el).overflowY;
-    if (flow !== 'auto' && flow !== 'scroll' && el !== document.scrollingElement) continue;
+  for (const element of document.querySelectorAll<HTMLElement>('*')) {
+    const room = element.scrollHeight - element.clientHeight;
+    if (room <= 1 || element.clientHeight === 0) continue;
+    const flow = getComputedStyle(element).overflowY;
+    if (flow !== 'auto' && flow !== 'scroll' && element !== document.scrollingElement) continue;
     // not a list under a pop-up: what is on top at its middle is its own
-    const box = el.getBoundingClientRect();
+    const box = element.getBoundingClientRect();
     const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-    if (!top || !el.contains(top)) continue;
-    const from = el.scrollTop;
-    el.scrollTop = Math.min(room, from + el.clientHeight);
-    if (el.scrollTop === from) continue;
+    if (!top || !element.contains(top)) continue;
+    const from = element.scrollTop;
+    element.scrollTop = Math.min(room, from + element.clientHeight);
+    if (element.scrollTop === from) continue;
     // where it was, for scrollBack
-    el.dataset.screensTop ??= String(from);
+    element.dataset.screensTop ??= String(from);
     moved = true;
   }
   return moved;
@@ -208,9 +209,9 @@ function scrollOn(): boolean {
 
 /** In the page: put everything scrollOn moved back where it was. */
 function scrollBack(): void {
-  for (const el of document.querySelectorAll<HTMLElement>('[data-screens-top]')) {
-    el.scrollTop = Number(el.dataset.screensTop);
-    delete el.dataset.screensTop;
+  for (const element of document.querySelectorAll<HTMLElement>('[data-screens-top]')) {
+    element.scrollTop = Number(element.dataset.screensTop);
+    delete element.dataset.screensTop;
   }
 }
 

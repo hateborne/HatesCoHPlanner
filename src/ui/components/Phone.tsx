@@ -75,7 +75,7 @@ export function phoneGeom(stage: { w: number; h: number }, label = true): PhoneG
 }
 
 // the menu button at the top right: three bars `pitch` apart
-export const PHONE_MENU_BTN = { right: 6, w: 58, bar: 6, pitch: 12, pad: 9 };
+export const PHONE_MENU_BUTTON = { right: 6, w: 58, bar: 6, pitch: 12, pad: 9 };
 // the top row's controls (the menu button, the overview's level-log button): their common center
 // sits this far above the backdrop's frame line, so the taller level-log button clears it by 8
 const TOP_ROW_ABOVE_LINE = 28;
@@ -87,7 +87,7 @@ export function phoneTopRowY(g: PhoneGeom): number {
 
 /** @return The menu button's box: its three bars centered on the top row. */
 export function phoneMenuButton(g: PhoneGeom): Rect {
-  const b = PHONE_MENU_BTN;
+  const b = PHONE_MENU_BUTTON;
   const h = 3 * b.bar + 2 * (b.pitch - b.bar) + 2 * b.pad;
   return { x: g.w - b.right - b.w, y: phoneTopRowY(g) - h / 2, w: b.w, h };
 }
@@ -137,9 +137,12 @@ export function PhoneTabStrip({
   const cell = Math.round(width / 3.3);
   const shown = useRef(false); // it has been drawn once: later changes glide
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.scrollTo({ left: Math.max(0, active * cell - (width - cell) / 2), behavior: shown.current ? 'smooth' : 'auto' });
+    const element = ref.current;
+    if (!element) return;
+    element.scrollTo({
+      left: Math.max(0, active * cell - (width - cell) / 2),
+      behavior: shown.current ? 'smooth' : 'auto',
+    });
     shown.current = true;
   }, [active, cell, width]);
   return (
@@ -171,7 +174,7 @@ export function PhoneTabStrip({
               skin={skin}
               x={i * cell + bulb}
               y={PHONE_TAB_ROW / 2}
-              wd={cell - bulb - 8}
+              w={cell - bulb - 8}
               scale={s}
               hitPad={(PHONE_TAB_ROW - 38 * s) / 2}
               text={l}
@@ -269,12 +272,12 @@ export function PhoneTabs({
 }) {
   const stage = useStage();
   const y0 = y ?? phoneGeom(stage).tabsY;
-  const wd = width ?? stage.w - 2 * PHONE_PAD;
+  const rowW = width ?? stage.w - 2 * PHONE_PAD;
   const perRow = Math.min(3, labels.length);
-  const cell = wd / perRow;
+  const cell = rowW / perRow;
   const s = 1.3;
   const bulb = 22 * s + 4; // the check box's center from the cell's left edge
-  const at = (i: number) => ({ cx: x + i * cell + bulb, cy: y0, wd: cell - bulb - 8 });
+  const at = (i: number) => ({ cx: x + i * cell + bulb, cy: y0, w: cell - bulb - 8 });
   if (labels.length > 3)
     return (
       <PhoneTabStrip
@@ -284,7 +287,7 @@ export function PhoneTabs({
         onChange={onChange}
         y={y0}
         x={x}
-        width={wd}
+        width={rowW}
         disabled={disabled}
         flash={flash}
         clickSounds={clickSounds}
@@ -294,7 +297,7 @@ export function PhoneTabs({
   return (
     <>
       {labels.map((l, i) => {
-        const { cx, cy, wd: w } = at(i);
+        const { cx, cy, w } = at(i);
         const off = !!disabled?.[i];
         return (
           <CheckBar
@@ -302,7 +305,7 @@ export function PhoneTabs({
             skin={skin}
             x={cx}
             y={cy}
-            wd={w}
+            w={w}
             scale={s}
             hitPad={(PHONE_TAB_ROW - 38 * s) / 2}
             text={l}
@@ -316,7 +319,7 @@ export function PhoneTabs({
       })}
       {flash !== undefined && labels[flash] !== undefined
         ? (() => {
-            const { cx, cy, wd: w } = at(flash);
+            const { cx, cy, w } = at(flash);
             // LockFlash's shape, in green
             return (
               <div

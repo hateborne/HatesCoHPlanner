@@ -143,7 +143,7 @@ export function ConfirmDialog() {
   const x = (stage.w - w) / 2;
   const y = (stage.h - h) / 2;
   // askThreeWay's three buttons share the row
-  const btnW = Math.min(170, confirm.altLabel !== undefined && !confirm.alert ? (w - 96) / 3 : (w - 72) / 2);
+  const buttonW = Math.min(170, confirm.altLabel !== undefined && !confirm.alert ? (w - 96) / 3 : (w - 72) / 2);
   const pad = phone ? 24 : 40;
   const rows: ReactElement[] = [];
   let top = y + choicesTop;
@@ -163,7 +163,7 @@ export function ConfirmDialog() {
           skin={skin}
           x={x + pad + i * cell + 22}
           y={barY}
-          wd={cell - 34}
+          w={cell - 34}
           text={o.label}
           state={o.block !== undefined ? 'unselectable' : o.id === c.value ? 'selected' : 'standard'}
           down={o.id === c.value}
@@ -272,7 +272,7 @@ export function ConfirmDialog() {
         <button
           ref={okRef}
           className="info-button"
-          style={{ position: 'static', width: btnW, padding: 0 }}
+          style={{ position: 'static', width: buttonW, padding: 0 }}
           onClick={() => closeConfirm(true)}
           aria-disabled={left > 0 || undefined}
           autoFocus={confirm.alert}
@@ -282,7 +282,7 @@ export function ConfirmDialog() {
         {confirm.alert || confirm.altLabel === undefined ? null : (
           <button
             className="info-button"
-            style={{ position: 'static', width: btnW, padding: 0 }}
+            style={{ position: 'static', width: buttonW, padding: 0 }}
             onClick={() => closeConfirm('alt')}
           >
             {confirm.altLabel}
@@ -291,7 +291,7 @@ export function ConfirmDialog() {
         {confirm.alert ? null : (
           <button
             className="info-button"
-            style={{ position: 'static', width: btnW, padding: 0 }}
+            style={{ position: 'static', width: buttonW, padding: 0 }}
             onClick={() => closeConfirm(false)}
             autoFocus
           >

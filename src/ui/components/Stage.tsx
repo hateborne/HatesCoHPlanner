@@ -8,11 +8,11 @@ export { DESKTOP, PHONE_BREAKPOINT, type StageDims } from '../stagelayout.ts';
 // devPx: stage px per device pixel; scale: CSS zoom from stage px to window px
 export type StageInfo = StageDims & { devPx: number; scale: number };
 
-const StageCtx = createContext<StageInfo>({ ...DESKTOP, devPx: 1, scale: 1 });
+const StageContext = createContext<StageInfo>({ ...DESKTOP, devPx: 1, scale: 1 });
 
 /** @return The current stage size, whether the phone layout is active, and its scale. */
 export function useStage(): StageInfo {
-  return useContext(StageCtx);
+  return useContext(StageContext);
 }
 
 /**
@@ -57,12 +57,12 @@ function RotatePrompt() {
  */
 export function Stage({ skin, children }: { skin: Skin; children: ReactNode }) {
   const { dims, scale, left, top, rotate } = useStageScale();
-  const bg = ui(`creation/common/backgrounds/background_skyline_normal`, skin);
+  const background = ui(`creation/common/backgrounds/background_skyline_normal`, skin);
   const devPx = 1 / (scale * (window.devicePixelRatio || 1));
   setDevPx(devPx);
   const info = useMemo(() => ({ ...dims, devPx, scale }), [dims, devPx, scale]);
   return (
-    <StageCtx.Provider value={info}>
+    <StageContext.Provider value={info}>
       <div className="viewport">
         <div
           style={{ width: dims.w * scale, height: dims.h * scale, position: 'absolute', left, top, overflow: 'hidden' }}
@@ -85,7 +85,7 @@ export function Stage({ skin, children }: { skin: Skin; children: ReactNode }) {
               position: 'absolute',
               left: 0,
               top: 0,
-              backgroundImage: `url(${bg})`,
+              backgroundImage: `url(${background})`,
               // desktop: drawBackground runs before scaling is disabled, so the 1024x768 skyline
               // (with its rounded border) is stretched by sx/sy to fill the screen; phone: keep
               // the skyline at the bottom
@@ -106,6 +106,6 @@ export function Stage({ skin, children }: { skin: Skin; children: ReactNode }) {
         </div>
       </div>
       {rotate ? <RotatePrompt /> : null}
-    </StageCtx.Provider>
+    </StageContext.Provider>
   );
 }

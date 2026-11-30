@@ -116,34 +116,34 @@ export function TitleBar({
   const avail = !stage.phone && end !== undefined ? end - x - 45 * s : Infinity;
   /** @return A title's two lines (null when it fits one) and its drawn width. */
   const measure = (title: string) => {
-    const oneWd = textWidth(f, em, title);
-    let two = oneWd > avail ? wrapTitle(title, (t) => textWidth(f, em, t) <= avail) : null;
+    const oneLineW = textWidth(f, em, title);
+    let two = oneLineW > avail ? wrapTitle(title, (t) => textWidth(f, em, t) <= avail) : null;
     // only a name of mostly wide letters leaves a second line too long: then both lines fill up
     if (two && textWidth(f, em / 2, two[1]) > avail) two = wrapTitle(title, (t) => textWidth(f, em / 2, t) <= avail);
-    return { two, wd: two ? Math.max(textWidth(f, em / 2, two[0]), textWidth(f, em / 2, two[1])) : oneWd };
+    return { two, w: two ? Math.max(textWidth(f, em / 2, two[0]), textWidth(f, em / 2, two[1])) : oneLineW };
   };
   const lines = measure(shown).two;
-  const strwd = Math.max(...titles.map((t) => measure(t).wd));
+  const titleW = Math.max(...titles.map((t) => measure(t).w));
   // renaming opens the bar to its full width, so the field has room
-  const wd = draft !== null && end !== undefined ? Math.max(strwd + 45 * s, end - x) : strwd + 45 * s;
-  const [acwd, setAcwd] = useState(45 * s);
+  const fullW = draft !== null && end !== undefined ? Math.max(titleW + 45 * s, end - x) : titleW + 45 * s;
+  const [shownW, setShownW] = useState(45 * s);
   // the bar slides open for a new title; a resize (which re-measures the title) just resizes it
   const opened = useRef<string | null>(null);
   useEffect(() => {
     if (opened.current === text) {
-      setAcwd(wd);
+      setShownW(fullW);
       return;
     }
     opened.current = text;
-    setAcwd(45 * s);
+    setShownW(45 * s);
     let w = 45 * s;
     const t = window.setInterval(() => {
-      w = Math.min(wd, w + 30 * s);
-      setAcwd(w);
-      if (w >= wd) window.clearInterval(t);
+      w = Math.min(fullW, w + 30 * s);
+      setShownW(w);
+      if (w >= fullW) window.clearInterval(t);
     }, 1000 / 30);
     return () => window.clearInterval(t);
-  }, [text, wd, s]);
+  }, [text, fullW, s]);
   const directory = 'creation/common/titlebar';
   const praet = skin.name === 'praetorian';
   const own: [string, string] = praet ? ['#e6daa4', '#e6daa4'] : ['#ffff00', '#ffa500'];
@@ -158,7 +158,7 @@ export function TitleBar({
         style={{
           left: praet ? 0 : x + 24.5 * s,
           top: y - 15 * s,
-          width: Math.max(0, praet ? x + acwd - 7 * s : acwd - 31.5 * s),
+          width: Math.max(0, praet ? x + shownW - 7 * s : shownW - 31.5 * s),
           height: 30 * s,
           background: '#000',
         }}
@@ -167,7 +167,7 @@ export function TitleBar({
         source={ui(`${directory}/titlebar_frame_horiz`, skin)}
         x={x + 23.5 * s}
         y={y - 19 * s}
-        w={Math.max(0, acwd - 45 * s)}
+        w={Math.max(0, shownW - 45 * s)}
         h={4 * s}
         z={2}
       />
@@ -175,13 +175,13 @@ export function TitleBar({
         source={ui(`${directory}/titlebar_frame_horiz`, skin)}
         x={x + 23.5 * s}
         y={y + 15 * s}
-        w={Math.max(0, acwd - 45 * s)}
+        w={Math.max(0, shownW - 45 * s)}
         h={4 * s}
         z={2}
       />
       <Sprite
         source={ui(`${directory}/titlebar_frame_cap_r`, skin)}
-        x={x + acwd - 22 * s}
+        x={x + shownW - 22 * s}
         y={y - 19 * s}
         w={22 * s}
         h={38 * s}
@@ -206,7 +206,7 @@ export function TitleBar({
         <TitleField
           left={x + 13.5 * s}
           baseline={y + 13.5 * s}
-          width={Math.max(0, x + wd - 22 * s - (x + 13.5 * s))}
+          width={Math.max(0, x + fullW - 22 * s - (x + 13.5 * s))}
           em={em}
           color={own[0]}
           edit={edit}
@@ -215,13 +215,13 @@ export function TitleBar({
         />
       ) : (
         <>
-          {/* text clipped to (x + 13.5s, acwd - 72s) while the bar animates open */}
+          {/* text clipped to (x + 13.5s, shownW - 72s) while the bar animates open */}
           <div
             className="abs"
             style={{
               left: x + 13.5 * s,
               top: y - 40 * s,
-              width: acwd < wd ? Math.max(0, acwd - 72 * s) : strwd + 40,
+              width: shownW < fullW ? Math.max(0, shownW - 72 * s) : titleW + 40,
               height: 80 * s,
               overflow: 'hidden',
               zIndex: 6,
@@ -262,7 +262,7 @@ export function TitleBar({
               style={{
                 left: x,
                 top: y - 23 * s,
-                width: Math.max(47 * s, acwd),
+                width: Math.max(47 * s, shownW),
                 height: 46 * s,
                 cursor: 'pointer',
                 zIndex: 7,
@@ -395,7 +395,7 @@ export function MenuFrame({
   const c = r25 ? 29 : 16;
   const directory = 'creation/common/frame/frame_blue_4px';
   const r = r25 ? '25r' : '12r';
-  const bg = outer ? 'transparent' : 'rgba(0,0,0,0.533)';
+  const background = outer ? 'transparent' : 'rgba(0,0,0,0.533)';
   return (
     <div
       className="abs"
@@ -403,7 +403,14 @@ export function MenuFrame({
     >
       <div
         className="abs"
-        style={{ left: 2, top: 2, right: 2, bottom: 2, background: style?.background ?? bg, borderRadius: c / 2 }}
+        style={{
+          left: 2,
+          top: 2,
+          right: 2,
+          bottom: 2,
+          background: style?.background ?? background,
+          borderRadius: c / 2,
+        }}
       />
       <Sprite source={ui(`${directory}/frame_blue_4px_${r}_ul`, skin)} x={0} y={0} w={c} h={c} />
       <Sprite source={ui(`${directory}/frame_blue_4px_${r}_ur`, skin)} x={w - c} y={0} w={c} h={c} />
@@ -462,15 +469,15 @@ export function NextButton({
         ? ['#e6daa4', '#e6daa4']
         : ['#ffff00', '#ffa500'];
   const textScale = 1.5 * s;
-  const wdText = textWidth(FONTS.game_12, FONTS.game_12.size * textScale, text);
+  const textW = textWidth(FONTS.game_12, FONTS.game_12.size * textScale, text);
   const arrowSc = lit ? 1.1 * s : s;
   const arrow = 64 * arrowSc;
   const boxL = direction === 'left' ? x - 32 * s : x - 216 * s;
   const glowTint = skin.name === 'hero' ? 'rgb(122,255,116)' : 'rgb(255,255,122)';
   // phones: the glow kit joined into one image, so the pulsing glow has no joints to seam
-  const glowMid = Math.max(0, Math.round((wdText - 20 * s) / s));
+  const glowMiddle = Math.max(0, Math.round((textW - 20 * s) / s));
   const strip = useGlowStrip(
-    stage.phone && glow && !locked ? glowMid : -1,
+    stage.phone && glow && !locked ? glowMiddle : -1,
     skin.name === 'hero' ? [122, 255, 116] : [255, 255, 122],
   );
   const press = locked
@@ -543,16 +550,16 @@ export function NextButton({
                 {strip ? (
                   <Sprite
                     source={strip}
-                    x={x - (wdText + (20 + 32) * s)}
+                    x={x - (textW + (20 + 32) * s)}
                     y={y - 28 * s}
-                    w={(70 + glowMid) * s}
+                    w={(70 + glowMiddle) * s}
                     h={56 * s}
                   />
                 ) : (
                   <>
                     <Sprite
                       source={ui(`${nb}/next_glowkit_l`)}
-                      x={x - (wdText + (20 + 32) * s)}
+                      x={x - (textW + (20 + 32) * s)}
                       y={y - 28 * s}
                       w={35 * s}
                       h={56 * s}
@@ -560,9 +567,9 @@ export function NextButton({
                     />
                     <Sprite
                       source={ui(`${nb}/next_glowkit_mid`)}
-                      x={x + 35 * s - (wdText + (20 + 32) * s)}
+                      x={x + 35 * s - (textW + (20 + 32) * s)}
                       y={y - 28 * s}
-                      w={Math.max(0, wdText - 20 * s)}
+                      w={Math.max(0, textW - 20 * s)}
                       h={56 * s}
                       tint={glowTint}
                     />
@@ -614,42 +621,42 @@ const glowPending = new Map<string, Promise<void>>();
 /** @return A UI texture loaded as an image (null when it can't load). */
 function loadImage(source: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = source;
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => resolve(null);
+    image.src = source;
   });
 }
 
 /**
- * Join the Next button's glow kit (35-texel left end, the 2-texel middle stretched to `mid`
+ * Join the Next button's glow kit (35-texel left end, the 2-texel middle stretched to `middle`
  * texels, 35-texel right end) into one texture, tinted like display_sprite (rgb x tint / 255).
  *
- * @param mid The middle's width in texels.
+ * @param middle The middle's width in texels.
  * @param tint The glow color.
  */
-function buildGlowStrip(mid: number, tint: readonly [number, number, number]): Promise<void> {
-  const key = `${mid}|${tint.join(',')}`;
+function buildGlowStrip(middle: number, tint: readonly [number, number, number]): Promise<void> {
+  const key = `${middle}|${tint.join(',')}`;
   let p = glowPending.get(key);
   if (p) return p;
   const nb = 'creation/common/nextbuttons';
   p = Promise.all(['l', 'mid', 'r'].map((part) => loadImage(ui(`${nb}/next_glowkit_${part}`)))).then(([l, m, r]) => {
     if (!l || !m || !r) return;
     const c = document.createElement('canvas');
-    c.width = 70 + mid;
+    c.width = 70 + middle;
     c.height = 56;
-    const ctx = c.getContext('2d');
-    if (!ctx) return;
-    ctx.drawImage(l, 0, 0, 35, 56);
-    if (mid > 0) ctx.drawImage(m, 35, 0, mid, 56);
-    ctx.drawImage(r, 35 + mid, 0, 35, 56);
-    const d = ctx.getImageData(0, 0, c.width, c.height);
+    const canvas2d = c.getContext('2d');
+    if (!canvas2d) return;
+    canvas2d.drawImage(l, 0, 0, 35, 56);
+    if (middle > 0) canvas2d.drawImage(m, 35, 0, middle, 56);
+    canvas2d.drawImage(r, 35 + middle, 0, 35, 56);
+    const d = canvas2d.getImageData(0, 0, c.width, c.height);
     for (let i = 0; i < d.data.length; i += 4) {
       d.data[i] = (d.data[i]! * tint[0]) / 255;
       d.data[i + 1] = (d.data[i + 1]! * tint[1]) / 255;
       d.data[i + 2] = (d.data[i + 2]! * tint[2]) / 255;
     }
-    ctx.putImageData(d, 0, 0);
+    canvas2d.putImageData(d, 0, 0);
     return new Promise<void>((done) =>
       c.toBlob((blob) => {
         if (blob) glowStrips.set(key, URL.createObjectURL(blob));
@@ -662,24 +669,24 @@ function buildGlowStrip(mid: number, tint: readonly [number, number, number]): P
 }
 
 /**
- * @param mid The glow's middle width in texels, or -1 for no joined strip (desktop, no glow).
+ * @param middle The glow's middle width in texels, or -1 for no joined strip (desktop, no glow).
  * @param tint The glow color.
  * @return The joined glow texture once built (the caller re-renders when it arrives).
  */
-function useGlowStrip(mid: number, tint: readonly [number, number, number]): string | undefined {
-  const key = mid >= 0 ? `${mid}|${tint.join(',')}` : '';
+function useGlowStrip(middle: number, tint: readonly [number, number, number]): string | undefined {
+  const key = middle >= 0 ? `${middle}|${tint.join(',')}` : '';
   const ready = key ? glowStrips.get(key) : undefined;
   const [, force] = useState(0);
   useEffect(() => {
     if (!key || ready) return;
     let alive = true;
-    void buildGlowStrip(mid, tint).then(() => {
+    void buildGlowStrip(middle, tint).then(() => {
       if (alive) force((n) => n + 1);
     });
     return () => {
       alive = false;
     };
-    // mid and tint are folded into key
+    // middle and tint are folded into key
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, ready]);
   return ready;
@@ -696,20 +703,20 @@ function brightenRgba(c: string, amt: number): string {
 /**
  * drawMenuBar -> drawMenuBarSquished (uiUtilMenu.c:859): the full-width pill at the top of the
  * third panel ("Choose from new pool power set", isOn = TRUE so always in the selected colors).
- * L / MID / R frame (white border) and meat pieces over a wd-wide box centered on (x, y);
+ * L / MID / R frame (white border) and meat pieces over a w-wide box centered on (x, y);
  * brightened by 45 under the mouse and drawn at 0.9 scale while pressed; game_12 x 1.1 text
  * centered with its baseline at y + 6sc, colored white -> selected.text.
  *
  * @param props.x Center x (stage px).
  * @param props.y Center y (stage px).
- * @param props.wd Width (stage px; the client's FRAME_WIDTH * sx).
+ * @param props.w Width (stage px; the client's FRAME_WIDTH * sx).
  * @param props.sc Draw scale (screenScale).
  */
 export function MenuBar({
   skin,
   x,
   y,
-  wd: wdIn,
+  w: wIn,
   sc: scIn = S,
   text,
   onClick,
@@ -718,7 +725,7 @@ export function MenuBar({
   skin: Skin;
   x: number;
   y: number;
-  wd: number;
+  w: number;
   sc?: number;
   text: string;
   onClick?: () => void;
@@ -729,22 +736,22 @@ export function MenuBar({
   const [down, setDown] = useState(false);
   const pressed = hover && down;
   const sc = pressed ? scIn * 0.9 : scIn;
-  const wd = pressed ? wdIn * 0.9 : wdIn;
+  const w = pressed ? wIn * 0.9 : wIn;
   const c = skin.selected;
   const base = hover && !pressed ? brightenRgba(c.base, 45) : c.base;
   const tt = skin.name === 'hero' ? '' : '_tintable';
   const directory = 'creation/common/checkbar';
   const under = skin.name === 'praetorian';
   // snapped columns: left, end of L meat, start of R meat, right; frames abut at L/R frame edges
-  const left = snap(x - wd / 2);
-  const right = snap(x + wd / 2);
+  const left = snap(x - w / 2);
+  const right = snap(x + w / 2);
   const rx = (v: number) => snap(v) - left;
   const top = snap(y - 15 * sc);
   const ry = (v: number) => snap(v) - top;
-  const m0 = rx(x - wd / 2 + 20 * sc);
-  const m1 = rx(x + wd / 2 - 20 * sc);
-  const f0 = rx(x - wd / 2 + 22 * sc);
-  const f1 = rx(x + wd / 2 - 22 * sc);
+  const m0 = rx(x - w / 2 + 20 * sc);
+  const m1 = rx(x + w / 2 - 20 * sc);
+  const f0 = rx(x - w / 2 + 22 * sc);
+  const f1 = rx(x + w / 2 - 22 * sc);
   const W = right - left;
   const fH = ry(y + 15 * sc);
   const press = () => {
@@ -897,8 +904,8 @@ function stdButtonColor(skin?: Skin): [number, number, number] {
 
 /**
  * drawStdButton (uiUtil.c:134): GenericButton L/MID/R pieces (24x46 caps, dropshadow, shadow and
- * meat tinted by the skin color, white highlight) scaled to ht/46, centered on (x, y), with
- * game_12 text at s centered in white at 75% (100% on hover, 27% locked; shrunk to fit wd - 5).
+ * meat tinted by the skin color, white highlight) scaled to drawnH/46, centered on (x, y), with
+ * game_12 text at s centered in white at 75% (100% on hover, 27% locked; shrunk to fit drawnW - 5).
  * Defaults are the level screens' 120x30 virtual buttons.
  */
 export function InfoButton({
@@ -925,9 +932,9 @@ export function InfoButton({
   const [down, setDown] = useState(false);
   const lit = hover && !disabled;
   const press = lit && down ? 0.95 : 1;
-  const ht = Math.min(h, 46 * SY) * press;
-  const sc = ht / 46;
-  const wd = Math.max(w * press, 48 * sc);
+  const drawnH = Math.min(h, 46 * SY) * press;
+  const sc = drawnH / 46;
+  const drawnW = Math.max(w * press, 48 * sc);
   const [r, g, b] = stdButtonColor(skin);
   const a = disabled ? 0x88 / 255 : lit ? 0xdf / 255 : 1;
   const color = `rgba(${r},${g},${b},${a})`;
@@ -949,7 +956,7 @@ export function InfoButton({
         x={px0}
         y={0}
         w={pw}
-        h={ht}
+        h={drawnH}
         z={0}
         tint={drop}
       />
@@ -958,7 +965,7 @@ export function InfoButton({
         x={px0}
         y={0}
         w={pw}
-        h={ht}
+        h={drawnH}
         z={1}
         tint={color}
       />
@@ -967,11 +974,11 @@ export function InfoButton({
         x={px0}
         y={0}
         w={pw}
-        h={ht}
+        h={drawnH}
         z={2}
         tint={color}
       />
-      <Sprite source={ui(`${directory}_${pressState}_${side}_highlight`, skin)} x={px0} y={0} w={pw} h={ht} z={2} />
+      <Sprite source={ui(`${directory}_${pressState}_${side}_highlight`, skin)} x={px0} y={0} w={pw} h={drawnH} z={2} />
     </>
   );
   const cap = 24 * sc;
@@ -988,22 +995,22 @@ export function InfoButton({
       onClick={disabled ? undefined : onClick}
       {...pressKeys(disabled ? undefined : onClick, undefined, text)}
       style={{
-        left: x - wd / 2,
-        top: y - ht / 2,
-        width: wd,
-        height: ht,
+        left: x - drawnW / 2,
+        top: y - drawnH / 2,
+        width: drawnW,
+        height: drawnH,
         cursor: disabled || !onClick ? 'default' : 'pointer',
         zIndex: 12,
       }}
     >
       {piece('l', 0, cap)}
-      {piece('mid', cap, Math.max(0, wd - 2 * cap))}
-      {piece('r', wd - cap, cap)}
+      {piece('mid', cap, Math.max(0, drawnW - 2 * cap))}
+      {piece('r', drawnW - cap, cap)}
       <GameText
         font="game_12"
         scale={textScale}
-        x={wd / 2}
-        y={ht / 2}
+        x={drawnW / 2}
+        y={drawnH / 2}
         centerY
         align="center"
         colors={[`rgba(255,255,255,${textA})`, `rgba(255,255,255,${textA})`]}
@@ -1156,8 +1163,8 @@ export function SetFrame({ x, y, w, h, skin }: { x: number; y: number; w: number
 export function FlatFrame({
   x,
   y,
-  w: wd,
-  h: ht,
+  w: frameW,
+  h: frameH,
   sc,
   border,
   back,
@@ -1177,14 +1184,14 @@ export function FlatFrame({
   z?: number;
 }) {
   const w = radius + size;
-  const xsc = wd < w * 2 * sc ? wd / (w * 2) : sc;
-  const ysc = ht < w * 2 * sc ? ht / (w * 2) : sc;
+  const xsc = frameW < w * 2 * sc ? frameW / (w * 2) : sc;
+  const ysc = frameH < w * 2 * sc ? frameH / (w * 2) : sc;
   const cleft = x + w * xsc;
-  const cright = x + wd - w * xsc;
+  const cright = x + frameW - w * xsc;
   const ctop = y + w * ysc;
-  const cbottom = y + ht - w * ysc;
-  const midW = wd - 2 * w * xsc;
-  const midH = ht - 2 * w * ysc;
+  const cbottom = y + frameH - w * ysc;
+  const middleW = frameW - 2 * w * xsc;
+  const middleH = frameH - 2 * w * ysc;
   const directory = `hud/common/frame/frame_flat_${size}px`;
   const corner = (c: 'ul' | 'ur' | 'll' | 'lr', l: number, t: number) => (
     <Sprite
@@ -1208,8 +1215,8 @@ export function FlatFrame({
         style={{
           left: x + inset * xsc,
           top: y + inset * ysc,
-          width: wd - 2 * inset * xsc,
-          height: ht - 2 * inset * ysc,
+          width: frameW - 2 * inset * xsc,
+          height: frameH - 2 * inset * ysc,
           background: back,
           borderRadius: `${(w - inset) * xsc}px / ${(w - inset) * ysc}px`,
           zIndex: z,
@@ -1219,7 +1226,7 @@ export function FlatFrame({
         source={ui(`${directory}/frame_flat_${size}px_horiz`)}
         x={cleft}
         y={y}
-        w={Math.max(0, midW)}
+        w={Math.max(0, middleW)}
         h={4 * ysc}
         z={z}
         tint={border}
@@ -1228,7 +1235,7 @@ export function FlatFrame({
         source={ui(`${directory}/frame_flat_${size}px_horiz`)}
         x={cleft}
         y={cbottom + (w - size) * ysc}
-        w={Math.max(0, midW)}
+        w={Math.max(0, middleW)}
         h={4 * ysc}
         z={z}
         tint={border}
@@ -1238,7 +1245,7 @@ export function FlatFrame({
         x={x}
         y={ctop}
         w={4 * xsc}
-        h={Math.max(0, midH)}
+        h={Math.max(0, middleH)}
         z={z}
         tint={border}
       />
@@ -1247,7 +1254,7 @@ export function FlatFrame({
         x={cright + (w - size) * xsc}
         y={ctop}
         w={4 * xsc}
-        h={Math.max(0, midH)}
+        h={Math.max(0, middleH)}
         z={z}
         tint={border}
       />
@@ -1394,7 +1401,7 @@ function EnhLevelText({ label, c, k, scale }: { label: EnhLevelLabel; c: number;
 
 // uiLevelSpec.c enhancementAnim_update: a new slot's scale grows by ENHANCE_GROW_SPEED (.1) per
 // tick from 0, so 10 ticks; the slots already there slide by ENHANCE_MOVE_SPEED (10 virtual units)
-// per tick, so one SPEC_WD (36) step takes 3.6 ticks
+// per tick, so one SPEC_W (36) step takes 3.6 ticks
 const GROW_MS = (1 / 0.1) * (1000 / 30);
 const SLIDE_MS = (36 / 10) * (1000 / 30);
 
@@ -1408,16 +1415,16 @@ const SLIDE_MS = (36 / 10) * (1000 / 30);
 function useGrowIn(ref: RefObject<HTMLDivElement | null>, born: number | undefined): void {
   // before paint, so a new ring never shows one frame at full size
   useLayoutEffect(() => {
-    const el = ref.current;
-    if (born === undefined || !el?.animate) return;
+    const element = ref.current;
+    if (born === undefined || !element?.animate) return;
     const into = performance.now() - born;
     if (into >= GROW_MS) return;
-    const anim = el.animate([{ transform: 'scale(0)' }, { transform: 'scale(1)' }], {
+    const animation = element.animate([{ transform: 'scale(0)' }, { transform: 'scale(1)' }], {
       duration: GROW_MS,
       delay: -into,
       easing: 'linear',
     });
-    return () => anim.cancel();
+    return () => animation.cancel();
   }, [ref, born]);
 }
 

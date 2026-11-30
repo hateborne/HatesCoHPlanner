@@ -36,7 +36,7 @@ import { useStage } from '../components/Stage.tsx';
 import { TitleText } from '../components/GameText.tsx';
 import { safeFileName } from '../../io/filename.ts';
 
-const btn = (left: number, top: number) => ({ left, top, position: 'absolute' as const });
+const buttonAt = (left: number, top: number) => ({ left, top, position: 'absolute' as const });
 
 // the most gaps the "Imported, with gaps" list shows before "... and N more"
 const MAX_GAP_LINES = 40;
@@ -399,7 +399,7 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
   const rightStyle = phone
     ? { position: 'relative' as const, width: W - 40, marginTop: 10 }
     : { left: 980, top: 170, width: 730 };
-  const listBtn = { position: 'static' as const, height: phone ? 48 : 32 };
+  const listButton = { position: 'static' as const, height: phone ? 48 : 32 };
   return (
     <div className="overlay" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()}>
@@ -418,12 +418,12 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
             <TitleText style={{ fontSize: 22 }}>THIS BUILD</TitleText>
             {build ? (
               <>
-                <div style={btn(0, row(0))}>
+                <div style={buttonAt(0, row(0))}>
                   <button className="info-button" style={{ position: 'static' }} onClick={() => void saveHere(build)}>
                     Save in this browser
                   </button>
                 </div>
-                <div style={btn(0, row(1))}>
+                <div style={buttonAt(0, row(1))}>
                   <button
                     className="info-button"
                     style={{ position: 'static' }}
@@ -434,7 +434,7 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
                 </div>
                 {ofBuild.midsDb ? (
                   <>
-                    <div style={btn(0, row(2))}>
+                    <div style={buttonAt(0, row(2))}>
                       <button
                         className="info-button"
                         style={{ position: 'static' }}
@@ -451,7 +451,7 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
                         Download Mids .mbd
                       </button>
                     </div>
-                    <div style={btn(0, row(3))}>
+                    <div style={buttonAt(0, row(3))}>
                       <button
                         className="info-button"
                         style={{ position: 'static' }}
@@ -468,7 +468,7 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
                         Copy Mids share code
                       </button>
                     </div>
-                    <div style={btn(0, row(4))}>
+                    <div style={buttonAt(0, row(4))}>
                       <button
                         className="info-button"
                         style={{ position: 'static' }}
@@ -488,7 +488,9 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
                   </>
                 ) : (
                   // no Mids database for this server (Thunderspy): say so where the Mids buttons would be
-                  <div style={{ ...btn(0, row(2)), color: '#8fa1b8', fontSize: 16, maxWidth: phone ? W - 40 : 600 }}>
+                  <div
+                    style={{ ...buttonAt(0, row(2)), color: '#8fa1b8', fontSize: 16, maxWidth: phone ? W - 40 : 600 }}
+                  >
                     MidsReborn has no {ofBuild.label} database, so {ofBuild.label} builds can't go to Mids. Share them
                     with the share link.
                   </div>
@@ -497,7 +499,7 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
             ) : (
               <div style={{ marginTop: 40 }}>No build yet.</div>
             )}
-            <TitleText style={{ ...btn(0, IMPORT_Y), fontSize: 22 }}>IMPORT</TitleText>
+            <TitleText style={{ ...buttonAt(0, IMPORT_Y), fontSize: 22 }}>IMPORT</TitleText>
             <textarea
               value={text}
               onChange={(e) => {
@@ -535,7 +537,7 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
                 fontSize: 14,
               }}
             />
-            <div style={btn(0, BOX_Y + BOX_H + 20)}>
+            <div style={buttonAt(0, BOX_Y + BOX_H + 20)}>
               <button
                 className="info-button"
                 style={{ position: 'static' }}
@@ -599,7 +601,7 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
                   </span>
                   <button
                     className="info-button"
-                    style={listBtn}
+                    style={listButton}
                     onClick={() =>
                       void replaceOk(s.name).then(async (ok) => {
                         if (ok && (await loadBuild(s.build))) say(`Loaded "${s.name}".`);
@@ -610,7 +612,7 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
                   </button>
                   <button
                     className="info-button"
-                    style={listBtn}
+                    style={listButton}
                     onClick={() => void deleteBuild(s.id!).then(refresh, (e: unknown) => storageFailed(e, 'deleted'))}
                   >
                     Delete

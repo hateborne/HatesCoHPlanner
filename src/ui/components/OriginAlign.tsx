@@ -53,7 +53,7 @@ export function OriginAlignPane(props: {
           skin={skin}
           x={x + 60 * k}
           y={y + (95 + i * ROW) * k}
-          wd={w - 100 * k}
+          w={w - 100 * k}
           scale={k}
           text={o.dn}
           state={o.id === origin ? 'selected' : 'standard'}
@@ -72,7 +72,7 @@ export function OriginAlignPane(props: {
           skin={skin}
           x={x + 60 * k}
           y={y + (420 + i * ROW) * k}
-          wd={w - 100 * k}
+          w={w - 100 * k}
           scale={k}
           text={a}
           state={a === align ? 'selected' : 'standard'}

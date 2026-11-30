@@ -275,14 +275,14 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
   );
   // uiLevelPower.c: drawMenuBar centered on the third panel at y 85 (55 and 85 when both show),
   // FRAME_WIDTH wide, over the panel's top edge; the panel's contents do not move
-  const newSetBars = (cx: number, y0: number, step: number, wd: number) => (
+  const newSetBars = (cx: number, y0: number, step: number, w: number) => (
     <>
       {canPool ? (
         <MenuBar
           skin={skin}
           x={cx}
           y={y0}
-          wd={wd}
+          w={w}
           sc={phone ? S * 1.2 : S}
           text="Choose from new pool power set"
           onClick={() => openPicker('pool')}
@@ -293,7 +293,7 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
           skin={skin}
           x={cx}
           y={y0 + (canPool ? step : 0)}
-          wd={wd}
+          w={w}
           sc={phone ? S * 1.2 : S}
           text="Choose from new Epic power set"
           onClick={() => openPicker('epic')}
@@ -339,7 +339,7 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
       height: P.h - 16 - off,
       barX: P.x + P.w,
       headX: 20,
-      barCX: 56,
+      barCx: 56,
       barW: P.w - 90,
       firstHead: vy(31),
     };

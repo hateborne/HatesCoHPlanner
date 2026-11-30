@@ -87,8 +87,8 @@ The list is complete: nothing else is shortened.
 | `id` | an id | 208 | |
 | `at` | the archetype (`Archetype`) | 313 bare | also a string 24, a number 22, a rectangle or point 18: those take other words (`atId`, `atName`, `anchor`) |
 | `min`, `max` | minimum, maximum | 153 | |
-| `x`, `y`, `w`, `h` | position and size | 377, 178, 163, 141 | `wd` (16) and `ht` (4) go; `width` and `height` stay where CSS names them. An inner rectangle's are `innerX`, `innerY`, `innerW` (`ix`, `iy`, `iw` go) |
-| `dx`, `dy`, `cx`, `cy` | an offset, a centre | 37 | `barCX` becomes `barCx` |
+| `x`, `y`, `w`, `h` | position and size | 377, 178, 163, 141 | `wd` (16) and `ht` (4) go; `width` and `height` stay where CSS names them. Where `w` or `h` is taken, the name says whose (`frameW`, `drawnH`, `pieceW`). A part's are spelled with the part (`innerX`, `tabW`, `listH`, `detailX`): no `ix`, `twd`, `lh`, `dx` for them |
+| `dx`, `dy`, `cx`, `cy` | an offset, a centre | 37 | `barCX` becomes `barCx`, `headCX` `headingCx` |
 | `rect` | a rectangle as numbers, the browser's word (`DOMRect`) | `Rect`, `StageRect` | |
 | `attrib` | an attribute, as the game writes it (`AttribMod`) | 41 | `attr` (15 + 6 in Python) goes |
 | `enh` | a slotted enhancement (`SlottedEnh`; section 3) | not counted | never an enhancement as the data defines it, which is a `boost` |
@@ -151,7 +151,7 @@ Everything else in full. The short forms in the code that go:
 | `def` (the default) | a name that says what it is the default of (`defaultVersion`, `defaultVersionId`), or `fallback` (`fallbackServer`) | 3 / 0 |
 | `sel`, `mid`, `bg`, `sz`, `anim` | `selected`, `middle`, `background`, `size`, `animation` | 3, 6, 3, 1, 1 / 0 |
 | `calc` | `calculate` (the one name is a function) | 1 / 0 |
-| `colour` | `color` in code ("colour" stays in prose) | 1 / 0 |
+| `colour` | `color` in code ("colour" stays in prose); the one name held a style and is `colorStyle` | 1 / 0 |
 | `ts` (Thunderspy's game data, in tests) | `thunderspyGd`. A server's short name is never a name: `HC` and `TS` become `HOMECOMING_VERSIONS` and `THUNDERSPY_VERSIONS` | about 60 / 0 |
 | `nm` | `name` | 1 / 0 |
 | `fmt` | what it formats (`formatValue`) | 1 / 0 |

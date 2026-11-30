@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { fitScale, FONTS, getDevPx, S, snap } from '../skin/metrics.ts';
-import { CLR_CBLOW, CLR_CRDS, CLR_SHADOW, ui, type ElemColors, type Skin } from '../skin/skin.ts';
+import { CLR_CBLOW, CLR_CRDS, CLR_SHADOW, ui, type ElementColors, type Skin } from '../skin/skin.ts';
 import { longPress, pressKeys, touchPress } from '../press.ts';
 import { play } from '../sound.ts';
 import { GameText, useFontsReady } from './GameText.tsx';
@@ -13,7 +13,7 @@ interface CheckBarProps {
   skin: Skin;
   x: number; // check box center (stage px), like drawCheckBarEx's x
   y: number; // bar vertical center
-  wd: number; // bar width from x (stage px; the client passes 240*sx etc.)
+  w: number; // bar width from x (stage px; the client passes 240*sx etc.)
   scale?: number; // the client's draw scale (screenScale = s by default)
   text: string;
   state: BarState;
@@ -36,7 +36,7 @@ interface CheckBarProps {
   testId?: string; // data-testid for the browser tests (e2e/)
 }
 
-const CHECKBOX_WD = 38;
+const CHECKBOX_W = 38;
 
 /** brightenColor(c, 60) from uiUtilMenu.c. */
 function brighten(c: string, amt: number): string {
@@ -49,7 +49,7 @@ function brighten(c: string, amt: number): string {
 /**
  * The in-game check bar, a direct port of drawCheckBarEx (uiUtilMenu.c:694-850): tinted frame
  * and meat strips, the round check box (or a power ring with an icon), and the title_12 label
- * at x + 24s with its baseline at y + 5s, shrunk to fit wd - 33s.
+ * at x + 24s with its baseline at y + 5s, shrunk to fit w - 33s.
  *
  * Every piece edge is snapped to a device pixel and neighbours share the same snapped edge, the
  * way the client's quads tile: abutting pieces at a fractional position would be anti-aliased
@@ -63,7 +63,7 @@ export function CheckBar(props: CheckBarProps) {
     skin,
     x,
     y,
-    wd,
+    w,
     scale = S,
     text,
     state,
@@ -88,19 +88,19 @@ export function CheckBar(props: CheckBarProps) {
   const [hover, setHover] = useState(false);
   const selectable = (state !== 'unselectable' || !!fixable) && !!onClick;
   const chosen = down || state === 'selected';
-  const colors: ElemColors = state === 'unselectable' ? skin.unselectable : chosen ? skin.selected : skin.standard;
+  const colors: ElementColors = state === 'unselectable' ? skin.unselectable : chosen ? skin.selected : skin.standard;
   const lit = hover && selectable;
   const base = lit ? brighten(colors.base, 60) : colors.base;
   const textTop = lit ? brighten(colors.text, 60) : colors.text;
   const s = lit && !halfText ? scale + 0.1 : scale; // the client adds an absolute 0.1
-  const sel = chosen && state !== 'unselectable' ? 'selected_' : '';
+  const selectedPrefix = chosen && state !== 'unselectable' ? 'selected_' : '';
   // drawCheckBarEx: the hero skin uses the colored frame textures, the others the _tintable ones
   const tt = skin.name === 'hero' ? '' : '_tintable';
   // the Praetorian skin lays a gold underlight over the meat of every non-gray bar
   const under = skin.name === 'praetorian' && state !== 'unselectable';
   const directory = 'creation/common/checkbar';
 
-  // The hover/click box (BuildCBox(x, y - frameL.h*s/2, wd, frameL.h*s)) widened to include the
+  // The hover/click box (BuildCBox(x, y - frameL.h*s/2, w, frameL.h*s)) widened to include the
   // bulb; everything else is placed relative to its snapped corner.
   const boxLeft = snap(x - 22 * s);
   const boxTop = snap(y - 19 * s);
@@ -110,14 +110,14 @@ export function CheckBar(props: CheckBarProps) {
   // shared snapped column edges: [left end, end of the left cap, start of the right cap, right end]
   const capW = noBox ? 20 * s : 0;
   const xL = noBox ? x - 22 * s : x;
-  const xMid0 = rx(xL + capW);
-  const xMid1 = rx(noBox ? x + wd - 20 * s : x + wd - 22 * s);
-  const xEnd = rx(noBox ? x + wd : x + wd - 2 * s);
-  const frameR0 = rx(x + wd - 22 * s);
+  const xMiddle0 = rx(xL + capW);
+  const xMiddle1 = rx(noBox ? x + w - 20 * s : x + w - 22 * s);
+  const xEnd = rx(noBox ? x + w : x + w - 2 * s);
+  const frameR0 = rx(x + w - 22 * s);
   // drawMenuBarSquished lays its frame MID 2px over the L and R frames; abutting them instead
   // keeps the partly transparent border rows from doubling up in those 2px
-  const frameMid0 = noBox ? rx(xL + 22 * s) : rx(x);
-  const frameMid1 = frameR0;
+  const frameMiddle0 = noBox ? rx(xL + 22 * s) : rx(x);
+  const frameMiddle1 = frameR0;
   // Phones: at their zooms Chrome can fit a stretched piece's image a device pixel inside its box,
   // so pieces that merely abut leave a faint dark 1px line at the joint (which bars show it
   // depends on the phone and the bar's width). There each meat group runs two texels (at this
@@ -136,7 +136,7 @@ export function CheckBar(props: CheckBarProps) {
         style={{ left: l, top: fTop + top, width: r - l, height: band, overflow: 'hidden', zIndex: 3 }}
       >
         <Sprite
-          source={ui(`${directory}/checkbar_frame_lg_${sel}mid${tt}`, skin)}
+          source={ui(`${directory}/checkbar_frame_lg_${selectedPrefix}mid${tt}`, skin)}
           x={0}
           y={-top}
           w={r - l}
@@ -148,12 +148,12 @@ export function CheckBar(props: CheckBarProps) {
 
   let label = null;
   if (noBox) {
-    const fit = Math.min(s, fitScale(FONTS.title_12, text, wd - 2 * 22 * s));
+    const fit = Math.min(s, fitScale(FONTS.title_12, text, w - 2 * 22 * s));
     label = (
       <GameText
         font="title_12"
         scale={fit}
-        x={(x - 22 * s + x + wd) / 2}
+        x={(x - 22 * s + x + w) / 2}
         y={y + 5 * s}
         align="center"
         colors={[textTop, colors.text2]}
@@ -166,7 +166,7 @@ export function CheckBar(props: CheckBarProps) {
       <GameText
         font="title_9"
         scale={s}
-        x={x + (CHECKBOX_WD / 2) * s}
+        x={x + (CHECKBOX_W / 2) * s}
         y={y}
         colors={[textTop, colors.text2]}
         text={text}
@@ -174,12 +174,12 @@ export function CheckBar(props: CheckBarProps) {
       />
     );
   } else {
-    const fit = Math.min(s, fitScale(FONTS.title_12, text, wd - 1.5 * 22 * s));
+    const fit = Math.min(s, fitScale(FONTS.title_12, text, w - 1.5 * 22 * s));
     label = (
       <GameText
         font="title_12"
         scale={fit}
-        x={x + (CHECKBOX_WD / 2 + 5) * s}
+        x={x + (CHECKBOX_W / 2 + 5) * s}
         y={y + 5 * s}
         colors={[textTop, colors.text2]}
         text={text}
@@ -197,17 +197,17 @@ export function CheckBar(props: CheckBarProps) {
     const grow = phone && piece !== 'mid' ? 2 * getDevPx() : 0;
     const t = ry(y - h / 2) - grow;
     const hh = ry(y + h / 2) - ry(y - h / 2) + 2 * grow;
-    const w = r - l;
-    if (w <= 0) return null;
+    const pieceW = r - l;
+    if (pieceW <= 0) return null;
     const uT = piece === 'mid' ? ry(y - 12 * s) - t : 0;
     const uH = piece === 'mid' ? ry(y + 12 * s) - ry(y - 12 * s) : hh;
     return (
-      <div className="layer" style={{ left: l, top: t, width: w, height: hh, zIndex: 0, isolation: 'isolate' }}>
+      <div className="layer" style={{ left: l, top: t, width: pieceW, height: hh, zIndex: 0, isolation: 'isolate' }}>
         <Sprite
           source={ui(`${directory}/checkbar_meat_base_${piece}`, skin)}
           x={0}
           y={0}
-          w={w}
+          w={pieceW}
           h={hh}
           z={0}
           tint={base}
@@ -216,7 +216,7 @@ export function CheckBar(props: CheckBarProps) {
           source={ui(`${directory}/checkbar_meat_highlight_${piece}`, skin)}
           x={0}
           y={0}
-          w={w}
+          w={pieceW}
           h={hh}
           z={1}
           tint={colors.highlight}
@@ -225,7 +225,7 @@ export function CheckBar(props: CheckBarProps) {
           source={ui(`${directory}/checkbar_meat_shadow_${piece}`, skin)}
           x={0}
           y={0}
-          w={w}
+          w={pieceW}
           h={hh}
           z={2}
           tint={CLR_SHADOW}
@@ -235,7 +235,7 @@ export function CheckBar(props: CheckBarProps) {
             source={ui(`${directory}/checkbar_meat_base_underlight_${piece}`, skin)}
             x={0}
             y={uT}
-            w={w}
+            w={pieceW}
             h={uH}
             z={3}
           />
@@ -258,7 +258,7 @@ export function CheckBar(props: CheckBarProps) {
       style={{
         left: boxLeft,
         top: boxTop - hitPad,
-        width: snap(x + wd) - boxLeft,
+        width: snap(x + w) - boxLeft,
         height: snap(y + 19 * s) - boxTop + 2 * hitPad,
       }}
       {...pressKeys(press, onRightClick, text)}
@@ -289,7 +289,7 @@ export function CheckBar(props: CheckBarProps) {
       <div className="layer" style={{ left: 0, top: hitPad, width: 0, height: 0 }}>
         {noBox ? (
           <Sprite
-            source={ui(`${directory}/checkbar_frame_lg_${sel}l${tt}`, skin)}
+            source={ui(`${directory}/checkbar_frame_lg_${selectedPrefix}l${tt}`, skin)}
             x={rx(xL)}
             y={fTop}
             w={rx(xL + 22 * s) - rx(xL)}
@@ -299,7 +299,7 @@ export function CheckBar(props: CheckBarProps) {
           />
         ) : (
           <Sprite
-            source={ui(`${directory}/checkbar_frame_lg_${sel}l_bulb${tt}`, skin)}
+            source={ui(`${directory}/checkbar_frame_lg_${selectedPrefix}l_bulb${tt}`, skin)}
             x={rx(x - 22 * s)}
             y={ry(y - 19 * s)}
             w={rx(x + 16 * s) - rx(x - 22 * s)}
@@ -309,30 +309,30 @@ export function CheckBar(props: CheckBarProps) {
           />
         )}
         <Sprite
-          source={ui(`${directory}/checkbar_frame_lg_${sel}mid${tt}`, skin)}
-          x={frameMid0}
+          source={ui(`${directory}/checkbar_frame_lg_${selectedPrefix}mid${tt}`, skin)}
+          x={frameMiddle0}
           y={fTop}
-          w={frameMid1 - frameMid0}
+          w={frameMiddle1 - frameMiddle0}
           h={fH}
           z={3}
           tint={colors.frame}
         />
-        {ov ? frameBridge('br', frameMid1, frameMid1 + ov) : null}
-        {ov && noBox ? frameBridge('bl', frameMid0 - ov, frameMid0) : null}
+        {ov ? frameBridge('br', frameMiddle1, frameMiddle1 + ov) : null}
+        {ov && noBox ? frameBridge('bl', frameMiddle0 - ov, frameMiddle0) : null}
         <Sprite
-          source={ui(`${directory}/checkbar_frame_lg_${sel}r${tt}`, skin)}
+          source={ui(`${directory}/checkbar_frame_lg_${selectedPrefix}r${tt}`, skin)}
           x={frameR0}
           y={fTop}
-          w={rx(x + wd) - frameR0}
+          w={rx(x + w) - frameR0}
           h={fH}
           z={4}
           tint={colors.frame}
         />
         {/* meat: the mid strips and each cap are composited as isolated groups that meet on one
             snapped column, so the translucent highlight/shadow strips never double up */}
-        {noBox ? meat('l', rx(xL), xMid0 + ov) : null}
-        {meat('mid', noBox ? xMid0 : rx(x), xMid1 + ov)}
-        {meat('r', xMid1, xEnd)}
+        {noBox ? meat('l', rx(xL), xMiddle0 + ov) : null}
+        {meat('mid', noBox ? xMiddle0 : rx(x), xMiddle1 + ov)}
+        {meat('r', xMiddle1, xEnd)}
         {noBox ? null : (
           <div className="layer" style={{ left: rx(x), top: ry(y), width: 0, height: 0 }}>
             <CheckBox
@@ -447,7 +447,7 @@ function CheckBox({
 }: {
   skin: Skin;
   isPower?: boolean;
-  colors: ElemColors;
+  colors: ElementColors;
   base: string;
   sc: number;
   down: boolean;
@@ -456,8 +456,8 @@ function CheckBox({
 }) {
   const directory = 'creation/common/checkbox';
   const praet = skin.name === 'praetorian';
-  const sz = 32 * sc;
-  const o = -sz / 2;
+  const size = 32 * sc;
+  const o = -size / 2;
   // an icon is drawn on its own (the bar's bulb frame rings it); only isPower adds the power ring
   // and hole (drawCheckBox, uiUtilMenu.c:612-645 -- the slot screens pass isPower 0)
   const iconSprite = icon ? <Sprite source={icon} x={-16 * sc} y={-16 * sc} w={32 * sc} h={32 * sc} z={10} /> : null;
@@ -502,40 +502,64 @@ function CheckBox({
     <>
       <Sprite
         source={ui(`${directory}/checkbox_base`, skin)}
-        x={o - 0.05 * sz}
-        y={o - 0.05 * sz}
-        w={sz * 1.1}
-        h={sz * 1.1}
+        x={o - 0.05 * size}
+        y={o - 0.05 * size}
+        w={size * 1.1}
+        h={size * 1.1}
         z={6}
         tint={base}
       />
-      <Sprite source={ui(`${directory}/checkbox_base_shadow`, skin)} x={o} y={o} w={sz} h={sz} z={7} tint={CLR_CBLOW} />
-      <Sprite source={ui(`${directory}/checkbox_base_highlight`, skin)} x={o} y={o} w={sz} h={sz} z={8} tint={high} />
+      <Sprite
+        source={ui(`${directory}/checkbox_base_shadow`, skin)}
+        x={o}
+        y={o}
+        w={size}
+        h={size}
+        z={7}
+        tint={CLR_CBLOW}
+      />
+      <Sprite
+        source={ui(`${directory}/checkbox_base_highlight`, skin)}
+        x={o}
+        y={o}
+        w={size}
+        h={size}
+        z={8}
+        tint={high}
+      />
       <Sprite
         source={ui(`${directory}/checkbox_ring_dropshadow`, skin)}
         x={o}
         y={o}
-        w={sz}
-        h={sz}
+        w={size}
+        h={size}
         z={11}
         tint={CLR_CRDS}
       />
-      <Sprite source={ui(`${directory}/checkbox_ring`, skin)} x={o} y={o} w={sz} h={sz} z={12} tint={base} />
+      <Sprite source={ui(`${directory}/checkbox_ring`, skin)} x={o} y={o} w={size} h={size} z={12} tint={base} />
       <Sprite
         source={ui(`${directory}/checkbox_ring_shadow`, skin)}
         x={o}
         y={o}
-        w={sz}
-        h={sz}
+        w={size}
+        h={size}
         z={13}
         tint={CLR_SHADOW}
       />
-      <Sprite source={ui(`${directory}/checkbox_ring_highlight`, skin)} x={o} y={o} w={sz} h={sz} z={14} tint={high} />
+      <Sprite
+        source={ui(`${directory}/checkbox_ring_highlight`, skin)}
+        x={o}
+        y={o}
+        w={size}
+        h={size}
+        z={14}
+        tint={high}
+      />
       {praet && !gray ? (
-        <Sprite source={ui(`${directory}/checkbox_base_underlight`, skin)} x={o} y={o} w={sz} h={sz} z={15} />
+        <Sprite source={ui(`${directory}/checkbox_base_underlight`, skin)} x={o} y={o} w={size} h={size} z={15} />
       ) : null}
       {down ? (
-        <Sprite source={ui(`${directory}/checkedbox_checkmark`, skin)} x={o} y={o} w={sz} h={sz} z={16} />
+        <Sprite source={ui(`${directory}/checkedbox_checkmark`, skin)} x={o} y={o} w={size} h={size} z={16} />
       ) : (
         <>
           <Sprite
@@ -551,8 +575,8 @@ function CheckBox({
             source={ui(`${directory}/checkbox_base_fill`, skin)}
             x={o}
             y={o}
-            w={sz}
-            h={sz}
+            w={size}
+            h={size}
             z={10}
             tint={colors.fill}
           />

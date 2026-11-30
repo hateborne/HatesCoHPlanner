@@ -285,7 +285,7 @@ function PowerHead({
         skin={skin}
         x={20 * sc}
         y={18 * sc}
-        wd={width - 32 * sc}
+        w={width - 32 * sc}
         scale={sc}
         text={p.dn}
         state="standard"
@@ -1413,12 +1413,12 @@ export default function SetFinder({ skin }: { skin: Skin }) {
     const tabsY = 82;
     // four tabs are one row that slides sideways
     const top = tabsY + PHONE_TAB_ROW / 2 + 8;
-    const btnY = bottom - 14 - 56;
-    const room = btnY - 10 - top;
+    const buttonY = bottom - 14 - 56;
+    const room = buttonY - 10 - top;
     const listH = tab === 1 ? Math.round(room * 0.52) : room;
     const chosen = selected ? [...kept, ...(result?.swaps ?? [])].find((s) => swapId(s) === selected) : undefined;
     const chosenKept = !!chosen && kept.some((k) => swapId(k) === selected);
-    const btnW = Math.floor((W - 32 - 2 * 10) / 3);
+    const buttonW = Math.floor((W - 32 - 2 * 10) / 3);
     return (
       <div className="overlay" onClick={close}>
         <div onClick={(e) => e.stopPropagation()}>
@@ -1460,35 +1460,35 @@ export default function SetFinder({ skin }: { skin: Skin }) {
           ) : null}
           <div
             className="abs"
-            style={{ left: 16, top: btnY, width: W - 32, display: 'flex', justifyContent: 'center', gap: 10 }}
+            style={{ left: 16, top: buttonY, width: W - 32, display: 'flex', justifyContent: 'center', gap: 10 }}
           >
             {tab === 0 ? (
               <>
-                <SearchButton width={btnW * 2} onSearch={runSearch} />
-                {closeButton(btnW)}
+                <SearchButton width={buttonW * 2} onSearch={runSearch} />
+                {closeButton(buttonW)}
               </>
             ) : tab === 1 ? (
               <>
                 <button
                   data-testid="finder:keepselected"
                   className="info-button"
-                  style={{ position: 'static', width: btnW * 2 }}
+                  style={{ position: 'static', width: buttonW * 2 }}
                   disabled={!chosen || (busy && !chosenKept)}
                   onClick={() => chosen && (chosenKept ? drop(chosen.key) : keep(chosen))}
                 >
                   {chosenKept ? 'Let it go' : 'Keep this swap'}
                 </button>
-                {closeButton(btnW)}
+                {closeButton(buttonW)}
               </>
             ) : tab === LIST_TAB ? (
               <>
-                {clearButton(btnW * 2)}
-                {closeButton(btnW)}
+                {clearButton(buttonW * 2)}
+                {closeButton(buttonW)}
               </>
             ) : (
               <>
-                {applyButtons(btnW, /*short=*/ true)}
-                {closeButton(btnW)}
+                {applyButtons(buttonW, /*short=*/ true)}
+                {closeButton(buttonW)}
               </>
             )}
           </div>
@@ -1504,7 +1504,7 @@ export default function SetFinder({ skin }: { skin: Skin }) {
   const form = { x: 140, w: 500 };
   const list = { x: 670, w: 620 };
   const det = { x: 1310, w: 560 };
-  const btnY = paneY + paneH + 22;
+  const buttonY = paneY + paneH + 22;
   if (shopping) {
     const sets = { x: 140, w: 850 };
     const needs = { x: 1010, w: 860 };
@@ -1536,7 +1536,7 @@ export default function SetFinder({ skin }: { skin: Skin }) {
           </div>
           <div
             className="abs"
-            style={{ left: sets.x, top: btnY, width: sets.w, display: 'flex', justifyContent: 'flex-start' }}
+            style={{ left: sets.x, top: buttonY, width: sets.w, display: 'flex', justifyContent: 'flex-start' }}
           >
             <button
               data-testid="shop:back"
@@ -1549,7 +1549,14 @@ export default function SetFinder({ skin }: { skin: Skin }) {
           </div>
           <div
             className="abs"
-            style={{ left: needs.x, top: btnY, width: needs.w, display: 'flex', justifyContent: 'flex-end', gap: 14 }}
+            style={{
+              left: needs.x,
+              top: buttonY,
+              width: needs.w,
+              display: 'flex',
+              justifyContent: 'flex-end',
+              gap: 14,
+            }}
           >
             {clearButton(160)}
             {closeButton(120)}
@@ -1590,7 +1597,7 @@ export default function SetFinder({ skin }: { skin: Skin }) {
         </div>
         <div
           className="abs"
-          style={{ left: form.x, top: btnY, width: form.w, display: 'flex', justifyContent: 'center' }}
+          style={{ left: form.x, top: buttonY, width: form.w, display: 'flex', justifyContent: 'center' }}
         >
           <SearchButton width={220} onSearch={runSearch} />
         </div>
@@ -1598,7 +1605,7 @@ export default function SetFinder({ skin }: { skin: Skin }) {
           className="abs"
           style={{
             left: list.x,
-            top: btnY,
+            top: buttonY,
             width: det.x + det.w - list.x,
             display: 'flex',
             justifyContent: 'flex-end',

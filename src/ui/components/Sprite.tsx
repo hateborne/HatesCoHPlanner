@@ -34,29 +34,29 @@ function bake(source: string, r: number, g: number, b: number): Promise<void> {
   let p = pending.get(key);
   if (p) return p;
   p = new Promise<void>((resolve) => {
-    const img = new Image();
-    img.onload = () => {
+    const image = new Image();
+    image.onload = () => {
       const c = document.createElement('canvas');
-      c.width = img.naturalWidth;
-      c.height = img.naturalHeight;
-      const ctx = c.getContext('2d');
-      if (!ctx) return resolve();
-      ctx.drawImage(img, 0, 0);
-      const d = ctx.getImageData(0, 0, c.width, c.height);
+      c.width = image.naturalWidth;
+      c.height = image.naturalHeight;
+      const canvas2d = c.getContext('2d');
+      if (!canvas2d) return resolve();
+      canvas2d.drawImage(image, 0, 0);
+      const d = canvas2d.getImageData(0, 0, c.width, c.height);
       const px = d.data;
       for (let i = 0; i < px.length; i += 4) {
         px[i] = (px[i]! * r) / 255;
         px[i + 1] = (px[i + 1]! * g) / 255;
         px[i + 2] = (px[i + 2]! * b) / 255;
       }
-      ctx.putImageData(d, 0, 0);
+      canvas2d.putImageData(d, 0, 0);
       c.toBlob((blob) => {
         if (blob) tinted.set(key, URL.createObjectURL(blob));
         resolve();
       });
     };
-    img.onerror = () => resolve();
-    img.src = source;
+    image.onerror = () => resolve();
+    image.src = source;
   });
   pending.set(key, p);
   return p;

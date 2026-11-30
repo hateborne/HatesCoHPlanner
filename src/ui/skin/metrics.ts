@@ -60,7 +60,7 @@ export type FontKey = keyof typeof FONTS;
 /** Shear angle of the synthetic italic: atan(0.15). */
 export const ITALIC_DEG = (Math.atan(0.15) * 180) / Math.PI;
 
-let ctx: CanvasRenderingContext2D | null = null;
+let canvas2d: CanvasRenderingContext2D | null = null;
 
 // Stage px per device pixel. The client's outline (1px), per-glyph advance (+1px) and the small
 // text offsets are native screen pixels, so they shrink in stage units as the stage is scaled up.
@@ -92,10 +92,10 @@ export function snap(v: number): number {
  * outline's +1 device px per glyph and +1 at the end.
  */
 export function textWidth(font: GameFont, px: number, text: string): number {
-  ctx ??= document.createElement('canvas').getContext('2d');
-  if (!ctx) return text.length * px * 0.7;
-  ctx.font = `${px}px ${font.canvas}`;
-  const w = ctx.measureText(text).width;
+  canvas2d ??= document.createElement('canvas').getContext('2d');
+  if (!canvas2d) return text.length * px * 0.7;
+  canvas2d.font = `${px}px ${font.canvas}`;
+  const w = canvas2d.measureText(text).width;
   return font.outline ? w + (text.length + 1) * devPx : w;
 }
 
@@ -109,13 +109,13 @@ export function textWidth(font: GameFont, px: number, text: string): number {
  * @return Height in stage px.
  */
 export function tallestGlyph(font: GameFont, px: number, text: string): number {
-  ctx ??= document.createElement('canvas').getContext('2d');
-  if (!ctx) return px * font.cap + (font.outline ? 2 : 0);
-  ctx.font = `${px}px ${font.canvas}`;
+  canvas2d ??= document.createElement('canvas').getContext('2d');
+  if (!canvas2d) return px * font.cap + (font.outline ? 2 : 0);
+  canvas2d.font = `${px}px ${font.canvas}`;
   let h = 0;
   for (const ch of new Set(text)) {
     if (ch.trim() === '') continue;
-    const m = ctx.measureText(ch);
+    const m = canvas2d.measureText(ch);
     h = Math.max(h, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent);
   }
   return h + (font.outline ? 2 * devPx : 0);
