@@ -68,7 +68,7 @@ interface RowProps {
   tone?: number; // signed distance from the neutral value; undefined = never colored
   over?: string; // the uncapped value when it is past the cap: shown as "cap (actual)"
   line?: StatLine;
-  fmt?: (v: number) => string; // source value format (default sourceDefault)
+  formatValue?: (v: number) => string; // source value format (default sourceDefault)
   detail?: ReactNode; // expanded content in place of the source list
   cap?: boolean;
   noMark?: boolean; // no +/- column: a list where nothing expands (the enhancement picker)
@@ -92,7 +92,7 @@ function Row({
   tone,
   over,
   line,
-  fmt = sourceDefault,
+  formatValue = sourceDefault,
   detail,
   cap,
   noMark,
@@ -135,7 +135,9 @@ function Row({
           {line.sources.map((s, i) => (
             <div key={i} style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>{s.name}</span>
-              <span style={{ color: tone === undefined ? SOURCE : toneColor(s.value, SOURCE) }}>{fmt(s.value)}</span>
+              <span style={{ color: tone === undefined ? SOURCE : toneColor(s.value, SOURCE) }}>
+                {formatValue(s.value)}
+              </span>
             </div>
           ))}
           {/* always last, whatever the alphabet says: the sources that only sometimes apply */}
@@ -166,17 +168,17 @@ const OPEN_DEFAULT: Record<string, boolean> = { base: true };
  * Read a panel's remembered section state.
  *
  * @param key Its localStorage key.
- * @param dflt The state when none is remembered (or the remembered value is damaged).
+ * @param fallback The state when none is remembered (or the remembered value is damaged).
  * @return Section id -> open.
  */
-function readOpen(key: string, dflt: Record<string, boolean>): Record<string, boolean> {
+function readOpen(key: string, fallback: Record<string, boolean>): Record<string, boolean> {
   try {
     const raw = localStorage.getItem(key);
     const v: unknown = raw ? JSON.parse(raw) : null;
     // anything but a plain object (a corrupted value) falls back to the default
-    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, boolean>) : dflt;
+    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, boolean>) : fallback;
   } catch {
-    return dflt;
+    return fallback;
   }
 }
 
@@ -290,7 +292,7 @@ export interface LeadSection {
 /** How a panel remembers its sections: its storage key and the state it starts with. */
 export interface SectionMemory {
   key: string;
-  dflt: Record<string, boolean>;
+  fallback: Record<string, boolean>;
 }
 
 /**
@@ -329,8 +331,8 @@ export const TotalsPanel = memo(function TotalsPanel({
   nonZero?: boolean;
   memory?: SectionMemory;
 }) {
-  const mem = memory ?? { key: OPEN_KEY, dflt: OPEN_DEFAULT };
-  const [openSections, setOpenSections] = useState(() => readOpen(mem.key, mem.dflt));
+  const mem = memory ?? { key: OPEN_KEY, fallback: OPEN_DEFAULT };
+  const [openSections, setOpenSections] = useState(() => readOpen(mem.key, mem.fallback));
   const toggle = (id: string) => {
     const next = { ...openSections, [id]: !openSections[id] };
     setOpenSections(next);
@@ -446,7 +448,7 @@ export const TotalsPanel = memo(function TotalsPanel({
           openValue: `${bal.toFixed(2)}/s (${t.recoveryPerSecond.toFixed(2)} - ${t.enduranceUsePerSecond.toFixed(2)})`,
           tone: bal,
           line: L('enduse'),
-          fmt: (x) => `${x.toFixed(2)}/s`,
+          formatValue: (x) => `${x.toFixed(2)}/s`,
         }),
         row(v('rech'), {
           label: 'Recharge',
@@ -480,7 +482,7 @@ export const TotalsPanel = memo(function TotalsPanel({
           value: `${v('stealth').toFixed(0)} ft`,
           tone: v('stealth'),
           line: L('stealth'),
-          fmt: ft,
+          formatValue: ft,
         }),
       ])}
       {section('movement', 'Movement', () => [
@@ -542,7 +544,7 @@ export const TotalsPanel = memo(function TotalsPanel({
             value: v(k).toFixed(1),
             tone: v(k),
             line: L(k),
-            fmt: (x) => x.toFixed(2),
+            formatValue: (x) => x.toFixed(2),
           });
         }),
       )}

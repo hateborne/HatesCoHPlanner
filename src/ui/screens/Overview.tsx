@@ -186,10 +186,10 @@ function LevelLog({
   let y = 14;
   const ROW = 60;
   const LINE = 26;
-  for (const st of shown) {
-    rows.push(<SetTitle key={`h${st.level}`} skin={skin} x={16} y={y} size={18} text={`Level ${st.level + 1}`} />);
+  for (const step of shown) {
+    rows.push(<SetTitle key={`h${step.level}`} skin={skin} x={16} y={y} size={18} text={`Level ${step.level + 1}`} />);
     y += 32;
-    for (const k of st.picks) {
+    for (const k of step.picks) {
       const pk = build.picks[k];
       if (pk) {
         const pw = gd.power(pk.power);
@@ -231,24 +231,24 @@ function LevelLog({
         y += 38;
       }
     }
-    if (st.slots > 0) {
+    if (step.slots > 0) {
       const placed = new Map<string, number>();
       for (const e of entries)
         for (const sl of e.slots.slice(1))
-          if (sl.level === st.level) placed.set(e.power.dn, (placed.get(e.power.dn) ?? 0) + 1);
-      const left = st.slots - [...placed.values()].reduce((a, b) => a + b, 0);
+          if (sl.level === step.level) placed.set(e.power.dn, (placed.get(e.power.dn) ?? 0) + 1);
+      const left = step.slots - [...placed.values()].reduce((a, b) => a + b, 0);
       const lines = [...placed].map(([n, c]) => ({ text: `${n} +${c}`, red: false }));
       if (left > 0) lines.push({ text: `${left} slot${left > 1 ? 's' : ''} to place`, red: true });
       const reopen = () => {
         setOpen(false);
-        editSlots(st.level);
+        editSlots(step.level);
       };
       rows.push(
         <div
-          key={`s${st.level}`}
+          key={`s${step.level}`}
           className="abs body-text"
           onClick={reopen}
-          {...pressKeys(reopen, undefined, `Level ${st.level + 1} slots`)}
+          {...pressKeys(reopen, undefined, `Level ${step.level + 1} slots`)}
           style={{
             left: 30,
             top: y,
@@ -648,8 +648,8 @@ export function Overview({ skin }: { skin: Skin }) {
         const y = primY;
         const members = groupsOf.get(e.power.id);
         const chosen = members?.find((m) => build.granted[m.id]?.on ?? defaultOn(m));
-        const dflt = onState.defaults.get(e.key) ?? defaultOn(e.power);
-        const on = members ? !!chosen : (e.on ?? dflt);
+        const fallback = onState.defaults.get(e.key) ?? defaultOn(e.power);
+        const on = members ? !!chosen : (e.on ?? fallback);
         const flagged = issues.filter((i) => i.key === e.key);
         // a group's drop-down replaces the switch and takes the bar's right end
         const SELECT_W = 150;
@@ -663,7 +663,7 @@ export function Overview({ skin }: { skin: Skin }) {
           // the archetype's inherent always runs: its switch stays on (and no switch moves while
           // the set finder's powers are picked)
           if (e.inherent || picking) return;
-          let nb = setOn(build, e.key, !on === dflt ? undefined : !on);
+          let nb = setOn(build, e.key, !on === fallback ? undefined : !on);
           // as in the game, switching on one of toggles that exclude each other switches the rest off
           if (!on) {
             for (const o of onState.groupOf.get(e.key) ?? [])
@@ -902,15 +902,15 @@ export function Overview({ skin }: { skin: Skin }) {
                 phone
                   ? undefined
                   : (h) =>
-                      useHover.setState((st) => ({
+                      useHover.setState((state) => ({
                         // the enhancement's tooltip (filled slots), and the orb of the slot's level blinks
                         ringTip:
                           h && boost
                             ? { entry: e, slot: i, x: mouse.current.x, y: mouse.current.y }
-                            : st.ringTip?.entry.key === e.key && st.ringTip.slot === i
+                            : state.ringTip?.entry.key === e.key && state.ringTip.slot === i
                               ? null
-                              : st.ringTip,
-                        blink: h ? orbLevel : st.blink === orbLevel ? null : st.blink,
+                              : state.ringTip,
+                        blink: h ? orbLevel : state.blink === orbLevel ? null : state.blink,
                       }))
               }
               onClick={() => (picking ? undefined : setPicker({ entry: e, slot: i, on: build }))}

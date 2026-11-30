@@ -280,7 +280,7 @@ export function EnhancementPicker({
   // the sets by set type, in the list's order
   const setGroups = useMemo(() => {
     const m = new Map<string, BoostSet[]>();
-    for (const st of sets) m.set(st.grp, [...(m.get(st.grp) ?? []), st]);
+    for (const boostSet of sets) m.set(boostSet.grp, [...(m.get(boostSet.grp) ?? []), boostSet]);
     return [...m];
   }, [sets]);
   // the Sets and Special groups closed: as last left in this browser, but the group holding the
@@ -314,7 +314,7 @@ export function EnhancementPicker({
     const m = new Map<number, number>();
     const add = (id: number) => m.has(id) || m.set(id, m.size);
     for (const t of TABS) {
-      if (t === 'Sets') for (const st of sets) for (const v of st.slots) v.forEach(add);
+      if (t === 'Sets') for (const boostSet of sets) for (const v of boostSet.slots) v.forEach(add);
       else if (t === 'Special') for (const g of specialGroups) for (const b of g.list) add(b.id);
       else for (const b of byTab.get(t) ?? []) add(b.id);
     }
@@ -629,7 +629,7 @@ export function EnhancementPicker({
   const [tx0, ty, tstep, twd] = G.tab as [number, number, number, number];
   const [lx, ly, lw, lh] = G.list as [number, number, number, number];
   const [dx, dy, dw, dh] = G.det as [number, number, number, number];
-  const [ix, iy, iw] = G.detIn as [number, number, number];
+  const [innerX, innerY, innerW] = G.detIn as [number, number, number];
   // the top right: the level switch (and on phones Select several), the title left of it
   const SWITCH_W = phone ? 250 : 440;
   const titleText = `${entry.power.dn} -- slot ${slot + 1}`;
@@ -822,9 +822,9 @@ export function EnhancementPicker({
         <div
           className="abs body-text scroll-y"
           style={{
-            left: ix,
-            top: iy,
-            width: iw,
+            left: innerX,
+            top: innerY,
+            width: innerW,
             height: dh - (phone ? 20 : 30),
             fontSize: phone ? 19 : 16,
             color: '#cfe8ff',

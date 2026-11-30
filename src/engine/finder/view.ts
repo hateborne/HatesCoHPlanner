@@ -264,8 +264,8 @@ export interface SetResult {
 export function bySet(swaps: readonly RankedSwap[]): SetResult[] {
   const out = new Map<number, SetResult>();
   for (const s of swaps) {
-    const cur = out.get(s.set);
-    if (cur) cur.others.push(s);
+    const current = out.get(s.set);
+    if (current) current.others.push(s);
     else out.set(s.set, { set: s.set, best: s, others: [] });
   }
   return [...out.values()];

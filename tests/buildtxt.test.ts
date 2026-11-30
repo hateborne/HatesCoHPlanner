@@ -178,7 +178,7 @@ describe('build.txt (/build_save)', () => {
   });
 
   it('rules out leveling for an archetype planned as Respec only (Arachnos)', () => {
-    const txt = [
+    const text = [
       'Example Spider: Level 30 Science Class_Arachnos_Soldier',
       '',
       'Character Profile:',
@@ -190,7 +190,7 @@ describe('build.txt (/build_save)', () => {
       '------------------',
       '',
     ].join('\r\n');
-    const imp = readBuildTxt(gd, txt);
+    const imp = readBuildTxt(gd, text);
     expect(gd.archetype(imp.build.at).n).toBe('Class_Arachnos_Soldier');
     expect(imp.leveledBlock).toBe(respecOnlyNote(gd, gd.archetype(imp.build.at))!.text);
     expect(readBuildTxt(gd, SAMPLE).leveledBlock).toBeNull(); // a Blaster may still level

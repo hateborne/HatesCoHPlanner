@@ -67,14 +67,14 @@ export function earnedBonuses(gd: GameData, entries: BuildEntry[], level = 49): 
       const ref = gd.boostSetOf.get(boost.id);
       if (!ref) continue;
       if (!boost.bac && effectiveness(gd, boost, s.enh, level) <= 0) continue;
-      const cur = bySet.get(ref.set.id) ?? { set: ref.set, letters: new Set<number>(), pieces: [] };
-      cur.letters.add(ref.letter);
-      cur.pieces.push(boost);
-      bySet.set(ref.set.id, cur);
+      const current = bySet.get(ref.set.id) ?? { set: ref.set, letters: new Set<number>(), pieces: [] };
+      current.letters.add(ref.letter);
+      current.pieces.push(boost);
+      bySet.set(ref.set.id, current);
     }
     for (const { set, letters, pieces } of bySet.values()) {
       const n = letters.size;
-      const ctx = withSlotted(nobody(), { inPower: (nm) => names.filter((x) => x === nm.toLowerCase()).length });
+      const ctx = withSlotted(nobody(), { inPower: (name) => names.filter((x) => x === name.toLowerCase()).length });
       for (const b of set.bon) {
         if (n < b.min || n > b.max) continue;
         if (b.req && !evalRequires(b.req, ctx)) continue;

@@ -38,17 +38,17 @@ import { ImportProblem, READABLE, readable, readablePower, tooLong } from './imp
 import { IMPORT_LIMITS } from './limits.ts';
 
 /** One enhancement line of a build.txt. */
-export interface TxtEnh {
+export interface BuildTxtEnhancement {
   name: string; // internal boost name (Crafted_Unbreakable_Guard_A)
   level: number; // the enhancement's level as written (1-based)
   boosters: number; // enhancement boosters (the "+N"), 0 when none
 }
 
 /** One power line of a build.txt and the slots listed under it. */
-export interface TxtPower {
+export interface BuildTxtPower {
   level: number; // the level the power was taken, as written (1-based)
   name: string; // full internal name, Category.Set.Power
-  slots: (TxtEnh | null)[]; // null: an EMPTY slot
+  slots: (BuildTxtEnhancement | null)[]; // null: an EMPTY slot
 }
 
 /** A parsed build.txt (names as written, nothing looked up yet). */
@@ -57,7 +57,7 @@ export interface BuildTxt {
   level: number; // character level (1-based)
   origin: string; // Magic
   archetype: string; // Class_Tanker
-  powers: TxtPower[];
+  powers: BuildTxtPower[];
   skipped: string[]; // lines in the power list that matched nothing
 }
 
@@ -65,7 +65,7 @@ export interface BuildTxt {
  * A build.txt read against the game data, waiting for the choices the file can't answer
  * (alignment, and whether the build was leveled or made through a respec).
  */
-export interface TxtImport {
+export interface BuildTxtImport {
   build: Build; // Hero, built by leveling; every bought slot still at its power's level (see finishBuildTxt)
   level: number; // 0-based character level
   summary: string; // "Example Guy: level 12 Science Blaster, Fire Blast / Gadgets"
@@ -186,19 +186,19 @@ export function parseBuildTxt(text: string): BuildTxt {
  * @return The import, still to be finished with the user's choices (finishBuildTxt).
  * @raise ImportProblem when the archetype, origin, primary or secondary can't be found.
  */
-export function readBuildTxt(gd: GameData, text: string): TxtImport {
-  const txt = parseBuildTxt(text);
-  const warn = txt.skipped.map((l) => `A line couldn't be read and was skipped: "${l}"`);
+export function readBuildTxt(gd: GameData, text: string): BuildTxtImport {
+  const buildTxt = parseBuildTxt(text);
+  const warn = buildTxt.skipped.map((l) => `A line couldn't be read and was skipped: "${l}"`);
   const newer = 'It may come from a newer patch than the planner has.';
-  const at = gd.archetypeByName.get(txt.archetype.toLowerCase());
+  const at = gd.archetypeByName.get(buildTxt.archetype.toLowerCase());
   if (!at)
     throw new ImportProblem(
-      `its archetype (${readable(txt.archetype.replace(/^Class_/i, ''))}) isn't one the planner has`,
+      `its archetype (${readable(buildTxt.archetype.replace(/^Class_/i, ''))}) isn't one the planner has`,
       newer,
     );
-  const origin = gd.core.origins.find((o) => o.n.toLowerCase() === txt.origin.toLowerCase());
-  if (!origin) throw new ImportProblem(`its origin (${readable(txt.origin)}) isn't one the planner has`, newer);
-  const found = txt.powers.map((p) => ({ p, power: gd.powerByName.get(p.name.toLowerCase()) }));
+  const origin = gd.core.origins.find((o) => o.n.toLowerCase() === buildTxt.origin.toLowerCase());
+  if (!origin) throw new ImportProblem(`its origin (${readable(buildTxt.origin)}) isn't one the planner has`, newer);
+  const found = buildTxt.powers.map((p) => ({ p, power: gd.powerByName.get(p.name.toLowerCase()) }));
   // the primary and secondary: the AT's own sets in those categories (a VEAT's branches are others)
   const mainSet = (category: string) =>
     found
@@ -207,14 +207,14 @@ export function readBuildTxt(gd: GameData, text: string): TxtImport {
   const pri = mainSet(at.cats.pri);
   const sec = mainSet(at.cats.sec);
   if (!pri || !sec) throw new ImportProblem("the planner can't find its primary or secondary power set", newer);
-  const level = Math.min(49, Math.max(0, txt.level - 1));
+  const level = Math.min(49, Math.max(0, buildTxt.level - 1));
   const sched = gd.core.schedule.power;
   const b: Build = {
     v: 1,
     // read against this server's data, so it is its build
     ...(gd.server !== DEFAULT_SERVER ? { server: gd.server } : {}),
     dataVersion: gd.core.manifest.dataVersion,
-    name: txt.name,
+    name: buildTxt.name,
     at: at.id,
     origin: origin.id,
     alignment: 'Hero',
@@ -225,7 +225,7 @@ export function readBuildTxt(gd: GameData, text: string): TxtImport {
     ...(level < 49 ? { endLevel: level } : {}),
   };
 
-  const toEnh = (s: TxtEnh, where: string): SlottedEnh | undefined => {
+  const toEnh = (s: BuildTxtEnhancement, where: string): SlottedEnh | undefined => {
     const bp = gd.powerByName.get(`boosts.${s.name}.${s.name}`.toLowerCase());
     if (!bp || bp.type !== 'Boost') {
       warn.push(
@@ -239,19 +239,19 @@ export function readBuildTxt(gd: GameData, text: string): TxtImport {
     // either way); values the game wouldn't allow are kept and flagged by the build
     if (bp.bie) {
       if (!bp.bup) out.ioLevel = s.level - 1;
-    } else if (s.level !== txt.level) out.rel = Math.max(MIN_REL_LEVEL, s.level - txt.level);
+    } else if (s.level !== buildTxt.level) out.rel = Math.max(MIN_REL_LEVEL, s.level - buildTxt.level);
     if (s.boosters) out.boosters = s.boosters;
     return out;
   };
   // every slot at the power's level for now: finishBuildTxt gives the bought ones their levels
-  const toSlots = (p: TxtPower, lvl: number, where: string): Slot[] =>
+  const toSlots = (p: BuildTxtPower, lvl: number, where: string): Slot[] =>
     p.slots.map((s) => {
       const enh = s ? toEnh(s, where) : undefined;
       return enh ? { level: lvl, enh } : { level: lvl };
     });
 
   const used = new Set<number>();
-  const grants: { p: TxtPower; power: Power }[] = [];
+  const grants: { p: BuildTxtPower; power: Power }[] = [];
   const buildCategories = [at.cats.pri, at.cats.sec, at.cats.pool, at.cats.epic].map((c) => c.toLowerCase());
   for (const { p, power } of found) {
     if (!power) {
@@ -268,13 +268,13 @@ export function readBuildTxt(gd: GameData, text: string): TxtImport {
     const lvl = Math.max(0, p.level - 1);
     // level 1's two picks: the primary's first (BuildRules.powerOption), whatever the file's order
     const want = lvl === sched[0] ? (ref.set.id === pri.id ? 0 : ref.set.id === sec.id ? 1 : -1) : -1;
-    const idx = want >= 0 && !used.has(want) ? want : sched.findIndex((l, k) => l === lvl && !used.has(k));
-    if (idx < 0) {
+    const index = want >= 0 && !used.has(want) ? want : sched.findIndex((l, k) => l === lvl && !used.has(k));
+    if (index < 0) {
       warn.push(`${power.dn} was taken at level ${p.level}, which has no free power pick, so it was left out`);
       continue;
     }
-    used.add(idx);
-    b.picks[idx] = { power: power.id, level: lvl, slots: toSlots(p, lvl, power.dn) };
+    used.add(index);
+    b.picks[index] = { power: power.id, level: lvl, slots: toSlots(p, lvl, power.dn) };
   }
   const granted = new BuildRules(gd, b).granted();
   for (const { p, power } of grants) {
@@ -304,7 +304,7 @@ export function readBuildTxt(gd: GameData, text: string): TxtImport {
   }
   // an archetype planned as Respec only (Arachnos Soldier and Widow) is never imported as leveling
   leveledBlock = respecOnlyNote(gd, at)?.text ?? leveledBlock;
-  const summary = `${cleanName(txt.name) || 'The character'}: level ${txt.level} ${origin.dn} ${at.dn}, ${pri.dn} / ${sec.dn}`;
+  const summary = `${cleanName(buildTxt.name) || 'The character'}: level ${buildTxt.level} ${origin.dn} ${at.dn}, ${pri.dn} / ${sec.dn}`;
   return { build: b, level, summary, leveledBlock, warnings: warn };
 }
 
@@ -315,13 +315,17 @@ export function readBuildTxt(gd: GameData, text: string): TxtImport {
  *
  * @param gd Game data the build opens on.
  * @param imp The import (readBuildTxt).
- * @param opts The alignment, and whether the build is a Respec.
+ * @param options The alignment, and whether the build is a Respec.
  * @return The build, ready for checkBuild / loadBuild.
  */
-export function finishBuildTxt(gd: GameData, imp: TxtImport, opts: { alignment: Alignment; respec: boolean }): Build {
+export function finishBuildTxt(
+  gd: GameData,
+  imp: BuildTxtImport,
+  options: { alignment: Alignment; respec: boolean },
+): Build {
   const b = cloneBuild(imp.build);
-  b.alignment = opts.alignment;
-  if (opts.respec) b.respecTo = imp.level;
+  b.alignment = options.alignment;
+  if (options.respec) b.respecTo = imp.level;
   const keys: string[] = [];
   const owned: number[] = [];
   for (const e of new BuildRules(gd, b).entries()) {

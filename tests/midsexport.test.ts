@@ -305,9 +305,9 @@ describe('Mids power names', () => {
     expect((await reopen(saved)).build.picks[1]?.power).toBe(pid(gd, 'Controller_Buff.Light_Affinity.Protective_Beam'));
     // a power put in its place in Mids stays
     saved.PowerEntries[1] = { ...mbd.PowerEntries[1]!, PowerName: 'Controller_Control.Mind_Control.Levitate' };
-    const res = await reopen(saved);
-    expect(res.build.picks[1]?.power).toBe(pid(gd, 'Controller_Control.Mind_Control.Levitate'));
-    expect(res.warnings).toContain(
+    const result = await reopen(saved);
+    expect(result.build.picks[1]?.power).toBe(pid(gd, 'Controller_Control.Mind_Control.Levitate'));
+    expect(result.warnings).toContain(
       "Protective Beam, which Mids doesn't have, was left out: the build has another power in its place",
     );
     // Mids leaving the entry out altogether: the later picks still come back from the link

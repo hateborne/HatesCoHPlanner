@@ -23,10 +23,10 @@ const logoSource = (s: GameServer) => `${import.meta.env.BASE_URL}${s.logo}`;
  * the switch clears it, after asking. Picking the server already shown changes nothing.
  */
 async function switchServer(): Promise<void> {
-  const st = useStore.getState();
+  const store = useStore.getState();
   // only New Build switches (an open list, a first visit's above all, is never replaced)
-  if (st.serverAsk || st.view !== 'setup') return;
-  const id = await st.askServer(/*cancellable=*/ true, st.server);
+  if (store.serverAsk || store.view !== 'setup') return;
+  const id = await store.askServer(/*cancellable=*/ true, store.server);
   const to = serverById(id ?? undefined);
   const { build, server, askConfirm, selectServer } = useStore.getState();
   if (!to || to.id === server) return;

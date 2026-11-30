@@ -52,19 +52,19 @@ export const PHONE_NEXT_X = 46;
  * The skyline backdrop is drawn to the stage's full height on a phone, so its frame line sits at
  * 39 virtual px of that height; the title bar sits on it as in the game, and the rest follows.
  *
- * @param st The phone stage.
+ * @param stage The phone stage.
  * @param label Leave room for a top-right label line (LEVEL N) above the tabs.
  * @return The bands.
  */
-export function phoneGeom(st: { w: number; h: number }, label = true): PhoneGeom {
-  const vy = st.h / 768;
+export function phoneGeom(stage: { w: number; h: number }, label = true): PhoneGeom {
+  const vy = stage.h / 768;
   const line = Math.round(39 * vy);
   // Back / Next centered in the black tray between the backdrop's bottom frame line and the
   // not-affiliated line; what sits above them stops a few px above that frame line
-  const nextY = (TRAY_TOP * vy + st.h - FOOT) / 2;
+  const nextY = (TRAY_TOP * vy + stage.h - FOOT) / 2;
   return {
-    w: st.w,
-    h: st.h,
+    w: stage.w,
+    h: stage.h,
     titleY: 30 * vy,
     line,
     labelY: line + 32,

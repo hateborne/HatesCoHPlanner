@@ -552,7 +552,7 @@ screens are described under "Set finder (screens)" below. The parts:
 - **Units** (`goals.ts`): everything is counted in "typical bonuses". A stat's unit is the size of
   one typical set bonus in it, from the build statistics (`public/data/finder/stats.json`) for the
   build's archetype, or for every build when the archetype has too few. A goal is a bundle of
-  stats and of *power channels* (what a power's own slotting does for its role: `st.out`,
+  stats and of *power channels* (what a power's own slotting does for its role: `singleTarget.out`,
   `heal.rech`). A chosen goal counts by its importance; what the search did not name counts a
   little when gained (`BASELINE`) and in full when given up (`LOSS_WEIGHT`). The part of a worth
   the search itself names (its goals and bonuses, without `BASELINE`) is kept apart (`asked`):

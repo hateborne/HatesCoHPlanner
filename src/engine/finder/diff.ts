@@ -213,8 +213,9 @@ export function buildDiff(
       const by = new Map<string, { type: number; perMin: number; damage: number }>();
       for (const f of procFigures(gd, rules.at, e.power, slots, level, n)) {
         const key = `proc:${f.boost}:${f.type}`;
-        const cur = by.get(key);
-        if (cur) by.set(key, { type: f.type, perMin: cur.perMin + f.perMin, damage: cur.damage + f.damage });
+        const current = by.get(key);
+        if (current)
+          by.set(key, { type: f.type, perMin: current.perMin + f.perMin, damage: current.damage + f.damage });
         else by.set(key, { type: f.type, perMin: f.perMin, damage: f.damage });
       }
       return by;

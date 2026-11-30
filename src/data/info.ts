@@ -10,8 +10,8 @@ import type { InfoFile, InfoNode } from './types.ts';
 type Rec = Record<string, unknown>;
 
 const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
-const isStr = (v: unknown): v is string => typeof v === 'string';
-const isStrMap = (v: unknown): v is Record<string, string> => isRec(v) && Object.values(v).every(isStr);
+const isString = (v: unknown): v is string => typeof v === 'string';
+const isStringMap = (v: unknown): v is Record<string, string> => isRec(v) && Object.values(v).every(isString);
 
 // how deep effect groups may nest (the client's deepest is a few levels)
 const MAX_NESTING = 32;
@@ -20,7 +20,7 @@ const MAX_NESTING = 32;
 function isNode(v: unknown, depth: number): v is InfoNode {
   if (v === null) return true;
   if (!isRec(v) || depth > MAX_NESTING) return false;
-  const okM = v.m === undefined || (Array.isArray(v.m) && v.m.every((x) => x === null || isStr(x)));
+  const okM = v.m === undefined || (Array.isArray(v.m) && v.m.every((x) => x === null || isString(x)));
   const okS = v.s === undefined || (Array.isArray(v.s) && v.s.every((x) => isNode(x, depth + 1)));
   return okM && okS;
 }
@@ -46,8 +46,8 @@ export function readInfoFile(raw: unknown, version: string): InfoFile | null {
   if (!isRec(raw) || raw.version !== version) return null;
   const { notes, hiddenGrants, aggro, attr, text, groups } = raw;
   if (!isRec(notes) || !Object.values(notes).every((n) => isRec(n) && isNodes(n.e) && isNodes(n.a))) return null;
-  if (!Array.isArray(hiddenGrants) || !hiddenGrants.every(isStr)) return null;
-  if (!isStrMap(aggro) || !isStrMap(attr) || !isStrMap(text)) return null;
+  if (!Array.isArray(hiddenGrants) || !hiddenGrants.every(isString)) return null;
+  if (!isStringMap(aggro) || !isStringMap(attr) || !isStringMap(text)) return null;
   if (
     groups !== undefined &&
     !(isRec(groups) && Object.values(groups).every((g) => isRec(g) && isEffects(g.eff) && isEffects(g.act)))

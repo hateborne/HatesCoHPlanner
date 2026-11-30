@@ -657,7 +657,7 @@ export function EnhDetails({
   const set = ref?.set;
   const rarity = set ? setRarity(set) : undefined;
   const inPower = slots.map((s) => s.enh?.boost).filter((id): id is number => id !== undefined);
-  const numSlotted = set ? inPower.filter((id) => gd.boostSetOf.get(id)?.set.id === set.id).length : 0;
+  const slottedCount = set ? inPower.filter((id) => gd.boostSetOf.get(id)?.set.id === set.id).length : 0;
   const notes: { text: string; color: string }[] = [];
   if (!b.bcm) notes.push({ text: 'You may not combine this Enhancement with any others.', color: SMF.red });
   if (b.ntr) notes.push({ text: 'You may not trade this Enhancement.', color: SMF.red });
@@ -692,7 +692,7 @@ export function EnhDetails({
         <>
           <div style={gap}>
             <div style={{ color: SMF.infoBlue }}>
-              Set: {set.dn} ({numSlotted}/{set.slots.length})
+              Set: {set.dn} ({slottedCount}/{set.slots.length})
             </div>
             <div>Enhancements Set Category: {set.grp}</div>
             {rarity ? (
@@ -711,7 +711,7 @@ export function EnhDetails({
             })}
           </div>
           <div style={gap}>
-            <SetBonusList gd={gd} set={set} pieces={numSlotted} />
+            <SetBonusList gd={gd} set={set} pieces={slottedCount} />
           </div>
         </>
       ) : null}

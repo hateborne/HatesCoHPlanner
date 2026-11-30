@@ -335,11 +335,11 @@ export class BuildRules {
         for (const sid of this.ownedSets(owned)) {
           const set = this.gd.setById.get(sid);
           if (!set) continue;
-          set.p.forEach((pid, idx) => {
+          set.p.forEach((pid, index) => {
             if (owned.has(pid) || granted.has(pid)) return;
             const p = this.gd.powerById.get(pid);
             if (!p || !p.auto) return;
-            const av = set.av[idx] ?? 0;
+            const av = set.av[index] ?? 0;
             if (av > level) return;
             if (!evalRequires(p.br, ctx)) return;
             granted.set(pid, level);
@@ -403,9 +403,9 @@ export class BuildRules {
       return 'Not available to this archetype';
     }
     if (!evalRequires(set.sbr, ctx)) return set.sbrt || 'Requirements not met';
-    const anyOk = set.p.some((pid, idx) => {
+    const anyOk = set.p.some((pid, index) => {
       const p = this.gd.powerById.get(pid);
-      const av = set.av[idx] ?? 0;
+      const av = set.av[index] ?? 0;
       return !!p && !p.auto && av >= 0 && av <= level && evalRequires(p.br, ctx);
     });
     return anyOk ? null : 'No powers available yet';
@@ -468,7 +468,7 @@ export class BuildRules {
     // granted powers (Bio Armor's Adaptations, Jaunt, Kheldian form attacks) can't be bought,
     // so they are left off the lists
     const buyable = (set: Powerset) =>
-      set.p.filter((pid, idx) => (set.av[idx] ?? 0) >= 0 && !this.gd.powerById.get(pid)?.auto);
+      set.p.filter((pid, index) => (set.av[index] ?? 0) >= 0 && !this.gd.powerById.get(pid)?.auto);
     const add = (set: Powerset) => {
       out.push({
         set,
@@ -540,13 +540,13 @@ export class BuildRules {
       g.members.push(p);
       by.set(key, g);
     }
-    const idx = (p: Power) => this.gd.setOfPower.get(p.id)?.index ?? 0;
+    const index = (p: Power) => this.gd.setOfPower.get(p.id)?.index ?? 0;
     const out = new Map<number, Power[]>();
     for (const g of by.values()) {
       if (g.members.length >= 2)
         out.set(
           g.owner,
-          [...(out.get(g.owner) ?? []), ...g.members].sort((a, b) => idx(a) - idx(b)),
+          [...(out.get(g.owner) ?? []), ...g.members].sort((a, b) => index(a) - index(b)),
         );
     }
     return out;
@@ -583,17 +583,17 @@ export class BuildRules {
     const grants = [...this.granted()].sort((a, b) => a[1] - b[1] || a[0] - b[0]);
     for (const [pid, level] of grants) {
       const power = this.gd.power(pid);
-      const st = this.b.granted[pid];
+      const granted = this.b.granted[pid];
       const inherent = isArchetypeInherent(this.gd, this.at, power);
       out.push({
         key: `grant:${pid}`,
         power,
         level,
-        slots: this.normSlots(power, level, st?.slots),
+        slots: this.normSlots(power, level, granted?.slots),
         source: 'grant',
         // the inherent always runs; a switch an older build stored for it is not read here, and is
         // dropped when the build is checked (checkBuild), so a link made from it carries none
-        on: inherent ? true : st?.on,
+        on: inherent ? true : granted?.on,
         ...(inherent ? { inherent: true } : {}),
       });
     }
@@ -610,10 +610,10 @@ export class BuildRules {
   inherentShown(): Set<string> {
     const names = new Set<string>();
     const out = new Set<string>();
-    const idx = (e: BuildEntry) => this.gd.setOfPower.get(e.power.id)?.index ?? 0;
+    const index = (e: BuildEntry) => this.gd.setOfPower.get(e.power.id)?.index ?? 0;
     for (const e of this.entries()
       .filter((x) => x.inherent && x.power.sm === 0)
-      .sort((a, b) => idx(a) - idx(b))) {
+      .sort((a, b) => index(a) - index(b))) {
       if (names.has(e.power.dn)) continue;
       names.add(e.power.dn);
       out.add(e.key);
@@ -716,13 +716,13 @@ export class BuildRules {
     const out: Issue[] = [];
     this.b.picks.forEach((pick, i) => {
       if (!pick) return;
-      const opt = this.powerOption(pick.power, i);
+      const option = this.powerOption(pick.power, i);
       // powerOption reports the current pick as 'owned'; re-check it as if unpicked.
       const probe = new BuildRules(this.gd, {
         ...this.b,
         picks: this.b.picks.map((p, j) => (j === i ? null : p)),
       }).powerOption(pick.power, i);
-      if (opt.state !== 'owned' || probe.state !== 'available') {
+      if (option.state !== 'owned' || probe.state !== 'available') {
         out.push({ key: `pick:${i}`, message: probe.reason ?? 'Not allowed at this level' });
       }
     });
@@ -909,14 +909,16 @@ export class BuildRules {
     if (!boost.slr?.length) return null;
     const { counts, ctx: base } = this.slotted();
     const last = this.lastLevel();
-    const cur = e.slots[slot];
-    const curName =
-      cur?.enh && cur.level <= last && e.level <= last ? shortName(gd.power(cur.enh.boost)).toLowerCase() : '';
+    const current = e.slots[slot];
+    const currentName =
+      current?.enh && current.level <= last && e.level <= last
+        ? shortName(gd.power(current.enh.boost)).toLowerCase()
+        : '';
     const inPower = others.map((o) => shortName(o).toLowerCase());
     const ctx = withSlotted(base, {
       all: (n) => {
         const k = n.toLowerCase();
-        return (counts.get(k) ?? 0) - (k === curName ? 1 : 0);
+        return (counts.get(k) ?? 0) - (k === currentName ? 1 : 0);
       },
       inPower: (n) => inPower.filter((x) => x === n.toLowerCase()).length,
     });
@@ -987,7 +989,7 @@ function characterContext(
       const s = gd.setByName.get(name.toLowerCase());
       return !!s && ownedSets.has(s.id);
     },
-    ownsPowerNum: (name) => {
+    ownedPowerCount: (name) => {
       const n = name.toLowerCase();
       const p = gd.powerByName.get(n);
       if (p) return owned.has(p.id) ? 1 : 0;

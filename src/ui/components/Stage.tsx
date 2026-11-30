@@ -21,7 +21,7 @@ export function useStage(): StageInfo {
  *   pixels), and whether a sideways phone should be asked to turn upright.
  */
 export function useStageScale(): { dims: StageDims; scale: number; left: number; top: number; rotate: boolean } {
-  const calc = () => {
+  const calculate = () => {
     const touch = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
     const { dims, scale, rotate } = stageLayout(window.innerWidth, window.innerHeight, touch);
     const dpr = window.devicePixelRatio || 1;
@@ -29,9 +29,9 @@ export function useStageScale(): { dims: StageDims; scale: number; left: number;
     const top = Math.round(((window.innerHeight - dims.h * scale) / 2) * dpr) / dpr;
     return { dims, scale, left, top, rotate };
   };
-  const [s, setS] = useState(calc);
+  const [s, setS] = useState(calculate);
   useEffect(() => {
-    const on = () => setS(calc());
+    const on = () => setS(calculate());
     window.addEventListener('resize', on);
     return () => window.removeEventListener('resize', on);
   }, []);

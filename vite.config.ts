@@ -39,9 +39,9 @@ function serverPages(): Plugin {
  */
 function notFoundHtml(base: string): string {
   const paths = SERVERS.map((s) => s.path);
-  const fn = notFoundRedirect.toString();
+  const redirectSource = notFoundRedirect.toString();
   const was = base === PAGES_BASE ? '' : `,${JSON.stringify(PAGES_BASE)}`;
-  const script = `(function(){var to=(${fn})(location.pathname,${JSON.stringify(base)},${JSON.stringify(paths)}${was});if(to)location.replace(to+location.search+location.hash);})();`;
+  const script = `(function(){var to=(${redirectSource})(location.pathname,${JSON.stringify(base)},${JSON.stringify(paths)}${was});if(to)location.replace(to+location.search+location.hash);})();`;
   const hash = createHash('sha256').update(script).digest('base64');
   const csp = `default-src 'none'; script-src 'sha256-${hash}'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'`;
   return `<!doctype html>

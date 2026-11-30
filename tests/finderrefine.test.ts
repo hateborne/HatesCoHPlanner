@@ -234,7 +234,7 @@ describe('finder: caps in the gains and losses', () => {
     const base = new FinderBase(gd, new BuildRules(gd, full), full);
     const scorer = new Scorer(base, weightsFor(gd, stats, base.at.n, query({})), needsFor(stats.needs, [base.at.n]));
     const cap = base.cap('res.02')!;
-    const armors = base.st.entries.filter((x) => x.slots.length === 3 && x.power.n.includes('Fiery_Aura'));
+    const armors = base.totalsState.entries.filter((x) => x.slots.length === 3 && x.power.n.includes('Fiery_Aura'));
     expect(armors).toHaveLength(2);
     // 60% from the two armors, 93.6% with three IOs in each: past the Tanker's 90%
     expect(cap).toBeCloseTo(0.9, 9);
@@ -251,7 +251,7 @@ describe('finder: caps in the gains and losses', () => {
     const lone = tanker(2);
     const loneBase = new FinderBase(gd, new BuildRules(gd, lone), lone);
     expect(loneBase.value('res.02')).toBeLessThan(cap);
-    const shield = loneBase.st.entries.find((x) => x.power.n.endsWith('Fire_Shield'))!;
+    const shield = loneBase.totalsState.entries.find((x) => x.power.n.endsWith('Fire_Shield'))!;
     const more = [...shield.slots, ...shield.slots].map((s): Slot => ({ ...s }));
     const gain = new Scorer(
       loneBase,
@@ -356,7 +356,7 @@ describe('finder: damage types a build deals', () => {
       gd,
       stats,
       build: b,
-      query: query({ goals: [{ goal: 'stDamage', importance: 'high' }] }),
+      query: query({ goals: [{ goal: 'singleTargetDamage', importance: 'high' }] }),
       limit: 200,
     }).swaps;
     // the first swap that moves the attack damage bonuses
@@ -708,7 +708,7 @@ describe('finder: what is a warning', () => {
         needs: [],
         wasted: [],
         capLost: [],
-        crippled: [{ role: 'st', aspect, lost: 0.23, only: false }],
+        crippled: [{ role: 'singleTarget', aspect, lost: 0.23, only: false }],
       }) as unknown as Scored;
     expect(warningsOf(gd, scored('rech'), [])).toEqual([]);
     expect(warningsOf(gd, scored('out'), []).map((w) => w.kind)).toEqual(['crippled']);

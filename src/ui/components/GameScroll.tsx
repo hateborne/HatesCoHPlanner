@@ -42,22 +42,22 @@ export function GameScroll({
   children,
 }: GameScrollProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const [st, setSt] = useState({ off: 0, doc: 0 });
-  // the offset and height last handed to setSt
-  const last = useRef(st);
+  const [scrollState, setScrollState] = useState({ off: 0, doc: 0 });
+  // the offset and height last handed to setScrollState
+  const last = useRef(scrollState);
   // reads only refs: the same function every render (the content's ResizeObserver keeps the first)
   const update = useCallback(() => {
     const el = ref.current;
     if (!el) return;
     const off = el.scrollTop;
     const doc = el.scrollHeight;
-    // compared with what was last set, not inside a setSt updater: while a scroll event's update
+    // compared with what was last set, not inside a setScrollState updater: while a scroll event's update
     // still waits (lower priority), a click's render rebases later updates from the older state,
     // so an updater kept seeing the old offset and set a new object on every render (a render
     // loop: scroll a panel, then click in it at once)
     if (off === last.current.off && doc === last.current.doc) return;
     last.current = { off, doc };
-    setSt(last.current);
+    setScrollState(last.current);
   }, []);
   useLayoutEffect(update);
   // the content can grow or shrink without this redrawing (a section opened in it): measure again then
@@ -73,8 +73,8 @@ export function GameScroll({
   const s = S;
   // virtual units, as the client computes them
   const viewport = height / SY;
-  const doc = st.doc / SY;
-  const offset = st.off / SY;
+  const doc = scrollState.doc / SY;
+  const offset = scrollState.off / SY;
   const show = doc > viewport + 0.5 || offset > 0;
   const view = barHeight / SY;
   const buttonSize = view / Math.max(1, doc / view);

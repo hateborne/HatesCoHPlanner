@@ -185,15 +185,15 @@ describe('the respec wizard', () => {
     const s = useStore.getState();
     expect(currentPick(s.steps, s.level!)).toBe(1);
     const rules = new BuildRules(gd, s.level!.base);
-    const opts = rules.setOptions(1);
+    const options = rules.setOptions(1);
     expect(
-      opts
+      options
         .filter((o) => o.column === 0)
         .flatMap((o) => o.powers)
         .every((o) => o.state !== 'available'),
     ).toBe(true);
     expect(
-      opts
+      options
         .filter((o) => o.column === 1)
         .flatMap((o) => o.powers)
         .filter((o) => o.state === 'available').length,
@@ -248,8 +248,8 @@ describe('the respec wizard', () => {
     for (const e of late) {
       for (;;) {
         const rules = new BuildRules(gd, previewBuild(gd, steps, useStore.getState().level!));
-        const cur = rules.entries().find((x) => x.key === e.key)!;
-        if (rules.slotsLeft(levels) <= 0 || rules.slotBlock(cur, step.level, levels) !== null) break;
+        const current = rules.entries().find((x) => x.key === e.key)!;
+        if (rules.slotsLeft(levels) <= 0 || rules.slotBlock(current, step.level, levels) !== null) break;
         useStore.getState().addPendingSlot(e.key);
       }
     }

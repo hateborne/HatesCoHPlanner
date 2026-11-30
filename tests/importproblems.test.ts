@@ -237,10 +237,11 @@ describe('Mids epic pools under their own names', () => {
             i === EPIC_PICK ? { power: first, level: 34, slots: [] } : null,
           ),
         );
-        const opt = new BuildRules(gd, b).powerOption(first, EPIC_PICK);
-        expect(opt.state === 'owned' || opt.state === 'available', `${cls} taking ${game}: ${opt.reason ?? ''}`).toBe(
-          true,
-        );
+        const option = new BuildRules(gd, b).powerOption(first, EPIC_PICK);
+        expect(
+          option.state === 'owned' || option.state === 'available',
+          `${cls} taking ${game}: ${option.reason ?? ''}`,
+        ).toBe(true);
         const probe = new BuildRules(gd, { ...b, picks: b.picks.map(() => null) }).powerOption(first, EPIC_PICK);
         expect(probe.state, `${cls} taking ${game}: ${probe.reason ?? ''}`).toBe('available');
       }

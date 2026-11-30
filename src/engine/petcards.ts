@@ -123,18 +123,18 @@ export function makesPets(gd: GameData, entries: readonly BuildEntry[]): boolean
 type Chain = readonly (readonly string[])[];
 
 /**
- * Walk effect groups with the requirements of the groups around each, calling fn for each mod.
+ * Walk effect groups with the requirements of the groups around each, calling visit for each mod.
  *
  * @param effs The groups.
  * @param chain The requirements of the groups around them.
- * @param fn Called per mod of a group whose chance isn't 0, with its group's requirement chain.
+ * @param visit Called per mod of a group whose chance isn't 0, with its group's requirement chain.
  */
-function walkChains(effs: Effect[] | undefined, chain: Chain, fn: (m: Mod, chain: Chain) => void): void {
+function walkChains(effs: Effect[] | undefined, chain: Chain, visit: (m: Mod, chain: Chain) => void): void {
   for (const e of effs ?? []) {
     if (e.ch === 0) continue;
     const c = e.req?.length ? [...chain, e.req] : chain;
-    for (const m of e.m ?? []) fn(m, c);
-    walkChains(e.sub, c, fn);
+    for (const m of e.m ?? []) visit(m, c);
+    walkChains(e.sub, c, visit);
   }
 }
 
@@ -161,10 +161,10 @@ function meterTests(chain: Chain): MeterTest[] {
   const out: MeterTest[] = [];
   for (const r of chain) {
     for (let i = 0; i + 3 < r.length; i++) {
-      const [name, fn, num, op] = [r[i]!, r[i + 1]!, r[i + 2]!, r[i + 3]!];
-      const value = Number(num);
+      const [name, who, literal, op] = [r[i]!, r[i + 1]!, r[i + 2]!, r[i + 3]!];
+      const value = Number(literal);
       if (
-        fn.toLowerCase() !== 'target>' ||
+        who.toLowerCase() !== 'target>' ||
         !/^k\w+$/i.test(name) ||
         !Number.isFinite(value) ||
         !['>', '>=', '<', '<='].includes(op)
@@ -273,20 +273,20 @@ export function petEntries(gd: GameData, rules: BuildRules, b: Build, level: num
   const file = gd.henchmen;
   if (!file) return [];
   const at = rules.at;
-  const st = totalsState(gd, rules, b, level, outOfCombat);
+  const state = totalsState(gd, rules, b, level, outOfCombat);
   // the creator's combat level decides which of a summon's pets spawn (`combatlevel source>`); a
   // pet's target is a critter, and a test of which one (Soul Extraction's fallen henchman) is taken
   // as met: the row says which it must be
   // (whether that target is the caster is left as the totals have it: the creator casts the summon)
   const spawnCtx = aimedAt(
-    withProps(st.ctx, (n) => (n === 'combatlevel' ? level + 1 : undefined)),
+    withProps(state.ctx, (n) => (n === 'combatlevel' ? level + 1 : undefined)),
     { type: 'critter', isSource: true, villain: () => true },
   );
-  const ordered = [...st.entries].sort((x, y) => x.level - y.level);
+  const ordered = [...state.entries].sort((x, y) => x.level - y.level);
   // an upgrade switched off in the overview applies to no pet
-  const upgrades = ordered.filter((e) => st.isOn(e));
+  const upgrades = ordered.filter((e) => state.isOn(e));
   // an upgrade is aimed at a pet: its target is a critter, and not its caster (the totals' context says it is)
-  const upgradeCtx = aimedAt(st.ctx, { type: 'critter', isSource: false });
+  const upgradeCtx = aimedAt(state.ctx, { type: 'critter', isSource: false });
   const nameOfVillain = (vd: string) =>
     Object.values(file.pets).find((k) => k.vd?.toLowerCase() === vd.toLowerCase())?.dn ?? vd;
 
@@ -305,10 +305,10 @@ export function petEntries(gd: GameData, rules: BuildRules, b: Build, level: num
         at,
         level,
         [...rows.values()].flatMap((r) => r.variants),
-        st.ctx,
+        state.ctx,
       ),
-      owner: st.entries
-        .filter((e) => st.isOn(e))
+      owner: state.entries
+        .filter((e) => state.isOn(e))
         .map((e): OwnerPower => ({
           power: e.power,
           strength: powerStrength(
@@ -319,8 +319,8 @@ export function petEntries(gd: GameData, rules: BuildRules, b: Build, level: num
             level,
           ).post,
         })),
-      ownerCtx: st.ctx,
-      auras: petAuras(gd, st.entries, level, st.ctx),
+      ownerCtx: state.ctx,
+      auras: petAuras(gd, state.entries, level, state.ctx),
     });
   for (const e of ordered) {
     const makes = file.makes[e.power.n];
@@ -649,18 +649,18 @@ function card(
     // that only lasts a while after the pet spawns (Materialization)
     if (p.si === 0 || p.life) continue;
     const info = powerInfo(gd, at, p, level, v.strength, { ...run, omit: selfResDef, noFlagNotes: true });
-    const num = info.numbers;
+    const powerNumbers = info.numbers;
     // an attack hurts foes (the Maintenance Drone's Repair takes its own hit points to heal a friend)
-    if (num.damage.base > 0 && (p.ea ?? [p.tgt]).includes('Foe')) {
-      const dpa = (x: number) => (num.cast > 0 ? x / num.cast : 0);
+    if (powerNumbers.damage.base > 0 && (p.ea ?? [p.tgt]).includes('Foe')) {
+      const dpa = (x: number) => (powerNumbers.cast > 0 ? x / powerNumbers.cast : 0);
       attacks.push({
         power: p,
         name: p.dn,
         type: p.type,
-        damage: num.damage,
-        cast: num.cast,
-        recharge: num.recharge,
-        dpa: { base: dpa(num.damage.base), enh: dpa(num.damage.enh) },
+        damage: powerNumbers.damage,
+        cast: powerNumbers.cast,
+        recharge: powerNumbers.recharge,
+        dpa: { base: dpa(powerNumbers.damage.base), enh: dpa(powerNumbers.damage.enh) },
         lines: info.effects,
         ...(when ? { when } : {}),
       });

@@ -10,16 +10,16 @@ import type { HenchmenFile, PetClass, PetCreation, PetKind, PetMake, Power } fro
 type Rec = Record<string, unknown>;
 
 const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
-const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-const isStr = (v: unknown): v is string => typeof v === 'string';
+const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isString = (v: unknown): v is string => typeof v === 'string';
 const isList = <T>(v: unknown, item: (x: unknown) => x is T): v is T[] => Array.isArray(v) && v.every(item);
-const opt = (v: unknown, test: (x: unknown) => boolean) => v === undefined || test(v);
-const isStrs = (v: unknown): v is string[] => isList(v, isStr);
-const isNums = (v: unknown): v is number[] => isList(v, isNum);
-const isNumOrNums = (v: unknown) => isNum(v) || isNums(v);
+const optional = (v: unknown, test: (x: unknown) => boolean) => v === undefined || test(v);
+const isStrings = (v: unknown): v is string[] => isList(v, isString);
+const isFiniteNumbers = (v: unknown): v is number[] => isList(v, isFiniteNumber);
+const isFiniteNumberOrNumbers = (v: unknown) => isFiniteNumber(v) || isFiniteNumbers(v);
 
 // the numeric fields of a pet's power the power info reads
-const POWER_NUMS = [
+const POWER_NUMBERS = [
   'acc',
   'rech',
   'end',
@@ -39,13 +39,13 @@ const POWER_NUMS = [
 function isPetPower(v: unknown): boolean {
   return (
     isRec(v) &&
-    isStr(v.dn) &&
-    isStr(v.type) &&
-    isStr(v.tgt) &&
-    POWER_NUMS.every((k) => opt(v[k], isNum)) &&
-    opt(v.area, isStr) &&
-    opt(v.ea, isStrs) &&
-    opt(v.atk, isNums) &&
+    isString(v.dn) &&
+    isString(v.type) &&
+    isString(v.tgt) &&
+    POWER_NUMBERS.every((k) => optional(v[k], isFiniteNumber)) &&
+    optional(v.area, isString) &&
+    optional(v.ea, isStrings) &&
+    optional(v.atk, isFiniteNumbers) &&
     isEffects(v.eff) &&
     isEffects(v.act)
   );
@@ -55,9 +55,9 @@ function isPetPower(v: unknown): boolean {
 function isMake(v: unknown): v is PetMake {
   return (
     isRec(v) &&
-    isStr(v.pet) &&
-    opt(v.req, (r) => Array.isArray(r) && r.every(isStrs)) &&
-    ['ch', 'dur', 'pseudo', 'del'].every((k) => opt(v[k], isNum))
+    isString(v.pet) &&
+    optional(v.req, (r) => Array.isArray(r) && r.every(isStrings)) &&
+    ['ch', 'dur', 'pseudo', 'del'].every((k) => optional(v[k], isFiniteNumber))
   );
 }
 
@@ -65,12 +65,12 @@ function isMake(v: unknown): v is PetMake {
 function isKind(v: unknown): v is PetKind {
   return (
     isRec(v) &&
-    isStr(v.dn) &&
-    opt(v.vd, isStr) &&
-    opt(v.grp, isStr) &&
-    opt(v.cls, isStr) &&
-    isStrs(v.p) &&
-    opt(v.def, isNum)
+    isString(v.dn) &&
+    optional(v.vd, isString) &&
+    optional(v.grp, isString) &&
+    optional(v.cls, isString) &&
+    isStrings(v.p) &&
+    optional(v.def, isFiniteNumber)
   );
 }
 
@@ -78,9 +78,9 @@ function isKind(v: unknown): v is PetKind {
 function isCreation(v: unknown): v is PetCreation {
   return (
     isRec(v) &&
-    isStrs(v.p) &&
-    ['dur', 'def', 'boosts', 'pseudo', 'hid'].every((k) => opt(v[k], isNum)) &&
-    opt(v.cls, isStr)
+    isStrings(v.p) &&
+    ['dur', 'def', 'boosts', 'pseudo', 'hid'].every((k) => optional(v[k], isFiniteNumber)) &&
+    optional(v.cls, isString)
   );
 }
 
@@ -109,20 +109,20 @@ function bareClass(c: PetClass): PetClass {
  *   a pet or a power names something the file lacks.
  */
 export function readHenchmenFile(raw: unknown): HenchmenFile | null {
-  if (!isRec(raw) || !opt(raw.plus, isNum)) return null;
+  if (!isRec(raw) || !optional(raw.plus, isFiniteNumber)) return null;
   const { makes, pets, powers, classes, tables, pseudo, collective } = raw;
   if (!isRec(makes) || !Object.values(makes).every((ms) => Array.isArray(ms) && ms.every(isMake))) return null;
   if (!isRec(pets) || !Object.values(pets).every(isKind)) return null;
   if (!isRec(powers) || !Object.values(powers).every(isPetPower)) return null;
-  if (!opt(pseudo, (p) => isRec(p) && Object.values(p).every((cs) => Array.isArray(cs) && cs.every(isCreation))))
+  if (!optional(pseudo, (p) => isRec(p) && Object.values(p).every((cs) => Array.isArray(cs) && cs.every(isCreation))))
     return null;
-  if (!Array.isArray(tables) || !tables.every(isNums)) return null;
-  if (!opt(collective, (c) => isRec(c) && Object.values(c).every(isNums))) return null;
+  if (!Array.isArray(tables) || !tables.every(isFiniteNumbers)) return null;
+  if (!optional(collective, (c) => isRec(c) && Object.values(c).every(isFiniteNumbers))) return null;
   const isIndex = (i: unknown) => Number.isInteger(i) && (i as number) >= 0 && (i as number) < tables.length;
-  const isAttrTable = (r: unknown) => isRec(r) && Object.values(r).every(isNumOrNums);
+  const isAttrTable = (r: unknown) => isRec(r) && Object.values(r).every(isFiniteNumberOrNumbers);
   const isClass = (c: unknown): c is PetClass =>
     isRec(c) &&
-    CLASS_TABLES.every((k) => opt(c[k], isAttrTable)) &&
+    CLASS_TABLES.every((k) => optional(c[k], isAttrTable)) &&
     isRec(c.mod) &&
     Object.values(c.mod).every(isIndex);
   if (!isRec(classes) || !Object.values(classes).every(isClass)) return null;

@@ -440,8 +440,8 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
       ),
     );
   const unclick = (key: string) => {
-    const idx = level.pendingSlots.lastIndexOf(key);
-    if (idx < 0) {
+    const index = level.pendingSlots.lastIndexOf(key);
+    if (index < 0) {
       // nothing movable here: say why when the power's slots at this level hold enhancements
       if (
         rules.entries().some((x) => x.key === key && x.slots.some((s, i) => i > 0 && levels.includes(s.level) && s.enh))
@@ -455,7 +455,7 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
       base: level.base,
       added: v?.base === level.base ? v.added.filter((a) => a.ring !== ring) : [],
     }));
-    removePendingSlot(idx);
+    removePendingSlot(index);
   };
 
   const renderPanel = (g: PanelGeom, list: Group[], key: number) => {

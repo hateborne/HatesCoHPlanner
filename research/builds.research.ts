@@ -78,8 +78,8 @@ describe('build research', () => {
           run.otherDb++;
           continue;
         }
-        const res = await importParsed(gd, map, parsed);
-        const checked = checkBuild(gd, res.build);
+        const result = await importParsed(gd, map, parsed);
+        const checked = checkBuild(gd, result.build);
         if (!checked.build) {
           bump(run.failures, `checkBuild refused it: ${checked.fixes.join('; ').replace(/\d+/g, 'N')}`);
           continue;
@@ -90,8 +90,8 @@ describe('build research', () => {
           /^\d{4}/.exec(built?.DatabaseVersion ?? '')?.[0] ??
             (parsed.kind === 'mbd' ? 'not stated' : 'legacy share code'),
         );
-        if (res.warnings.length) run.warned++;
-        for (const w of res.warnings) {
+        if (result.warnings.length) run.warned++;
+        for (const w of result.warnings) {
           const { category, item: about } = warningKind(w);
           if (!run.warnings.has(category)) run.warnings.set(category, new Map());
           bump(run.warnings.get(category)!, about);
@@ -100,7 +100,7 @@ describe('build research', () => {
         // a power that did not import leaves a gap in the picks, which checkBuild reads as a build
         // stopped mid-leveling. Here it is a finished build minus one power: measured at its full level
         let build = checked.build;
-        if (res.build.endLevel === undefined && build.endLevel !== undefined) {
+        if (result.build.endLevel === undefined && build.endLevel !== undefined) {
           build = { ...build, endLevel: undefined };
           run.lostPower++;
         }

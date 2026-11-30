@@ -38,7 +38,7 @@ const map = JSON.parse(
 async function problem(p: Promise<unknown>): Promise<ImportProblem> {
   const e = await p.then(
     () => undefined,
-    (err: unknown) => err,
+    (error: unknown) => error,
   );
   expect(e).toBeInstanceOf(ImportProblem);
   return e as ImportProblem;
@@ -157,8 +157,8 @@ describe('/build_save files have the same kind of limits', () => {
     let e: unknown;
     try {
       readBuildTxt(gd, text);
-    } catch (err) {
-      e = err;
+    } catch (error) {
+      e = error;
     }
     expect(e).toBeInstanceOf(ImportProblem);
     return { e: e as ImportProblem, ms: Date.now() - t0 };

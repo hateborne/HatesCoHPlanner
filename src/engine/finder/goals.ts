@@ -31,10 +31,10 @@ export const SHARE_FLOOR = 0.25;
 // UNCONFIRMED default: the totals carry no line for these, so the statistics have no unit for them
 export const OUTPUT_UNIT = 0.04;
 
-/** A power channel: a role and what enhancements change about it ('st.out', 'heal.rech'). */
+/** A power channel: a role and what enhancements change about it ('singleTarget.out', 'heal.rech'). */
 export type Channel = `${Role}.${Aspect}`;
 
-const ROLES: Role[] = ['st', 'aoe', 'heal', 'ctrl', 'other'];
+const ROLES: Role[] = ['singleTarget', 'aoe', 'heal', 'ctrl', 'other'];
 const ASPECTS: Aspect[] = ['out', 'acc', 'rech', 'end'];
 
 /** Every channel. */
@@ -61,9 +61,9 @@ const GOAL_DEFINITIONS: Record<GoalId | 'utility', GoalDefinition> = {
   defense: { stats: { def: 1 }, shares: true, channels: {} },
   resistance: { stats: { res: 1 }, shares: true, channels: {} },
   recharge: { stats: { rech: 1 }, channels: each('rech', 0.25) },
-  stDamage: {
+  singleTargetDamage: {
     stats: { dmg: 1, acc: 0.5, tohit: 0.5, rech: 0.5 },
-    channels: { 'st.out': 1, 'st.acc': 0.5, 'st.rech': 0.5 },
+    channels: { 'singleTarget.out': 1, 'singleTarget.acc': 0.5, 'singleTarget.rech': 0.5 },
   },
   aoeDamage: {
     stats: { dmg: 1, acc: 0.5, tohit: 0.5, rech: 0.5 },
@@ -71,7 +71,14 @@ const GOAL_DEFINITIONS: Record<GoalId | 'utility', GoalDefinition> = {
   },
   balancedDamage: {
     stats: { dmg: 1, acc: 0.5, tohit: 0.5, rech: 0.5 },
-    channels: { 'st.out': 0.5, 'st.acc': 0.25, 'st.rech': 0.25, 'aoe.out': 0.5, 'aoe.acc': 0.25, 'aoe.rech': 0.25 },
+    channels: {
+      'singleTarget.out': 0.5,
+      'singleTarget.acc': 0.25,
+      'singleTarget.rech': 0.25,
+      'aoe.out': 0.5,
+      'aoe.acc': 0.25,
+      'aoe.rech': 0.25,
+    },
   },
   sustain: { stats: { hp: 1, regen: 1, heal: 1, absorb: 1 }, channels: { 'heal.out': 1, 'heal.rech': 1 } },
   endurance: { stats: { recov: 1, endmax: 1, endrdx: 1, enduse: 1 }, channels: each('end', 1) },
@@ -243,7 +250,7 @@ export function weightsFor(gd: GameData, stats: FinderStats, atName: string, q: 
   const damage = firstUnit((key) => familyOf(key) === 'dmg' && damageKind(gd, key) === 'dmg') ?? OUTPUT_UNIT;
   const healing = firstUnit((key) => familyOf(key) === 'dmg' && damageKind(gd, key) === 'heal') ?? OUTPUT_UNIT;
   const outUnit: Record<Role, number> = {
-    st: damage,
+    singleTarget: damage,
     aoe: damage,
     heal: healing,
     ctrl: OUTPUT_UNIT,

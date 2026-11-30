@@ -542,13 +542,13 @@ function SearchForm({
     <div className="body-text" style={{ fontSize: phone ? 19 : 16, color: TEXT }}>
       {head('Priorities')}
       {Array.from({ length: MAX_GOALS }, (_, i) => {
-        const cur = query.goals[i];
+        const current = query.goals[i];
         return (
           <div key={i} style={row}>
             <select
               data-testid={`finder:goal:${i}`}
               aria-label={`Priority ${i + 1}`}
-              value={cur?.goal ?? ''}
+              value={current?.goal ?? ''}
               onChange={(e) => setGoal(i, { goal: (e.target.value as GoalId) || null })}
               style={{ ...select, flex: 3 }}
             >
@@ -568,7 +568,7 @@ function SearchForm({
             <select
               data-testid={`finder:importance:${i}`}
               aria-label={`Importance of priority ${i + 1}`}
-              value={cur?.importance ?? 'medium'}
+              value={current?.importance ?? 'medium'}
               onChange={(e) => setGoal(i, { importance: e.target.value as Importance })}
               style={{ ...select, flex: 2 }}
             >

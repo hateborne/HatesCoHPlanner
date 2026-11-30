@@ -999,8 +999,8 @@ async function finishSwap(gd: GameData, steps: LevelStep[], level: LevelContext)
   if (later >= 0) return takeEarlierFlow(gd, steps, level, pick, later);
   const old = level.chain ? null : level.orig.picks[pick];
   const sw = swapPick(gd, level.chain ? level.base : level.orig, pick, power);
-  const st = useStore.getState();
-  const advanced = st.advancedRespec && inRespec(gd, level.orig, pick);
+  const store = useStore.getState();
+  const advanced = store.advancedRespec && inRespec(gd, level.orig, pick);
   const flagged = old ? newlyFlagged(gd, level.orig, sw.build, [pick]) : [];
   if (old && !advanced && (sw.dropped.length || sw.freed.length || flagged.length)) {
     const from = gd.power(old.power).dn;
@@ -1025,7 +1025,7 @@ async function finishSwap(gd: GameData, steps: LevelStep[], level: LevelContext)
       ...(sw.dropped.length && n ? [{ heading: `It also frees ${frees}`, lines: [] }] : []),
       ...flaggedSection(flagged),
     ];
-    const ok = await st.askConfirm({
+    const ok = await store.askConfirm({
       title: 'Change power?',
       text: sw.dropped.length
         ? `${intro} will drop the following enhancements:`
@@ -1117,7 +1117,7 @@ async function takeEarlierFlow(
   // the build the move starts from: a pick being chosen again (a chain) moves within the swap so far,
   // and Undo Swap still goes back to the build before it all (level.orig)
   const orig = level.chain ? level.base : level.orig;
-  const st = useStore.getState();
+  const store = useStore.getState();
   const old = orig.picks[pick];
   const b = gd.power(orig.picks[later]!.power).dn;
   const a = old ? gd.power(old.power).dn : '';
@@ -1129,7 +1129,7 @@ async function takeEarlierFlow(
     // leveling: more guardrails. A must be legal at L, else nothing changes
     const { result: put, refusal } = moveLater(gd, orig, pick, later);
     if (refusal) {
-      await st.tell({
+      await store.tell({
         title: "Can't swap these powers",
         text: `Taking ${b} at level ${atE} would move ${a} to level ${atL}, but ${a} can't be taken there: ${refusal}.`,
       });
@@ -1143,7 +1143,7 @@ async function takeEarlierFlow(
       ...(put.dropped.length ? [{ heading: '', lines: put.dropped.map(label) }] : []),
       ...flaggedSection(newlyFlagged(gd, orig, put.build, [pick, later])),
     ];
-    const ok = await st.askConfirm({
+    const ok = await store.askConfirm({
       title: 'Change power?',
       text: `Taking ${b} at level ${atE} moves ${a} to level ${atL}.${frees}${put.dropped.length ? ' The following enhancements will be dropped:' : ''}`,
       sections: sections.length ? sections : undefined,
@@ -1156,7 +1156,7 @@ async function takeEarlierFlow(
   }
   // within a Respec build's respec (or nothing at E): L is chosen again
   const moved = takeEarlier(gd, orig, pick, later);
-  const advanced = st.advancedRespec && inRespec(gd, orig, later);
+  const advanced = store.advancedRespec && inRespec(gd, orig, later);
   if (!advanced) {
     const slotsAt = moved.freed.length ? ', as well as reinserting enhancement slots' : '';
     const sections = [
@@ -1165,7 +1165,7 @@ async function takeEarlierFlow(
         : []),
       ...flaggedSection(newlyFlagged(gd, orig, moved.build, [pick, later])),
     ];
-    const ok = await st.askConfirm({
+    const ok = await store.askConfirm({
       title: 'Change power?',
       text: old
         ? `Selecting ${b} instead of ${a} at level ${atE} will require that ${a} be reselected at level ${atL}${slotsAt}.`
@@ -1348,8 +1348,8 @@ export const useStore = create<Store>((set, get) => ({
   },
   setConfirmChoice(row, id) {
     const c = get().confirm;
-    const opt = c?.choices?.[row]?.options.find((o) => o.id === id);
-    if (!c || !opt || opt.block !== undefined) return;
+    const option = c?.choices?.[row]?.options.find((o) => o.id === id);
+    if (!c || !option || option.block !== undefined) return;
     set({ confirm: { ...c, choices: c.choices!.map((x, i) => (i === row ? { ...x, value: id } : x)) } });
   },
   closeConfirm(answer) {
@@ -1836,10 +1836,10 @@ export const useStore = create<Store>((set, get) => ({
     const flow = stepsOf(steps, level);
     let step = level.step;
     let pickInStep = level.pickInStep;
-    const cur = flow[step];
-    if (level.sub !== 'slots' && cur && pickInStep + 1 < cur.picks.length) {
+    const current = flow[step];
+    if (level.sub !== 'slots' && current && pickInStep + 1 < current.picks.length) {
       pickInStep++;
-    } else if (level.sub !== 'slots' && cur && cur.slots > 0) {
+    } else if (level.sub !== 'slots' && current && current.slots > 0) {
       set({
         build: b,
         level: { ...level, base: b, sub: 'slots', pendingPower: undefined, pendingSet: undefined, pendingSlots: [] },
@@ -1883,21 +1883,21 @@ export const useStore = create<Store>((set, get) => ({
     let step = level.step;
     let pickInStep = level.pickInStep;
     let sub: LevelSub = level.sub === 'slots' ? 'slots' : 'power';
-    const cur = flow[step];
-    if (sub === 'slots' && cur && cur.picks.length) {
+    const current = flow[step];
+    if (sub === 'slots' && current && current.picks.length) {
       sub = 'power';
-      pickInStep = cur.picks.length - 1;
+      pickInStep = current.picks.length - 1;
     } else if (sub === 'power' && pickInStep > 0) {
       pickInStep--;
     } else {
       step--;
-      const prev = flow[step];
-      if (!prev) {
+      const previous = flow[step];
+      if (!previous) {
         set({ view: 'setup', level: undefined });
         return;
       }
-      sub = prev.slots > 0 ? 'slots' : 'power';
-      pickInStep = Math.max(0, prev.picks.length - 1);
+      sub = previous.slots > 0 ? 'slots' : 'power';
+      pickInStep = Math.max(0, previous.picks.length - 1);
     }
     const target = flow[step]!;
     const committed = level.base;
@@ -2064,8 +2064,8 @@ function addressPath(s: { build?: Build; server: string }): string {
 // keep two builds apart.
 if (typeof window !== 'undefined') {
   let timer = 0;
-  useStore.subscribe((s, prev) => {
-    if (s.build === prev.build || !s.build) return;
+  useStore.subscribe((s, previous) => {
+    if (s.build === previous.build || !s.build) return;
     const b = s.build;
     window.clearTimeout(timer);
     timer = window.setTimeout(() => {
@@ -2084,12 +2084,12 @@ if (typeof window !== 'undefined') {
   // code left in it (a link that couldn't open) stays only while the address still means the same
   // server: moved to another one, a reload would open it on the wrong data. A build cleared by a
   // server switch takes its share code with it, so a reload can't bring it back.
-  useStore.subscribe((s, prev) => {
+  useStore.subscribe((s, previous) => {
     // the error screen leaves the address as it was, so Try again and a reload read the same link
     // (the store's server there may only be the default: the address named none)
     if (s.build || s.view === 'loading' || s.view === 'error') return;
-    const cleared = !!prev.build;
-    if (!cleared && s.server === prev.server && prev.view !== 'loading') return;
+    const cleared = !!previous.build;
+    if (!cleared && s.server === previous.server && previous.view !== 'loading') return;
     window.clearTimeout(timer); // a share code still being written for the cleared build
     const path = addressPath(s);
     const was = serverFromPath(location.pathname, import.meta.env.BASE_URL);
@@ -2108,17 +2108,17 @@ if (typeof window !== 'undefined') trackUse(window);
 // address bar) closes it, since a pick there could no longer switch anything. So does a dialog
 // opening while it is up (that link's question): the list draws above dialogs and takes Enter and
 // Space, so the dialog's own keys would pick a server instead.
-useStore.subscribe((s, prev) => {
+useStore.subscribe((s, previous) => {
   if (!s.serverAsk?.cancellable) return;
-  if ((prev.view === 'setup' && s.view !== 'setup') || (s.confirm && !prev.confirm)) s.closeServerAsk(null);
+  if ((previous.view === 'setup' && s.view !== 'setup') || (s.confirm && !previous.confirm)) s.closeServerAsk(null);
 });
 
 // The server shown once the page is up (picked, switched to, or a build's) is the one the server
 // list starts on next time
 if (typeof window !== 'undefined') {
-  useStore.subscribe((s, prev) => {
+  useStore.subscribe((s, previous) => {
     if (s.view === 'loading' || s.view === 'error') return;
-    if (s.server !== prev.server || s.view !== prev.view) rememberServer(s.server);
+    if (s.server !== previous.server || s.view !== previous.view) rememberServer(s.server);
   });
 }
 
@@ -2129,8 +2129,8 @@ if (typeof document !== 'undefined') {
     if (document.title !== t) document.title = t;
   };
   showTitle(useStore.getState().build);
-  useStore.subscribe((s, prev) => {
-    if (s.build !== prev.build) showTitle(s.build);
+  useStore.subscribe((s, previous) => {
+    if (s.build !== previous.build) showTitle(s.build);
   });
 }
 
@@ -2268,8 +2268,8 @@ if (import.meta.env.DEV && typeof window !== 'undefined') {
         const step = stepsOf(s.steps, l)[l.step]!;
         const levels = stepSlotLevels(step);
         for (let k = 0; k < 200; k++) {
-          const cur = useStore.getState().level!;
-          const rules = new BuildRules(s.gd, previewBuild(s.gd, s.steps, cur));
+          const current = useStore.getState().level!;
+          const rules = new BuildRules(s.gd, previewBuild(s.gd, s.steps, current));
           if (rules.slotsLeft(levels) <= 0) break;
           const cands = rules.entries().filter((e) => rules.slotBlock(e, step.level, levels) === null);
           const e = cands[k % Math.max(1, cands.length)];

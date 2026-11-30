@@ -80,15 +80,15 @@ function levelList(levels: number[]): string {
  * @return The build after the trades, and one line per moved power.
  */
 function fitPicks(gd: GameData, b: Build): { build: Build; changes: string[] } {
-  let cur = b;
-  let bad = pickIssues(gd, cur);
-  for (let k = 0; k < cur.picks.length && bad.size; k++) {
+  let current = b;
+  let bad = pickIssues(gd, current);
+  for (let k = 0; k < current.picks.length && bad.size; k++) {
     if (!bad.has(k)) continue;
-    for (let j = k + 1; j < cur.picks.length; j++) {
-      const next = swapPicks(gd, cur, k, j);
+    for (let j = k + 1; j < current.picks.length; j++) {
+      const next = swapPicks(gd, current, k, j);
       const nbad = pickIssues(gd, next);
       if (!nbad.has(k) && nbad.size < bad.size) {
-        cur = next;
+        current = next;
         bad = nbad;
         break;
       }
@@ -97,12 +97,12 @@ function fitPicks(gd: GameData, b: Build): { build: Build; changes: string[] } {
   const was = new Map<number, number>();
   b.picks.forEach((p) => p && was.set(p.power, p.level));
   const changes: string[] = [];
-  cur.picks.forEach((p) => {
+  current.picks.forEach((p) => {
     const before = p ? was.get(p.power) : undefined;
     if (p && before !== undefined && before !== p.level)
       changes.push(`${gd.power(p.power).dn}: level ${before + 1} -> ${p.level + 1}`);
   });
-  return { build: cur, changes };
+  return { build: current, changes };
 }
 
 /**
@@ -129,16 +129,16 @@ function fitSlots(gd: GameData, b: Build): { build: Build; changes: string[] } {
     for (let si = 0; si < mine.length; si++) {
       const l = mine[si]!;
       if (l >= e.level || rules.slotsAnyPower(l)) continue;
-      let best: { key: string; idx: number; level: number } | undefined;
+      let best: { key: string; index: number; level: number } | undefined;
       for (const [key, theirs] of levels) {
         if (key === e.key || l < owner.get(key)!) continue;
-        theirs.forEach((m, idx) => {
-          if (m >= e.level && (!best || m < best.level)) best = { key, idx, level: m };
+        theirs.forEach((m, index) => {
+          if (m >= e.level && (!best || m < best.level)) best = { key, index, level: m };
         });
       }
       if (!best) continue;
       mine[si] = best.level;
-      levels.get(best.key)![best.idx] = l;
+      levels.get(best.key)![best.index] = l;
     }
   }
   const nb = cloneBuild(b);

@@ -309,7 +309,7 @@ function PhoneMenu({ skin }: { skin: Skin }) {
   } else if (overview && build && gd) {
     const end = build.endLevel ?? 49;
     const can =
-      respecUnfinished(gd, build, steps) || (build.endLevel !== undefined && steps.some((st) => st.level > end));
+      respecUnfinished(gd, build, steps) || (build.endLevel !== undefined && steps.some((step) => step.level > end));
     const where = can ? continueTarget(gd, build, steps) : null;
     if (where)
       top = {

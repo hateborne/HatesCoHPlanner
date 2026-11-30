@@ -172,11 +172,11 @@ export class GameData {
    * @return The table value, or 0 when the class lacks the table.
    */
   table(at: Archetype, table: string, level: number): number {
-    const idx = at.mod[table.toLowerCase()];
-    if (idx === undefined) return 0;
-    const vals = this.core.modTables[idx];
-    if (!vals || vals.length === 0) return 0;
-    return vals[Math.max(0, Math.min(vals.length - 1, level))] ?? 0;
+    const index = at.mod[table.toLowerCase()];
+    if (index === undefined) return 0;
+    const values = this.core.modTables[index];
+    if (!values || values.length === 0) return 0;
+    return values[Math.max(0, Math.min(values.length - 1, level))] ?? 0;
   }
 
   /**
@@ -310,15 +310,15 @@ export class GameData {
     const t = table.toLowerCase();
     const fromPets = this.pets?.classes[cls]?.[t];
     const fromHenchmen = this.henchmen?.classes[cls]?.mod[t];
-    const vals =
+    const values =
       fromPets !== undefined
         ? this.pets?.tables[fromPets]
         : fromHenchmen !== undefined
           ? this.henchmen?.tables[fromHenchmen]
           : undefined;
     if (fromPets !== undefined || fromHenchmen !== undefined) {
-      if (!Array.isArray(vals) || vals.length === 0) return 0;
-      const v = vals[Math.max(0, Math.min(vals.length - 1, level))];
+      if (!Array.isArray(values) || values.length === 0) return 0;
+      const v = values[Math.max(0, Math.min(values.length - 1, level))];
       return typeof v === 'number' ? v : 0;
     }
     const at = this.archetypeByName.get(cls.toLowerCase());
@@ -329,11 +329,11 @@ export class GameData {
   }
 
   /** @return An archetype attribute table value (e.g. at.max.HitPoints) at a 0-based level. */
-  static attrAt(tbl: Record<string, number | number[]>, name: string, level: number, dflt = 0): number {
+  static attrAt(tbl: Record<string, number | number[]>, name: string, level: number, fallback = 0): number {
     const v = tbl[name];
-    if (v === undefined) return dflt;
+    if (v === undefined) return fallback;
     if (typeof v === 'number') return v;
-    return v[Math.max(0, Math.min(v.length - 1, level))] ?? dflt;
+    return v[Math.max(0, Math.min(v.length - 1, level))] ?? fallback;
   }
 }
 

@@ -35,8 +35,8 @@ export function placements(picks: readonly SlottedEnh[], r: PlacingRules): Place
   if (!picks.length) return [];
   if (picks.length === 1) return [{ slot: r.slot, enh: picks[0] }];
   const ordered = [...picks].sort((a, b) => r.order(a.boost) - r.order(b.boost));
-  const cur = r.current;
-  const own = cur ? ordered.find((p) => r.row(p.boost) === r.row(cur.boost)) : undefined;
+  const current = r.current;
+  const own = current ? ordered.find((p) => r.row(p.boost) === r.row(current.boost)) : undefined;
   const rest = ordered.filter((p) => p !== own);
   const free = own ? r.targets.filter((t) => t !== r.slot) : r.targets;
   return [...(own ? [{ slot: r.slot, enh: own }] : []), ...rest.map((enh, i) => ({ slot: free[i]!, enh }))];

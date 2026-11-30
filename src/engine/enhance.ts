@@ -659,7 +659,7 @@ export function boostHelpText(gd: GameData, at: Archetype, e: SlottedEnh, charLe
   // names, so: the piece's enhancement values first, then its other effects, then the "Null"
   // effects that exist only to carry a global unique's number for this text (Steadfast
   // Protection's 3% defense, Gift of the Ancients' 7.5% run speed), in order.
-  const vals = named(boostMods(boost));
+  const values = named(boostMods(boost));
   const all: Mod[] = [];
   const walk = (effs: Power['eff']) => {
     for (const x of effs ?? []) {
@@ -676,7 +676,7 @@ export function boostHelpText(gd: GameData, at: Archetype, e: SlottedEnh, charLe
     const key = g.toLowerCase();
     const names = HELP_GROUPS[key] ?? [key];
     const match = (list: { name: string; v: number }[]) => list.find((x) => names.some((n) => x.name.includes(n)));
-    const hit = match(vals) ?? match(others);
+    const hit = match(values) ?? match(others);
     if (hit) return (hit.v * 100).toFixed(1);
     const holder = holders[nextHolder++];
     // nothing carries it: say so rather than borrow another effect's number

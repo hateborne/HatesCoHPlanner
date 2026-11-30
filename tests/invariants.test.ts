@@ -86,8 +86,8 @@ describe.each(SERVERS.map((s) => [s.label, s] as const))('published game version
 
   it(`never gives two names the same id in pipeline/${idsFile}`, () => {
     for (const [table, m] of Object.entries(ids)) {
-      const vals = Object.values(m);
-      expect(new Set(vals).size, table).toBe(vals.length);
+      const values = Object.values(m);
+      expect(new Set(values).size, table).toBe(values.length);
     }
   });
 });
