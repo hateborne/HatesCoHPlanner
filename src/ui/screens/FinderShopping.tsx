@@ -149,7 +149,7 @@ function SetBar({
         skin={skin}
         x={barX}
         y={barH / 2}
-        wd={barW}
+        w={barW}
         scale={scale}
         text={group.set.dn}
         state="standard"
@@ -269,7 +269,7 @@ function NeedRow({ gd, row, phone, recipe }: { gd: GameData; row: ShopRow; phone
   // a recipe or a salvage item has its own rarity; an enhancement to buy has its set's
   const set = row.boost ? gd.boostSetOf.get(row.boost.id)?.set : undefined;
   const kind = RARITY_KIND[row.rarity];
-  const colour = kind
+  const colorStyle = kind
     ? rarityStyle({ kind, name: '' })
     : row.rarity
       ? { color: '#fff' }
@@ -296,7 +296,7 @@ function NeedRow({ gd, row, phone, recipe }: { gd: GameData; row: ShopRow; phone
         ) : null}
       </div>
       <div style={{ minWidth: 0 }}>
-        <span style={{ color: '#fff' }}>{row.count}x</span> <span style={colour}>{row.name}</span>
+        <span style={{ color: '#fff' }}>{row.count}x</span> <span style={colorStyle}>{row.name}</span>
         {row.level !== undefined ? <span style={{ color: MUTED }}> level {row.level}</span> : null}
       </div>
     </div>

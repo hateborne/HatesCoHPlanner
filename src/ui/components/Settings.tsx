@@ -11,7 +11,7 @@ import type { Skin } from '../skin/skin.ts';
 import { MenuFrame } from './Chrome.tsx';
 import { FINDER_NAME } from './FinderIcon.tsx';
 import { GameText } from './GameText.tsx';
-import { PHONE_MENU_BTN, phoneGeom, phoneMenuButton } from './Phone.tsx';
+import { PHONE_MENU_BUTTON, phoneGeom, phoneMenuButton } from './Phone.tsx';
 import { changeOrigin, ORIGIN_PANE_H, OriginAlignPane } from './OriginAlign.tsx';
 import { ServerLogo } from './Servers.tsx';
 import { useStage } from './Stage.tsx';
@@ -269,7 +269,7 @@ function PhoneMenu({ skin }: { skin: Skin }) {
   const stage = useStage();
   useEscape(() => setOpen(false), open);
   const g = phoneGeom(stage);
-  const btn = phoneMenuButton(g);
+  const button = phoneMenuButton(g);
   const paneTop = g.line + 6;
 
   const paneW = Math.min(PANE.maxW, stage.w - 2 * PANE.right);
@@ -445,7 +445,7 @@ function PhoneMenu({ skin }: { skin: Skin }) {
         aria-expanded={open}
         onClick={toggle}
         {...pressKeys(toggle, undefined, 'Menu')}
-        style={{ left: btn.x, top: btn.y, width: btn.w, height: btn.h, cursor: 'pointer', zIndex: 72 }}
+        style={{ left: button.x, top: button.y, width: button.w, height: button.h, cursor: 'pointer', zIndex: 72 }}
       >
         {[0, 1, 2].map((i) => (
           <div
@@ -453,10 +453,10 @@ function PhoneMenu({ skin }: { skin: Skin }) {
             className="abs"
             style={{
               left: 10,
-              top: PHONE_MENU_BTN.pad + i * PHONE_MENU_BTN.pitch,
-              width: btn.w - 20,
-              height: PHONE_MENU_BTN.bar,
-              borderRadius: PHONE_MENU_BTN.bar / 2,
+              top: PHONE_MENU_BUTTON.pad + i * PHONE_MENU_BUTTON.pitch,
+              width: button.w - 20,
+              height: PHONE_MENU_BUTTON.bar,
+              borderRadius: PHONE_MENU_BUTTON.bar / 2,
               background: 'var(--menu-border)',
               boxShadow: open ? '0 0 8px var(--menu-border)' : 'none',
             }}

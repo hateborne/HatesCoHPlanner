@@ -189,8 +189,8 @@ function ServerList({
   const tileW = phone ? w - 2 * pad : TILE.w;
   const tileH = phone ? PHONE_TILE_H : TILE.h;
   const rowsH = phone ? n * (tileH + labelH) + (n - 1) * 16 : tileH + labelH;
-  const btnH = phone ? 100 : 90; // Cancel when switching, OK on a first visit, Continue after a break
-  const h = textTop + textH + rowsH + btnH;
+  const buttonH = phone ? 100 : 90; // Cancel when switching, OK on a first visit, Continue after a break
+  const h = textTop + textH + rowsH + buttonH;
   const x = (stage.w - w) / 2;
   const y = Math.max(12, (stage.h - h) / 2);
   const fallbackServer = defaultServer();
@@ -201,7 +201,7 @@ function ServerList({
     : `Which server do you play on? Each server has its own powers and enhancements.${resume ? '\nPick one to start a new build, or continue where you left off.' : ''}`;
   const rowTop = y + textTop + textH;
   const rowLeft = phone ? x + pad : x + (w - (n * TILE.w + (n - 1) * TILE.gap)) / 2;
-  const btnW = Math.min(170, (w - 72) / 2);
+  const buttonW = Math.min(170, (w - 72) / 2);
   return (
     <div
       {...POPUP_LAYER}
@@ -243,8 +243,8 @@ function ServerList({
         return (
           <div key={s.id}>
             <div
-              ref={(el) => {
-                tiles.current[i] = el;
+              ref={(element) => {
+                tiles.current[i] = element;
               }}
               className={`abs server-tile${on ? ' on' : ''}`}
               role="button"
@@ -286,7 +286,7 @@ function ServerList({
         {cancellable ? (
           <button
             className="info-button"
-            style={{ position: 'static', width: btnW, padding: 0 }}
+            style={{ position: 'static', width: buttonW, padding: 0 }}
             onClick={() => close(null)}
           >
             Cancel
@@ -310,7 +310,7 @@ function ServerList({
           <button
             className="info-button"
             data-testid="server:ok"
-            style={{ position: 'static', width: btnW, padding: 0 }}
+            style={{ position: 'static', width: buttonW, padding: 0 }}
             onClick={() => pick(hi)}
           >
             OK

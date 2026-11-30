@@ -126,7 +126,7 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
       patronIds={patronIds}
     />
   );
-  const setBars = (list: SetChoice[], sk: Skin, x0: number, y0: number, wd: number) =>
+  const setBars = (list: SetChoice[], sk: Skin, x0: number, y0: number, w: number) =>
     list.map((c, i) => (
       <CheckBar
         key={c.set.id}
@@ -134,7 +134,7 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
         skin={sk}
         x={x0}
         y={y0 + i * ROW}
-        wd={wd}
+        w={w}
         text={c.set.dn}
         state={c.block ? 'unselectable' : c.set.id === setId ? 'selected' : 'standard'}
         down={c.set.id === setId}
@@ -160,22 +160,22 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
     ));
   // both groups of sets, each in its own frame (the frame 10/270 narrower than the bars, as uiPowers.c
   // draws it: 260 wide under 270 wide bars); `frameOthers` false leaves the others' frame to the caller
-  const setLists = (x0: number, y0: number, wd: number, frameOthers: boolean) => (
+  const setLists = (x0: number, y0: number, w: number, frameOthers: boolean) => (
     <>
       {frameOthers && others.length ? (
-        <SetFrame skin={skin} x={x0} y={y0 - vy(48)} w={(wd * 26) / 27} h={vy((others.length - 1) * 61 + 96)} />
+        <SetFrame skin={skin} x={x0} y={y0 - vy(48)} w={(w * 26) / 27} h={vy((others.length - 1) * 61 + 96)} />
       ) : null}
-      {setBars(others, skin, x0, y0, wd)}
+      {setBars(others, skin, x0, y0, w)}
       {patron.length ? (
         <SetFrame
           skin={PATRON_SKIN}
           x={x0}
           y={y0 + patronOff - vy(48)}
-          w={(wd * 26) / 27}
+          w={(w * 26) / 27}
           h={vy((patron.length - 1) * 61 + 96)}
         />
       ) : null}
-      {setBars(patron, PATRON_SKIN, x0, y0 + patronOff, wd)}
+      {setBars(patron, PATRON_SKIN, x0, y0 + patronOff, w)}
     </>
   );
   // Advanced Respec (a Respec build): a click on a power takes it and moves on, as on Choose a New Power
@@ -190,7 +190,7 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
     }
     setPower(id === power ? undefined : id);
   };
-  const powerBars = (x0: number, y0: number, wd: number) =>
+  const powerBars = (x0: number, y0: number, w: number) =>
     powers.map((o, i) => (
       <CheckBar
         key={o.power.id}
@@ -198,7 +198,7 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
         skin={powSkin}
         x={x0}
         y={y0 + i * ROW}
-        wd={wd}
+        w={w}
         text={o.power.dn}
         state={o.state === 'available' ? 'selected' : 'unselectable'}
         down={o.power.id === power}
@@ -270,14 +270,14 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
   // their scrollbars (doScrollBarEx) span 104..556 at x 85 + 4s and 950; sets start at y 151 and
   // powers at 133, 61 apart, 270*sx wide at x 135 / 636; each list sits in a drawFrame inner frame
   // 260 wide from first - 48 (sets) or first - 30 (powers); titles title_12 x 1.3 centered at
-  // 270 / 771, baseline 75. Scroll range = ht - 452, ht = (sets + 1) * 61 or powers * 61.
+  // 270 / 771, baseline 75. Scroll range = h - 452, h = (sets + 1) * 61 or powers * 61.
   const clipTop = vy(80) + 4;
   const clipH = vy(500) - 7;
   const barTop = vy(104);
   const barH = vy(452);
   const L = { left: vx(85), width: vx(355) };
   const R = { left: vx(590), width: vx(370) };
-  const contentH = (ht: number) => Math.max(0, clipH + vy(ht - 452));
+  const contentH = (h: number) => Math.max(0, clipH + vy(h - 452));
   const setY = vy(151) - clipTop;
   const powY = vy(133) - clipTop;
   return (

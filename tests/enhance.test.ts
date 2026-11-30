@@ -209,8 +209,8 @@ describe('review fixes: enhancement values and text', () => {
     expect(enhLines(g, at, rechOnly, { boost: av.id }, 49).map((l) => l.label)).toEqual(['Recharge Time']);
     expect(boostHelpText(g, at, { boost: av.id }, 49)).not.toContain('?');
     // Basilisk's Gaze F's proc (-Recharge on its target) is not an enhancement value
-    const bg = byName(/^Boosts\.Attuned_Basilisks_Gaze_F\./);
-    expect(boostMods(bg).every((m) => m.tg === 'Caster')).toBe(true);
+    const basilisksGaze = byName(/^Boosts\.Attuned_Basilisks_Gaze_F\./);
+    expect(boostMods(basilisksGaze).every((m) => m.tg === 'Caster')).toBe(true);
   });
   it('lists only the lines the power accepts (getEffectiveString)', () => {
     const wail = byName(/\.FRT_Psychic_Wail$/);

@@ -151,8 +151,8 @@ function PhoneToast({ skin, text, onClose }: { skin: Skin; text: string; onClose
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
   // the frame is drawn from sprites at a fixed size: measure the text first
   useLayoutEffect(() => {
-    const el = ref.current;
-    if (el) setBox({ w: el.offsetWidth, h: el.offsetHeight });
+    const element = ref.current;
+    if (element) setBox({ w: element.offsetWidth, h: element.offsetHeight });
   }, [text]);
   const stage = useStage();
   const px = TOAST_PX;

@@ -245,9 +245,9 @@ export function EnhancementPicker({
   const [picks, setPicks] = useState<SlottedEnh[]>(() => (current ? [current] : []));
   // why the pieces chosen can't all go in where Place would put them (shown above the buttons)
   const [placeError, setPlaceError] = useState<string | null>(null);
-  const sel = picks[0];
+  const selected = picks[0];
   const multi = picks.length > 1;
-  const selBoost = sel ? gd.powerById.get(sel.boost) : undefined;
+  const selectedBoost = selected ? gd.powerById.get(selected.boost) : undefined;
   // the level box's text while it is being typed (null: show the chosen pieces' level)
   const [lvlDraft, setLvlDraft] = useState<string | null>(null);
   useEffect(() => useCapGlow.setState({ n: 0 }), []); // a picker just opened has had no hover yet
@@ -445,7 +445,7 @@ export function EnhancementPicker({
     setLvlDraft(null);
   };
 
-  const values = selBoost && sel && !multi ? enhLines(gd, at, entry.power, sel, 49) : [];
+  const values = selectedBoost && selected && !multi ? enhLines(gd, at, entry.power, selected, 49) : [];
   // several pieces: what they add together, after ED
   const total = multi ? strengthLines(gd, entry.power, powerStrength(gd, at, entry.power, picks, 49).post) : [];
   /** Clamp a typed level into the pieces' range (an empty or unreadable entry keeps the current levels). */
@@ -597,11 +597,11 @@ export function EnhancementPicker({
     const bottom = stage.h - 36; // clear of the not-affiliated line
     const tabsY = 116; // under the title row and its two switches (the level switch, Select several)
     const listY = tabsY + PHONE_TAB_ROW / 2 + 8;
-    const btnY = bottom - 14 - 56;
-    const room = btnY - 8 - listY;
+    const buttonY = bottom - 14 - 56;
+    const room = buttonY - 8 - listY;
     const listH = Math.round(room * 0.55);
     const detY = listY + listH + 8;
-    const detH = btnY - 10 - detY;
+    const detH = buttonY - 10 - detY;
     return {
       frame: [6, 6, W - 12, bottom - 6],
       title: [18, 18],
@@ -609,8 +609,8 @@ export function EnhancementPicker({
       list: [16, listY, W - 32, listH],
       det: [10, detY, W - 20, detH],
       detIn: [22, detY + 10, W - 44],
-      btnY,
-      btnW: Math.min(140, (W - 60) / 3),
+      buttonY,
+      buttonW: Math.min(140, (W - 60) / 3),
     };
   };
   const G = phone
@@ -622,32 +622,32 @@ export function EnhancementPicker({
         list: [230, 230, 1100, 690],
         det: [1350, 230, 420, 690],
         detIn: [1370, 245, 380],
-        btnY: 940,
-        btnW: 116,
+        buttonY: 940,
+        buttonW: 116,
       };
-  const [fx, fy, fw, fh] = G.frame as [number, number, number, number];
-  const [tx0, ty, tstep, twd] = G.tab as [number, number, number, number];
-  const [lx, ly, lw, lh] = G.list as [number, number, number, number];
-  const [dx, dy, dw, dh] = G.det as [number, number, number, number];
+  const [frameX, frameY, frameW, frameH] = G.frame as [number, number, number, number];
+  const [tabX, tabY, tabStep, tabW] = G.tab as [number, number, number, number];
+  const [listX, listY, listW, listH] = G.list as [number, number, number, number];
+  const [detailX, detailY, detailW, detailH] = G.det as [number, number, number, number];
   const [innerX, innerY, innerW] = G.detIn as [number, number, number];
   // the top right: the level switch (and on phones Select several), the title left of it
   const SWITCH_W = phone ? 250 : 440;
   const titleText = `${entry.power.dn} -- slot ${slot + 1}`;
-  const titleW = fw - (phone ? 24 : 60) - SWITCH_W;
+  const titleW = frameW - (phone ? 24 : 60) - SWITCH_W;
   const titleSize = phone ? Math.min(24, fitScale(FONTS.title_12, titleText, titleW) * FONTS.title_12.size) : 34;
   const capSw = phone ? 34 : 24; // the top switches: the overview's (48 / 30), scaled down
-  const setsH = Math.round(lh * 0.45); // phones: the most the set names' box takes of the list
+  const setsH = Math.round(listH * 0.45); // phones: the most the set names' box takes of the list
 
   return (
     <div className="overlay" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()}>
-        <MenuFrame x={fx} y={fy} w={fw} h={fh} r25 skin={skin} style={{ background: skin.panel }} />
+        <MenuFrame x={frameX} y={frameY} w={frameW} h={frameH} r25 skin={skin} style={{ background: skin.panel }} />
         <SetTitle x={G.title[0]!} y={G.title[1]!} size={titleSize} width={titleW} text={titleText} skin={skin} />
         <div
           className="abs body-text"
           style={{
-            left: fx + fw - SWITCH_W - (phone ? 12 : 30),
-            top: fy + (phone ? 10 : 26),
+            left: frameX + frameW - SWITCH_W - (phone ? 12 : 30),
+            top: frameY + (phone ? 10 : 26),
             width: SWITCH_W,
             display: 'flex',
             flexDirection: 'column',
@@ -689,9 +689,9 @@ export function EnhancementPicker({
             labels={tabList}
             active={tabList.indexOf(tab)}
             onChange={(i) => setTab(tabList[i]!)}
-            y={ty}
+            y={tabY}
             x={16}
-            width={fw - 20}
+            width={frameW - 20}
             clickSounds={['powerselect2']}
           />
         ) : (
@@ -700,9 +700,9 @@ export function EnhancementPicker({
               key={t}
               testId={`tab:${t}`}
               skin={skin}
-              x={tx0 + i * tstep}
-              y={ty}
-              wd={twd}
+              x={tabX + i * tabStep}
+              y={tabY}
+              w={tabW}
               scale={1}
               text={t}
               state={t === tab ? 'selected' : 'standard'}
@@ -711,7 +711,10 @@ export function EnhancementPicker({
             />
           ))
         )}
-        <div className={tab === 'Sets' ? 'abs' : 'abs scroll-y'} style={{ left: lx, top: ly, width: lw, height: lh }}>
+        <div
+          className={tab === 'Sets' ? 'abs' : 'abs scroll-y'}
+          style={{ left: listX, top: listY, width: listW, height: listH }}
+        >
           {tab === 'Sets' ? (
             // the set names and the chosen set's pieces scroll separately
             <div style={{ display: 'flex', gap: 16, flexDirection: phone ? 'column' : 'row', height: '100%' }}>
@@ -818,26 +821,26 @@ export function EnhancementPicker({
           )}
         </div>
         {/* selection details and controls */}
-        <MenuFrame x={dx} y={dy} w={dw} h={dh} skin={skin} />
+        <MenuFrame x={detailX} y={detailY} w={detailW} h={detailH} skin={skin} />
         <div
           className="abs body-text scroll-y"
           style={{
             left: innerX,
             top: innerY,
             width: innerW,
-            height: dh - (phone ? 20 : 30),
+            height: detailH - (phone ? 20 : 30),
             fontSize: phone ? 19 : 16,
             color: '#cfe8ff',
           }}
         >
-          {selBoost && sel ? (
+          {selectedBoost && selected ? (
             <>
               {/* phones: no icon or name here (the chosen rows are lit in the list above) */}
               {phone ? null : (
                 <>
-                  <EnhIcon gd={gd} b={selBoost} size={80} />
+                  <EnhIcon gd={gd} b={selectedBoost} size={80} />
                   <TitleText style={{ fontSize: 20, whiteSpace: 'normal' }}>
-                    {multi ? (oneSet ? `${oneSet.dn}:` : 'Multiple Selections') : selBoost.dn}
+                    {multi ? (oneSet ? `${oneSet.dn}:` : 'Multiple Selections') : selectedBoost.dn}
                   </TitleText>
                   {oneSet ? <div style={{ color: '#ffd200', fontSize: 14 }}>(Multiple Selections)</div> : null}
                 </>
@@ -1002,9 +1005,9 @@ export function EnhancementPicker({
                 <>
                   {/* the game's tooltip: the short help in blue, then the long help with this piece's values
                       filled in (as the build screen's enhancement tooltip shows it) */}
-                  <div style={{ margin: '6px 0', color: '#7fd3ff' }}>{gameText(selBoost.sh)}</div>
+                  <div style={{ margin: '6px 0', color: '#7fd3ff' }}>{gameText(selectedBoost.sh)}</div>
                   <div style={{ margin: '6px 0 10px', color: '#ffffff', lineHeight: 1.3 }}>
-                    {smf(boostHelpText(gd, at, sel, 49))}
+                    {smf(boostHelpText(gd, at, selected, 49))}
                   </div>
                   {values.length ? (
                     <>
@@ -1036,7 +1039,7 @@ export function EnhancementPicker({
         {phone ? null : (
           <div
             className="abs notice"
-            style={{ left: fx, top: fy + fh - 30, width: fw, textAlign: 'center', opacity: 0.6 }}
+            style={{ left: frameX, top: frameY + frameH - 30, width: frameW, textAlign: 'center', opacity: 0.6 }}
           >
             Use CTRL + Left-Click to select multiple enhancements
           </div>
@@ -1046,9 +1049,9 @@ export function EnhancementPicker({
             className="abs body-text"
             data-testid="picker:error"
             style={{
-              left: dx,
-              top: G.btnY - (phone ? 44 : 40),
-              width: dw,
+              left: detailX,
+              top: G.buttonY - (phone ? 44 : 40),
+              width: detailW,
               textAlign: 'center',
               fontSize: phone ? 16 : 15,
               color: '#ff6060',
@@ -1060,7 +1063,7 @@ export function EnhancementPicker({
         {/* equal-width buttons with equal gaps, centered under the details frame */}
         <div
           className="abs"
-          style={{ left: dx, top: G.btnY, width: dw, display: 'flex', justifyContent: 'center', gap: 14 }}
+          style={{ left: detailX, top: G.buttonY, width: detailW, display: 'flex', justifyContent: 'center', gap: 14 }}
         >
           {(
             [
@@ -1073,7 +1076,7 @@ export function EnhancementPicker({
               key={label}
               data-testid={`picker:${label.toLowerCase()}`}
               className="info-button"
-              style={{ position: 'static', width: G.btnW, padding: 0 }}
+              style={{ position: 'static', width: G.buttonW, padding: 0 }}
               onClick={act}
               disabled={off}
             >

@@ -128,11 +128,11 @@ export class Player {
    * @return The element.
    */
   async reveal(testId: string, tabs: string[]): Promise<Locator> {
-    const el = this.id(testId);
-    if (await el.count()) return el;
+    const element = this.id(testId);
+    if (await element.count()) return element;
     for (const t of this.phone ? tabs : []) {
       await this.press(this.id(`tab:${t}`));
-      if (await this.present(el, 500)) return el;
+      if (await this.present(element, 500)) return element;
     }
     throw new Error(`${testId} is not on the screen${this.phone ? ` (tabs tried: ${tabs.join(', ')})` : ''}`);
   }

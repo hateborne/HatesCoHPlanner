@@ -5,9 +5,9 @@ import { flashOver, flashStart, tickStep } from '../electric.ts';
 
 // electric_display's textures (uiFx.c): three broken electric rings (82 x 82) and the Next button's
 // glow halves (35 x 56 each)
-const SPARK_TEX = [1, 2, 3].map((i) => `hud/common/special_effects/enhnc_spark0${i}`);
-const GLOW_L_TEX = 'creation/common/nextbuttons/next_glowkit_l';
-const GLOW_R_TEX = 'creation/common/nextbuttons/next_glowkit_r';
+const SPARK_TEXTURES = [1, 2, 3].map((i) => `hud/common/special_effects/enhnc_spark0${i}`);
+const GLOW_L_TEXTURE = 'creation/common/nextbuttons/next_glowkit_l';
+const GLOW_R_TEXTURE = 'creation/common/nextbuttons/next_glowkit_r';
 const SPARK_PX = 82;
 const GLOW_W = 35;
 const GLOW_H = 56;
@@ -34,15 +34,15 @@ const HALF = Math.ceil(
 const images = new Map<string, HTMLImageElement>();
 /** @return The texture's image, loading it on first use (draw it only once complete). */
 function texture(url: string): HTMLImageElement {
-  let img = images.get(url);
-  if (!img) {
-    img = new Image();
-    img.src = url;
-    images.set(url, img);
+  let image = images.get(url);
+  if (!image) {
+    image = new Image();
+    image.src = url;
+    images.set(url, image);
   }
-  return img;
+  return image;
 }
-const ready = (img: HTMLImageElement) => img.complete && img.naturalWidth > 0;
+const ready = (image: HTMLImageElement) => image.complete && image.naturalWidth > 0;
 
 /**
  * Start loading the effect's textures, so the first slot added flashes with them.
@@ -50,7 +50,7 @@ const ready = (img: HTMLImageElement) => img.complete && img.naturalWidth > 0;
  * @param skin UI skin (the textures' v_ / p_ variants).
  */
 export function preloadElectricFlash(skin?: Skin): void {
-  for (const t of [...SPARK_TEX, GLOW_L_TEX, GLOW_R_TEX]) texture(ui(t, skin));
+  for (const t of [...SPARK_TEXTURES, GLOW_L_TEXTURE, GLOW_R_TEXTURE]) texture(ui(t, skin));
 }
 
 const glows = new Map<string, HTMLCanvasElement>();
@@ -72,10 +72,10 @@ function glowImage(l: HTMLImageElement, r: HTMLImageElement): HTMLCanvasElement 
     c = document.createElement('canvas');
     c.width = l.naturalWidth + r.naturalWidth;
     c.height = Math.max(l.naturalHeight, r.naturalHeight);
-    const ctx = c.getContext('2d');
-    if (!ctx) return undefined;
-    ctx.drawImage(l, 0, 0);
-    ctx.drawImage(r, l.naturalWidth, 0);
+    const canvas2d = c.getContext('2d');
+    if (!canvas2d) return undefined;
+    canvas2d.drawImage(l, 0, 0);
+    canvas2d.drawImage(r, l.naturalWidth, 0);
     glows.set(key, c);
   }
   return c;
@@ -101,17 +101,23 @@ function initSparks(): Spark[] {
 /**
  * Draw a texture centered on the origin, rotated clockwise by `angle`.
  *
- * @param ctx Canvas context with the origin at the effect's center.
- * @param img Loaded texture.
+ * @param canvas2d Canvas context with the origin at the effect's center.
+ * @param image Loaded texture.
  * @param w Width in stage px.
  * @param h Height in stage px.
  * @param angle Radians.
  */
-function drawRotated(ctx: CanvasRenderingContext2D, img: HTMLImageElement, w: number, h: number, angle: number): void {
-  ctx.save();
-  ctx.rotate(angle);
-  ctx.drawImage(img, -w / 2, -h / 2, w, h);
-  ctx.restore();
+function drawRotated(
+  canvas2d: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  w: number,
+  h: number,
+  angle: number,
+): void {
+  canvas2d.save();
+  canvas2d.rotate(angle);
+  canvas2d.drawImage(image, -w / 2, -h / 2, w, h);
+  canvas2d.restore();
 }
 
 /**
@@ -161,9 +167,9 @@ export function ElectricFlash({
     const gc = glowRef.current?.getContext('2d');
     const sc = sparkRef.current?.getContext('2d');
     if (!gc || !sc) return;
-    const sparks = SPARK_TEX.map((t) => texture(ui(t, skin)));
-    const glowL = texture(ui(GLOW_L_TEX, skin));
-    const glowR = texture(ui(GLOW_R_TEX, skin));
+    const sparks = SPARK_TEXTURES.map((t) => texture(ui(t, skin)));
+    const glowL = texture(ui(GLOW_L_TEXTURE, skin));
+    const glowR = texture(ui(GLOW_R_TEXTURE, skin));
     const fx = initSparks();
     let last = performance.now();
     const start = flashStart(born, last, duration);
@@ -175,15 +181,15 @@ export function ElectricFlash({
     // backing store in device pixels, but never finer than the textures' own texels (finer only
     // re-samples the same 82 px art, and a respec can keep dozens of these alive on a phone);
     // drawing is in stage px with the origin at the center
-    const prepare = (ctx: CanvasRenderingContext2D) => {
+    const prepare = (canvas2d: CanvasRenderingContext2D) => {
       const px = Math.max(getDevPx(), SC * AVG * k);
       const size = Math.round((2 * half) / px);
-      if (ctx.canvas.width !== size) ctx.canvas.width = ctx.canvas.height = size;
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = 1;
-      ctx.clearRect(0, 0, size, size);
-      ctx.setTransform(1 / px, 0, 0, 1 / px, size / 2, size / 2);
+      if (canvas2d.canvas.width !== size) canvas2d.canvas.width = canvas2d.canvas.height = size;
+      canvas2d.setTransform(1, 0, 0, 1, 0, 0);
+      canvas2d.globalCompositeOperation = 'source-over';
+      canvas2d.globalAlpha = 1;
+      canvas2d.clearRect(0, 0, size, size);
+      canvas2d.setTransform(1 / px, 0, 0, 1 / px, size / 2, size / 2);
     };
     if (!start) {
       // over already: clear anything an earlier run drew before it was stopped (frames paused in

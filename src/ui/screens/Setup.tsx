@@ -25,7 +25,7 @@ import { icon, SKINS } from '../skin/skin.ts';
 import { setMusicSkin } from '../sound.ts';
 
 // Origin & Alignment first, then Archetype, Primary and Secondary (left to right)
-const COLS = [
+const COLUMNS = [
   { x: 33, w: 470 },
   { x: 515, w: 480 },
   { x: 1007, w: 480 },
@@ -257,10 +257,10 @@ export function Setup() {
     </select>
   );
   /**
-   * The Build Type bars (Leveling / Respec) from (x, y), `step` apart, `wd` wide. A click on Respec
+   * The Build Type bars (Leveling / Respec) from (x, y), `step` apart, `w` wide. A click on Respec
    * while it is ticked switches Advanced Respec, whose crackle then loops around Respec's box.
    */
-  const typeBars = (x: number, y: number, step: number, wd: number, scale?: number) =>
+  const typeBars = (x: number, y: number, step: number, w: number, scale?: number) =>
     BUILD_TYPES.map((t, i) => {
       const locked = t.id === 'leveling' ? levelingLocked : null;
       const spark = t.id === 'respec' && type === 'respec' && advancedRespec;
@@ -271,7 +271,7 @@ export function Setup() {
             skin={skin}
             x={x}
             y={y + i * step}
-            wd={wd}
+            w={w}
             scale={scale}
             text={t.label}
             state={locked ? 'unselectable' : t.id === type ? 'selected' : 'standard'}
@@ -387,7 +387,7 @@ export function Setup() {
             skin={skin}
             x={BX}
             y={y}
-            wd={BW}
+            w={BW}
             text={o.dn}
             state={o.id === origin ? 'selected' : 'standard'}
             down={o.id === origin}
@@ -411,7 +411,7 @@ export function Setup() {
             skin={skin}
             x={BX}
             y={y}
-            wd={BW}
+            w={BW}
             text={a}
             state={a === align ? 'selected' : 'standard'}
             down={a === align}
@@ -440,7 +440,7 @@ export function Setup() {
             skin={skin}
             x={BX}
             y={44 + i * R}
-            wd={BW}
+            w={BW}
             text={a.dn}
             state={a.id === at ? 'selected' : 'standard'}
             down={a.id === at}
@@ -475,7 +475,7 @@ export function Setup() {
             skin={skin}
             x={BX}
             y={44 + i * R}
-            wd={BW}
+            w={BW}
             noBox
             text={s.dn}
             state={lock ? 'unselectable' : s.id === value ? 'selected' : 'standard'}
@@ -543,7 +543,12 @@ export function Setup() {
     );
   }
 
-  const [cOrigin, cAt, cPri, cSec] = COLS as [(typeof COLS)[0], (typeof COLS)[0], (typeof COLS)[0], (typeof COLS)[0]];
+  const [cOrigin, cAt, cPri, cSec] = COLUMNS as [
+    (typeof COLUMNS)[0],
+    (typeof COLUMNS)[0],
+    (typeof COLUMNS)[0],
+    (typeof COLUMNS)[0],
+  ];
   return (
     <>
       <TitleBar skin={skin} text="CREATE A BUILD" />
@@ -564,7 +569,7 @@ export function Setup() {
         text="Saved builds / Import"
         onClick={() => useStore.getState().setMenu(true)}
       />
-      {COLS.map((c) => (
+      {COLUMNS.map((c) => (
         <MenuFrame key={c.x} x={c.x} y={TOP} w={c.w} h={H} skin={skin} />
       ))}
       <OriginAlignPane
@@ -594,7 +599,7 @@ export function Setup() {
               skin={skin}
               x={60}
               y={28 + i * ROW}
-              wd={cAt.w - 100}
+              w={cAt.w - 100}
               scale={1}
               text={a.dn}
               state={a.id === at ? 'selected' : 'standard'}
@@ -609,17 +614,17 @@ export function Setup() {
         </div>
       </GameScroll>
       {[
-        { col: cPri, sets: pris, value: pri, set: setPri },
-        { col: cSec, sets: secs, value: sec, set: setSec },
-      ].map(({ col, sets, value, set }) => (
+        { column: cPri, sets: pris, value: pri, set: setPri },
+        { column: cSec, sets: secs, value: sec, set: setSec },
+      ].map(({ column, sets, value, set }) => (
         <GameScroll
-          key={col.x}
+          key={column.x}
           skin={skin}
-          left={col.x + 2}
+          left={column.x + 2}
           top={TOP + 62}
-          width={col.w - 4}
+          width={column.w - 4}
           height={H - 80}
-          barX={col.x + col.w}
+          barX={column.x + column.w}
         >
           <div style={{ position: 'relative', height: sets.length * ROW + 30 }}>
             {sets.map((s, i) => (
@@ -629,7 +634,7 @@ export function Setup() {
                 skin={skin}
                 x={50}
                 y={28 + i * ROW}
-                wd={col.w - 90}
+                w={column.w - 90}
                 scale={1}
                 noBox
                 text={s.dn}

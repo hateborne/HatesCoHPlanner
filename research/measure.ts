@@ -195,8 +195,8 @@ export interface Offer {
 export function median(values: number[]): number {
   if (!values.length) return 0;
   const s = [...values].sort((a, b) => a - b);
-  const mid = s.length >> 1;
-  return s.length % 2 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2;
+  const middle = s.length >> 1;
+  return s.length % 2 ? s[middle]! : (s[middle - 1]! + s[middle]!) / 2;
 }
 
 // the movement stats one "movement speed" bonus raises together

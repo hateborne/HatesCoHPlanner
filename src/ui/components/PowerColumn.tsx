@@ -19,7 +19,7 @@ export interface ColumnGeom {
   height: number;
   barX: number; // scrollbar anchor (the client's xp*sx)
   headX: number; // heading x, relative to `left`
-  barCX: number; // check-box center x of the bars, relative to `left`
+  barCx: number; // check-box center x of the bars, relative to `left`
   barW: number; // bar width
   firstHead: number; // first heading baseline, relative to `top`
 }
@@ -41,7 +41,7 @@ export function desktopColumn(i: number, extraTop = 0): ColumnGeom {
     height: vy(486) - extraTop,
     barX: vx(336 + 336 * i),
     headX: vx(bx - 30) - frame,
-    barCX: vx(bx) - frame,
+    barCx: vx(bx) - frame,
     barW: vx(240),
     firstHead: vy(130 - 99),
   };
@@ -89,16 +89,16 @@ export function PowerColumn({ skin, g, sets, pending, onPick, onHover, onLong, f
       const flashing = flash?.key === `power:${o.power.id}`;
       if (flashing)
         items.push(
-          <LockFlash key={`f${o.power.id}-${flash!.id}`} flashKey={flash!.key} x={g.barCX} y={y} w={g.barW} s={S} />,
+          <LockFlash key={`f${o.power.id}-${flash!.id}`} flashKey={flash!.key} x={g.barCx} y={y} w={g.barW} s={S} />,
         );
       items.push(
         <CheckBar
           key={`p${o.power.id}`}
           testId={`power:${o.power.id}`}
           skin={skin}
-          x={g.barCX}
+          x={g.barCx}
           y={y}
-          wd={g.barW}
+          w={g.barW}
           text={flashing ? flash!.label : o.power.dn}
           state={state}
           down={down}

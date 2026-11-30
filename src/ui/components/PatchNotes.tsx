@@ -87,7 +87,7 @@ export function PatchNotesBar({ skin, y }: { skin: Skin; y: number }) {
         skin={skin}
         x={PHONE_PAD + BULB}
         y={y}
-        wd={stage.w - 2 * PHONE_PAD - BULB - 8}
+        w={stage.w - 2 * PHONE_PAD - BULB - 8}
         scale={BAR_SCALE}
         text={`${notes.title} (${notes.lines.length})`}
         state={open ? 'selected' : 'standard'}

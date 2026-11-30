@@ -71,11 +71,11 @@ const shownBoxes: ShownBox[] = [];
 let wheelLatch: WheelLatch<ShownBox> | null = null;
 
 /** @return The newest shown box that is cut short, with its element. */
-function newestTall(): { box: ShownBox; el: HTMLDivElement } | null {
+function newestTall(): { box: ShownBox; element: HTMLDivElement } | null {
   for (let i = shownBoxes.length - 1; i >= 0; i--) {
     const box = shownBoxes[i]!;
-    const el = box.ref.current;
-    if (el && isCut(el)) return { box, el };
+    const element = box.ref.current;
+    if (element && isCut(element)) return { box, element };
   }
   return null;
 }
@@ -92,15 +92,15 @@ function popupOpen(): boolean {
 
 /** @return Whether a box is still shown and cut short (a wheel latch to it lasts only that long). */
 function stillTall(b: ShownBox): boolean {
-  const el = b.ref.current;
-  return shownBoxes.includes(b) && !!el && isCut(el);
+  const element = b.ref.current;
+  return shownBoxes.includes(b) && !!element && isCut(element);
 }
 
 /** @return The newest shown box when it holds the wheel (Floating's lock, and cut short), with its element. */
-function newestLocked(): { box: ShownBox; el: HTMLDivElement } | null {
+function newestLocked(): { box: ShownBox; element: HTMLDivElement } | null {
   const box = shownBoxes[shownBoxes.length - 1];
-  const el = box?.ref.current;
-  return box?.lock && el && isCut(el) ? { box, el } : null;
+  const element = box?.ref.current;
+  return box?.lock && element && isCut(element) ? { box, element } : null;
 }
 
 /** The window's wheel listener while a floating box is shown (routeWheel decides where a turn goes). */
@@ -108,26 +108,32 @@ function onBoxWheel(e: WheelEvent): void {
   const locked = newestLocked();
   if (locked) {
     // a locked box cut short keeps every turn, at its end too, over a pop-up too
-    const turn = lockedTurn(e, locked.el);
+    const turn = lockedTurn(e, locked.element);
     if (turn.swallow) e.preventDefault();
     if (!turn.scroll) return;
     const wrap = document.querySelector('.stage')?.parentElement?.getBoundingClientRect();
-    locked.el.scrollTop += wheelStep(
+    locked.element.scrollTop += wheelStep(
       e,
       wrap?.height ? locked.box.stageH.current / wrap.height : 1,
-      locked.el.clientHeight,
+      locked.element.clientHeight,
     );
     return;
   }
   const tall = newestTall();
-  const route = routeWheel(e, performance.now(), wheelLatch, tall && { box: tall.box, scroll: tall.el }, stillTall);
+  const route = routeWheel(
+    e,
+    performance.now(),
+    wheelLatch,
+    tall && { box: tall.box, scroll: tall.element },
+    stillTall,
+  );
   wheelLatch = route.latch;
-  const el = route.box?.ref.current;
-  if (!route.box || !el || popupOpen()) return;
+  const element = route.box?.ref.current;
+  if (!route.box || !element || popupOpen()) return;
   e.preventDefault(); // a box keeps its gesture even at its end
-  if (!wheelScrollsBox(e, el)) return;
+  if (!wheelScrollsBox(e, element)) return;
   const wrap = document.querySelector('.stage')?.parentElement?.getBoundingClientRect();
-  el.scrollTop += wheelStep(e, wrap?.height ? route.box.stageH.current / wrap.height : 1, el.clientHeight);
+  element.scrollTop += wheelStep(e, wrap?.height ? route.box.stageH.current / wrap.height : 1, element.clientHeight);
 }
 
 /**
@@ -140,17 +146,17 @@ function onBoxKey(e: KeyboardEvent): void {
   if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
   const locked = newestLocked();
   const tall = locked ?? newestTall();
-  const step = tall ? pageKeyStep(e.key, tall.el.clientHeight) : 0;
+  const step = tall ? pageKeyStep(e.key, tall.element.clientHeight) : 0;
   if (!tall || !step) return;
   if (locked) {
     // a locked box keeps the key even at its end: the list under it stays where it is
     e.preventDefault();
-    if (wheelScrollsBox({ deltaY: step, ctrlKey: false }, tall.el)) tall.el.scrollTop += step;
+    if (wheelScrollsBox({ deltaY: step, ctrlKey: false }, tall.element)) tall.element.scrollTop += step;
     return;
   }
-  if (!wheelScrollsBox({ deltaY: step, ctrlKey: false }, tall.el) || popupOpen()) return;
+  if (!wheelScrollsBox({ deltaY: step, ctrlKey: false }, tall.element) || popupOpen()) return;
   e.preventDefault();
-  tall.el.scrollTop += step;
+  tall.element.scrollTop += step;
 }
 
 /**
@@ -250,12 +256,15 @@ export function Floating({
   const last = useRef(size); // the size last asked for (measure)
   // the box's height and, while it is cut short, its scrollbar's room; it settles once they match
   const measure = useCallback(() => {
-    const el = ref.current;
-    if (!el) return;
-    const cs = getComputedStyle(el);
+    const element = ref.current;
+    if (!element) return;
+    const cs = getComputedStyle(element);
     const borders = (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0);
-    const { bar, gutter } = scrollRoom(isCut(el), Math.max(0, el.offsetWidth - el.clientWidth - borders));
-    const h = el.offsetHeight;
+    const { bar, gutter } = scrollRoom(
+      isCut(element),
+      Math.max(0, element.offsetWidth - element.clientWidth - borders),
+    );
+    const h = element.offsetHeight;
     // no update at all when nothing changed: the ResizeObserver's update waits at a lower priority,
     // and React replays the layout effect's updates over it on every render, each a new object,
     // so an update that only repeats the size would never let the box settle
@@ -272,10 +281,10 @@ export function Floating({
   // its own (the Advanced info, when the version's pets or info file arrives) would otherwise leave
   // the box where its shorter height put it, and without its scrollbar's room
   useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
+    const element = ref.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
     const watch = new ResizeObserver(() => measure());
-    watch.observe(el);
+    watch.observe(element);
     return () => watch.disconnect();
   }, [measure]);
   useTallWheel(ref, stage.h, lock);

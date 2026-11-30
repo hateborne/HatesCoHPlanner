@@ -67,20 +67,20 @@ import { longPress, pressKeys } from '../press.ts';
 import { POPUP_LAYER } from '../floating.ts';
 import { useCombat } from '../../state/combat.ts';
 
-const COLS = [
+const COLUMNS = [
   { x: 33, w: 480, column: 0 },
   { x: 523, w: 480, column: 1 },
   { x: 1013, w: 480, column: 2 },
 ];
 const TOP = 170;
 const H = 875;
-const POWER_SPEC_HT = 65; // uiLevelSpec.c row height (virtual)
-const SPEC_WD = 36; // ring spacing (virtual, x s)
+const POWER_SPEC_H = 65; // uiLevelSpec.c row height (virtual)
+const SPEC_W = 36; // ring spacing (virtual, x s)
 // EnhncTray_Ring at scale .5, 12% smaller here than on the slot screen so a full row of six
 // reads as separate rings
 const RING = vs(35) * 0.88;
 // ring spacing shrunk with the rings, so they sit edge to edge like the slot screen's
-const RING_STEP = SPEC_WD * S * 0.88;
+const RING_STEP = SPEC_W * S * 0.88;
 const SWITCH = 30; // the floating on/off button
 // the title's warning for a build whose power sets can't go together (buildPairProblem), in the
 // issues' red
@@ -95,9 +95,9 @@ const PHONE_RING_DY = 38;
 
 // phones: the level log's button (left of the menu button): width, draw scale, and the room the
 // title bar leaves for it
-const LOG_BTN_W = 160;
-const LOG_BTN_SCALE = 1.35;
-const LOG_RESERVE = LOG_BTN_W + 22 * LOG_BTN_SCALE + 16;
+const LOG_BUTTON_W = 160;
+const LOG_BUTTON_SCALE = 1.35;
+const LOG_RESERVE = LOG_BUTTON_W + 22 * LOG_BUTTON_SCALE + 16;
 // phones: the Totals tab's text, a little larger than the desktop panel's
 const TOTALS_ZOOM = 1.15;
 // phones: the patch-move changes bar between the panel and Back / Next
@@ -173,8 +173,8 @@ function LevelLog({
   useEscape(() => setOpen(false), open);
   const stage = useStage();
   const g = phoneGeom(stage, false);
-  const btn = phoneMenuButton(g);
-  const sc = LOG_BTN_SCALE;
+  const button = phoneMenuButton(g);
+  const sc = LOG_BUTTON_SCALE;
   const end = build.endLevel ?? 49;
   const paneTop = g.line + 6;
   const paneW = stage.w - 16;
@@ -199,7 +199,7 @@ function LevelLog({
             skin={skin}
             x={56}
             y={y + ROW / 2 - 6}
-            wd={paneW - 100}
+            w={paneW - 100}
             icon={icon('powers', pw.icon || 'power_missing')}
             text={pw.dn}
             state="standard"
@@ -276,10 +276,10 @@ function LevelLog({
     <>
       <CheckBar
         skin={skin}
-        x={btn.x - 8 - LOG_BTN_W}
+        x={button.x - 8 - LOG_BUTTON_W}
         // level with the menu button
         y={phoneTopRowY(g)}
-        wd={LOG_BTN_W}
+        w={LOG_BUTTON_W}
         scale={sc}
         noBox
         text={`1 - ${end + 1}`}
@@ -315,7 +315,7 @@ interface Group {
 
 /** One panel's row geometry, in px relative to its scroll viewport (as AddEnhancementSlot's). */
 interface Geom {
-  barCX: number;
+  barCx: number;
   barW: number;
   ringX: number;
   ring: number; // slot ring size
@@ -335,14 +335,14 @@ interface Geom {
  * @param phone Finger-sized rings and switches, with the first ring as clear of the icon as on the desktop.
  */
 function geom(width: number, unit: number, phone = false): Geom {
-  const barCX = 62; // the level tag sits in the margin left of the icon
+  const barCx = 62; // the level tag sits in the margin left of the icon
   const sw = phone ? PHONE_SWITCH : SWITCH;
-  const barW = width - barCX - 2 * sw - 6;
+  const barW = width - barCx - 2 * sw - 6;
   const ring = phone ? PHONE_RING : RING;
   const ringStep = phone ? PHONE_RING_STEP : RING_STEP;
-  const ringX = phone ? barCX + 48 - ringStep : barCX - 2 * SX;
+  const ringX = phone ? barCx + 48 - ringStep : barCx - 2 * SX;
   return {
-    barCX,
+    barCx,
     barW,
     ringX,
     ring,
@@ -351,7 +351,7 @@ function geom(width: number, unit: number, phone = false): Geom {
     sw,
     boxW: barW - 10 * SX,
     start: phone ? -10 * unit : -19 * unit,
-    row: phone ? PHONE_ROW : POWER_SPEC_HT * unit,
+    row: phone ? PHONE_ROW : POWER_SPEC_H * unit,
     unit,
     phone,
   };
@@ -637,7 +637,7 @@ export function Overview({ skin }: { skin: Skin }) {
           key={`h${group.set?.id ?? 'x'}`}
           font="title_12"
           scale={S}
-          x={g.barCX + g.boxW / 2}
+          x={g.barCx + g.boxW / 2}
           y={top - 23 * u}
           align="center"
           colors={skin.heading}
@@ -685,7 +685,7 @@ export function Overview({ skin }: { skin: Skin }) {
               data-testid={`picked:${e.key}`}
               className="abs"
               style={{
-                left: g.barCX - 19 * S,
+                left: g.barCx - 19 * S,
                 top: y - 16 * S,
                 width: barW + 17 * S,
                 height: 32 * S,
@@ -706,7 +706,7 @@ export function Overview({ skin }: { skin: Skin }) {
               key={`${e.key}:light`}
               level={e.level}
               style={{
-                left: g.barCX - 19 * S,
+                left: g.barCx - 19 * S,
                 top: y - 16 * S,
                 width: barW + 17 * S,
                 height: 32 * S,
@@ -721,9 +721,9 @@ export function Overview({ skin }: { skin: Skin }) {
             key={e.key}
             testId={`bar:${e.key}`}
             skin={skin}
-            x={g.barCX}
+            x={g.barCx}
             y={y}
-            wd={barW}
+            w={barW}
             halfText={!g.phone}
             text={lockFlash?.key === e.key ? lockFlash.label : e.power.dn}
             state={flagged.length ? 'unselectable' : on ? 'selected' : 'standard'}
@@ -757,7 +757,7 @@ export function Overview({ skin }: { skin: Skin }) {
         );
         if (lockFlash?.key === e.key)
           items.push(
-            <LockFlash key={`${e.key}:flash-${lockFlash.id}`} flashKey={e.key} x={g.barCX} y={y} w={barW} s={S} />,
+            <LockFlash key={`${e.key}:flash-${lockFlash.id}`} flashKey={e.key} x={g.barCx} y={y} w={barW} s={S} />,
           );
         // the level the power was taken, left of its icon (not for what every character starts with)
         if (!(e.source === 'grant' && e.level <= 4)) {
@@ -766,7 +766,7 @@ export function Overview({ skin }: { skin: Skin }) {
               key={`${e.key}:lv`}
               font="title_9"
               scale={S}
-              x={g.barCX - 22 * S - 4}
+              x={g.barCx - 22 * S - 4}
               y={y}
               centerY
               align="right"
@@ -796,7 +796,7 @@ export function Overview({ skin }: { skin: Skin }) {
                 );
               }}
               style={{
-                left: g.barCX + barW + 8,
+                left: g.barCx + barW + 8,
                 top: y - (g.phone ? 24 : 16),
                 width: SELECT_W,
                 height: g.phone ? 48 : 32,
@@ -850,7 +850,7 @@ export function Overview({ skin }: { skin: Skin }) {
                   : undefined,
               )}
               style={{
-                left: g.barCX + g.barW + g.sw / 2 + 4,
+                left: g.barCx + g.barW + g.sw / 2 + 4,
                 top: y - g.sw / 2,
                 width: g.sw,
                 height: g.sw,
@@ -953,7 +953,7 @@ export function Overview({ skin }: { skin: Skin }) {
               key={`${e.key}:issue`}
               className="abs body-text"
               style={{
-                left: g.barCX,
+                left: g.barCx,
                 top: noteTop,
                 fontSize: g.phone ? 16 : 13,
                 color: '#ff6060',
@@ -974,7 +974,7 @@ export function Overview({ skin }: { skin: Skin }) {
         <SetFrame
           key={`b${group.set?.id ?? 'x'}`}
           skin={skin}
-          x={g.barCX}
+          x={g.barCx}
           y={top - 30 * u}
           w={g.boxW}
           h={primY - top - 35 * u}
@@ -983,7 +983,7 @@ export function Overview({ skin }: { skin: Skin }) {
     }
     // the column ends as far under its last row as the first set's frame starts below the top, so a
     // column that fits doesn't scroll through empty space
-    const colEnd = bottom + (g.start + g.row - 30 * u);
+    const columnEnd = bottom + (g.start + g.row - 30 * u);
     return (
       <GameScroll
         key={key}
@@ -996,12 +996,12 @@ export function Overview({ skin }: { skin: Skin }) {
         barTop={bar.top}
         barHeight={bar.height}
       >
-        <div style={{ position: 'relative', height: list.length ? Math.max(0, Math.ceil(colEnd)) : 0 }}>{items}</div>
+        <div style={{ position: 'relative', height: list.length ? Math.max(0, Math.ceil(columnEnd)) : 0 }}>{items}</div>
       </GameScroll>
     );
   };
 
-  const desktopPanel = (c: (typeof COLS)[number]) =>
+  const desktopPanel = (c: (typeof COLUMNS)[number]) =>
     renderPanel(
       { left: c.x + 2, top: TOP + 6, width: c.w - 4, height: H - 12 },
       { x: c.x + c.w, top: TOP + 18, height: H - 36 },
@@ -1230,7 +1230,7 @@ export function Overview({ skin }: { skin: Skin }) {
             { left: P.x + 2, top: P.y + 6, width: P.w - 4, height: P.h - 12 },
             { x: P.x + P.w, top: P.y + 18, height: P.h - 36 },
             geom(P.w - 4, S, true),
-            groups(COLS[tab]!.column),
+            groups(COLUMNS[tab]!.column),
             tab,
           )
         ) : (
@@ -1303,10 +1303,10 @@ export function Overview({ skin }: { skin: Skin }) {
       <MenuFrame x={32} y={58} w={1937} h={988} r25 outer skin={skin} />
       {/* level strip: reopen any level's in-game screen (levels after a stop are left off) */}
       {levelStrip(50, 92, 50, 34)}
-      {COLS.map((c) => (
+      {COLUMNS.map((c) => (
         <MenuFrame key={c.x} x={c.x} y={TOP} w={c.w} h={H} skin={skin} />
       ))}
-      {COLS.map((c) => desktopPanel(c))}
+      {COLUMNS.map((c) => desktopPanel(c))}
       <MenuFrame x={1503} y={TOP} w={464} h={H} skin={skin} />
       {/* a patch move's changes sit above the totals until dismissed */}
       <PatchNotesBox skin={skin} x={1521} y={TOP + 16} w={420} />

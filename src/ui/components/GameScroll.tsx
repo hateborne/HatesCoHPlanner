@@ -47,10 +47,10 @@ export function GameScroll({
   const last = useRef(scrollState);
   // reads only refs: the same function every render (the content's ResizeObserver keeps the first)
   const update = useCallback(() => {
-    const el = ref.current;
-    if (!el) return;
-    const off = el.scrollTop;
-    const doc = el.scrollHeight;
+    const element = ref.current;
+    if (!element) return;
+    const off = element.scrollTop;
+    const doc = element.scrollHeight;
     // compared with what was last set, not inside a setScrollState updater: while a scroll event's update
     // still waits (lower priority), a click's render rebases later updates from the older state,
     // so an updater kept seeing the old offset and set a new object on every render (a render
@@ -63,10 +63,10 @@ export function GameScroll({
   // the content can grow or shrink without this redrawing (a section opened in it): measure again then
   const content = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const el = content.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
+    const element = content.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(update);
-    ro.observe(el);
+    ro.observe(element);
     return () => ro.disconnect();
   }, [update]);
   const color = scrollColor(skin);
@@ -79,24 +79,24 @@ export function GameScroll({
   const view = barHeight / SY;
   const buttonSize = view / Math.max(1, doc / view);
   const buttonScale = Math.max(2, (buttonSize - 18) / 4);
-  const scrollHt = view - 18 - 4 * buttonScale;
-  const t = doc > viewport ? (offset / (doc - viewport)) * scrollHt : 0;
+  const scrollH = view - 18 - 4 * buttonScale;
+  const t = doc > viewport ? (offset / (doc - viewport)) * scrollH : 0;
   const yp = barTop / SY;
   const thumbY = (yp + 9 + t) * SY;
   const step = (dy: number) => ref.current?.scrollBy({ top: dy * SY, behavior: 'smooth' });
 
   const drag = (e: React.PointerEvent) => {
-    const el = ref.current;
-    if (!el || scrollHt <= 0) return;
+    const element = ref.current;
+    if (!element || scrollH <= 0) return;
     e.preventDefault();
     const y0 = e.clientY;
-    const off0 = el.scrollTop;
+    const off0 = element.scrollTop;
     // screen px per stage px (the stage is CSS-scaled to the window)
     const stageScale = (e.currentTarget as HTMLElement).getBoundingClientRect().width / (18 * s) || 1;
     const move = (ev: PointerEvent) => {
       const dyStage = (ev.clientY - y0) / stageScale;
       // thumb travel (virtual) maps onto (doc - view) of scroll (virtual); both scale by SY
-      el.scrollTop = off0 + dyStage * ((doc - viewport) / scrollHt);
+      element.scrollTop = off0 + dyStage * ((doc - viewport) / scrollH);
     };
     const up = () => {
       window.removeEventListener('pointermove', move);

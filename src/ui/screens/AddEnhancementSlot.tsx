@@ -52,10 +52,10 @@ const FRAME_WIDTH = 320;
 const SL_FRAME_TOP = 92;
 const FRAME_HEIGHT = 623;
 const POOL_HEIGHT = 423;
-const POWER_SPEC_HT = 65;
+const POWER_SPEC_H = 65;
 const POWER_OFFSET = 50;
 const POWER_WIDTH = 240;
-const SPEC_WD = 36;
+const SPEC_W = 36;
 const RING = vs(35); // EnhncTray_Ring (70x70) at scale .5
 // phones: rings a finger can hit, and the rows spaced to hold them
 const PHONE_RING = 56;
@@ -98,16 +98,16 @@ interface PanelGeom {
   frame: { x: number; y: number; w: number; h: number };
   view: { left: number; top: number; width: number; height: number };
   bar: { x: number; top: number; height: number };
-  barCX: number; // check-box center x, relative to view.left
+  barCx: number; // check-box center x, relative to view.left
   barW: number;
   ringX: number; // x of slot position 0 (the bar's x - 2), relative to view.left
   ring: number; // slot ring size
   ringStep: number; // slot ring spacing
   ringDy: number; // the rings' center below the bar's center
-  headCX: number; // set heading center x, relative to view.left
+  headingCx: number; // set heading center x, relative to view.left
   boxW: number; // inner set frame width
   start: number; // primY before the first set
-  row: number; // POWER_SPEC_HT
+  row: number; // POWER_SPEC_H
   // phones: how far a set after another starts below the row after its last power (none: a whole
   // row, the game's)
   setGap?: number;
@@ -127,19 +127,19 @@ function desktopPanel(i: number): PanelGeom {
     frame: { x: vx(fx), y: vy(SL_FRAME_TOP), w: vx(FRAME_WIDTH), h: vy(fh) },
     view: { left, top: vy(clipTop), width: vx(FRAME_WIDTH) - 4, height: vy(clipH) },
     bar: { x: vx([334, 674, 1010][i]!), top: vy(SL_FRAME_TOP + 12), height: vy(view) },
-    barCX: vx(fx + POWER_OFFSET) - left,
+    barCx: vx(fx + POWER_OFFSET) - left,
     barW: vx(POWER_WIDTH),
     ringX: vx(fx + POWER_OFFSET - 2) - left,
     ring: RING,
-    ringStep: SPEC_WD * S,
+    ringStep: SPEC_W * S,
     ringDy: 20 * S,
-    headCX: vx(fx + FRAME_WIDTH / 2) - left,
+    headingCx: vx(fx + FRAME_WIDTH / 2) - left,
     boxW: vx(POWER_WIDTH - 10),
-    start: vy(SL_FRAME_TOP + 50 - POWER_SPEC_HT - clipTop),
-    row: vy(POWER_SPEC_HT),
+    start: vy(SL_FRAME_TOP + 50 - POWER_SPEC_H - clipTop),
+    row: vy(POWER_SPEC_H),
     // doScrollBarEx doc = primY_end - 65 (absolute) and max offset = doc - view, so the content
     // (measured from clipTop) is primY_end + clipTop - 65 - view + clipH tall
-    tail: vy(clipTop - POWER_SPEC_HT - view + clipH),
+    tail: vy(clipTop - POWER_SPEC_H - view + clipH),
     unit: SY,
   };
 }
@@ -151,13 +151,13 @@ function phonePanel(pg: PhoneGeom): PanelGeom {
     frame: P,
     view: { left: P.x + 2, top: P.y + 6, width: P.w - 4, height: P.h - 12 },
     bar: { x: P.x + P.w, top: P.y + 18, height: P.h - 36 },
-    barCX: 54,
+    barCx: 54,
     barW: P.w - 96,
     ringX: 50, // the first ring just clear of the bar's icon, as on the desktop
     ring: PHONE_RING,
     ringStep: PHONE_RING_STEP,
     ringDy: PHONE_RING_DY,
-    headCX: P.w / 2,
+    headingCx: P.w / 2,
     boxW: P.w - 106,
     start: -10 * S,
     row: PHONE_ROW,
@@ -187,20 +187,20 @@ function PowInfoBox({ power, set, skin }: { power?: Power; set?: Powerset; skin:
     const h = ref.current?.offsetHeight ?? 0;
     if (h !== h1) setH1(h);
   });
-  const wd = 330;
-  const ht = 90 + 2 * 14 + 75;
-  const tx = 850 - wd / 2;
-  const ty = 617 - ht / 2;
-  const width = wd - (2 * 3 + 10 + 80);
+  const boxW = 330;
+  const boxH = 90 + 2 * 14 + 75;
+  const tx = 850 - boxW / 2;
+  const ty = 617 - boxH / 2;
+  const width = boxW - (2 * 3 + 10 + 80);
   const px = 14 * S;
   const textStyle = { fontFamily: "'Montreal'", fontSize: px, lineHeight: `${Math.round(1.255 * px)}px` };
   const name = power?.dn.toUpperCase() ?? '';
   const nameSc = Math.min(1, fitScale(FONTS.title_14, name, vx(width)));
-  const headerHt = Math.max(75, 30 + h1 + Math.round(1.255 * px) + 5);
+  const headerH = Math.max(75, 30 + h1 + Math.round(1.255 * px) + 5);
   return (
     <>
       {/* the skin's frame, as every other frame of the screen is */}
-      <MenuFrame x={vx(tx - 4)} y={vy(ty)} w={vx(wd + 4)} h={vy(ht)} style={{ background: '#000' }} skin={skin} />
+      <MenuFrame x={vx(tx - 4)} y={vy(ty)} w={vx(boxW + 4)} h={vy(boxH)} style={{ background: '#000' }} skin={skin} />
       {power ? (
         <>
           <GameText
@@ -233,7 +233,7 @@ function PowInfoBox({ power, set, skin }: { power?: Power; set?: Powerset; skin:
           <Sprite
             source={icon('powers', power.icon || 'power_missing')}
             x={vx(tx) + 24 * S}
-            y={vy(ty) + ((headerHt - 32) * S) / 2}
+            y={vy(ty) + ((headerH - 32) * S) / 2}
             w={32 * S}
             h={32 * S}
           />
@@ -471,7 +471,7 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
           key={`h${group.set?.id ?? 'x'}`}
           font="title_12"
           scale={S}
-          x={g.headCX}
+          x={g.headingCx}
           y={top - 23 * u}
           align="center"
           colors={skin.heading}
@@ -485,9 +485,9 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
             key={e.key}
             testId={`slotbar:${e.key}`}
             skin={skin}
-            x={g.barCX}
+            x={g.barCx}
             y={y}
-            wd={g.barW}
+            w={g.barW}
             halfText={!phone}
             clickSounds={[]}
             text={lockFlash?.key === e.key ? lockFlash.label : e.power.dn}
@@ -511,7 +511,7 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
         );
         if (lockFlash?.key === e.key)
           items.push(
-            <LockFlash key={`${e.key}:flash-${lockFlash.id}`} flashKey={e.key} x={g.barCX} y={y} w={g.barW} s={S} />,
+            <LockFlash key={`${e.key}:flash-${lockFlash.id}`} flashKey={e.key} x={g.barCx} y={y} w={g.barW} s={S} />,
           );
         // pending slots sit next to the bar (positions 1..k); the owned ones slide right by k. Only
         // this level's empty slots are pending -- ones holding an enhancement stay locked
@@ -584,7 +584,7 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
             items.push(
               <FadingText
                 key={`full${f.id}`}
-                x={g.barCX + g.barW / 2}
+                x={g.barCx + g.barW / 2}
                 y={y + 15 * u}
                 base={1.5}
                 maxWidth={phone ? pg.w - 40 : undefined}
@@ -602,7 +602,7 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
         <SetFrame
           key={`b${group.set?.id ?? 'x'}`}
           skin={skin}
-          x={g.barCX}
+          x={g.barCx}
           y={top - 30 * u}
           w={g.boxW}
           h={primY - top - 35 * u}

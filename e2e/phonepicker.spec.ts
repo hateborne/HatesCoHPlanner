@@ -21,8 +21,8 @@ const SWALLOW_MS = 400;
  */
 async function longPress(l: Locator): Promise<void> {
   await l.scrollIntoViewIfNeeded();
-  await l.evaluate(async (el, ms) => {
-    const r = el.getBoundingClientRect();
+  await l.evaluate(async (element, ms) => {
+    const r = element.getBoundingClientRect();
     const at = {
       bubbles: true,
       pointerType: 'touch',
@@ -31,9 +31,9 @@ async function longPress(l: Locator): Promise<void> {
       clientX: r.left + r.width / 2,
       clientY: r.top + r.height / 2,
     };
-    el.dispatchEvent(new PointerEvent('pointerdown', at));
+    element.dispatchEvent(new PointerEvent('pointerdown', at));
     await new Promise((done) => setTimeout(done, ms));
-    el.dispatchEvent(new PointerEvent('pointerup', at));
+    element.dispatchEvent(new PointerEvent('pointerup', at));
   }, LONG_MS + 150);
   await l.page().waitForTimeout(SWALLOW_MS + 100);
 }
