@@ -209,7 +209,7 @@ pipeline/       Python data pipeline (owner's machine only); ids*.json (append-o
 tools/          standard-library Python decoders for client file formats
 hosting/        the site's own domain: web server settings and the script that fetches each release
 docs/           architecture.md, pipeline.md, releases.md, hosting.md, game-rules.md, exemplar-rules.md,
-                patch-history.md
+                patch-history.md, glossary.md
 ```
 
 ## How it works
@@ -229,6 +229,8 @@ Read the doc for the area you are changing:
 - `docs/game-rules.md`: the engine rules already ported, with the source each comes from.
 - `docs/patch-history.md`: the patch timeline from Issue 24 to now, to tell which patch an old
   client is.
+- `docs/glossary.md`: the one word for each concept, in code and in prose, the few short forms
+  allowed, and the names that are stored and never change.
 
 Rules from those areas that hold for every change:
 
@@ -324,6 +326,18 @@ it, and the full list of what counts: `docs/releases.md`.
 
 ## Coding standards
 
+**Names.** Applies to TypeScript and Python alike.
+- One word per concept, in code and in prose. `docs/glossary.md` has the words, the few short
+  forms allowed, and the names that are stored and never change. Read it before naming anything.
+- A new name uses the glossary's word, even where the code around it still has a retired spelling.
+- Don't rename an existing name in passing: each concept family is renamed in a pull request of
+  its own, which also renames the test ids and CSS classes that hold the word, updates the docs,
+  and never touches a stored name (the glossary's rule 8 and section 8).
+- No name of ours is one the language or its platform owns (`open`, `stop`, `Pick`, `module`; in
+  Python a bare `id`, `enum`): the glossary's rule 9.
+- A word the glossary doesn't have, or a change to one, is the owner's to rule on. Ask. The
+  pipeline's own words are not in it yet and stay as they are until they are.
+
 **TypeScript and React**
 - `strict`, `noUnusedLocals` and `noUnusedParameters` are on; ESLint must pass with no warnings
   you have not justified in a comment.
@@ -385,8 +399,11 @@ it, and the full list of what counts: `docs/releases.md`.
 - The golden numbers (`tests/goldennumbers.test.ts`, `tests/fixtures/golden/`) hold the engine to
   its figures for whole builds on each server's default game version. A change that moves a figure
   on purpose writes them again in the same pull request and says why; a change that should move
-  none (a refactor) leaves them as they are. They are never edited by hand, and a new default
-  game version gets its folder the same way (`docs/architecture.md`, "Golden numbers").
+  none (a refactor) leaves them as they are. The one refactor that writes them again is a rename
+  of an engine field they hold: its pull request shows that main's files, with the same keys
+  renamed by a script, are byte for byte the new ones (`docs/glossary.md`, rule 8). They are never
+  edited by hand, and a new default game version gets its folder the same way
+  (`docs/architecture.md`, "Golden numbers").
 - Browser tests (`e2e/`, `npm run e2e`) recreate forum builds from `tests/fixtures/builds/`
   through the screens (desktop clicks, phone taps) and compare the result with the import. Every
   pull request runs them as a check; run them yourself first after changing the screens or the
