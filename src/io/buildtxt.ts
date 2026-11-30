@@ -200,10 +200,10 @@ export function readBuildTxt(gd: GameData, text: string): TxtImport {
   if (!origin) throw new ImportProblem(`its origin (${readable(txt.origin)}) isn't one the planner has`, newer);
   const found = txt.powers.map((p) => ({ p, power: gd.powerByName.get(p.name.toLowerCase()) }));
   // the primary and secondary: the AT's own sets in those categories (a VEAT's branches are others)
-  const mainSet = (cat: string) =>
+  const mainSet = (category: string) =>
     found
       .map((f) => (f.power ? gd.setOfPower.get(f.power.id)?.set : undefined))
-      .find((s) => s && !s.spa && gd.categoryOfSet.get(s.id) === cat);
+      .find((s) => s && !s.spa && gd.categoryOfSet.get(s.id) === category);
   const pri = mainSet(at.cats.pri);
   const sec = mainSet(at.cats.sec);
   if (!pri || !sec) throw new ImportProblem("the planner can't find its primary or secondary power set", newer);
@@ -252,10 +252,10 @@ export function readBuildTxt(gd: GameData, text: string): TxtImport {
 
   const used = new Set<number>();
   const grants: { p: TxtPower; power: Power }[] = [];
-  const buildCats = [at.cats.pri, at.cats.sec, at.cats.pool, at.cats.epic].map((c) => c.toLowerCase());
+  const buildCategories = [at.cats.pri, at.cats.sec, at.cats.pool, at.cats.epic].map((c) => c.toLowerCase());
   for (const { p, power } of found) {
     if (!power) {
-      const ours = buildCats.includes(p.name.split('.')[0]!.toLowerCase());
+      const ours = buildCategories.includes(p.name.split('.')[0]!.toLowerCase());
       if (ours || p.slots.some((s) => s))
         warn.push(`${readablePower(p.name)} isn't in the planner's game data, so it was left out`);
       continue;

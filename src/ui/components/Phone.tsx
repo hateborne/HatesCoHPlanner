@@ -34,7 +34,7 @@ export const PHONE_SET_GAP = 36;
 // tab rows: centers this far apart, each tab's touch box this tall
 export const PHONE_TAB_ROW = 58;
 // the description box's height
-export const PHONE_DESC_H = 150;
+export const PHONE_DESCRIPTION_H = 150;
 // the not-affiliated line's room along the bottom edge
 const FOOT = 16;
 // the skyline backdrop's bottom frame line (texture rows 711-715 of 768) tops the black tray that
@@ -223,9 +223,9 @@ export function phonePanel(g: PhoneGeom, below: number): Rect {
  * @param above Height kept clear between the box and Back / Next.
  * @return The box.
  */
-export function phoneDesc(g: PhoneGeom, above = 0): Rect {
+export function phoneDescription(g: PhoneGeom, above = 0): Rect {
   const x = 50;
-  return { x, y: g.navTop - 8 - above - PHONE_DESC_H, w: g.w - x - PHONE_PAD, h: PHONE_DESC_H };
+  return { x, y: g.navTop - 8 - above - PHONE_DESCRIPTION_H, w: g.w - x - PHONE_PAD, h: PHONE_DESCRIPTION_H };
 }
 
 /**

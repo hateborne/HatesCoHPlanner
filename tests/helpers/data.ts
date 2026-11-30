@@ -9,7 +9,7 @@ import type { MidsMap } from '../../src/io/mids.ts';
 const cached = new Map<string, GameData>();
 
 /** @return A server's data folder on disk (public/data, or public/data/<server>/), as the site serves it. */
-export function dataDir(server: string = DEFAULT_SERVER): string {
+export function dataDirectory(server: string = DEFAULT_SERVER): string {
   const s = serverById(server);
   if (!s) throw new Error(`no server ${server}`);
   return join(process.cwd(), 'public', s.data);
@@ -24,7 +24,7 @@ export function dataDir(server: string = DEFAULT_SERVER): string {
  * @return That version's data (cached per server and version).
  */
 export function loadData(version?: string, server: string = DEFAULT_SERVER): GameData {
-  const root = dataDir(server);
+  const root = dataDirectory(server);
   const id =
     version ??
     (
@@ -64,14 +64,14 @@ export function loadData(version?: string, server: string = DEFAULT_SERVER): Gam
 export function withHenchmen(gd: GameData, server: string = DEFAULT_SERVER): GameData {
   if (gd.henchmen) return gd;
   const id = gd.core.manifest.dataVersion;
-  const raw: unknown = JSON.parse(readFileSync(join(dataDir(server), HENCHMEN_FOLDER, `${id}.json`), 'utf-8'));
+  const raw: unknown = JSON.parse(readFileSync(join(dataDirectory(server), HENCHMEN_FOLDER, `${id}.json`), 'utf-8'));
   if (!gd.setHenchmen(raw)) throw new Error(`henchmen/${id}.json was refused`);
   return gd;
 }
 
 /** @return A server's versions.json as the site reads it (default: Homecoming's public/data/versions.json). */
 export function loadVersionIndex(server: string = DEFAULT_SERVER): GameVersions {
-  return JSON.parse(readFileSync(join(dataDir(server), 'versions.json'), 'utf-8')) as GameVersions;
+  return JSON.parse(readFileSync(join(dataDirectory(server), 'versions.json'), 'utf-8')) as GameVersions;
 }
 
 /** @return A version's mids-map.json. */

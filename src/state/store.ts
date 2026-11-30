@@ -83,7 +83,7 @@ export interface DialogLink {
   href: string; // https address
 }
 
-export interface LevelCtx {
+export interface LevelContext {
   step: number; // index into levelSteps()
   pickInStep: number; // which of the step's picks (level 1 has two)
   mode: 'wizard' | 'edit';
@@ -138,7 +138,7 @@ interface Store {
   error?: string;
   view: View;
   build?: Build;
-  level?: LevelCtx;
+  level?: LevelContext;
   // the Sound switch, off is muted (this tab's; new tabs start from the last change in any tab; off
   // until switched on)
   muted: boolean;
@@ -624,12 +624,12 @@ function resumeLabel(b: Build, server: GameServer): ResumeLabel {
 let serverSeq = 0;
 
 /** @return The steps the level-up flow walks: a Respec's own order, else the leveling steps. */
-export function stepsOf(steps: LevelStep[], l: LevelCtx): LevelStep[] {
+export function stepsOf(steps: LevelStep[], l: LevelContext): LevelStep[] {
   return l.flow ?? steps;
 }
 
 /** @return The pick index the flow is on (power steps only). */
-export function currentPick(steps: LevelStep[], l: LevelCtx): number {
+export function currentPick(steps: LevelStep[], l: LevelContext): number {
   return stepsOf(steps, l)[l.step]?.picks[l.pickInStep] ?? -1;
 }
 
@@ -654,7 +654,7 @@ function spreadSlots(step: LevelStep, owned: number[], taken: number[] = []): nu
 }
 
 /** Build with this level's pending choices applied (what the screens draw). */
-export function previewBuild(gd: GameData, steps: LevelStep[], l: LevelCtx): Build {
+export function previewBuild(gd: GameData, steps: LevelStep[], l: LevelContext): Build {
   const step = stepsOf(steps, l)[l.step];
   if (!step) return l.base;
   if (l.sub === 'slots') {
@@ -709,7 +709,7 @@ export function previewBuild(gd: GameData, steps: LevelStep[], l: LevelCtx): Bui
  * @param b The build it made (previewBuild).
  * @return The build to keep.
  */
-function booked(gd: GameData, steps: LevelStep[], l: LevelCtx, b: Build): Build {
+function booked(gd: GameData, steps: LevelStep[], l: LevelContext, b: Build): Build {
   const step = stepsOf(steps, l)[l.step];
   const top = b.respecTo;
   if (
@@ -798,7 +798,7 @@ function offerAgain(
   base: Build,
   pick: number,
   power: number | undefined,
-): Pick<LevelCtx, 'pendingPower' | 'pendingSet'> {
+): Pick<LevelContext, 'pendingPower' | 'pendingSet'> {
   const set = power !== undefined ? gd.setOfPower.get(power)?.set : undefined;
   if (!set) return { pendingPower: power };
   const rules = new BuildRules(gd, base);
@@ -964,7 +964,7 @@ function flaggedSection(lines: string[]): DialogSection[] {
  * @return Whether the level-up flow is still on the screen a question was asked from (the same pick
  *   of the same swap), so its answer may still act.
  */
-function sameScreen(a: LevelCtx | undefined, b: LevelCtx): boolean {
+function sameScreen(a: LevelContext | undefined, b: LevelContext): boolean {
   return (
     !!a &&
     a.orig === b.orig &&
@@ -990,7 +990,7 @@ function toldDropped(n: number): void {
  * @param steps The leveling steps.
  * @param level The power screen's state (edit mode).
  */
-async function finishSwap(gd: GameData, steps: LevelStep[], level: LevelCtx): Promise<void> {
+async function finishSwap(gd: GameData, steps: LevelStep[], level: LevelContext): Promise<void> {
   const pick = currentPick(steps, level);
   const power = level.pendingPower;
   if (power === undefined || pick < 0) return;
@@ -1110,7 +1110,7 @@ function openNext(then: readonly number[] | undefined): void {
 async function takeEarlierFlow(
   gd: GameData,
   steps: LevelStep[],
-  level: LevelCtx,
+  level: LevelContext,
   pick: number,
   later: number,
 ): Promise<void> {
@@ -1723,11 +1723,12 @@ export const useStore = create<Store>((set, get) => ({
     // the choices must belong to the data shown: New Build's may have been made on another server's
     // or version's data that replaced it meanwhile (each server numbers its archetypes and sets)
     const at = gd.archetypeById.get(args.at);
-    const inCat = (cat: string | undefined, id: number) => !!cat && gd.setsInCategory(cat).some((s) => s.id === id);
+    const inCategory = (category: string | undefined, id: number) =>
+      !!category && gd.setsInCategory(category).some((s) => s.id === id);
     if (
       !at ||
-      !inCat(at.cats.pri, args.primary) ||
-      !inCat(at.cats.sec, args.secondary) ||
+      !inCategory(at.cats.pri, args.primary) ||
+      !inCategory(at.cats.sec, args.secondary) ||
       !gd.core.origins.some((o) => o.id === args.origin)
     ) {
       get().notify('The game data changed while you chose: pick the archetype and power sets again.');

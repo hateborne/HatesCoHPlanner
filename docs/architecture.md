@@ -799,14 +799,14 @@ selectors (`useShallow`) and call its actions.
 **Swapping a power.** Any pick can be reopened from the overview, enhancements or not, from its
 power bar (one flagged in red too, so the rule it breaks can be fixed: `CheckBar`'s `fixable`) or
 its level orb, which reopens every pick of the level in turn (level 1: its primary power, then its
-secondary, or the other way round on a Respec build, as its respec asks them; `LevelCtx.then`, carried through a swap's question and freed-slot screen; Cancel stops
+secondary, or the other way round on a Respec build, as its respec asks them; `LevelContext.then`, carried through a swap's question and freed-slot screen; Cancel stops
 there, keeping the picks already finished). Finish swaps it (`swapPick` in `src/engine/actions.ts`,
 called by the store's `finishSwap`): the pick keeps its slots and the enhancements the new power
 takes; the rest are dropped, slots past the new power's maximum (all of them for a power that takes
 none) are freed, and powers the old one granted go with their slots. When that drops or frees
 anything the store asks first (`askConfirm` with `sections` listing what is dropped and kept, and
 the power names in the game's yellow through `highlight`); Cancel stays on the power screen. Freed
-slots are placed on one slot screen holding just them (`LevelCtx.freed`, a one-step `flow`), each
+slots are placed on one slot screen holding just them (`LevelContext.freed`, a one-step `flow`), each
 keeping its level: a slot can only go on a power owned by its level (outside a respec), and Cancel
 there undoes the whole swap.
 
@@ -821,7 +821,7 @@ offered on a reopened earlier one when it could be taken there with that later p
   ones are freed. When it can't be taken there, the swap is refused with the reason (`tell`).
 - **Within the respec (or an earlier pick that held nothing):** the later pick is emptied
   (`takeEarlier`), the old power's enhancements are dropped, and the player chooses that pick again
-  (the old power offered first, `LevelCtx.chain`), then places its freed slots. Advanced Respec
+  (the old power offered first, `LevelContext.chain`), then places its freed slots. Advanced Respec
   skips the question and says how many enhancements were dropped (`notify`). The pick chosen again
   may itself take a power the build has later still: the move starts from the swap so far, the
   chain goes on to that pick, and the freed slots gather until they are placed.
@@ -881,7 +881,7 @@ has no such column, nor one whose enhancements change no number.
   Its stage is 667 wide and shaped like the window, at least 1067 tall (`src/ui/stagelayout.ts`):
   1.5x the size of the original 1000-wide phone canvas, so the game's bars are about 33px on a
   phone. Phone screens lay out from
-  `src/ui/components/Phone.tsx` (`phoneGeom`, `phonePanel`, `phoneDesc`, `PhoneTabs`). Tabs are
+  `src/ui/components/Phone.tsx` (`phoneGeom`, `phonePanel`, `phoneDescription`, `PhoneTabs`). Tabs are
   always one row: up to three share it, more (the overview's four, the set finder's, New Build's)
   slide sideways as the enhancement picker's categories do (`PhoneTabStrip`), each tab as wide as
   three and a third fit, so the cut-off one shows there is more.

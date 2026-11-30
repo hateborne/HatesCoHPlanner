@@ -734,14 +734,14 @@ export function EnhancementPicker({
                     : { width: 430, height: '100%' }
                 }
               >
-                {setGroups.map(([grp, list]) => (
-                  <div key={grp}>
+                {setGroups.map(([group, list]) => (
+                  <div key={group}>
                     {groupHead(
-                      `Sets:${grp}`,
-                      grp,
+                      `Sets:${group}`,
+                      group,
                       list.reduce((t, s) => t + (chosenIn.get(s.id) ?? 0), 0),
                     )}
-                    {closed.has(`Sets:${grp}`)
+                    {closed.has(`Sets:${group}`)
                       ? null
                       : list.map((s) => {
                           const chosen = chosenIn.get(s.id) ?? 0;
@@ -802,7 +802,7 @@ export function EnhancementPicker({
                     chosenSet.dn,
                   )
                 ) : (
-                  <div className="desc-text">Choose a set.</div>
+                  <div className="description-text">Choose a set.</div>
                 )}
               </div>
             </div>
@@ -1029,7 +1029,7 @@ export function EnhancementPicker({
               )}
             </>
           ) : (
-            <div className="desc-text">Choose an enhancement.</div>
+            <div className="description-text">Choose an enhancement.</div>
           )}
         </div>
         {/* desktop: how to pick several (phones have Select several), small and grey like the not-affiliated line */}

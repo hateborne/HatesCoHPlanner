@@ -98,7 +98,7 @@ export function CheckBar(props: CheckBarProps) {
   const tt = skin.name === 'hero' ? '' : '_tintable';
   // the Praetorian skin lays a gold underlight over the meat of every non-gray bar
   const under = skin.name === 'praetorian' && state !== 'unselectable';
-  const dir = 'creation/common/checkbar';
+  const directory = 'creation/common/checkbar';
 
   // The hover/click box (BuildCBox(x, y - frameL.h*s/2, wd, frameL.h*s)) widened to include the
   // bulb; everything else is placed relative to its snapped corner.
@@ -136,7 +136,7 @@ export function CheckBar(props: CheckBarProps) {
         style={{ left: l, top: fTop + top, width: r - l, height: band, overflow: 'hidden', zIndex: 3 }}
       >
         <Sprite
-          src={ui(`${dir}/checkbar_frame_lg_${sel}mid${tt}`, skin)}
+          source={ui(`${directory}/checkbar_frame_lg_${sel}mid${tt}`, skin)}
           x={0}
           y={-top}
           w={r - l}
@@ -203,9 +203,17 @@ export function CheckBar(props: CheckBarProps) {
     const uH = piece === 'mid' ? ry(y + 12 * s) - ry(y - 12 * s) : hh;
     return (
       <div className="layer" style={{ left: l, top: t, width: w, height: hh, zIndex: 0, isolation: 'isolate' }}>
-        <Sprite src={ui(`${dir}/checkbar_meat_base_${piece}`, skin)} x={0} y={0} w={w} h={hh} z={0} tint={base} />
         <Sprite
-          src={ui(`${dir}/checkbar_meat_highlight_${piece}`, skin)}
+          source={ui(`${directory}/checkbar_meat_base_${piece}`, skin)}
+          x={0}
+          y={0}
+          w={w}
+          h={hh}
+          z={0}
+          tint={base}
+        />
+        <Sprite
+          source={ui(`${directory}/checkbar_meat_highlight_${piece}`, skin)}
           x={0}
           y={0}
           w={w}
@@ -214,7 +222,7 @@ export function CheckBar(props: CheckBarProps) {
           tint={colors.highlight}
         />
         <Sprite
-          src={ui(`${dir}/checkbar_meat_shadow_${piece}`, skin)}
+          source={ui(`${directory}/checkbar_meat_shadow_${piece}`, skin)}
           x={0}
           y={0}
           w={w}
@@ -223,7 +231,14 @@ export function CheckBar(props: CheckBarProps) {
           tint={CLR_SHADOW}
         />
         {under ? (
-          <Sprite src={ui(`${dir}/checkbar_meat_base_underlight_${piece}`, skin)} x={0} y={uT} w={w} h={uH} z={3} />
+          <Sprite
+            source={ui(`${directory}/checkbar_meat_base_underlight_${piece}`, skin)}
+            x={0}
+            y={uT}
+            w={w}
+            h={uH}
+            z={3}
+          />
         ) : null}
       </div>
     );
@@ -274,7 +289,7 @@ export function CheckBar(props: CheckBarProps) {
       <div className="layer" style={{ left: 0, top: hitPad, width: 0, height: 0 }}>
         {noBox ? (
           <Sprite
-            src={ui(`${dir}/checkbar_frame_lg_${sel}l${tt}`, skin)}
+            source={ui(`${directory}/checkbar_frame_lg_${sel}l${tt}`, skin)}
             x={rx(xL)}
             y={fTop}
             w={rx(xL + 22 * s) - rx(xL)}
@@ -284,7 +299,7 @@ export function CheckBar(props: CheckBarProps) {
           />
         ) : (
           <Sprite
-            src={ui(`${dir}/checkbar_frame_lg_${sel}l_bulb${tt}`, skin)}
+            source={ui(`${directory}/checkbar_frame_lg_${sel}l_bulb${tt}`, skin)}
             x={rx(x - 22 * s)}
             y={ry(y - 19 * s)}
             w={rx(x + 16 * s) - rx(x - 22 * s)}
@@ -294,7 +309,7 @@ export function CheckBar(props: CheckBarProps) {
           />
         )}
         <Sprite
-          src={ui(`${dir}/checkbar_frame_lg_${sel}mid${tt}`, skin)}
+          source={ui(`${directory}/checkbar_frame_lg_${sel}mid${tt}`, skin)}
           x={frameMid0}
           y={fTop}
           w={frameMid1 - frameMid0}
@@ -305,7 +320,7 @@ export function CheckBar(props: CheckBarProps) {
         {ov ? frameBridge('br', frameMid1, frameMid1 + ov) : null}
         {ov && noBox ? frameBridge('bl', frameMid0 - ov, frameMid0) : null}
         <Sprite
-          src={ui(`${dir}/checkbar_frame_lg_${sel}r${tt}`, skin)}
+          source={ui(`${directory}/checkbar_frame_lg_${sel}r${tt}`, skin)}
           x={frameR0}
           y={fTop}
           w={rx(x + wd) - frameR0}
@@ -439,20 +454,20 @@ function CheckBox({
   gray: boolean;
   icon?: string;
 }) {
-  const dir = 'creation/common/checkbox';
+  const directory = 'creation/common/checkbox';
   const praet = skin.name === 'praetorian';
   const sz = 32 * sc;
   const o = -sz / 2;
   // an icon is drawn on its own (the bar's bulb frame rings it); only isPower adds the power ring
   // and hole (drawCheckBox, uiUtilMenu.c:612-645 -- the slot screens pass isPower 0)
-  const iconSprite = icon ? <Sprite src={icon} x={-16 * sc} y={-16 * sc} w={32 * sc} h={32 * sc} z={10} /> : null;
+  const iconSprite = icon ? <Sprite source={icon} x={-16 * sc} y={-16 * sc} w={32 * sc} h={32 * sc} z={10} /> : null;
   if (isPower) {
     const ring = 38 * sc;
     const hole = 64 * sc * 0.5;
     return (
       <>
         <Sprite
-          src={ui(
+          source={ui(
             !gray
               ? 'creation/enhancements/enhnctray_ringhole_highlight'
               : praet
@@ -469,7 +484,7 @@ function CheckBox({
         />
         {iconSprite}
         <Sprite
-          src={ui('hud/tray/tray_ring_power', skin)}
+          source={ui('hud/tray/tray_ring_power', skin)}
           x={-ring / 2}
           y={-ring / 2}
           w={ring}
@@ -486,7 +501,7 @@ function CheckBox({
   return (
     <>
       <Sprite
-        src={ui(`${dir}/checkbox_base`, skin)}
+        source={ui(`${directory}/checkbox_base`, skin)}
         x={o - 0.05 * sz}
         y={o - 0.05 * sz}
         w={sz * 1.1}
@@ -494,21 +509,37 @@ function CheckBox({
         z={6}
         tint={base}
       />
-      <Sprite src={ui(`${dir}/checkbox_base_shadow`, skin)} x={o} y={o} w={sz} h={sz} z={7} tint={CLR_CBLOW} />
-      <Sprite src={ui(`${dir}/checkbox_base_highlight`, skin)} x={o} y={o} w={sz} h={sz} z={8} tint={high} />
-      <Sprite src={ui(`${dir}/checkbox_ring_dropshadow`, skin)} x={o} y={o} w={sz} h={sz} z={11} tint={CLR_CRDS} />
-      <Sprite src={ui(`${dir}/checkbox_ring`, skin)} x={o} y={o} w={sz} h={sz} z={12} tint={base} />
-      <Sprite src={ui(`${dir}/checkbox_ring_shadow`, skin)} x={o} y={o} w={sz} h={sz} z={13} tint={CLR_SHADOW} />
-      <Sprite src={ui(`${dir}/checkbox_ring_highlight`, skin)} x={o} y={o} w={sz} h={sz} z={14} tint={high} />
+      <Sprite source={ui(`${directory}/checkbox_base_shadow`, skin)} x={o} y={o} w={sz} h={sz} z={7} tint={CLR_CBLOW} />
+      <Sprite source={ui(`${directory}/checkbox_base_highlight`, skin)} x={o} y={o} w={sz} h={sz} z={8} tint={high} />
+      <Sprite
+        source={ui(`${directory}/checkbox_ring_dropshadow`, skin)}
+        x={o}
+        y={o}
+        w={sz}
+        h={sz}
+        z={11}
+        tint={CLR_CRDS}
+      />
+      <Sprite source={ui(`${directory}/checkbox_ring`, skin)} x={o} y={o} w={sz} h={sz} z={12} tint={base} />
+      <Sprite
+        source={ui(`${directory}/checkbox_ring_shadow`, skin)}
+        x={o}
+        y={o}
+        w={sz}
+        h={sz}
+        z={13}
+        tint={CLR_SHADOW}
+      />
+      <Sprite source={ui(`${directory}/checkbox_ring_highlight`, skin)} x={o} y={o} w={sz} h={sz} z={14} tint={high} />
       {praet && !gray ? (
-        <Sprite src={ui(`${dir}/checkbox_base_underlight`, skin)} x={o} y={o} w={sz} h={sz} z={15} />
+        <Sprite source={ui(`${directory}/checkbox_base_underlight`, skin)} x={o} y={o} w={sz} h={sz} z={15} />
       ) : null}
       {down ? (
-        <Sprite src={ui(`${dir}/checkedbox_checkmark`, skin)} x={o} y={o} w={sz} h={sz} z={16} />
+        <Sprite source={ui(`${directory}/checkedbox_checkmark`, skin)} x={o} y={o} w={sz} h={sz} z={16} />
       ) : (
         <>
           <Sprite
-            src={ui('creation/enhancements/enhnctray_ringhole', skin)}
+            source={ui('creation/enhancements/enhnctray_ringhole', skin)}
             x={(-64 * 0.25 * sc) / 2}
             y={(-64 * 0.25 * sc) / 2}
             w={64 * 0.25 * sc}
@@ -516,7 +547,15 @@ function CheckBox({
             z={9}
             tint={base}
           />
-          <Sprite src={ui(`${dir}/checkbox_base_fill`, skin)} x={o} y={o} w={sz} h={sz} z={10} tint={colors.fill} />
+          <Sprite
+            source={ui(`${directory}/checkbox_base_fill`, skin)}
+            x={o}
+            y={o}
+            w={sz}
+            h={sz}
+            z={10}
+            tint={colors.fill}
+          />
         </>
       )}
     </>

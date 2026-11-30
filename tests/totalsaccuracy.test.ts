@@ -77,6 +77,6 @@ describe('toggle endurance use', () => {
     const global = t.lines.get('endrdx')?.value ?? 0;
     expect(global).toBeGreaterThan(0); // Unbreakable Guard's (5) bonus
     expect(slotted).toBeGreaterThan(0);
-    expect(t.endUsePerSec).toBeCloseTo(power.end! / power.ap! / (1 + global + slotted), 9);
+    expect(t.enduranceUsePerSecond).toBeCloseTo(power.end! / power.ap! / (1 + global + slotted), 9);
   });
 });

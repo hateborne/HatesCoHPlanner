@@ -228,7 +228,7 @@ export function ShopSets({
   }, [copied]);
   if (!list.sets.length) {
     return (
-      <div className="desc-text" data-testid="shop:empty">
+      <div className="description-text" data-testid="shop:empty">
         Nothing is on the shopping list. The pieces of the swaps you keep show here, and stay once those swaps are
         applied.
       </div>
@@ -373,7 +373,7 @@ export function ShopNeeds({
     <TitleText style={{ fontSize: 18, marginTop: first ? 0 : 14, marginBottom: 4 }}>{t}</TitleText>
   );
   if (!list.sets.length) return null;
-  if (recipes === 'loading') return <div className="desc-text">Loading the recipes...</div>;
+  if (recipes === 'loading') return <div className="description-text">Loading the recipes...</div>;
   const rows = (title: string, id: string, items: ShopRow[], first: boolean): ReactNode =>
     items.length ? (
       <div data-testid={`shop:${id}`}>

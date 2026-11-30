@@ -19,45 +19,47 @@ import { computeTotals } from '../src/engine/totals.ts';
 import { loadData, loadVersionIndex, pid, sid, withHenchmen } from './helpers/data.ts';
 
 const gd = loadData();
-const ts = loadData(undefined, 'thunderspy');
+const thunderspyGd = loadData(undefined, 'thunderspy');
 
 /**
  * A level-50 character with powers in its first picks, each switched on.
  *
- * @param d Game data.
+ * @param serverGd Game data.
  * @param at Archetype (lower-cased class name).
  * @param primary Primary set full name.
  * @param secondary Secondary set full name.
  * @param powers Full names of the powers to pick.
  * @return The build.
  */
-function build(d: GameData, at: string, primary: string, secondary: string, powers: string[]): Build {
+function build(serverGd: GameData, at: string, primary: string, secondary: string, powers: string[]): Build {
   const b = newBuild({
-    dataVersion: d.core.manifest.dataVersion,
-    at: d.archetypeByName.get(at)!.id,
-    origin: d.core.origins[0]!.id,
+    dataVersion: serverGd.core.manifest.dataVersion,
+    at: serverGd.archetypeByName.get(at)!.id,
+    origin: serverGd.core.origins[0]!.id,
     alignment: 'Hero',
-    primary: sid(d, primary),
-    secondary: sid(d, secondary),
-    pickCount: d.core.schedule.power.length,
+    primary: sid(serverGd, primary),
+    secondary: sid(serverGd, secondary),
+    pickCount: serverGd.core.schedule.power.length,
   });
-  powers.forEach((p, i) => (b.picks[i] = { power: pid(d, p), level: d.core.schedule.power[i]!, slots: [], on: true }));
+  powers.forEach(
+    (p, i) => (b.picks[i] = { power: pid(serverGd, p), level: serverGd.core.schedule.power[i]!, slots: [], on: true }),
+  );
   return b;
 }
 
 /** @return What one source gives a totals line, in a combat state (summed over its groups). */
-function from(d: GameData, b: Build, key: string, name: string, outOfCombat?: CombatState): number {
+function from(serverGd: GameData, b: Build, key: string, name: string, outOfCombat?: CombatState): number {
   const t =
     outOfCombat === undefined
-      ? computeTotals(d, new BuildRules(d, b), b)
-      : computeTotals(d, new BuildRules(d, b), b, 49, outOfCombat);
+      ? computeTotals(serverGd, new BuildRules(serverGd, b), b)
+      : computeTotals(serverGd, new BuildRules(serverGd, b), b, 49, outOfCombat);
   const sum = (t.lines.get(key)?.sources ?? []).filter((s) => s.name === name).reduce((a, s) => a + s.value, 0);
   return Math.round(sum * 1e4) / 1e4;
 }
 
 /** @return A level-50 Stalker with Willpower's Hide. */
-const hider = (d: GameData) =>
-  build(d, 'class_stalker', 'Stalker_Melee.Broad_Sword', 'Stalker_Defense.Willpower', [
+const hider = (serverGd: GameData) =>
+  build(serverGd, 'class_stalker', 'Stalker_Melee.Broad_Sword', 'Stalker_Defense.Willpower', [
     'Stalker_Defense.Willpower.Hide',
   ]);
 
@@ -115,14 +117,14 @@ describe('Homecoming', () => {
 });
 
 describe('Thunderspy (its own event numbers)', () => {
-  const b = build(ts, 'class_blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation', [
+  const b = build(thunderspyGd, 'class_blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation', [
     'Blaster_Ranged.Fire_Blast.Flares',
     'Pool.Invisibility.Stealth',
   ]);
 
   it("pool Stealth's suppressed defense", () => {
-    expect(from(ts, b, 'def.03', 'Stealth', false)).toBe(0.0175);
-    expect(from(ts, b, 'def.03', 'Stealth', true)).toBe(0.035);
+    expect(from(thunderspyGd, b, 'def.03', 'Stealth', false)).toBe(0.0175);
+    expect(from(thunderspyGd, b, 'def.03', 'Stealth', true)).toBe(0.035);
   });
 });
 
@@ -142,7 +144,7 @@ describe('Issue 28 Page 3 (one event fewer than Page 4)', () => {
 });
 
 /** @return The names of the events a power's suppressions name, by a version's numbers ("#n": none). */
-function supNames(d: GameData, power: string, names: readonly string[]): Set<string> {
+function supNames(serverGd: GameData, power: string, names: readonly string[]): Set<string> {
   const out = new Set<string>();
   const walk = (effs: Effect[] | undefined) => {
     for (const e of effs ?? []) {
@@ -151,7 +153,7 @@ function supNames(d: GameData, power: string, names: readonly string[]): Set<str
       walk(e.sub);
     }
   };
-  const p = d.power(pid(d, power));
+  const p = serverGd.power(pid(serverGd, power));
   walk(p.eff);
   walk(p.act);
   return out;
@@ -170,14 +172,15 @@ describe("every published version's event numbers", () => {
         // a new version: read its client's kPowerEvent table (docs/game-rules.md, "Combat state")
         const names = VERSION_EVENTS[v.id];
         expect(names, `VERSION_EVENTS has no entry for ${v.id}`).toBeDefined();
-        const d = loadData(v.id, server.id);
+        const serverGd = loadData(v.id, server.id);
         // a known power's suppressions name the events they should
         const [power, events] = KNOWN[server.id]!;
-        const named = supNames(d, power, names!);
+        const named = supNames(serverGd, power, names!);
         for (const n of events) expect(named.has(n), `${v.id} ${power}: ${[...named].join(', ')}`).toBe(true);
         // and every suppression in the data names an event the list has
-        for (const p of d.powerById.values())
-          for (const n of supNames(d, p.n, names!)) expect(n.startsWith('#'), `${v.id} ${p.n}: ${n}`).toBe(false);
+        for (const p of serverGd.powerById.values())
+          for (const n of supNames(serverGd, p.n, names!))
+            expect(n.startsWith('#'), `${v.id} ${p.n}: ${n}`).toBe(false);
       });
     }
   }

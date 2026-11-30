@@ -107,8 +107,8 @@ export class GameData {
         if (!this.setOfPower.has(pid)) this.setOfPower.set(pid, { set: s, index });
       });
     }
-    for (const [cat, ids] of Object.entries(raw.core.categories)) {
-      for (const id of ids) this.categoryOfSet.set(id, cat);
+    for (const [category, ids] of Object.entries(raw.core.categories)) {
+      for (const id of ids) this.categoryOfSet.set(id, category);
     }
     for (const a of raw.core.archetypes) {
       this.archetypeById.set(a.id, a);
@@ -159,8 +159,8 @@ export class GameData {
   }
 
   /** @return Powersets in a power category (e.g. "Blaster_Ranged", "Pool", "Epic"). */
-  setsInCategory(cat: string): Powerset[] {
-    return (this.core.categories[cat] ?? []).map((id) => this.powerset(id));
+  setsInCategory(category: string): Powerset[] {
+    return (this.core.categories[category] ?? []).map((id) => this.powerset(id));
   }
 
   /**

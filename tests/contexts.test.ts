@@ -121,17 +121,17 @@ describe('the other parts', () => {
 
 describe('the engine', () => {
   /** @return Every source file under a folder. */
-  const files = (dir: string): string[] =>
-    readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-      e.isDirectory() ? files(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : [],
+  const files = (directory: string): string[] =>
+    readdirSync(directory, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? files(join(directory, e.name)) : /\.tsx?$/.test(e.name) ? [join(directory, e.name)] : [],
     );
-  const src = files(join(process.cwd(), 'src')).map((f) => ({
+  const sources = files(join(process.cwd(), 'src')).map((f) => ({
     name: f.replace(/\\/g, '/').replace(/^.*\/src\//, 'src/'),
     text: readFileSync(f, 'utf8'),
   }));
 
   it('sets a target nowhere but in aimedAt', () => {
-    const byHand = src.filter(
+    const byHand = sources.filter(
       (f) =>
         f.name !== 'src/engine/context.ts' &&
         /\b(targetEntType|targetIsSource|targetVillain|targetProp)\s*:\s*[^;]*,/.test(
@@ -142,7 +142,7 @@ describe('the engine', () => {
   });
 
   it("builds a character's own answers in one place, and an owner of nothing through nobody", () => {
-    const owners = src.filter((f) => /\bownsPower\s*:/.test(f.text)).map((f) => f.name);
+    const owners = sources.filter((f) => /\bownsPower\s*:/.test(f.text)).map((f) => f.name);
     expect(owners.sort()).toEqual(['src/engine/context.ts', 'src/engine/rules.ts']);
   });
 });

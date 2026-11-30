@@ -9,7 +9,7 @@
 export const RECIPES_FOLDER = 'recipes';
 
 /** An invention salvage item: [display name, rarity (1 common, 2 uncommon, 3 rare), icon name]. */
-export type SalvageDef = [name: string, rarity: number, icon: string];
+export type SalvageDefinition = [name: string, rarity: number, icon: string];
 
 /**
  * Levels that take the same salvage: [first recipe level, last recipe level, salvage indexes].
@@ -18,7 +18,7 @@ export type SalvageDef = [name: string, rarity: number, icon: string];
 export type RecipeTier = [from: number, to: number, salvage: number[]];
 
 /** The dropped recipe that makes one enhancement. */
-export interface RecipeDef {
+export interface RecipeDefinition {
   dn: string; // the recipe's name as the game shows it ("... (Recipe)")
   r: number; // rarity: 1 common, 2 uncommon, 3 rare, 4 very rare
   t: RecipeTier[]; // the salvage it takes, by level
@@ -29,8 +29,8 @@ export interface RecipeDef {
 export interface RecipeData {
   v: 1;
   dataVersion: string; // the game version it was decoded for
-  salvage: SalvageDef[];
-  recipes: Record<string, RecipeDef>; // by the enhancement's full name ('Boosts.Crafted_X.Crafted_X')
+  salvage: SalvageDefinition[];
+  recipes: Record<string, RecipeDefinition>; // by the enhancement's full name ('Boosts.Crafted_X.Crafted_X')
 }
 
 // more than any client holds; a file past these is not one of ours

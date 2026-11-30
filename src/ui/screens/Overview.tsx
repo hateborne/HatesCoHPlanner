@@ -48,7 +48,7 @@ import {
 } from '../components/Phone.tsx';
 import { PhoneTipLayer } from '../components/PhoneTip.tsx';
 import { changeOrigin, ORIGIN_PANE_H, OriginAlignPane } from '../components/OriginAlign.tsx';
-import { DescTip, EnhTip, SlotTip, usePointer, useShiftHint } from '../components/PowerTip.tsx';
+import { DescriptionTooltip, EnhTip, SlotTip, usePointer, useShiftHint } from '../components/PowerTip.tsx';
 import { LockFlash } from '../components/LockFlash.tsx';
 import { PetPaneLayer, usePetCards } from '../components/PetCard.tsx';
 import { petPowerDefault } from '../../engine/petstats.ts';
@@ -461,7 +461,7 @@ function OverviewTips({
         />
       ) : null}
       {tip && tipLevel === 'basic' ? (
-        <DescTip skin={skin} power={tip.entry.power} x={tip.x} y={tip.y} avoid={tip.at} hint={hint} />
+        <DescriptionTooltip skin={skin} power={tip.entry.power} x={tip.x} y={tip.y} avoid={tip.at} hint={hint} />
       ) : null}
       {tip && tipLevel === 'advanced' ? (
         <SlotTip
@@ -627,24 +627,24 @@ export function Overview({ skin }: { skin: Skin }) {
     const u = g.unit;
     let primY = g.start;
     let bottom = 0; // the lowest thing drawn so far: a row's slot rings or its rule note
-    for (const grp of list) {
+    for (const group of list) {
       // a set after another starts a row down (the game's); phones: just past the rings above it
-      primY += g.phone && grp !== list[0] ? PHONE_SET_GAP : g.row;
+      primY += g.phone && group !== list[0] ? PHONE_SET_GAP : g.row;
       const top = primY;
       const boxAt = items.length;
       items.push(
         <GameText
-          key={`h${grp.set?.id ?? 'x'}`}
+          key={`h${group.set?.id ?? 'x'}`}
           font="title_12"
           scale={S}
           x={g.barCX + g.boxW / 2}
           y={top - 23 * u}
           align="center"
           colors={skin.heading}
-          text={grp.title}
+          text={group.title}
         />,
       );
-      for (const e of grp.entries) {
+      for (const e of group.entries) {
         const y = primY;
         const members = groupsOf.get(e.power.id);
         const chosen = members?.find((m) => build.granted[m.id]?.on ?? defaultOn(m));
@@ -972,7 +972,7 @@ export function Overview({ skin }: { skin: Skin }) {
         boxAt,
         0,
         <SetFrame
-          key={`b${grp.set?.id ?? 'x'}`}
+          key={`b${group.set?.id ?? 'x'}`}
           skin={skin}
           x={g.barCX}
           y={top - 30 * u}
@@ -1252,8 +1252,8 @@ export function Overview({ skin }: { skin: Skin }) {
           </>
         )}
         <PatchNotesBar skin={skin} y={pg.navTop - 8 - NOTES_BAR / 2} />
-        <NextButton skin={skin} dir="left" text="New Build" onClick={toSetup} />
-        <NextButton skin={skin} dir="right" text="Save / Share" onClick={() => setMenu(true)} />
+        <NextButton skin={skin} direction="left" text="New Build" onClick={toSetup} />
+        <NextButton skin={skin} direction="right" text="Save / Share" onClick={() => setMenu(true)} />
         {picker_}
         <PetPaneLayer gd={gd} skin={skin} entries={pets} build={build} onSwitch={switchPet} />
         <PhoneTipLayer gd={gd} skin={skin} at={gd.archetype(build.at)} level={end} rules={rules} />
@@ -1324,8 +1324,8 @@ export function Overview({ skin }: { skin: Skin }) {
       </GameScroll>
       <OverviewTips gd={gd} skin={skin} build={build} rules={rules} end={end} />
       <PetPaneLayer gd={gd} skin={skin} entries={pets} build={build} onSwitch={switchPet} />
-      <NextButton skin={skin} dir="left" text="New Build" onClick={toSetup} />
-      <NextButton skin={skin} dir="right" text="Save / Share" onClick={() => setMenu(true)} />
+      <NextButton skin={skin} direction="left" text="New Build" onClick={toSetup} />
+      <NextButton skin={skin} direction="right" text="Save / Share" onClick={() => setMenu(true)} />
       {picker_}
     </PickGuard>
   );

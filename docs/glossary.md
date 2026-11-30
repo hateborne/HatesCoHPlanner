@@ -55,8 +55,11 @@ How to read a row:
      stored string (section 8);
    - updates AGENTS.md, CLAUDE.md and the docs where they use a retired name;
    - writes the golden files again where an engine field name they hold has changed, and proves
-     that no figure moved: main's golden files, with the same keys renamed by a script, are byte
-     for byte the files written again.
+     that no figure moved, in two ways. The full files: main's files, with the same keys renamed
+     by a script, are byte for byte the files written again. The digest files and the local build
+     check hash the names, so for those the branch is run with the renamed fields spelled as main
+     spells them (a change made for the run and never committed): the golden test passes on
+     main's files untouched, and no local build differs.
 9. **No name of ours is a name the language or its platform owns.** No glossary word, no type of
    ours and no variable or function of ours takes a name that JavaScript, TypeScript, the browser,
    Node or Python gives a meaning of its own (a function, a type, an object), or the name of a
@@ -79,7 +82,7 @@ The list is complete: nothing else is shortened.
 
 | Short form | Stands for | Declarations counted | Note |
 |---|---|---|---|
-| `gd` | the game data (`GameData`) | 474 | `d` for it (14) goes |
+| `gd` | the game data (`GameData`) | 474 | `d` for it (14) goes; a helper that takes any server's game data beside the file's own `gd` names it `serverGd` |
 | `ctx` | an evaluation context (`EvalContext`) | 56 | a canvas's 2D context (6) becomes `canvas2d` |
 | `id` | an id | 208 | |
 | `at` | the archetype (`Archetype`) | 313 bare | also a string 24, a number 22, a rectangle or point 18: those take other words (`atId`, `atName`, `anchor`) |
@@ -107,7 +110,7 @@ Everything else in full. The short forms in the code that go:
 | Retired | Becomes | Declarations (TS / Python) |
 |---|---|---|
 | `lvl`, `lv`, `lev`, `lvls` | `level`, `levels` | 40 / 12 |
-| `desc` | `description` | 44 / 0 |
+| `desc` | `description`; `descending` where it is a sort order | 44 / 0 |
 | `idx`, `ix` | `index` | 14 / 18 |
 | `dmg` | `damage` | 23 / 0 |
 | `rech` | `recharge` | 38 / 0 |
@@ -130,6 +133,7 @@ Everything else in full. The short forms in the code that go:
 | `pw`, `pow` | `power` | 13 / 6 |
 | `pri`, `sec` | `primary`, `secondary` | 22, about 20 / 2, 1 |
 | `sec`, `secs` (time) | `second`, `seconds` (`perSec` becomes `perSecond`) | about 30 / 2 |
+| `sec` (a part of a list or a dialog) | `section` | 3 / 0 |
 | `cur`, `prev` | `current`, `previous` | 19, 10 / 0, 6 |
 | `el` | `element` | 26 / 0 |
 | `btn`, `img`, `tex` | `button`, `image`, `texture` | 18, 5, 3 / 0, 10, 5 |
@@ -144,9 +148,10 @@ Everything else in full. The short forms in the code that go:
 | `msg`, `err`, `tmp` | `message`, `error`, `temporary` | 3 / 7 |
 | `st` | `store`, `state` or `totalsState`, whichever it is | 38 / 0 |
 | `dflt` | `fallback` (`default` is a word the language keeps) | 8 / 0 |
+| `def` (the default) | a name that says what it is the default of (`defaultVersion`, `defaultVersionId`), or `fallback` (`fallbackServer`) | 3 / 0 |
 | `sel`, `mid`, `bg`, `sz`, `anim`, `calc` | `selected`, `middle`, `background`, `size`, `animation`, `calculated` | 3, 6, 3, 1, 1, 1 / 0 |
 | `colour` | `color` in code ("colour" stays in prose) | 1 / 0 |
-| `ts` (Thunderspy's game data, in tests) | `thunderspyGd` | about 60 / 0 |
+| `ts` (Thunderspy's game data, in tests) | `thunderspyGd`. A server's short name is never a name: `HC` and `TS` become `HOMECOMING_VERSIONS` and `THUNDERSPY_VERSIONS` | about 60 / 0 |
 | `nm` | `name` | 1 / 0 |
 | `fmt` | what it formats (`formatValue`) | 1 / 0 |
 
@@ -212,7 +217,7 @@ Bare `sets`: `string[]` 10, `Powerset[]` 5, `BoostSet[]` 2, others 12.
 | One line of the totals (`StatLine`) and its key (`'rech'`, `'def.03'`) | `line`, `lineKey` | "totals line" | `stat` for it: `StatLine` becomes `TotalsLine`, `stat: string` `lineKey`, `StatChoice` `LineChoice`, `StatSection` `LineSection`, `statLabel` `lineLabel`. The key strings themselves (`'rech'`, `'acc'`, `'def.03'`, `'tohit'`) are stored (section 8) and keep their spelling |
 | A pet's own totals (`petStats`, `StatPet`, `PetStatsInput`) | `totals` | "the pet's totals" | `stats` for it: `petStats` becomes `petTotals`, `PetStatsInput` `PetTotalsInput`, `StatPet` `TotalsPet` |
 | A labelled number shown to the player: the power info's top block (`PowerInfo.stats`), one summed number of a boost set's bonuses (`SetBonusStat`) | `figure` | "figure" | `stats` for them: `PowerInfo.stats` becomes `figures`, `SetBonusStat` `BoostSetBonusFigure`, `SetBonusGroup.stats` `figures` |
-| The set finder's weights of a goal, by line key (`GoalDef.stats`) | `lineWeights` | "weights" | `stats` for it |
+| The set finder's weights of a goal, by line key (`GoalDefinition.stats`) | `lineWeights` | "weights" | `stats` for it |
 | The build statistics the research gathers (`FinderStats`) | `statistics` | "build statistics" | `stats` for it: `FinderStats` becomes `FinderStatistics`, `loadFinderStats` `loadFinderStatistics`; the published `stats.json` is stored |
 | A count | `count` | "count", "number of" | `n` for a count (81), `nSets`, `nPowers`, `nSlots` |
 | A value | `value` | "value" | `v` (71 as a number), `val` |

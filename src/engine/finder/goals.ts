@@ -47,7 +47,7 @@ export function familyOf(key: string): string {
 }
 
 /** One goal: the stats and channels it is made of, each with its part (1 = counts in full). */
-interface GoalDef {
+interface GoalDefinition {
   stats: Record<string, number>; // by stat key, or by family ('def', 'dmg') for every stat in it
   shares?: boolean; // weigh the family's stats by how the archetype's builds spend on them
   channels: Partial<Record<Channel, number>>; // the power channels it is made of, each with its part
@@ -57,7 +57,7 @@ const each = (aspect: Aspect, part: number): Partial<Record<Channel, number>> =>
   Object.fromEntries(ROLES.map((r) => [`${r}.${aspect}`, part]));
 
 // 'dmg' stands for the attack damage types only (see attackDamage); 'heal' for the healing bonus
-const GOAL_DEFS: Record<GoalId | 'utility', GoalDef> = {
+const GOAL_DEFINITIONS: Record<GoalId | 'utility', GoalDefinition> = {
   defense: { stats: { def: 1 }, shares: true, channels: {} },
   resistance: { stats: { res: 1 }, shares: true, channels: {} },
   recharge: { stats: { rech: 1 }, channels: each('rech', 0.25) },
@@ -180,9 +180,9 @@ export function weightsFor(gd: GameData, stats: FinderStats, atName: string, q: 
 
   // the name a goal knows each stat by, and how many stats share one bonus
   const goalStat = (key: string): string | undefined => {
-    const fam = familyOf(key);
-    if (fam === 'dmg') return damageKind(gd, key);
-    return fam === 'max' ? undefined : fam === key ? key : fam;
+    const family = familyOf(key);
+    if (family === 'dmg') return damageKind(gd, key);
+    return family === 'max' ? undefined : family === key ? key : family;
   };
   const inFamily = new Map<string, number>();
   for (const key of unit.keys()) {
@@ -195,25 +195,28 @@ export function weightsFor(gd: GameData, stats: FinderStats, atName: string, q: 
     const g = goalStat(key);
     if (g) topShare.set(g, Math.max(topShare.get(g) ?? 0, group.stats[key]?.share ?? 0));
   }
-  const part = (def: GoalDef, key: string): number => {
+  const part = (definition: GoalDefinition, key: string): number => {
     const name = goalStat(key);
-    const p = name ? (def.stats[name] ?? 0) : 0;
+    const p = name ? (definition.stats[name] ?? 0) : 0;
     if (!p) return 0;
     const top = topShare.get(name!) ?? 0;
-    const byShare = def.shares && top > 0 ? Math.max(SHARE_FLOOR, (group.stats[key]?.share ?? 0) / top) : 1;
+    const byShare = definition.shares && top > 0 ? Math.max(SHARE_FLOOR, (group.stats[key]?.share ?? 0) / top) : 1;
     return p * spread(name!) * byShare;
   };
 
-  const chosen = chosenGoals(q).map((g) => ({ def: GOAL_DEFS[g.goal], importance: IMPORTANCE[g.importance] }));
-  const defs = Object.values(GOAL_DEFS);
+  const chosen = chosenGoals(q).map((g) => ({
+    definition: GOAL_DEFINITIONS[g.goal],
+    importance: IMPORTANCE[g.importance],
+  }));
+  const definitions = Object.values(GOAL_DEFINITIONS);
   const stat = new Map<string, number>();
   const statLoss = new Map<string, number>();
   const asked = new Map<string, number>();
   const askedChannel = new Map<Channel, number>();
   for (const key of unit.keys()) {
-    const most = Math.max(0, ...defs.map((d) => part(d, key)));
+    const most = Math.max(0, ...definitions.map((d) => part(d, key)));
     let named = 0;
-    for (const c of chosen) named += c.importance * part(c.def, key);
+    for (const c of chosen) named += c.importance * part(c.definition, key);
     if (q.main?.stat === key) named += MAIN_WEIGHT;
     if (q.extra.includes(key)) named += EXTRA_WEIGHT;
     if (named) asked.set(key, named);
@@ -225,9 +228,9 @@ export function weightsFor(gd: GameData, stats: FinderStats, atName: string, q: 
   const channel = new Map<Channel, number>();
   const channelLoss = new Map<Channel, number>();
   for (const ch of CHANNELS) {
-    const most = Math.max(0, ...defs.map((d) => d.channels[ch] ?? 0));
+    const most = Math.max(0, ...definitions.map((d) => d.channels[ch] ?? 0));
     let named = 0;
-    for (const c of chosen) named += c.importance * (c.def.channels[ch] ?? 0);
+    for (const c of chosen) named += c.importance * (c.definition.channels[ch] ?? 0);
     if (named) askedChannel.set(ch, named);
     const w = BASELINE * most + named;
     if (!w) continue;

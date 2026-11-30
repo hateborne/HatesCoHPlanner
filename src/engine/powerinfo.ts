@@ -156,7 +156,7 @@ const TXT = {
   forDurationBoosted: '<color #aaaaaa> for <color #ffffff>{boostedDuration}',
   onSelf: ' on self',
   onTarget: ' on target',
-  afterDelay: ' after <color #ffffff>{sec}<color #aaaaaa> delay',
+  afterDelay: ' after <color #ffffff>{seconds}<color #aaaaaa> delay',
   ignoresBuffs: 'Ignores buffs and enhancements',
   unresistable: 'Unresistable',
   singleTarget: 'Single Target',
@@ -1069,7 +1069,7 @@ export function powerInfo(
    * getTotalDamage: the average damage of a power's templates, base and enhanced, plus that of
    * every pseudo-pet it creates (petDamage) and every power it executes (execDamage).
    *
-   * @param src The power: its full name (its pets are listed under it) and its effect groups.
+   * @param source The power: its full name (its pets are listed under it) and its effect groups.
    * @param tmpls Its templates, walked with the runner's requirement context.
    * @param run The class running it.
    * @param depth How many pets deep this power runs (0: the character's own).
@@ -1077,7 +1077,7 @@ export function powerInfo(
    * @return The damage sums.
    */
   const totalDamage = (
-    src: { n: string; eff?: Effect[]; act?: Effect[] },
+    source: { n: string; eff?: Effect[]; act?: Effect[] },
     tmpls: readonly Tmpl[],
     run: Runner,
     depth: number,
@@ -1101,8 +1101,8 @@ export function powerInfo(
       boosted += -mag * n * strengthWith(t, run.mods, enhStr);
       bare += -mag * n * strengthWith(t, run.mods, 0);
     }
-    const pets = petDamage(src, run, depth, execDepth);
-    const exec = execDamage(src, run, depth, execDepth);
+    const pets = petDamage(source, run, depth, execDepth);
+    const exec = execDamage(source, run, depth, execDepth);
     return {
       base: base + pets.base + exec.base,
       total: total + pets.total + exec.total,
@@ -1128,14 +1128,14 @@ export function powerInfo(
    * PvP-only groups, which the export drops, come from the pets file (`exec`). Executions nest at
    * most four deep.
    *
-   * @param src The executing power (its full name finds its PvP-only executions).
+   * @param source The executing power (its full name finds its PvP-only executions).
    * @param run The class running it.
    * @param depth How many pets deep it runs.
    * @param execDepth How many ExecutePower steps deep it runs.
    * @return The damage sums.
    */
   const execDamage = (
-    src: { n: string; eff?: Effect[]; act?: Effect[] },
+    source: { n: string; eff?: Effect[]; act?: Effect[] },
     run: Runner,
     depth: number,
     execDepth: number,
@@ -1145,11 +1145,11 @@ export function powerInfo(
     let boosted = 0;
     let bare = 0;
     if (execDepth >= MAX_EXECUTE_DEPTH) return { base, total, boosted, bare };
-    const pvpOnly = (gd.pets?.exec?.[src.n] ?? []).map((x): Pick<Mod, 'pwn' | 'fl'> => ({
+    const pvpOnly = (gd.pets?.exec?.[source.n] ?? []).map((x): Pick<Mod, 'pwn' | 'fl'> => ({
       pwn: x.p,
       fl: x.boosts ? ['CopyBoosts'] : [],
     }));
-    const mods: Pick<Mod, 'pw' | 'pwn' | 'fl'>[] = [...executeMods(src.eff), ...executeMods(src.act), ...pvpOnly];
+    const mods: Pick<Mod, 'pw' | 'pwn' | 'fl'>[] = [...executeMods(source.eff), ...executeMods(source.act), ...pvpOnly];
     for (const m of mods) {
       // the character's powers name what they execute by id; a pet's (from the pets file) by name
       const named =
@@ -1185,11 +1185,11 @@ export function powerInfo(
    * that, the EntCreate mods of the creating power that match the creation (duration, CopyBoosts,
    * PseudoPet) all have the flag (Homecoming's mods; a villain def's isn't in the version's files).
    *
-   * @param src The creating power's effect groups.
+   * @param source The creating power's effect groups.
    * @param c The creation.
    * @return True when it does.
    */
-  const copiesMods = (src: { eff?: Effect[]; act?: Effect[] }, c: PetCreation): boolean => {
+  const copiesMods = (source: { eff?: Effect[]; act?: Effect[] }, c: PetCreation): boolean => {
     if (c.mods) return true;
     const found: Mod[] = [];
     const walk = (effs: Effect[] | undefined): void => {
@@ -1207,8 +1207,8 @@ export function powerInfo(
         walk(e.sub);
       }
     };
-    walk(src.eff);
-    walk(src.act);
+    walk(source.eff);
+    walk(source.act);
     return found.length > 0 && found.every((m) => m.fl?.includes('CopyCreatorMods'));
   };
 
@@ -1231,19 +1231,19 @@ export function powerInfo(
    *    copy of its creator's strength mods when it is made (character_CreatePet, character_pet.c),
    *    so it takes the build's damage strength when its creator does (copiesMods).
    *
-   * @param src The creating power: its full name and its effect groups.
+   * @param source The creating power: its full name and its effect groups.
    * @param by The class running the creating power.
    * @param depth How many pets deep the creating power runs.
    * @param execDepth How many ExecutePower steps deep it runs.
    * @return The pet damage sums (none without the version's pet file).
    */
   const petDamage = (
-    src: { n: string; eff?: Effect[]; act?: Effect[] },
+    source: { n: string; eff?: Effect[]; act?: Effect[] },
     by: Runner,
     depth: number,
     execDepth: number,
   ): Damage => {
-    const name = src.n;
+    const name = source.n;
     const cls = by.cls;
     let base = 0;
     let total = 0;
@@ -1261,7 +1261,7 @@ export function powerInfo(
         table: (tbl) => gd.classTable(petCls, tbl, level),
         ec: contextFor(petCls, cls),
         pet: true,
-        mods: by.mods && copiesMods(src, c),
+        mods: by.mods && copiesMods(source, c),
       };
       for (const [pn, pp] of powers) {
         if (!pp) continue;
@@ -1658,7 +1658,7 @@ export function powerInfo(
         } else pchTail = TXT.forDuration.replace('{duration}', prettyDuration(shownDur));
       }
       const pchTarget = m.tg === 'Caster' ? TXT.onSelf : TXT.onTarget;
-      const pchDelay = t.delay ? TXT.afterDelay.replace('{sec}', prettyDuration(t.delay)) : '';
+      const pchDelay = t.delay ? TXT.afterDelay.replace('{seconds}', prettyDuration(t.delay)) : '';
 
       const line = parseMarkup(pchChance + pchTicks + pchChance2 + value + pchType + pchTail + pchTarget + pchDelay);
       // the power's own enhancements behind the value: a damage line's `boosted` counts the build's boosts too
@@ -1705,7 +1705,7 @@ export function powerInfo(
     mods: boolean,
   ): void => {
     if (depth >= MAX_PET_DEPTH) return;
-    const src = name === power.n ? power : (petPower(name) ?? {});
+    const source = name === power.n ? power : (petPower(name) ?? {});
     for (const c of creationsOf(name)) {
       if (c.hid) continue;
       const powers = c.p.map((pn) => [pn, petPower(pn)] as const);
@@ -1728,7 +1728,7 @@ export function powerInfo(
           { dur: c.dur ?? 0 },
           depth + 1,
           out,
-          mods && copiesMods(src, c),
+          mods && copiesMods(source, c),
         );
       });
     }

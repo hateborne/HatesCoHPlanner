@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { PHONE_PAD, PHONE_TAB_ROW, phoneDesc, phoneGeom, PhoneTabs } from '../components/Phone.tsx';
+import { PHONE_PAD, PHONE_TAB_ROW, phoneDescription, phoneGeom, PhoneTabs } from '../components/Phone.tsx';
 import { useStage } from '../components/Stage.tsx';
 import type { GameData } from '../../data/gamedata.ts';
 import { serverOf } from '../../data/servers.ts';
@@ -18,7 +18,7 @@ import {
 import { askOverRemembered, useStore } from '../../state/store.ts';
 import { BulbSpark } from '../components/AdvancedRespec.tsx';
 import { CheckBar } from '../components/CheckBar.tsx';
-import { DescBox, InfoButton, MenuFrame, NextButton, SetTitle, TitleBar } from '../components/Chrome.tsx';
+import { DescriptionBox, InfoButton, MenuFrame, NextButton, SetTitle, TitleBar } from '../components/Chrome.tsx';
 import { GameScroll } from '../components/GameScroll.tsx';
 import { OriginAlignPane, originSounds, SELECT } from '../components/OriginAlign.tsx';
 import { icon, SKINS } from '../skin/skin.ts';
@@ -99,7 +99,7 @@ export function Setup() {
   const [origin, setOrigin] = useState<number | undefined>(build?.origin);
   const [align, setAlign] = useState<Alignment>(build?.alignment ?? 'Hero');
   const [name, setName] = useState(build?.name ?? '');
-  const [desc, setDesc] = useState<{ text: string; icon?: string } | null>(null);
+  const [description, setDescription] = useState<{ text: string; icon?: string } | null>(null);
   const [buildType, setBuildType] = useState<BuildType>(build?.respecTo !== undefined ? 'respec' : 'leveling');
   const respecSwitched = useRef(-Infinity); // when a click on Respec last switched Advanced Respec (performance.now())
   // Advanced Respec switched on from the tray while this screen is up: Respec is ticked with it, so its
@@ -123,7 +123,7 @@ export function Setup() {
       setAt(undefined);
       setPri(undefined);
       setSec(undefined);
-      setDesc(null);
+      setDescription(null);
       setOrigin(carryOrigin(origin, seenGd?.core.origins, gd.core.origins));
     }
   }
@@ -152,7 +152,7 @@ export function Setup() {
   }, [gd, archetype, priSet, secSet, origin, align]);
   // a choice that blocks the pair says why at once (a tapped set's help stays up on phones)
   useEffect(() => {
-    if (pairBlocked) setDesc(null);
+    if (pairBlocked) setDescription(null);
   }, [pairBlocked]);
   useEffect(() => {
     setMusicSkin(skinOf(align));
@@ -292,11 +292,11 @@ export function Setup() {
                       setAdvancedRespec(!advancedRespec);
                     }
                     setBuildType(t.id);
-                    setDesc({ text: t.help });
+                    setDescription({ text: t.help });
                   }
             }
-            onHover={(on) => setDesc(on ? { text: locked ?? t.help } : null)}
-            onLongPress={locked ? () => setDesc({ text: locked }) : undefined}
+            onHover={(on) => setDescription(on ? { text: locked ?? t.help } : null)}
+            onLongPress={locked ? () => setDescription({ text: locked }) : undefined}
           />
           {spark ? <BulbSpark x={x} y={y + i * step} scale={scale} skin={skin} /> : null}
         </Fragment>
@@ -363,9 +363,9 @@ export function Setup() {
     const nameY = pg.line + 10;
     const rowY = nameY + 58;
     const tabsY = rowY + 56 + 8 + PHONE_TAB_ROW / 2;
-    const descBox = phoneDesc(pg);
+    const descriptionBox = phoneDescription(pg);
     const top = tabsY + PHONE_TAB_ROW / 2 + 4;
-    const P = { x: PHONE_PAD, y: top, w: pg.w - 2 * PHONE_PAD, h: descBox.y - 8 - top };
+    const P = { x: PHONE_PAD, y: top, w: pg.w - 2 * PHONE_PAD, h: descriptionBox.y - 8 - top };
     const R = 64;
     const BX = 52; // bars' check-box center
     const BW = P.w - 86;
@@ -396,7 +396,7 @@ export function Setup() {
             hoverSounds
             onClick={() => {
               setOrigin(o.id);
-              setDesc({ text: o.lh || o.sh, icon: icon('origin', o.icon) });
+              setDescription({ text: o.lh || o.sh, icon: icon('origin', o.icon) });
             }}
           />,
         );
@@ -449,7 +449,7 @@ export function Setup() {
             hoverSounds
             onClick={() => {
               pickAt(a);
-              setDesc({ text: a.lh || a.sh, icon: icon('at', a.icon) });
+              setDescription({ text: a.lh || a.sh, icon: icon('at', a.icon) });
             }}
           />,
         ),
@@ -461,7 +461,7 @@ export function Setup() {
       const setv = tab === 2 ? setPri : setSec;
       if (!list.length)
         bars.push(
-          <div key="x" className="desc-text abs" style={{ left: 20, top: 20, fontSize: 20 }}>
+          <div key="x" className="description-text abs" style={{ left: 20, top: 20, fontSize: 20 }}>
             Choose an archetype first.
           </div>,
         );
@@ -488,10 +488,10 @@ export function Setup() {
                 ? undefined
                 : () => {
                     setv(s.id);
-                    setDesc({ text: setHelp(s) });
+                    setDescription({ text: setHelp(s) });
                   }
             }
-            onLongPress={lock ? () => setDesc({ text: setHelp(s) }) : undefined}
+            onLongPress={lock ? () => setDescription({ text: setHelp(s) }) : undefined}
           />,
         );
       });
@@ -528,17 +528,17 @@ export function Setup() {
         <GameScroll skin={skin} left={P.x + 4} top={P.y + 8} width={P.w - 8} height={P.h - 16} barX={P.x + P.w}>
           <div style={{ position: 'relative', height: end + 20 }}>{bars}</div>
         </GameScroll>
-        <DescBox
+        <DescriptionBox
           skin={skin}
-          iconSrc={desc?.icon}
+          iconSource={description?.icon}
           text={
-            desc?.text ??
+            description?.text ??
             pairNote ??
             'Choose an origin and alignment, an archetype and its primary and secondary sets, then Finish.'
           }
         />
-        <NextButton skin={skin} dir="left" text="Back" locked={!hasPicks} onClick={toOverview} />
-        <NextButton skin={skin} dir="right" text="Finish" locked={!ready} glow={ready} onClick={finish} />
+        <NextButton skin={skin} direction="left" text="Back" locked={!hasPicks} onClick={toOverview} />
+        <NextButton skin={skin} direction="right" text="Finish" locked={!ready} glow={ready} onClick={finish} />
       </>
     );
   }
@@ -576,7 +576,7 @@ export function Setup() {
         align={align}
         onOrigin={setOrigin}
         onAlign={setAlign}
-        onDesc={setDesc}
+        onDescription={setDescription}
       />
       {/* Build Type under Alignment, spaced like the pane's own headings and bars */}
       <SetTitle skin={skin} x={cOrigin.x + 20} y={TOP + 566} text="Build Type" />
@@ -603,7 +603,7 @@ export function Setup() {
               clickSounds={atSounds(a)}
               hoverSounds
               onClick={() => pickAt(a)}
-              onHover={(on) => setDesc(on ? { text: a.lh || a.sh, icon: icon('at', a.icon) } : null)}
+              onHover={(on) => setDescription(on ? { text: a.lh || a.sh, icon: icon('at', a.icon) } : null)}
             />
           ))}
         </div>
@@ -639,23 +639,23 @@ export function Setup() {
                 clickSounds={SELECT}
                 hoverSounds
                 onClick={clashes.has(s.id) ? undefined : () => set(s.id)}
-                onHover={(on) => setDesc(on ? { text: setHelp(s) } : null)}
+                onHover={(on) => setDescription(on ? { text: setHelp(s) } : null)}
               />
             ))}
           </div>
         </GameScroll>
       ))}
-      <DescBox
+      <DescriptionBox
         skin={skin}
-        iconSrc={desc?.icon}
+        iconSource={description?.icon}
         text={
-          desc?.text ??
+          description?.text ??
           pairNote ??
           'Choose an origin and an alignment, an archetype and its primary and secondary power sets, then press Finish to pick your level 1 powers.'
         }
       />
-      <NextButton skin={skin} dir="left" text="Back" locked={!hasPicks} onClick={toOverview} />
-      <NextButton skin={skin} dir="right" text="Finish" locked={!ready} glow={ready} onClick={finish} />
+      <NextButton skin={skin} direction="left" text="Back" locked={!hasPicks} onClick={toOverview} />
+      <NextButton skin={skin} direction="right" text="Finish" locked={!ready} glow={ready} onClick={finish} />
     </>
   );
 }

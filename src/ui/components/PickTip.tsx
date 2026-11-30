@@ -71,8 +71,8 @@ export function pressPickTip(
  * @param props.pick The pick being made: the numbers are at its level.
  */
 export function PickTip({ gd, skin, rules, pick }: { gd: GameData; skin: Skin; rules: BuildRules; pick: number }) {
-  const desc = useHover((h) => h.desc);
-  const power = desc?.p;
+  const description = useHover((h) => h.description);
+  const power = description?.p;
   const tipLevel = useTipLevel();
   const mouse = usePointer();
   const { phone } = useStage();
@@ -87,7 +87,7 @@ export function PickTip({ gd, skin, rules, pick }: { gd: GameData; skin: Skin; r
       power={power}
       x={mouse.current.x}
       y={mouse.current.y}
-      avoid={desc?.at}
+      avoid={description?.at}
       advanced={<AdvancedInfo gd={gd} at={rules.at} entry={entry} level={level} rules={rules} />}
     />
   );

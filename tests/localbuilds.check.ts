@@ -36,7 +36,7 @@ import { ImportProblem } from '../src/io/importproblem.ts';
 import { importParsed, parseMidsText, type MidsMap } from '../src/io/mids.ts';
 import { decodeShare, encodeShare } from '../src/io/share.ts';
 import { buildDigest } from './helpers/corpus.ts';
-import { dataDir, loadData, loadMidsMapFile, withHenchmen } from './helpers/data.ts';
+import { dataDirectory, loadData, loadMidsMapFile, withHenchmen } from './helpers/data.ts';
 import { digest, flatten } from './helpers/golden.ts';
 import { buildRecord } from './helpers/goldenbuilds.ts';
 import { localChanges, type LocalEntry, type LocalRecord } from './helpers/localbuilds.ts';
@@ -55,7 +55,7 @@ const SETTING = process.env.HCP_BUILD_CORPUS;
 // where the baseline is kept: in the repository's folder, so it is there on main and on a branch, and ignored by git
 const BASELINE = join(process.cwd(), '.localbuilds', 'baseline.json');
 // a folder to write the full record of some builds to (none: nothing is dumped), and which builds
-const DUMP_DIR = dumpDir();
+const DUMP_DIRECTORY = dumpDirectory();
 const DUMP_IDS = (process.env.HCP_LOCALBUILDS_IDS ?? '')
   .split(',')
   .map((id) => id.trim())
@@ -69,7 +69,7 @@ const MOST_LISTED = 20;
  * @return Its full path, or undefined when HCP_LOCALBUILDS_DUMP is not set.
  * @throws When the folder is inside the repository: the builds are not ours to commit.
  */
-function dumpDir(): string | undefined {
+function dumpDirectory(): string | undefined {
   const named = process.env.HCP_LOCALBUILDS_DUMP;
   if (!named) return undefined;
   const inside = relative(process.cwd(), resolve(named));
@@ -131,7 +131,7 @@ async function entryOf(
  */
 async function recordNow(dumpOnly: ReadonlySet<string>): Promise<{ record: LocalRecord; other: number }> {
   const gd = loadData();
-  if (existsSync(join(dataDir(), HENCHMEN_FOLDER, `${gd.core.manifest.dataVersion}.json`))) withHenchmen(gd);
+  if (existsSync(join(dataDirectory(), HENCHMEN_FOLDER, `${gd.core.manifest.dataVersion}.json`))) withHenchmen(gd);
   const map = loadMidsMapFile(gd.core.manifest.dataVersion);
   const entries: Record<string, LocalEntry> = {};
   let other = 0;
@@ -139,9 +139,9 @@ async function recordNow(dumpOnly: ReadonlySet<string>): Promise<{ record: Local
     const id = createHash('sha1').update(item.text).digest('hex').slice(0, 12);
     if (id in entries) continue;
     const entry = await entryOf(gd, map, item.text, (all) => {
-      if (!DUMP_DIR || !dumpOnly.has(id)) return;
-      mkdirSync(DUMP_DIR, { recursive: true });
-      writeFileSync(join(DUMP_DIR, `${id}.txt`), `${all.join('\n')}\n`);
+      if (!DUMP_DIRECTORY || !dumpOnly.has(id)) return;
+      mkdirSync(DUMP_DIRECTORY, { recursive: true });
+      writeFileSync(join(DUMP_DIRECTORY, `${id}.txt`), `${all.join('\n')}\n`);
     });
     if (entry) entries[id] = entry;
     else other++;
@@ -176,7 +176,8 @@ it.skipIf(WRITE)(
     let { record } = await recordNow(new Set(DUMP_IDS));
     const changes = localChanges(baseline.entries, record.entries);
     const differing = changes.flatMap((change) => change.ids);
-    if (DUMP_DIR && DUMP_IDS.length === 0 && differing.length > 0) ({ record } = await recordNow(new Set(differing)));
+    if (DUMP_DIRECTORY && DUMP_IDS.length === 0 && differing.length > 0)
+      ({ record } = await recordNow(new Set(differing)));
     console.log(
       `${Object.keys(record.entries).length} builds at ${record.commit}, against the baseline of ${baseline.commit}: ${differing.length} differ`,
     );

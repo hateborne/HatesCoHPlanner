@@ -624,7 +624,7 @@ function card(
     strength: v.strength,
     ctx: petCtxOf(cls, at, level, v.powers.modes, input.ownerCtx),
     vd: v.kind.vd,
-    grp: v.kind.grp,
+    group: v.kind.grp,
   });
 
   // attacks and other powers, as the power info lists them for the pet

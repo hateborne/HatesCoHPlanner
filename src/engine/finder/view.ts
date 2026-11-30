@@ -81,23 +81,23 @@ export function bonusChoices(gd: GameData, stats: FinderStats, atName: string): 
   const listed = new Map<string, StatChoice>();
   /** The kind of bonus a key is listed as one of, if its family is listed once. */
   const togetherOf = (key: string) => {
-    const fam = familyOf(key);
-    const name = fam === 'dmg' ? (gd.core.attribNames.Damage[Number(key.slice(4))]?.dn ?? '') : key;
-    if (fam === 'dmg' && /^heal/i.test(name)) return undefined;
-    const together = TOGETHER.find((t) => t.family === fam);
+    const family = familyOf(key);
+    const name = family === 'dmg' ? (gd.core.attribNames.Damage[Number(key.slice(4))]?.dn ?? '') : key;
+    if (family === 'dmg' && /^heal/i.test(name)) return undefined;
+    const together = TOGETHER.find((t) => t.family === family);
     return together && !together.skip?.(name) ? together : undefined;
   };
   for (const key of keys) {
-    const fam = familyOf(key);
-    const healing = fam === 'dmg' && /^heal/i.test(gd.core.attribNames.Damage[Number(key.slice(4))]?.dn ?? '');
+    const family = familyOf(key);
+    const healing = family === 'dmg' && /^heal/i.test(gd.core.attribNames.Damage[Number(key.slice(4))]?.dn ?? '');
     const together = togetherOf(key);
     // a family listed once: its first key carries it, and the Special and Unique damage types are no bonus at all
-    if (!healing && !together && TOGETHER.some((t) => t.family === fam)) continue;
-    if (together && listed.has(fam)) continue;
-    const section = SECTION_OF[healing ? 'heal' : fam];
+    if (!healing && !together && TOGETHER.some((t) => t.family === family)) continue;
+    if (together && listed.has(family)) continue;
+    const section = SECTION_OF[healing ? 'heal' : family];
     if (!section) continue;
     const choice: StatChoice = { key, label: together ? together.label : healing ? 'Healing' : statLabel(gd, key) };
-    if (together) listed.set(fam, choice);
+    if (together) listed.set(family, choice);
     bySection.set(section, [...(bySection.get(section) ?? []), choice]);
   }
   // every other key of a listed family that some archetype's list could name it by (a bonus gives it there)
@@ -198,16 +198,16 @@ export function pickablePowers(
 /** How the result lists are ordered. */
 export type FinderSort =
   | { by: 'default' } // by rank, each set's placements folded under its best one
-  | { by: 'power'; desc: boolean } // by the name of the power a swap goes into
-  | { by: 'slots'; desc: boolean }; // by the number of pieces of the set the power ends up with (the list's "x4")
+  | { by: 'power'; descending: boolean } // by the name of the power a swap goes into
+  | { by: 'slots'; descending: boolean }; // by the number of pieces of the set the power ends up with (the list's "x4")
 
 // the orders in the order a click on the sort label steps through them
 const SORT_STEPS: FinderSort[] = [
   { by: 'default' },
-  { by: 'power', desc: false },
-  { by: 'power', desc: true },
-  { by: 'slots', desc: false },
-  { by: 'slots', desc: true },
+  { by: 'power', descending: false },
+  { by: 'power', descending: true },
+  { by: 'slots', descending: false },
+  { by: 'slots', descending: true },
 ];
 
 /**
@@ -219,7 +219,7 @@ const SORT_STEPS: FinderSort[] = [
  */
 export function nextSort(sort: FinderSort): FinderSort {
   const at = SORT_STEPS.findIndex(
-    (s) => s.by === sort.by && (s.by === 'default' || (sort.by !== 'default' && s.desc === sort.desc)),
+    (s) => s.by === sort.by && (s.by === 'default' || (sort.by !== 'default' && s.descending === sort.descending)),
   );
   return SORT_STEPS[(at + 1) % SORT_STEPS.length]!;
 }
@@ -239,7 +239,7 @@ export function nextSort(sort: FinderSort): FinderSort {
  */
 export function sortSwaps<T extends RankedSwap>(gd: GameData, swaps: readonly T[], sort: FinderSort): T[] {
   if (sort.by === 'default') return swaps.slice();
-  const sign = sort.desc ? -1 : 1;
+  const sign = sort.descending ? -1 : 1;
   const name = (s: T) => gd.powerById.get(s.power)?.dn ?? '';
   const cmp = sort.by === 'power' ? (a: T, b: T) => name(a).localeCompare(name(b)) : (a: T, b: T) => a.count - b.count;
   return swaps

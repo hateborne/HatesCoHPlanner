@@ -27,8 +27,8 @@ export interface Skin {
   unselectable: ElemColors;
   title: [string, string]; // heading gradient (top, bottom)
   heading: [string, string]; // set headings: setHeadingFontFromSkin(1) (uiUtilMenu.c)
-  desc: string; // level-up description text (uiLevelPower.c gTextAttr)
-  poolDesc: string; // pool picker description text (uiPowers.c gSmallTextAttr)
+  description: string; // level-up description text (uiLevelPower.c gTextAttr)
+  poolDescription: string; // pool picker description text (uiPowers.c gSmallTextAttr)
   poolHeader: string; // drawMenuHeader bottom color ("POOL POWERS")
   menuBorder: string;
   button: [string, string]; // the planner's own buttons (.info-button): gradient top, bottom (also the glow)
@@ -97,8 +97,8 @@ export const SKINS: Record<SkinName, Skin> = {
     unselectable: grey,
     title: ['#ffff00', '#ffa500'],
     heading: ['#ffff00', '#ffa500'],
-    desc: '#48ff48',
-    poolDesc: '#00ff00',
+    description: '#48ff48',
+    poolDescription: '#00ff00',
     poolHeader: '#88b6ff',
     menuBorder: rgba(0x4f94ffff),
     button: ['#1f6dff', '#0a3fb5'],
@@ -130,8 +130,8 @@ export const SKINS: Record<SkinName, Skin> = {
     unselectable: grey,
     title: ['#ffff00', '#ffa500'],
     heading: ['#ffff00', '#ffa500'],
-    desc: '#48ff48',
-    poolDesc: '#ff8800',
+    description: '#48ff48',
+    poolDescription: '#ff8800',
     poolHeader: '#aaaaaa',
     menuBorder: rgba(0xff944fff),
     // the skin's own bar colours: selected meat over standard meat
@@ -164,8 +164,8 @@ export const SKINS: Record<SkinName, Skin> = {
     unselectable: { ...grey, text2: rgba(0x8fa1b8ff) },
     title: ['#ffffff', '#c8c8c8'],
     heading: ['#ffffff', '#ffffff'],
-    desc: '#e8cc4c',
-    poolDesc: '#e8cc4c',
+    description: '#e8cc4c',
+    poolDescription: '#e8cc4c',
     poolHeader: '#ffffff',
     menuBorder: rgba(CLR_GREY),
     // the skin's own bar colours: selected meat over standard meat
@@ -182,7 +182,7 @@ export const CLR_SHADOW = rgba(0x0000007a);
 export const CLR_HIGH = rgba(0xffffff88); // CLR_HIGH: the meat highlight strips
 export const CLR_CBLOW = rgba(0x00000093);
 export const CLR_CRDS = rgba(0x000000bf);
-export const CLR_DESC = rgba(0x48ff48ff);
+export const CLR_DESCRIPTION = rgba(0x48ff48ff);
 
 /**
  * URL of an exported UI texture, e.g. ui('creation/common/checkbar/checkbar_meat_base_mid', skin).

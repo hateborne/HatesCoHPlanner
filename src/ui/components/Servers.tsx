@@ -15,7 +15,7 @@ import { useStage } from './Stage.tsx';
 import { POPUP_LAYER } from '../floating.ts';
 
 /** @return A server's logo URL. */
-const logoSrc = (s: GameServer) => `${import.meta.env.BASE_URL}${s.logo}`;
+const logoSource = (s: GameServer) => `${import.meta.env.BASE_URL}${s.logo}`;
 
 /**
  * Open the server list from the logo on New Build, and show the server picked there. A build in
@@ -78,7 +78,7 @@ export function ServerLogo({
       style={{ left: x, top: y, width: w, height: h, cursor: active ? 'pointer' : 'default', zIndex: 40 }}
     >
       <img
-        src={logoSrc(server)}
+        src={logoSource(server)}
         alt={server.label}
         draggable={false}
         style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
@@ -193,11 +193,11 @@ function ServerList({
   const h = textTop + textH + rowsH + btnH;
   const x = (stage.w - w) / 2;
   const y = Math.max(12, (stage.h - h) / 2);
-  const def = defaultServer();
+  const fallbackServer = defaultServer();
   const text = cancellable
     ? SERVERS.length > 1
       ? `Each server has its own archetypes, powers and enhancements, so picking another server clears the archetype and power sets chosen here${hasBuild ? ', and your current build (you are asked first)' : ''}.`
-      : `The planner covers ${def.label} for now. Other servers are added once their game data is in.`
+      : `The planner covers ${fallbackServer.label} for now. Other servers are added once their game data is in.`
     : `Which server do you play on? Each server has its own powers and enhancements.${resume ? '\nPick one to start a new build, or continue where you left off.' : ''}`;
   const rowTop = y + textTop + textH;
   const rowLeft = phone ? x + pad : x + (w - (n * TILE.w + (n - 1) * TILE.gap)) / 2;
@@ -256,7 +256,7 @@ function ServerList({
               style={{ left: tx, top: ty, width: tileW, height: tileH }}
             >
               <img
-                src={logoSrc(s)}
+                src={logoSource(s)}
                 alt=""
                 draggable={false}
                 style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}

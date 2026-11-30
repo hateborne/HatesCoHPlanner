@@ -13,12 +13,12 @@ import { RECIPES_FOLDER } from '../src/data/recipes.ts';
 import { DEFAULT_SERVER, serverById, SERVERS, versionServer } from '../src/data/servers.ts';
 import { decodeShare } from '../src/io/share.ts';
 import { shareServer } from '../src/state/store.ts';
-import { dataDir, loadVersionIndex } from './helpers/data.ts';
+import { dataDirectory, loadVersionIndex } from './helpers/data.ts';
 
 const homecoming = serverById('homecoming')!;
 const thunderspy = serverById('thunderspy')!;
-const HC = loadVersionIndex();
-const TS = loadVersionIndex('thunderspy');
+const HOMECOMING_VERSIONS = loadVersionIndex();
+const THUNDERSPY_VERSIONS = loadVersionIndex('thunderspy');
 
 // a real Blaster link made before links carried a version (the one tests/hardening.test.ts keeps)
 const OLD =
@@ -43,23 +43,27 @@ afterEach(() => {
 
 describe('the server a share code opens on', () => {
   it("opens a code at its own server's address", () => {
-    expect(shareServer({ server: thunderspy }, TS.default)).toBe('thunderspy');
-    expect(shareServer({ server: homecoming }, HC.default)).toBe('homecoming');
+    expect(shareServer({ server: thunderspy }, THUNDERSPY_VERSIONS.default)).toBe('thunderspy');
+    expect(shareServer({ server: homecoming }, HOMECOMING_VERSIONS.default)).toBe('homecoming');
   });
 
   it('opens a bare code on the server its version belongs to', () => {
-    expect(shareServer({}, TS.default)).toBe('thunderspy');
-    expect(shareServer({}, HC.default)).toBe('homecoming');
+    expect(shareServer({}, THUNDERSPY_VERSIONS.default)).toBe('thunderspy');
+    expect(shareServer({}, HOMECOMING_VERSIONS.default)).toBe('homecoming');
   });
 
   it("refuses a code whose version is another server's than the address names", () => {
-    expect(() => shareServer({ server: homecoming }, TS.default)).toThrow(/made on Thunderspy's game data/);
-    expect(() => shareServer({ server: thunderspy }, HC.default)).toThrow(/made on Homecoming's game data/);
+    expect(() => shareServer({ server: homecoming }, THUNDERSPY_VERSIONS.default)).toThrow(
+      /made on Thunderspy's game data/,
+    );
+    expect(() => shareServer({ server: thunderspy }, HOMECOMING_VERSIONS.default)).toThrow(
+      /made on Homecoming's game data/,
+    );
   });
 
   it('opens a Homecoming version the site no longer lists on Homecoming, with nothing downloaded', () => {
     // i28p3m (the approximate Issue 28, Page 3) was removed; its links open on the default with a note
-    expect(HC.versions.some((v) => v.id === 'i28p3m')).toBe(false);
+    expect(HOMECOMING_VERSIONS.versions.some((v) => v.id === 'i28p3m')).toBe(false);
     expect(shareServer({}, 'i28p3m')).toBe('homecoming');
     expect(shareServer({ server: homecoming }, 'i28p3m')).toBe('homecoming');
   });
@@ -89,7 +93,7 @@ describe('version id prefixes', () => {
   it('give every published version, and every version folder, to its own server', () => {
     for (const s of SERVERS) {
       const index = loadVersionIndex(s.id);
-      const folders = readdirSync(dataDir(s.id), { withFileTypes: true })
+      const folders = readdirSync(dataDirectory(s.id), { withFileTypes: true })
         // a server's folders of side files (pseudo-pets, real pets, power-info extras, recipes, the
         // finder's statistics) sit beside its version folders and are none
         .filter(

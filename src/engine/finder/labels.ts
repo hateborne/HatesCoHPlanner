@@ -51,9 +51,9 @@ const DEBUFF: Record<string, string> = {
  * @return "Smashing (Dmg Res)", "Ranged (Def)", "Knockback (Status Prot)", "Run Speed (Debuff Res)", "Recharge".
  */
 export function statLabel(gd: GameData, key: string): string {
-  const [fam, rest = ''] = key.split('.');
+  const [family, rest = ''] = key.split('.');
   const named = (list: { dn: string }[]) => (list[Number(rest)]?.dn ?? rest).replace(/_/g, ' ');
-  switch (fam) {
+  switch (family) {
     case 'def':
       return `${named(gd.core.attribNames.Defense)} (Def)`;
     case 'res':

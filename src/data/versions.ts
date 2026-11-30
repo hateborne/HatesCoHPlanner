@@ -48,9 +48,9 @@ export async function loadVersions(root: string, watch?: Watch): Promise<GameVer
     ? v.versions.filter((x) => x && typeof x.id === 'string' && /^[\w.-]+$/.test(x.id))
     : [];
   if (!list.length) throw new Error('the game version list is empty');
-  const def = list.some((x) => x.id === v.default) ? v.default! : list[0]!.id;
+  const defaultVersionId = list.some((x) => x.id === v.default) ? v.default! : list[0]!.id;
   return {
-    default: def,
+    default: defaultVersionId,
     versions: list.map((x) => ({
       id: x.id,
       label: typeof x.label === 'string' ? x.label : x.id,
@@ -163,11 +163,11 @@ function preferExact(a: GameVersion, b: GameVersion): number {
  * @return The version to open on, and whether that moves the build to another patch.
  */
 export function importTarget(vs: GameVersions, made: MadeOn | undefined): { version: GameVersion; move: boolean } {
-  const def = vs.versions.find((v) => v.id === vs.default)!;
+  const defaultVersion = vs.versions.find((v) => v.id === vs.default)!;
   const own = made?.version && vs.versions.find((v) => v.id === made.version);
   if (own) return { version: own, move: false };
   const want = made && patchOrder(made.patch);
-  if (!made || !want) return { version: def, move: false };
+  if (!made || !want) return { version: defaultVersion, move: false };
   const ordered = vs.versions
     .map((v) => ({ v, o: patchOrder(patchOf(v)) }))
     .filter((x): x is { v: GameVersion; o: [number, number] } => !!x.o)
@@ -179,7 +179,7 @@ export function importTarget(vs: GameVersions, made: MadeOn | undefined): { vers
   const newer = ordered.find((x) => (made.before ? comparePatch(x.o, want) >= 0 : comparePatch(x.o, want) > 0));
   if (newer) return { version: newer.v, move: true };
   const newest = ordered[ordered.length - 1];
-  if (!newest) return { version: def, move: false };
+  if (!newest) return { version: defaultVersion, move: false };
   const top = ordered.filter((x) => comparePatch(x.o, newest.o) === 0).sort((a, b) => preferExact(a.v, b.v))[0]!;
   return { version: top.v, move: true };
 }

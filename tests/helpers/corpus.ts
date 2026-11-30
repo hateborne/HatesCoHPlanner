@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { digest } from './golden.ts';
 
 // where the corpus is kept
-export const CORPUS_DIR = join(process.cwd(), 'tests', 'fixtures', 'corpus');
+export const CORPUS_DIRECTORY = join(process.cwd(), 'tests', 'fixtures', 'corpus');
 
 /** A share link some releases wrote for a build, and the build they themselves opened it as. */
 export interface LinkVariant {
@@ -69,7 +69,7 @@ export function buildDigest(build: unknown): string {
  * @return Its content; an empty corpus when there is no such file yet.
  */
 export function readCorpus<Variant>(file: string): Corpus<Variant> {
-  const path = join(CORPUS_DIR, file);
+  const path = join(CORPUS_DIRECTORY, file);
   return existsSync(path) ? (JSON.parse(readFileSync(path, 'utf-8')) as Corpus<Variant>) : {};
 }
 
@@ -88,7 +88,7 @@ export function writeCorpus<Variant>(file: string, corpus: Corpus<Variant>): voi
     );
     return ` ${JSON.stringify(version)}: {\n${names.join(',\n')}\n }`;
   });
-  const path = join(CORPUS_DIR, file);
+  const path = join(CORPUS_DIRECTORY, file);
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, `{\n${versions.join(',\n')}\n}\n`);
 }

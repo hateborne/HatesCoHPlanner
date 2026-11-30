@@ -324,7 +324,7 @@ function Diff({
     !active.length &&
     !others.some((p) => p.gains.length || p.losses.length)
   )
-    return <div className="desc-text">No change in the totals.</div>;
+    return <div className="description-text">No change in the totals.</div>;
   const afar = (side: 'gains' | 'losses') =>
     others
       .filter((p) => p[side].length)
@@ -526,9 +526,9 @@ function SearchForm({
     setQuery({ extra: [...new Set(extra)].filter((k) => k !== query.main?.stat) });
   };
   const statOptions = (taken: (string | undefined)[]) =>
-    sections.map((sec) => (
-      <optgroup key={sec.title} label={sec.title} style={option}>
-        {sec.stats.map((c) => (
+    sections.map((section) => (
+      <optgroup key={section.title} label={section.title} style={option}>
+        {section.stats.map((c) => (
           <option key={c.key} value={c.key} disabled={taken.includes(c.key)} style={option}>
             {c.label}
           </option>
@@ -795,10 +795,10 @@ function SortLabel({ phone }: { phone: boolean }) {
     sort.by === 'default'
       ? 'by rank'
       : sort.by === 'power'
-        ? sort.desc
+        ? sort.descending
           ? 'by power, Z to A'
           : 'by power, A to Z'
-        : sort.desc
+        : sort.descending
           ? 'most slots first'
           : 'fewest slots first';
   const arrow = phone ? 16 : 13;
@@ -828,7 +828,7 @@ function SortLabel({ phone }: { phone: boolean }) {
         // the scroll bars' arrows (GameScroll)
         <span style={{ position: 'relative', display: 'inline-block', width: arrow, height: arrow }}>
           <Sprite
-            src={ui(`hud/map/map_zoom_${sort.desc ? 'down' : 'up'}arrow`)}
+            source={ui(`hud/map/map_zoom_${sort.descending ? 'down' : 'up'}arrow`)}
             x={0}
             y={0}
             w={arrow}
@@ -879,8 +879,8 @@ function ResultList({ gd, phone, hasSlots }: { gd: GameData; phone: boolean; has
   );
   const sets = useMemo(() => bySet(found), [found]);
   const keptShown = useMemo(() => sortSwaps(gd, kept, sort), [gd, kept, sort]);
-  if (loading) return <div className="desc-text">Loading the build statistics...</div>;
-  if (problem) return <div className="desc-text">{problem}</div>;
+  if (loading) return <div className="description-text">Loading the build statistics...</div>;
+  if (problem) return <div className="description-text">{problem}</div>;
 
   /**
    * Tick or untick a swap's box. Its row then moves between the lists with no mouseleave, so the
@@ -914,7 +914,7 @@ function ResultList({ gd, phone, hasSlots }: { gd: GameData; phone: boolean; has
   let results: ReactNode;
   if (!result) {
     results = (
-      <div className="desc-text">
+      <div className="description-text">
         {busy ? (
           <SearchLabel idle="" />
         ) : (
@@ -923,10 +923,10 @@ function ResultList({ gd, phone, hasSlots }: { gd: GameData; phone: boolean; has
       </div>
     );
   } else if (result.problem) {
-    results = <div className="desc-text">{result.problem}</div>;
+    results = <div className="description-text">{result.problem}</div>;
   } else if (!result.swaps.length) {
     results = (
-      <div className="desc-text">
+      <div className="description-text">
         {hasSlots
           ? 'Nothing found. Try another priority, or let more kinds of sets in.'
           : 'This build has no enhancement slots a set could go into yet.'}
@@ -1095,7 +1095,7 @@ function Detail({
   }
   if (!kept.length) {
     return (
-      <div className="desc-text">
+      <div className="description-text">
         {summary ? <Note /> : null}
         {phone
           ? 'Tap a result to see its net gains and losses. Tick its box to keep it.'

@@ -68,8 +68,9 @@ describe('archetype inherents', () => {
   });
 
   it('lists one inherent per Thunderspy archetype', () => {
-    const ts = loadData(undefined, 'thunderspy');
-    for (const at of ts.core.archetypes) expect([at.n, shown(ts, build(ts, at.n)).length]).toEqual([at.n, 1]);
+    const thunderspyGd = loadData(undefined, 'thunderspy');
+    for (const at of thunderspyGd.core.archetypes)
+      expect([at.n, shown(thunderspyGd, build(thunderspyGd, at.n)).length]).toEqual([at.n, 1]);
   });
 
   it('counts the inherent whatever switch an older link stores, and leaves the switch out of new links', async () => {

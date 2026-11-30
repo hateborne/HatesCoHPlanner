@@ -84,7 +84,7 @@ function PhoneTip({
             {n}
           </div>
         ))}
-        <SlotDetails gd={gd} power={press.entry.power} longColor={skin.desc} />
+        <SlotDetails gd={gd} power={press.entry.power} longColor={skin.description} />
         <div style={{ borderTop: '1px solid #6d7fd8', margin: '0.8em 0' }} />
         <AdvancedInfo gd={gd} at={at} entry={press.entry} level={level} rules={rules} />
       </>

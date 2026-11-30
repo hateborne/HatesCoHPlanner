@@ -48,7 +48,7 @@ export function SupportDialog({ skin, onClose }: { skin: Skin; onClose: () => vo
             left: 28,
             top: 22,
             width: w - 56,
-            color: skin.desc,
+            color: skin.description,
             fontFamily: "'Montreal'",
             fontSize: px,
             lineHeight: `${Math.round(1.3 * px)}px`,

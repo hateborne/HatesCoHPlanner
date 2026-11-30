@@ -13,7 +13,7 @@ import { serverById } from '../src/data/servers.ts';
 import type { Effect, Mod, PetsFile, Power } from '../src/data/types.ts';
 import { powerInfo, segText } from '../src/engine/powerinfo.ts';
 import { evalRequires, type EvalContext } from '../src/engine/requires.ts';
-import { dataDir, loadData, loadVersionIndex } from './helpers/data.ts';
+import { dataDirectory, loadData, loadVersionIndex } from './helpers/data.ts';
 
 const L50 = 49;
 
@@ -419,7 +419,7 @@ describe("ExecutePower (the client's getTotalDamage counts what a power executes
 
 describe('the pets file is taken only whole and well formed', () => {
   const raw = (): Record<string, unknown> =>
-    JSON.parse(readFileSync(join(dataDir(), PETS_FOLDER, 'i28p4.json'), 'utf-8'));
+    JSON.parse(readFileSync(join(dataDirectory(), PETS_FOLDER, 'i28p4.json'), 'utf-8'));
   const fresh = () => {
     const gd = loadData('i28p4');
     return new GameData({
@@ -535,12 +535,12 @@ describe('loading the pet file never holds up a build', () => {
         .split('?')[0]!
         .replace(/^.*?\/data\//, '');
       if (path.startsWith(`${PETS_FOLDER}/`)) return pets(path);
-      return new Response(readFileSync(join(dataDir(), path)));
+      return new Response(readFileSync(join(dataDirectory(), path)));
     });
   afterEach(() => vi.unstubAllGlobals());
 
   it('attaches the file when it arrives', async () => {
-    serve(async (path) => new Response(readFileSync(join(dataDir(), path))));
+    serve(async (path) => new Response(readFileSync(join(dataDirectory(), path))));
     const gd = await loadGameData(server, '/x/', version);
     await vi.waitFor(() => expect(gd.pets?.pets['Brute_Defense.Fiery_Aura.Burn']).toBeDefined());
   });
@@ -568,7 +568,7 @@ describe('loading the pet file never holds up a build', () => {
       const path = String(url)
         .split('?')[0]!
         .replace(/^.*?\/data\//, '');
-      return new Response(readFileSync(join(dataDir(), path)));
+      return new Response(readFileSync(join(dataDirectory(), path)));
     });
     await loadGameData(server, '/x/', version);
     expect(asked).toContain(`/x/data/${PETS_FOLDER}/i28p4.json?v=${version.hash}`);

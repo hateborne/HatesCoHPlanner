@@ -27,7 +27,7 @@ import type { Build } from '../src/engine/build.ts';
 import { checkBuild } from '../src/engine/validate.ts';
 import type { MidsMap } from '../src/io/mids.ts';
 import { decodeShare, encodeShare } from '../src/io/share.ts';
-import { dataDir, loadData, loadVersionIndex, withHenchmen } from './helpers/data.ts';
+import { dataDirectory, loadData, loadVersionIndex, withHenchmen } from './helpers/data.ts';
 import { fixtureNames, importFixture } from './helpers/fixtures.ts';
 import { digest, flatten, lineChanges } from './helpers/golden.ts';
 import {
@@ -47,14 +47,14 @@ declare module 'vitest' {
   }
 }
 
-const GOLDEN_DIR = join(process.cwd(), 'tests', 'fixtures', 'golden');
+const GOLDEN_DIRECTORY = join(process.cwd(), 'tests', 'fixtures', 'golden');
 // the files every version's folder holds, beside its full/ folder
 const FILES = ['builds.json', 'digests.json', 'powerinfo.json', 'unslotted.json'] as const;
 // whether this run writes the numbers. Only the write config says so: a variable left set in a
 // shell could turn `npm test` into a run that rewrites everything and checks nothing.
 const WRITE = inject('goldenWrite') === true;
 // a folder to write every record in full to, digests' records included (none: nothing is dumped)
-const DUMP_DIR = dumpDir();
+const DUMP_DIRECTORY = dumpDirectory();
 // a build opened and recorded takes tens of milliseconds, and there are hundreds
 const TIMEOUT_MS = 10 * 60_000;
 // what a failed comparison says after its differences
@@ -66,7 +66,7 @@ const HOW_TO =
 interface Target {
   server: GameServer; // the server the version belongs to
   version: string; // the game version id
-  dir: string; // tests/fixtures/golden/<server>/<version>
+  directory: string; // tests/fixtures/golden/<server>/<version>
 }
 
 /** Everything the write run puts in a version's folder, worked out before any file is touched. */
@@ -85,7 +85,7 @@ interface Written {
  * @throws When the folder is inside the repository: its files would sit beside tracked ones, one
  *   `git add` from being committed.
  */
-function dumpDir(): string | undefined {
+function dumpDirectory(): string | undefined {
   const named = process.env.HCP_GOLDEN_DUMP;
   if (!named) return undefined;
   const inside = relative(process.cwd(), resolve(named));
@@ -103,14 +103,14 @@ function targets(): Target[] {
   const out: Target[] = [];
   for (const server of SERVERS) {
     const index = loadVersionIndex(server.id);
-    const serverDir = join(GOLDEN_DIR, server.id);
-    const others = existsSync(serverDir)
-      ? readdirSync(serverDir).filter(
+    const serverDirectory = join(GOLDEN_DIRECTORY, server.id);
+    const others = existsSync(serverDirectory)
+      ? readdirSync(serverDirectory).filter(
           (name) => name !== index.default && index.versions.some((version) => version.id === name),
         )
       : [];
     for (const version of [index.default, ...others.sort()])
-      out.push({ server, version, dir: join(serverDir, version) });
+      out.push({ server, version, directory: join(serverDirectory, version) });
   }
   return out;
 }
@@ -167,7 +167,7 @@ function isDefault(target: Target): boolean {
  */
 function dataOf(target: Target): GameData {
   const gd = loadData(target.version, target.server.id);
-  const hasHenchmen = existsSync(join(dataDir(target.server.id), HENCHMEN_FOLDER, `${target.version}.json`));
+  const hasHenchmen = existsSync(join(dataDirectory(target.server.id), HENCHMEN_FOLDER, `${target.version}.json`));
   return hasHenchmen ? withHenchmen(gd, target.server.id) : gd;
 }
 
@@ -203,9 +203,9 @@ const dumped = new Set<string>();
  * @param lines The record's lines.
  */
 function dump(target: Target, name: string, lines: readonly string[]): void {
-  if (!DUMP_DIR) return;
+  if (!DUMP_DIRECTORY) return;
   const cut = name.lastIndexOf('/');
-  const path = join(DUMP_DIR, target.server.id, target.version, `${name.slice(0, cut).replace(/\//g, '-')}.txt`);
+  const path = join(DUMP_DIRECTORY, target.server.id, target.version, `${name.slice(0, cut).replace(/\//g, '-')}.txt`);
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, `${lines.map((line) => `${name.slice(cut + 1)} | ${line}`).join('\n')}\n`, {
     flag: dumped.has(path) ? 'a' : 'w',
@@ -302,7 +302,7 @@ async function withMissingBuilds(target: Target, recorded: Record<string, string
   };
   const forum = forumBuilds(target);
   if (forum.size > 0) {
-    const mapPath = join(dataDir(target.server.id), target.version, 'mids-map.json');
+    const mapPath = join(dataDirectory(target.server.id), target.version, 'mids-map.json');
     if (!existsSync(mapPath)) throw new Error(`${target.version} has no mids-map.json to import the forum builds with`);
     const map = JSON.parse(readFileSync(mapPath, 'utf-8')) as MidsMap;
     for (const [name, file] of forum)
@@ -373,14 +373,14 @@ describe.runIf(WRITE)('golden numbers, written again', () => {
       // everything is worked out first: a run that fails part way leaves the folder as it was
       const written = await workOut(
         target,
-        await withMissingBuilds(target, readJson<Record<string, string>>(join(target.dir, 'builds.json')) ?? {}),
+        await withMissingBuilds(target, readJson<Record<string, string>>(join(target.directory, 'builds.json')) ?? {}),
       );
-      writeJson(join(target.dir, 'builds.json'), written.builds);
-      rmSync(join(target.dir, 'full'), { recursive: true, force: true });
-      for (const [name, lines] of written.full) writeLines(join(target.dir, 'full', fullName(name)), lines);
-      writeJson(join(target.dir, 'digests.json'), written.digests);
-      writeJson(join(target.dir, 'powerinfo.json'), written.info);
-      writeJson(join(target.dir, 'unslotted.json'), written.unslotted);
+      writeJson(join(target.directory, 'builds.json'), written.builds);
+      rmSync(join(target.directory, 'full'), { recursive: true, force: true });
+      for (const [name, lines] of written.full) writeLines(join(target.directory, 'full', fullName(name)), lines);
+      writeJson(join(target.directory, 'digests.json'), written.digests);
+      writeJson(join(target.directory, 'powerinfo.json'), written.info);
+      writeJson(join(target.directory, 'unslotted.json'), written.unslotted);
       expect(Object.keys(written.builds).length).toBeGreaterThan(0);
     },
     6 * TIMEOUT_MS,
@@ -390,18 +390,18 @@ describe.runIf(WRITE)('golden numbers, written again', () => {
 describe.skipIf(WRITE)('golden numbers', () => {
   it("are on record for every server's default game version, and for no folder that is not a listed version", () => {
     const missing = SERVERS.map((server) => join(server.id, loadVersionIndex(server.id).default)).filter(
-      (folder) => !FILES.every((file) => existsSync(join(GOLDEN_DIR, folder, file))),
+      (folder) => !FILES.every((file) => existsSync(join(GOLDEN_DIRECTORY, folder, file))),
     );
     expect(
       missing,
       'no golden numbers for these versions: write them (npx vitest run --config tests/goldenwrite.config.ts) and commit the new folder',
     ).toEqual([]);
     // a folder nothing checks would look like cover it does not give
-    const strays = readdirSync(GOLDEN_DIR).flatMap((serverId) => {
+    const strays = readdirSync(GOLDEN_DIRECTORY).flatMap((serverId) => {
       const server = SERVERS.find((candidate) => candidate.id === serverId);
       if (!server) return [serverId];
       const listed = loadVersionIndex(server.id).versions.map((version) => version.id);
-      return readdirSync(join(GOLDEN_DIR, serverId))
+      return readdirSync(join(GOLDEN_DIRECTORY, serverId))
         .filter((folder) => !listed.includes(folder))
         .map((folder) => join(serverId, folder));
     });
@@ -410,7 +410,7 @@ describe.skipIf(WRITE)('golden numbers', () => {
 
   describe.each(targets())('$server.label $version', (target) => {
     // the version's builds as they are on record, by name
-    const recorded = () => readJson<Record<string, string>>(join(target.dir, 'builds.json')) ?? {};
+    const recorded = () => readJson<Record<string, string>>(join(target.directory, 'builds.json')) ?? {};
 
     it('hold every build the sweep, the forum fixtures and the links on record call for', async () => {
       const names = new Set(Object.keys(recorded()));
@@ -441,12 +441,14 @@ describe.skipIf(WRITE)('golden numbers', () => {
         const files: string[] = [];
         await eachRecord(target, recorded(), keptInFull, (name, _build, lines) => {
           files.push(fullName(name));
-          const changes = lineChanges(readLines(join(target.dir, 'full', fullName(name))) ?? [], lines);
+          const changes = lineChanges(readLines(join(target.directory, 'full', fullName(name))) ?? [], lines);
           if (changes.length > 0) changed[name] = changes;
         });
         expect(changed, HOW_TO).toEqual({});
         // and no file is left over from a build that is no longer on record
-        const onDisk = existsSync(join(target.dir, 'full')) ? readdirSync(join(target.dir, 'full')).sort() : [];
+        const onDisk = existsSync(join(target.directory, 'full'))
+          ? readdirSync(join(target.directory, 'full')).sort()
+          : [];
         expect(onDisk).toEqual(files.sort());
       },
       TIMEOUT_MS,
@@ -464,7 +466,7 @@ describe.skipIf(WRITE)('golden numbers', () => {
             now[name] = digest(lines);
           },
         );
-        const onRecord = readJson<Record<string, string>>(join(target.dir, 'digests.json')) ?? {};
+        const onRecord = readJson<Record<string, string>>(join(target.directory, 'digests.json')) ?? {};
         const changed = [...new Set([...Object.keys(onRecord), ...Object.keys(now)])].filter(
           (name) => onRecord[name] !== now[name],
         );
@@ -477,7 +479,9 @@ describe.skipIf(WRITE)('golden numbers', () => {
       "give every power's info the numbers on record, for every archetype that can own it",
       () => {
         const now = infoDigests(dataOf(target), (name, lines) => dump(target, name, lines));
-        expect(infoChanges(readJson<InfoDigests>(join(target.dir, 'powerinfo.json')) ?? {}, now), HOW_TO).toEqual([]);
+        expect(infoChanges(readJson<InfoDigests>(join(target.directory, 'powerinfo.json')) ?? {}, now), HOW_TO).toEqual(
+          [],
+        );
       },
       TIMEOUT_MS,
     );
@@ -489,7 +493,7 @@ describe.skipIf(WRITE)('golden numbers', () => {
         const opened: Build[] = [];
         for (const [name, code] of Object.entries(recorded())) opened.push(await openBuild(gd, target, name, code));
         expect(unslottedBoostsets(gd, opened), HOW_TO).toEqual(
-          readJson<string[]>(join(target.dir, 'unslotted.json')) ?? [],
+          readJson<string[]>(join(target.directory, 'unslotted.json')) ?? [],
         );
       },
       TIMEOUT_MS,

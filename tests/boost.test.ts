@@ -17,21 +17,21 @@ const SMASHING = 0;
 const FIRE = 8;
 
 /** A new level-50 build of an archetype and its two sets. */
-function build(d: GameData, at: string, primary: string, secondary: string): Build {
+function build(serverGd: GameData, at: string, primary: string, secondary: string): Build {
   return newBuild({
-    dataVersion: d.core.manifest.dataVersion,
-    at: d.archetypeByName.get(at.toLowerCase())!.id,
-    origin: d.core.origins[0]!.id,
+    dataVersion: serverGd.core.manifest.dataVersion,
+    at: serverGd.archetypeByName.get(at.toLowerCase())!.id,
+    origin: serverGd.core.origins[0]!.id,
     alignment: 'Hero',
-    primary: sid(d, primary),
-    secondary: sid(d, secondary),
-    pickCount: d.core.schedule.power.length,
+    primary: sid(serverGd, primary),
+    secondary: sid(serverGd, secondary),
+    pickCount: serverGd.core.schedule.power.length,
   });
 }
 /** Put a power in pick i, unslotted, with its totals switch. */
-function put(d: GameData, b: Build, i: number, power: string, on?: boolean): void {
-  const level = d.core.schedule.power[i]!;
-  b.picks[i] = { power: pid(d, power), level, slots: [{ level, enh: undefined }], on };
+function put(serverGd: GameData, b: Build, i: number, power: string, on?: boolean): void {
+  const level = serverGd.core.schedule.power[i]!;
+  b.picks[i] = { power: pid(serverGd, power), level, slots: [{ level, enh: undefined }], on };
 }
 /** A Fire/Fire Brute with Scorch, Build Up and Fiery Embrace, the two clicks switched as given. */
 function brute(buildUp?: boolean, embrace?: boolean): Build {
@@ -41,18 +41,18 @@ function brute(buildUp?: boolean, embrace?: boolean): Build {
   put(gd, b, 3, 'Brute_Defense.Fiery_Aura.Fiery_Embrace', embrace);
   return b;
 }
-const boostOf = (b: Build, d: GameData = gd) => damageBoost(d, new BuildRules(d, b), L50);
+const boostOf = (b: Build, serverGd: GameData = gd) => damageBoost(serverGd, new BuildRules(serverGd, b), L50);
 /** A power's info in a build: its stats rows as { label: text }, its effect lines and its numbers. */
-function info(b: Build, power: string, enh: Map<number, number> | null = new Map(), d: GameData = gd) {
-  const rules = new BuildRules(d, b);
+function info(b: Build, power: string, enh: Map<number, number> | null = new Map(), serverGd: GameData = gd) {
+  const rules = new BuildRules(serverGd, b);
   const pi = powerInfo(
-    d,
+    serverGd,
     rules.at,
-    d.powerByName.get(power.toLowerCase())!,
+    serverGd.powerByName.get(power.toLowerCase())!,
     L50,
     enh,
     undefined,
-    damageBoost(d, rules, L50),
+    damageBoost(serverGd, rules, L50),
   );
   return {
     rows: Object.fromEntries(pi.stats.map((r) => [r.label, segText(r.value)])),
@@ -292,13 +292,13 @@ describe('powerInfo with damage boosts', () => {
 
 describe('Thunderspy', () => {
   it('Build Up switched on boosts a Thunderspy build the same way', () => {
-    const ts = loadData(undefined, 'thunderspy');
-    const b = build(ts, 'Class_Brute', 'Brute_Melee.Fiery_Melee', 'Brute_Defense.Fiery_Aura');
-    put(ts, b, 0, 'Brute_Melee.Fiery_Melee.Scorch');
-    put(ts, b, 2, 'Brute_Melee.Fiery_Melee.Build_Up', true);
-    const bo = boostOf(b, ts);
+    const thunderspyGd = loadData(undefined, 'thunderspy');
+    const b = build(thunderspyGd, 'Class_Brute', 'Brute_Melee.Fiery_Melee', 'Brute_Defense.Fiery_Aura');
+    put(thunderspyGd, b, 0, 'Brute_Melee.Fiery_Melee.Scorch');
+    put(thunderspyGd, b, 2, 'Brute_Melee.Fiery_Melee.Build_Up', true);
+    const bo = boostOf(b, thunderspyGd);
     expect(bo.str.get(FIRE)!).toBeGreaterThan(0);
-    const n = info(b, 'Brute_Melee.Fiery_Melee.Scorch', new Map(), ts).numbers;
+    const n = info(b, 'Brute_Melee.Fiery_Melee.Scorch', new Map(), thunderspyGd).numbers;
     expect(n.damageBoosted).toBeCloseTo(n.damage.base * (1 + bo.str.get(FIRE)!), 4);
   });
 });
