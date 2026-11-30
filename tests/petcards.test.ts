@@ -66,10 +66,10 @@ const pickOf = (build: Build, power: string) => build.picks.find((p) => p?.power
 /** @return A henchman minion's maximum hit points at level 50, from its class. */
 const minionHp = () => GameData.attrAt(gd.henchmen!.classes['Class_Henchman_Minion']!.max!, 'HitPoints', 49);
 /** @return A card's defense line of a type ("Melee"). */
-const defLine = (c: PetCard, label: string) =>
+const defenseLine = (c: PetCard, label: string) =>
   [...c.stats.lines.values()].find((l) => l.key.startsWith('def.') && l.label === label);
 /** @return The damage types a card has resistance to, in the totals' order, leaving one source out. */
-const resTypes = (c: PetCard, without = '') =>
+const resistanceTypes = (c: PetCard, without = '') =>
   [...c.stats.lines.values()]
     .filter((l) => /^res\.\d+$/.test(l.key) && l.sources.some((x) => x.name !== without && x.value !== 0))
     .sort((a, b) => a.key.localeCompare(b.key))
@@ -175,7 +175,7 @@ describe('upgrades follow the build', () => {
     const full = card(cards(mastermind('Robotics')), 'Battle Drone');
     expect(attack(full, 'Heavy Laser Burst')).toBeDefined(); // Equip Robot
     expect(attack(full, 'Full Auto Laser')).toBeDefined(); // Upgrade Robot
-    expect(resTypes(full, 'Supremacy (yours)')).toEqual(['Lethal', 'Cold', 'Psionic']); // Equip Robot's Resistance
+    expect(resistanceTypes(full, 'Supremacy (yours)')).toEqual(['Lethal', 'Cold', 'Psionic']); // Equip Robot's Resistance
     const bare = card(
       cards(
         mastermind('Robotics', ['Mastermind_Summon.Robotics.Equip_Robot', 'Mastermind_Summon.Robotics.Upgrade_Robot']),
@@ -184,7 +184,7 @@ describe('upgrades follow the build', () => {
     );
     expect(attack(bare, 'Heavy Laser Burst')).toBeUndefined();
     expect(attack(bare, 'Full Auto Laser')).toBeUndefined();
-    expect(resTypes(bare, 'Supremacy (yours)')).toEqual([]);
+    expect(resistanceTypes(bare, 'Supremacy (yours)')).toEqual([]);
     // at a level before Upgrade Robot is taken, only Equip Robot's attacks
     const build = mastermind('Robotics');
     const at20 = card(
@@ -226,7 +226,7 @@ describe('what a card counts', () => {
       { level: 0, enh: { boost: edict.id, ioLevel: 49 } },
     ];
     for (const c of cards(build)) {
-      expect(defLine(c, 'Melee')?.sources.find((s) => s.name === 'Edict of the Master')?.value, c.name).toBeCloseTo(
+      expect(defenseLine(c, 'Melee')?.sources.find((s) => s.name === 'Edict of the Master')?.value, c.name).toBeCloseTo(
         0.05,
         6,
       );
@@ -286,7 +286,7 @@ describe('what a card counts', () => {
   it('shares one card among pets of one name and numbers, each source and weapon counted', () => {
     const posse = card(cards(mastermind('Thugs')), 'Posse');
     const gangWar = posse.sources.find((s) => s.from === 'Gang War')!;
-    expect(gangWar).toMatchObject({ count: 6, extra: 7, dur: 60 });
+    expect(gangWar).toMatchObject({ count: 6, extra: 7, duration: 60 });
     // each posse member carries one weapon: an attack says how many have it
     expect(posse.attacks.every((a) => a.users !== undefined && a.users > 0)).toBe(true);
     expect(cards(mastermind('Thugs')).filter((c) => c.name === 'Posse')).toHaveLength(1);
@@ -383,7 +383,7 @@ describe('target.VillainName>', () => {
 describe('what the wiki check found (Homecoming i28p4)', () => {
   it("keeps a power an upgrade revokes and grants back (Upgrade Equipment: the Enforcer's Maneuvers)", () => {
     const enforcer = card(cards(mastermind('Thugs')), 'Enforcers');
-    const melee = defLine(enforcer, 'Melee');
+    const melee = defenseLine(enforcer, 'Melee');
     expect(melee?.sources.map((s) => s.name)).toContain('Maneuvers');
     expect(melee!.value).toBeGreaterThan(0);
   });
@@ -496,7 +496,7 @@ describe("what lands on a pet (the pet pane's stats)", () => {
     const drone = card(cards(mastermind('Robotics')), 'Battle Drone');
     expect(drone.stats.regenerationPerSecond).toBeGreaterThan(0);
     expect(drone.stats.speeds.run).toBeGreaterThan(0);
-    expect(drone.stats.endMax).toBe(100);
+    expect(drone.stats.enduranceMax).toBe(100);
     // a resistance line is capped by its class (ResistanceMax)
     const cap = drone.stats.lines.get('res.01')!.cap!;
     expect(cap).toBeCloseTo(
@@ -516,20 +516,20 @@ describe("what lands on a pet (the pet pane's stats)", () => {
   it("counts the Mastermind's toggles that reach its pets, and a click only once switched on", () => {
     const build = withPick(mastermind('Robotics'), 'Pool.Leadership.Defense');
     const drone = () => card(cards(build), 'Battle Drone');
-    expect(defLine(drone(), 'Melee')?.sources.map((s) => s.name)).toContain('Maneuvers (yours)');
+    expect(defenseLine(drone(), 'Melee')?.sources.map((s) => s.name)).toContain('Maneuvers (yours)');
     withPick(build, 'Mastermind_Buff.Force_Field.Deflection_Shield');
     expect(sourcesNamed(drone(), 'Deflection Shield (yours)')).toEqual([]);
     build.picks.find((p) => p?.power === pid(gd, 'Mastermind_Buff.Force_Field.Deflection_Shield'))!.on = true;
     expect(
-      defLine(drone(), 'Melee')?.sources.find((s) => s.name === 'Deflection Shield (yours)')?.value,
+      defenseLine(drone(), 'Melee')?.sources.find((s) => s.name === 'Deflection Shield (yours)')?.value,
     ).toBeGreaterThan(0);
   });
 
   it("counts another pet's aura once for each pet that runs it (two Enforcers' Maneuvers)", () => {
     const cs = cards(mastermind('Thugs'));
-    const punk = defLine(card(cs, 'Punk'), 'Melee')!;
+    const punk = defenseLine(card(cs, 'Punk'), 'Melee')!;
     const theirs = punk.sources.find((s) => s.name === 'Maneuvers (Enforcers x2)')!;
-    const own = defLine(card(cs, 'Enforcers'), 'Melee')!.sources;
+    const own = defenseLine(card(cs, 'Enforcers'), 'Melee')!.sources;
     // an Enforcer has its own, and the other Enforcer's
     expect(own.map((s) => s.name)).toEqual(expect.arrayContaining(['Maneuvers', 'Maneuvers (Enforcers)']));
     expect(theirs.value).toBeCloseTo(2 * own.find((s) => s.name === 'Maneuvers')!.value, 6);
@@ -545,12 +545,12 @@ describe("what lands on a pet (the pet pane's stats)", () => {
     );
     const cs = cards(build);
     // two Protector Bots cast it; its defense stacks once whoever casts it (CasterStackType Collective)
-    const melee = defLine(card(cs, 'Battle Drone'), 'Melee')!.sources;
+    const melee = defenseLine(card(cs, 'Battle Drone'), 'Melee')!.sources;
     expect(melee.filter((s) => s.name.startsWith('Force Shield')).map((s) => s.name)).toEqual([
       'Force Shield (Protector Bot)',
     ]);
     // a Protector Bot has its own, and no second copy from the other
-    const bot = defLine(card(cs, 'Protector Bot'), 'Melee')!.sources;
+    const bot = defenseLine(card(cs, 'Protector Bot'), 'Melee')!.sources;
     expect(bot.filter((s) => s.name.startsWith('Force Shield')).map((s) => s.name)).toEqual(['Force Shield']);
   });
 

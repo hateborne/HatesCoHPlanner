@@ -96,20 +96,20 @@ const ROLE_OUTPUT: Record<Role, string> = {
   singleTarget: 'damage',
   aoe: 'damage',
   heal: 'healing',
-  ctrl: 'control duration',
+  control: 'control duration',
   other: 'effect',
 };
 const ROLE_NAME: Record<Role, string> = {
   singleTarget: 'single-target attack',
   aoe: 'area attack',
   heal: 'self heal',
-  ctrl: 'control',
+  control: 'control',
   other: 'power of its kind',
 };
-const ASPECT_NAME: Record<Exclude<Aspect, 'out'>, string> = {
-  acc: 'accuracy',
-  rech: 'recharge',
-  end: 'endurance reduction',
+const ASPECT_NAME: Record<Exclude<Aspect, 'output'>, string> = {
+  accuracy: 'accuracy',
+  recharge: 'recharge',
+  endurance: 'endurance reduction',
 };
 
 /**
@@ -124,7 +124,7 @@ export function warningText(gd: GameData, w: Warning): string {
     case 'needDropped':
       return `${statLabel(gd, w.stat)} falls from ${statAmount(w.stat, w.before)} to ${statAmount(w.stat, w.after)}, below the ${statAmount(w.stat, w.typical)} suggested for this build.`;
     case 'crippled': {
-      const what = w.aspect === 'out' ? ROLE_OUTPUT[w.role] : ASPECT_NAME[w.aspect];
+      const what = w.aspect === 'output' ? ROLE_OUTPUT[w.role] : ASPECT_NAME[w.aspect];
       const only = w.only ? ` It is the build's only ${ROLE_NAME[w.role]}.` : '';
       return `This power loses ${Math.round(w.lost * 100)}% of its ${what}.${only}`;
     }

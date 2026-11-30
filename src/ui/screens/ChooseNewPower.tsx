@@ -283,7 +283,7 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
           x={cx}
           y={y0}
           w={w}
-          sc={phone ? S * 1.2 : S}
+          scale={phone ? S * 1.2 : S}
           text="Choose from new pool power set"
           onClick={() => openPicker('pool')}
         />
@@ -294,7 +294,7 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
           x={cx}
           y={y0 + (canPool ? step : 0)}
           w={w}
-          sc={phone ? S * 1.2 : S}
+          scale={phone ? S * 1.2 : S}
           text="Choose from new Epic power set"
           onClick={() => openPicker('epic')}
         />

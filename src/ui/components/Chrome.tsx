@@ -470,8 +470,8 @@ export function NextButton({
         : ['#ffff00', '#ffa500'];
   const textScale = 1.5 * s;
   const textW = textWidth(FONTS.game_12, FONTS.game_12.size * textScale, text);
-  const arrowSc = lit ? 1.1 * s : s;
-  const arrow = 64 * arrowSc;
+  const arrowScale = lit ? 1.1 * s : s;
+  const arrow = 64 * arrowScale;
   const boxL = direction === 'left' ? x - 32 * s : x - 216 * s;
   const glowTint = skin.name === 'hero' ? 'rgb(122,255,116)' : 'rgb(255,255,122)';
   // phones: the glow kit joined into one image, so the pulsing glow has no joints to seam
@@ -705,19 +705,19 @@ function brightenRgba(c: string, amt: number): string {
  * third panel ("Choose from new pool power set", isOn = TRUE so always in the selected colors).
  * L / MID / R frame (white border) and meat pieces over a w-wide box centered on (x, y);
  * brightened by 45 under the mouse and drawn at 0.9 scale while pressed; game_12 x 1.1 text
- * centered with its baseline at y + 6sc, colored white -> selected.text.
+ * centered with its baseline at y + 6 x scale, colored white -> selected.text.
  *
  * @param props.x Center x (stage px).
  * @param props.y Center y (stage px).
  * @param props.w Width (stage px; the client's FRAME_WIDTH * sx).
- * @param props.sc Draw scale (screenScale).
+ * @param props.scale Draw scale (screenScale).
  */
 export function MenuBar({
   skin,
   x,
   y,
   w: wIn,
-  sc: scIn = S,
+  scale: scaleIn = S,
   text,
   onClick,
   onHover,
@@ -726,7 +726,7 @@ export function MenuBar({
   x: number;
   y: number;
   w: number;
-  sc?: number;
+  scale?: number;
   text: string;
   onClick?: () => void;
   onHover?: (on: boolean) => void;
@@ -735,7 +735,7 @@ export function MenuBar({
   const [hover, setHover] = useState(false);
   const [down, setDown] = useState(false);
   const pressed = hover && down;
-  const sc = pressed ? scIn * 0.9 : scIn;
+  const scale = pressed ? scaleIn * 0.9 : scaleIn;
   const w = pressed ? wIn * 0.9 : wIn;
   const c = skin.selected;
   const base = hover && !pressed ? brightenRgba(c.base, 45) : c.base;
@@ -746,14 +746,14 @@ export function MenuBar({
   const left = snap(x - w / 2);
   const right = snap(x + w / 2);
   const rx = (v: number) => snap(v) - left;
-  const top = snap(y - 15 * sc);
+  const top = snap(y - 15 * scale);
   const ry = (v: number) => snap(v) - top;
-  const m0 = rx(x - w / 2 + 20 * sc);
-  const m1 = rx(x + w / 2 - 20 * sc);
-  const f0 = rx(x - w / 2 + 22 * sc);
-  const f1 = rx(x + w / 2 - 22 * sc);
+  const m0 = rx(x - w / 2 + 20 * scale);
+  const m1 = rx(x + w / 2 - 20 * scale);
+  const f0 = rx(x - w / 2 + 22 * scale);
+  const f1 = rx(x + w / 2 - 22 * scale);
   const W = right - left;
-  const fH = ry(y + 15 * sc);
+  const fH = ry(y + 15 * scale);
   const press = () => {
     play('powerselect2');
     onClick?.();
@@ -762,8 +762,8 @@ export function MenuBar({
   // top and bottom (under the frame's border), and the end frames' border rows run under the
   // middle frame, so no joint shows a dark line or sliver
   const phone = useStage().phone;
-  const ov = phone ? Math.max(2 * getDevPx(), snap(2 * sc)) : 0;
-  const band = snap(2 * sc);
+  const ov = phone ? Math.max(2 * getDevPx(), snap(2 * scale)) : 0;
+  const band = snap(2 * scale);
   const frameBridge = (key: string, l: number, r: number) =>
     // keyed by place, not by offset: at a height no taller than the band both rows sit at 0
     [0, fH - band].map((t, row) => (
@@ -783,12 +783,12 @@ export function MenuBar({
       </div>
     ));
   const meat = (piece: 'l' | 'mid' | 'r', l: number, r: number) => {
-    const h = piece === 'mid' ? 32 * sc : 24 * sc;
+    const h = piece === 'mid' ? 32 * scale : 24 * scale;
     const grow = phone && piece !== 'mid' ? 2 * getDevPx() : 0;
     const t = ry(y - h / 2) - grow;
     const hh = ry(y + h / 2) - ry(y - h / 2) + 2 * grow;
-    const uT = piece === 'mid' ? ry(y - 12 * sc) - t : 0;
-    const uH = piece === 'mid' ? ry(y + 12 * sc) - ry(y - 12 * sc) : hh;
+    const uT = piece === 'mid' ? ry(y - 12 * scale) - t : 0;
+    const uH = piece === 'mid' ? ry(y + 12 * scale) - ry(y - 12 * scale) : hh;
     return (
       <div className="abs" style={{ left: l, top: t, width: r - l, height: hh, isolation: 'isolate' }}>
         <Sprite
@@ -883,9 +883,9 @@ export function MenuBar({
       />
       <GameText
         font="game_12"
-        scale={sc * 1.1}
+        scale={scale * 1.1}
         x={x - left}
-        y={y - top + 6 * sc}
+        y={y - top + 6 * scale}
         align="center"
         colors={['#ffffff', c.text]}
         text={text}
@@ -933,8 +933,8 @@ export function InfoButton({
   const lit = hover && !disabled;
   const press = lit && down ? 0.95 : 1;
   const drawnH = Math.min(h, 46 * SY) * press;
-  const sc = drawnH / 46;
-  const drawnW = Math.max(w * press, 48 * sc);
+  const scale = drawnH / 46;
+  const drawnW = Math.max(w * press, 48 * scale);
   const [r, g, b] = stdButtonColor(skin);
   const a = disabled ? 0x88 / 255 : lit ? 0xdf / 255 : 1;
   const color = `rgba(${r},${g},${b},${a})`;
@@ -981,7 +981,7 @@ export function InfoButton({
       <Sprite source={ui(`${directory}_${pressState}_${side}_highlight`, skin)} x={px0} y={0} w={pw} h={drawnH} z={2} />
     </>
   );
-  const cap = 24 * sc;
+  const cap = 24 * scale;
   return (
     <div
       className="abs"
@@ -1156,7 +1156,7 @@ export function SetFrame({ x, y, w, h, skin }: { x: number; y: number; w: number
 
 /**
  * drawFlatFrame -> drawFrameStyleColor (uiUtilGame.c) for kFrameStyle_Flat with every part: the
- * (radius + size)-px corner textures and pipes scaled by sc and tinted with `border`, over a
+ * (radius + size)-px corner textures and pipes scaled by `scale` and tinted with `border`, over a
  * `back` fill. When the box is shorter (or narrower) than two corners,
  * the corners shrink to fit -- which is what turns small R10 frames into capsules.
  */
@@ -1165,7 +1165,7 @@ export function FlatFrame({
   y,
   w: frameW,
   h: frameH,
-  sc,
+  scale,
   border,
   back,
   size = 3,
@@ -1176,7 +1176,7 @@ export function FlatFrame({
   y: number;
   w: number;
   h: number;
-  sc: number;
+  scale: number;
   border: string;
   back: string;
   size?: number;
@@ -1184,22 +1184,22 @@ export function FlatFrame({
   z?: number;
 }) {
   const w = radius + size;
-  const xsc = frameW < w * 2 * sc ? frameW / (w * 2) : sc;
-  const ysc = frameH < w * 2 * sc ? frameH / (w * 2) : sc;
-  const cleft = x + w * xsc;
-  const cright = x + frameW - w * xsc;
-  const ctop = y + w * ysc;
-  const cbottom = y + frameH - w * ysc;
-  const middleW = frameW - 2 * w * xsc;
-  const middleH = frameH - 2 * w * ysc;
+  const xScale = frameW < w * 2 * scale ? frameW / (w * 2) : scale;
+  const yScale = frameH < w * 2 * scale ? frameH / (w * 2) : scale;
+  const cleft = x + w * xScale;
+  const cright = x + frameW - w * xScale;
+  const ctop = y + w * yScale;
+  const cbottom = y + frameH - w * yScale;
+  const middleW = frameW - 2 * w * xScale;
+  const middleH = frameH - 2 * w * yScale;
   const directory = `hud/common/frame/frame_flat_${size}px`;
   const corner = (c: 'ul' | 'ur' | 'll' | 'lr', l: number, t: number) => (
     <Sprite
       source={ui(`${directory}/frame_flat_${size}px_${radius}r_${c}`)}
       x={l}
       y={t}
-      w={w * xsc}
-      h={w * ysc}
+      w={w * xScale}
+      h={w * yScale}
       z={z}
       tint={border}
     />
@@ -1213,12 +1213,12 @@ export function FlatFrame({
       <div
         className="abs"
         style={{
-          left: x + inset * xsc,
-          top: y + inset * ysc,
-          width: frameW - 2 * inset * xsc,
-          height: frameH - 2 * inset * ysc,
+          left: x + inset * xScale,
+          top: y + inset * yScale,
+          width: frameW - 2 * inset * xScale,
+          height: frameH - 2 * inset * yScale,
           background: back,
-          borderRadius: `${(w - inset) * xsc}px / ${(w - inset) * ysc}px`,
+          borderRadius: `${(w - inset) * xScale}px / ${(w - inset) * yScale}px`,
           zIndex: z,
         }}
       />
@@ -1227,16 +1227,16 @@ export function FlatFrame({
         x={cleft}
         y={y}
         w={Math.max(0, middleW)}
-        h={4 * ysc}
+        h={4 * yScale}
         z={z}
         tint={border}
       />
       <Sprite
         source={ui(`${directory}/frame_flat_${size}px_horiz`)}
         x={cleft}
-        y={cbottom + (w - size) * ysc}
+        y={cbottom + (w - size) * yScale}
         w={Math.max(0, middleW)}
-        h={4 * ysc}
+        h={4 * yScale}
         z={z}
         tint={border}
       />
@@ -1244,16 +1244,16 @@ export function FlatFrame({
         source={ui(`${directory}/frame_flat_${size}px_vert`)}
         x={x}
         y={ctop}
-        w={4 * xsc}
+        w={4 * xScale}
         h={Math.max(0, middleH)}
         z={z}
         tint={border}
       />
       <Sprite
         source={ui(`${directory}/frame_flat_${size}px_vert`)}
-        x={cright + (w - size) * xsc}
+        x={cright + (w - size) * xScale}
         y={ctop}
-        w={4 * xsc}
+        w={4 * xScale}
         h={Math.max(0, middleH)}
         z={z}
         tint={border}
@@ -1284,7 +1284,7 @@ export function SlotsAvailable({
   const color = n > 0 ? '#ff0000' : '#00ff00';
   return (
     <>
-      <FlatFrame x={x} y={y} w={w} h={h} sc={S} border={color} back="#000" />
+      <FlatFrame x={x} y={y} w={w} h={h} scale={S} border={color} back="#000" />
       <GameText
         font="game_12"
         scale={S}
@@ -1328,7 +1328,7 @@ export function RespecCounter({
   const rows = lines.length === 1 ? [0.5] : [0.3, 0.72];
   return (
     <>
-      <FlatFrame x={x} y={y} w={w} h={h} sc={S} border={color} back="#000" />
+      <FlatFrame x={x} y={y} w={w} h={h} scale={S} border={color} back="#000" />
       {lines.map((t, i) => (
         <GameText
           key={i}

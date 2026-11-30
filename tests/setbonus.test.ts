@@ -75,10 +75,10 @@ describe('one piece of a set earns no set bonus', () => {
     // no set bonus at all: the set is not listed
     expect(t.setGroups.find((g) => g.set.n === 'Luck_of_the_Gambler')).toBeUndefined();
     // the piece's own effect still counts, under the piece's name: 2 x 7.5%
-    const rech = t.lines.get('rech')!;
-    expect(rech.value).toBeCloseTo(0.15, 6);
+    const recharge = t.lines.get('rech')!;
+    expect(recharge.value).toBeCloseTo(0.15, 6);
     const piece = 'Luck of the Gambler: Defense/Increased Global Recharge Speed';
-    expect(rech.sources.map((s) => s.name)).toEqual([piece, piece]);
+    expect(recharge.sources.map((s) => s.name)).toEqual([piece, piece]);
     expect(bon.map((x) => x.piece?.n)).toEqual([
       'Boosts.Crafted_Luck_of_the_Gambler_F.Crafted_Luck_of_the_Gambler_F',
       'Boosts.Crafted_Luck_of_the_Gambler_F.Crafted_Luck_of_the_Gambler_F',

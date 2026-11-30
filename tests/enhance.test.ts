@@ -21,8 +21,8 @@ import { loadData, pid, sid } from './helpers/data.ts';
 const gd = loadData();
 const blasterAt = gd.archetypeByName.get('class_blaster')!;
 const originIndex = (name: string) => gd.core.origins.findIndex((o) => o.n === name);
-const DMG = gd.attribByName.get('DamageType02')!; // fire damage strength
-const DEF = gd.attribByName.get('DefenseType00')!;
+const DAMAGE = gd.attribByName.get('DamageType02')!; // fire damage strength
+const DEFENSE = gd.attribByName.get('DefenseType00')!;
 
 function blaster(origin = 'Magic'): Build {
   return newBuild({
@@ -45,8 +45,8 @@ describe('enhancement validity', () => {
     expect(canSlot(gd, blaze, so, originIndex('Science'))).toBe(false);
     const to = gd.power(pid(gd, 'Boosts.Generic_Damage.Generic_Damage'));
     expect(canSlot(gd, blaze, to, originIndex('Science'))).toBe(true);
-    const def = gd.power(pid(gd, 'Boosts.Generic_Defense_Buff.Generic_Defense_Buff'));
-    expect(canSlot(gd, blaze, def, originIndex('Magic'))).toBe(false);
+    const defenseBuff = gd.power(pid(gd, 'Boosts.Generic_Defense_Buff.Generic_Defense_Buff'));
+    expect(canSlot(gd, blaze, defenseBuff, originIndex('Magic'))).toBe(false);
   });
   it('limits set IOs to their eligible powers', () => {
     const lotg = gd.power(pid(gd, 'Boosts.Crafted_Luck_of_the_Gambler_A.Crafted_Luck_of_the_Gambler_A'));
@@ -62,25 +62,25 @@ describe('enhancement values and ED', () => {
   it('applies schedule A ED to three damage SOs (95%)', () => {
     const so = { boost: pid(gd, 'Boosts.Magic_Damage.Magic_Damage') };
     const s = powerStrength(gd, blasterAt, blaze, [so, so, so], 49);
-    expect(s.pre.get(DMG)).toBeCloseTo(0.9999, 3);
-    expect(s.post.get(DMG)).toBeCloseTo(0.9499, 3);
+    expect(s.pre.get(DAMAGE)).toBeCloseTo(0.9999, 3);
+    expect(s.post.get(DAMAGE)).toBeCloseTo(0.9499, 3);
   });
   it('uses the level-50 IO curve (42.4%) and boosters (+5 = x1.25)', () => {
     const io = { boost: pid(gd, 'Boosts.Crafted_Damage.Crafted_Damage'), ioLevel: 49 };
-    expect(powerStrength(gd, blasterAt, blaze, [io], 49).post.get(DMG)).toBeCloseTo(0.4238, 3);
+    expect(powerStrength(gd, blasterAt, blaze, [io], 49).post.get(DAMAGE)).toBeCloseTo(0.4238, 3);
     const boosted = { ...io, boosters: 5 };
-    expect(powerStrength(gd, blasterAt, blaze, [boosted], 49).post.get(DMG)).toBeCloseTo(0.4238 * 1.25, 3);
+    expect(powerStrength(gd, blasterAt, blaze, [boosted], 49).post.get(DAMAGE)).toBeCloseTo(0.4238 * 1.25, 3);
   });
   it('scales TO/DO/SO effectiveness by relative level', () => {
     const so = pid(gd, 'Boosts.Magic_Damage.Magic_Damage');
-    const plus3 = powerStrength(gd, blasterAt, blaze, [{ boost: so, rel: 3 }], 40).post.get(DMG);
-    const minus3 = powerStrength(gd, blasterAt, blaze, [{ boost: so, rel: -3 }], 40).post.get(DMG);
+    const plus3 = powerStrength(gd, blasterAt, blaze, [{ boost: so, rel: 3 }], 40).post.get(DAMAGE);
+    const minus3 = powerStrength(gd, blasterAt, blaze, [{ boost: so, rel: -3 }], 40).post.get(DAMAGE);
     expect(plus3).toBeCloseTo(0.3333 * 1.15, 3);
     expect(minus3).toBeCloseTo(0.3333 * 0.7, 3);
   });
   it('uses schedule B thresholds for defense', () => {
     const weave = gd.power(pid(gd, 'Pool.Fighting.Weave'));
-    const curve = edCurves(gd.core.dimReturns, weave)(DEF);
+    const curve = edCurves(gd.core.dimReturns, weave)(DEFENSE);
     expect(curve?.start).toEqual([0.4, 0.5, 0.6]);
     expect(applyED(0.3, curve)).toBeCloseTo(0.3, 5);
   });
@@ -96,7 +96,7 @@ describe('set bonuses and totals', () => {
       );
     build.picks[0] = { power: pid(gd, 'Blaster_Ranged.Fire_Blast.Flares'), level: 0, slots: [] };
     build.picks[1] = { power: pid(gd, 'Blaster_Support.Fire_Manipulation.Ring_of_Fire'), level: 0, slots: [] };
-    const defPowers = [
+    const defensePowers = [
       'Pool.Leaping.Combat_Jumping',
       'Pool.Fighting.Weave',
       'Pool.Leadership.Defense',
@@ -104,7 +104,7 @@ describe('set bonuses and totals', () => {
       'Pool.Fighting.Tough',
     ];
     const lvls = [3, 13, 15, 17, 19];
-    defPowers.slice(0, 4).forEach((n, k) => {
+    defensePowers.slice(0, 4).forEach((n, k) => {
       build.picks[k + 3] = {
         power: pid(gd, n),
         level: gd.core.schedule.power[k + 3]!,
@@ -205,8 +205,8 @@ describe('review fixes: enhancement values and text', () => {
   it('counts the recharge half of a "Recharge/Chance for X" proc piece, but not the proc itself', () => {
     const av = byName(/^Boosts\.Attuned_Avalanche_F\./);
     expect(boostMods(av).flatMap((m) => m.a.map((a) => g.attribName.get(a)))).toContain('RechargeTime');
-    const rechOnly = { ...allTypes, ba: [g.core.attribNames.Boost.findIndex((b) => b.n === 'Recharge_Boost') + 5] };
-    expect(enhLines(g, at, rechOnly, { boost: av.id }, 49).map((l) => l.label)).toEqual(['Recharge Time']);
+    const rechargeOnly = { ...allTypes, ba: [g.core.attribNames.Boost.findIndex((b) => b.n === 'Recharge_Boost') + 5] };
+    expect(enhLines(g, at, rechargeOnly, { boost: av.id }, 49).map((l) => l.label)).toEqual(['Recharge Time']);
     expect(boostHelpText(g, at, { boost: av.id }, 49)).not.toContain('?');
     // Basilisk's Gaze F's proc (-Recharge on its target) is not an enhancement value
     const basilisksGaze = byName(/^Boosts\.Attuned_Basilisks_Gaze_F\./);
@@ -218,12 +218,12 @@ describe('review fixes: enhancement values and text', () => {
     expect(enhLines(g, at, wail, { boost: ham.id }, 49).map((l) => l.label)).toEqual(['Accuracy']);
   });
   it('names a line by every type the power accepts', () => {
-    const dmg = g.power(pid(g, 'Boosts.Crafted_Damage.Crafted_Damage'));
+    const damageBoost = g.power(pid(g, 'Boosts.Crafted_Damage.Crafted_Damage'));
     const both = {
       ...allTypes,
       ba: ['Damage_Boost', 'Res_Damage_Boost'].map((n) => g.core.attribNames.Boost.findIndex((b) => b.n === n) + 5),
     };
-    expect(enhLines(g, at, both, { boost: dmg.id, ioLevel: 49 }, 49).map((l) => l.label)).toEqual([
+    expect(enhLines(g, at, both, { boost: damageBoost.id, ioLevel: 49 }, 49).map((l) => l.label)).toEqual([
       'Damage',
       'Resist Damage',
     ]);

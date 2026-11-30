@@ -11,7 +11,7 @@ import { computeTotals, lineCap, totalsState } from './totals.ts';
 
 /** What a build adds to every attack's damage while the powers counted in its totals run. */
 export interface DamageBoost {
-  str: Map<number, number>; // damage attribute offset -> character-wide damage strength (0.8 = +80%), before the cap
+  strength: Map<number, number>; // damage attribute offset -> character-wide damage strength (0.8 = +80%), before the cap
   cap: Map<number, number>; // damage attribute offset -> the archetype's cap on 1 + enhancements + strength (5 = 500%)
   switchTags: readonly string[]; // tag modes a power switches, in lower case: their groups count only while raised
   tags: string[]; // those the running powers raise ('fieryembrace')
@@ -54,13 +54,13 @@ export function damageBoost(gd: GameData, rules: BuildRules, level: number, outO
 function workOut(gd: GameData, rules: BuildRules, level: number, outOfCombat: boolean): DamageBoost {
   const at = rules.at;
   const totals = computeTotals(gd, rules, rules.build, level, outOfCombat);
-  const str = new Map<number, number>();
+  const strength = new Map<number, number>();
   const cap = new Map<number, number>();
   for (let i = 0; i < gd.core.attribNames.Damage.length; i++) {
     const nn = String(i).padStart(2, '0');
     const off = gd.attribByName.get(`DamageType${nn}`);
     if (off === undefined) continue;
-    str.set(off, totals.lines.get(`dmg.${nn}`)?.value ?? 0);
+    strength.set(off, totals.lines.get(`dmg.${nn}`)?.value ?? 0);
     cap.set(off, (lineCap(at, `dmg.${nn}`, level) ?? 4) + 1);
   }
 
@@ -93,5 +93,5 @@ function workOut(gd: GameData, rules: BuildRules, level: number, outOfCombat: bo
     }
   }
   const modes = new Set([...switchModes].filter((n) => state.ctx.inMode?.(n)));
-  return { str, cap, switchTags: SWITCH_TAGS, tags, switchModes, modes };
+  return { strength, cap, switchTags: SWITCH_TAGS, tags, switchModes, modes };
 }

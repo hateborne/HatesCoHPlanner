@@ -442,20 +442,20 @@ const ASPECT: Record<string, AType> = {
  * @param m The mod.
  * @return Its magnitude and duration.
  */
-function magAndDur(table: number, m: Mod): { mag: number; dur: number } {
+function magnitudeAndDuration(table: number, m: Mod): { magnitude: number; duration: number } {
   const value = table * m.sc;
   switch (m.t) {
     case 'Duration':
-      return { mag: m.mag ?? 1, dur: value };
+      return { magnitude: m.mag ?? 1, duration: value };
     case 'Magnitude':
-      return { mag: value, dur: m.dur ?? 0 };
+      return { magnitude: value, duration: m.dur ?? 0 };
     // the mod's own magnitude, as for Duration: the pipeline leaves it out when it is 1 (the
     // Singularity's Gravitational Pull reads "1.00 magnitude repel" in game)
     case 'Constant':
     case 'Expression':
-      return { mag: m.mag ?? 1, dur: m.dur ?? 0 };
+      return { magnitude: m.mag ?? 1, duration: m.dur ?? 0 };
     default:
-      return { mag: 0, dur: 0 };
+      return { magnitude: 0, duration: 0 };
   }
 }
 
@@ -646,15 +646,15 @@ function attribValueMarkup(
   eType: AType,
   m: Mod,
   offset: number,
-  magIn: number,
+  magnitudeIn: number,
   boosted: number,
   showBoth: boolean,
-  pchMag: string | null,
+  pchMagnitude: string | null,
   seen?: (enhV: number, baseV: number) => void,
 ): string {
-  let fMag = magIn;
-  const allowStr = !m.fl?.includes('IgnoreStrength');
-  let both = showBoth && !!boosted && allowStr && m.t === 'Magnitude';
+  let fMagnitude = magnitudeIn;
+  const allowStrength = !m.fl?.includes('IgnoreStrength');
+  let both = showBoth && !!boosted && allowStrength && m.t === 'Magnitude';
   if (offset === O['RechargeTime']) both = false;
   const isDamage = offset >= 0 && offset < (O['HitPoints'] ?? 80);
   const isDefense = offset >= (O['DefenseType00'] ?? 104) && offset <= (O['Defense'] ?? 184);
@@ -675,7 +675,7 @@ function attribValueMarkup(
   } else if (isDamage) {
     if (eType === 'Res') s = '<color #ff944e>';
     else {
-      if (eType === 'Abs') fMag = -fMag; // flip damage for readability
+      if (eType === 'Abs') fMagnitude = -fMagnitude; // flip damage for readability
       s = '<color #ff4b4b>';
     }
   } else if (isDefense) {
@@ -686,17 +686,17 @@ function attribValueMarkup(
   ) {
     s = '<color #b594ff>';
     if (eType === 'Cur') {
-      if (fMag < 0) fMag *= -1;
-      return `${s}${f2(fMag)}<color #aaaaaa> `;
+      if (fMagnitude < 0) fMagnitude *= -1;
+      return `${s}${f2(fMagnitude)}<color #aaaaaa> `;
     }
   } else if (offset >= (O['PerceptionRadius'] ?? 228)) {
-    if (both) return `<color #ffffff>${two(sf2, fMag * 100 * b1, fMag * 100, '%')}<color #aaaaaa> `;
-    return `<color #ffffff>${sf2(fMag * 100 * (showBoth && !!boosted && allowStr && m.t === 'Magnitude' ? b1 : 1))}%<color #aaaaaa> `;
+    if (both) return `<color #ffffff>${two(sf2, fMagnitude * 100 * b1, fMagnitude * 100, '%')}<color #aaaaaa> `;
+    return `<color #ffffff>${sf2(fMagnitude * 100 * (showBoth && !!boosted && allowStrength && m.t === 'Magnitude' ? b1 : 1))}%<color #aaaaaa> `;
   } else {
     s = '<color #ffffff>';
   }
 
-  if (pchMag) return `${s}${pchMag}<color #aaaaaa>`;
+  if (pchMagnitude) return `${s}${pchMagnitude}<color #aaaaaa>`;
 
   const boostOnly = false; // ShowEnhance is "both" or "base" here, never "enhanced only"
   void boostOnly;
@@ -704,14 +704,16 @@ function attribValueMarkup(
     case 'Cur':
     case 'Str':
       return both
-        ? `${s}${two(sf2, fMag * 100 * b1, fMag * 100, '%')}<color #aaaaaa> `
-        : `${s}${sf2(fMag * 100)}%<color #aaaaaa> `;
+        ? `${s}${two(sf2, fMagnitude * 100 * b1, fMagnitude * 100, '%')}<color #aaaaaa> `
+        : `${s}${sf2(fMagnitude * 100)}%<color #aaaaaa> `;
     case 'Res':
       return both
-        ? `${s}${two(f2, fMag * b1 * 100, fMag * 100, '%')}<color #aaaaaa> `
-        : `${s}${f2(fMag * 100)}%<color #aaaaaa> `;
+        ? `${s}${two(f2, fMagnitude * b1 * 100, fMagnitude * 100, '%')}<color #aaaaaa> `
+        : `${s}${f2(fMagnitude * 100)}%<color #aaaaaa> `;
     default:
-      return both ? `${s}${two(f2, fMag * b1, fMag, '')}<color #aaaaaa> ` : `${s}${f2(fMag)}<color #aaaaaa> `;
+      return both
+        ? `${s}${two(f2, fMagnitude * b1, fMagnitude, '')}<color #aaaaaa> `
+        : `${s}${f2(fMagnitude)}<color #aaaaaa> `;
   }
 }
 
@@ -730,12 +732,12 @@ export const MAX_TICKS = 100_000;
 /**
  * How many times an effect with a duration ticks: the client's floor(duration / period) + 1.
  *
- * @param dur The effect's duration in seconds.
+ * @param duration The effect's duration in seconds.
  * @param per Its tick period in seconds (none: 1).
  * @return The ticks, MAX_TICKS at most.
  */
-export function tickCount(dur: number, per: number | undefined): number {
-  return Math.min(MAX_TICKS, Math.floor(dur / (per ?? 1)) + 1);
+export function tickCount(duration: number, per: number | undefined): number {
+  return Math.min(MAX_TICKS, Math.floor(duration / (per ?? 1)) + 1);
 }
 
 /** Who runs a power that isn't the character's own: a real pet, with its class and its creator's. */
@@ -777,7 +779,7 @@ export function powerInfo(
 ): PowerInfo {
   const O = offsets(gd);
   const showBoth = enh !== null;
-  const str = (off: number | undefined): number => (enh && off !== undefined ? (enh.get(off) ?? 0) : 0);
+  const strengthAt = (off: number | undefined): number => (enh && off !== undefined ? (enh.get(off) ?? 0) : 0);
 
   const isClassProp = (name: string) => name.startsWith('arch') || name.startsWith('rank') || name === 'class';
   /**
@@ -846,7 +848,7 @@ export function powerInfo(
     return raw.replace(/([a-z])([A-Z0-9])/g, '$1 $2').toLowerCase();
   };
 
-  const eff = (off: number | undefined) => str(off);
+  const eff = (off: number | undefined) => strengthAt(off);
 
   // ---- damage totals (getTotalDamage) ----
   /**
@@ -979,17 +981,17 @@ export function powerInfo(
    * ever); not raised, it never lands, a DoT included.
    *
    * @param t The template.
-   * @param dur Its duration in seconds (0: applied once).
+   * @param duration Its duration in seconds (0: applied once).
    * @return The expected number of times it lands.
    */
-  const expectedHits = (t: Tmpl, dur: number): number => {
+  const expectedHits = (t: Tmpl, duration: number): number => {
     const tag = t.modeTag;
     const switched = tag !== null && !!boost?.switchTags.some((x) => tag.includes(x));
     const raised = switched && boost!.tags.some((x) => tag!.includes(x));
     if (switched && !raised) return 0;
-    const chance = dur ? t.tick : raised ? t.shown : t.chance;
-    if (!dur) return chance;
-    const ticks = tickCount(dur, t.m.per);
+    const chance = duration ? t.tick : raised ? t.shown : t.chance;
+    if (!duration) return chance;
+    const ticks = tickCount(duration, t.m.per);
     if (!t.m.fl?.includes('CancelOnMiss')) return ticks * chance;
     let avg = 0;
     let k = 1;
@@ -1055,14 +1057,14 @@ export function powerInfo(
    *
    * @param t The template.
    * @param mods Its power's runner takes the character's damage strength (`Runner.mods`).
-   * @param enhStr Its enhancement strength (0 for a power run without its enhancements).
+   * @param enhancedStrength Its enhancement strength (0 for a power run without its enhancements).
    * @return The multiplier.
    */
-  const strengthWith = (t: Tmpl, mods: boolean, enhStr: number): number => {
+  const strengthWith = (t: Tmpl, mods: boolean, enhancedStrength: number): number => {
     if (t.m.fl?.includes('IgnoreStrength')) return 1;
-    if (!boost || !mods) return 1 + enhStr;
+    if (!boost || !mods) return 1 + enhancedStrength;
     const cap = boost.cap.get(t.attrib) ?? Infinity;
-    return Math.max(0, Math.min(1 + enhStr + (boost.str.get(t.attrib) ?? 0), cap));
+    return Math.max(0, Math.min(1 + enhancedStrength + (boost.strength.get(t.attrib) ?? 0), cap));
   };
 
   /**
@@ -1092,14 +1094,14 @@ export function powerInfo(
       if (!t.counted || t.attrib < 0 || t.attrib >= hp || ASPECT[t.m.asp] !== 'Abs') continue;
       if (requiresNotes(t.reqs, true).length) continue;
       if (!modesHold(t)) continue;
-      const { mag, dur } = magAndDur(table(t.m.tbl), t.m);
-      if (!(mag < 0)) continue;
-      const enhStr = t.m.fl?.includes('IgnoreStrength') ? 0 : eff(t.attrib);
-      const n = expectedHits(t, dur);
-      base += -mag * n;
-      total += -mag * n * (1 + enhStr);
-      boosted += -mag * n * strengthWith(t, run.mods, enhStr);
-      bare += -mag * n * strengthWith(t, run.mods, 0);
+      const { magnitude, duration } = magnitudeAndDuration(table(t.m.tbl), t.m);
+      if (!(magnitude < 0)) continue;
+      const enhancedStrength = t.m.fl?.includes('IgnoreStrength') ? 0 : eff(t.attrib);
+      const n = expectedHits(t, duration);
+      base += -magnitude * n;
+      total += -magnitude * n * (1 + enhancedStrength);
+      boosted += -magnitude * n * strengthWith(t, run.mods, enhancedStrength);
+      bare += -magnitude * n * strengthWith(t, run.mods, 0);
     }
     const pets = petDamage(source, run, depth, execDepth);
     const exec = execDamage(source, run, depth, execDepth);
@@ -1284,16 +1286,16 @@ export function powerInfo(
   };
 
   const own: Runner = { cls: runCls, table: ownTable, ec: ctx, pet: false, mods: true };
-  const { base: dmgBase, total: dmgTotal, boosted: dmgBoosted } = totalDamage(power, all, own, 0, 0);
+  const { base: damageBase, total: damageTotal, boosted: damageBoosted } = totalDamage(power, all, own, 0, 0);
 
   // ---- base stats (power_AddBaseStats) ----
-  const rechBoost = eff(O['RechargeTime']);
-  const enhRech = power.rech !== undefined ? (power.rech ?? 0) / (1 + rechBoost) : 0;
-  const baseRech = power.rech ?? 0;
-  const baseEnd = power.end ?? 0;
-  const enhEnd = baseEnd / (1 + eff(O['EnduranceDiscount']));
-  const baseAcc = power.acc ?? 1;
-  const enhAcc = baseAcc * (1 + eff(O['Accuracy']));
+  const rechargeStrength = eff(O['RechargeTime']);
+  const enhancedRecharge = power.rech !== undefined ? (power.rech ?? 0) / (1 + rechargeStrength) : 0;
+  const baseRecharge = power.rech ?? 0;
+  const baseEndurance = power.end ?? 0;
+  const enhancedEndurance = baseEndurance / (1 + eff(O['EnduranceDiscount']));
+  const baseAccuracy = power.acc ?? 1;
+  const enhancedAccuracy = baseAccuracy * (1 + eff(O['Accuracy']));
   const baseInt = power.intr ?? 0;
   const enhInt = baseInt / (1 + eff(O['InterruptTime']));
   const cast = power.cast ?? 0;
@@ -1308,19 +1310,19 @@ export function powerInfo(
   for (const t of all) {
     if (!t.counted || t.attrib !== HEAL || ASPECT[t.m.asp] !== 'Abs' || !healsCaster(t.m)) continue;
     if (requiresNotes(t.reqs, true).length) continue;
-    const { mag, dur } = magAndDur(own.table(t.m.tbl), t.m);
-    if (!(mag > 0)) continue;
-    const n = expectedHits(t, dur);
-    healBase += mag * n;
-    healEnh += mag * n * (1 + (t.m.fl?.includes('IgnoreStrength') ? 0 : eff(t.attrib)));
+    const { magnitude, duration } = magnitudeAndDuration(own.table(t.m.tbl), t.m);
+    if (!(magnitude > 0)) continue;
+    const n = expectedHits(t, duration);
+    healBase += magnitude * n;
+    healEnh += magnitude * n * (1 + (t.m.fl?.includes('IgnoreStrength') ? 0 : eff(t.attrib)));
   }
   const numbers: PowerNumbers = {
-    damage: { base: dmgBase, enh: dmgTotal },
-    damageBoosted: dmgBoosted,
+    damage: { base: damageBase, enh: damageTotal },
+    damageBoosted,
     heal: { base: healBase, enh: healEnh },
-    recharge: { base: baseRech, enh: enhRech },
-    endurance: { base: baseEnd, enh: enhEnd },
-    accuracy: { base: baseAcc, enh: enhAcc },
+    recharge: { base: baseRecharge, enh: enhancedRecharge },
+    endurance: { base: baseEndurance, enh: enhancedEndurance },
+    accuracy: { base: baseAccuracy, enh: enhancedAccuracy },
     cast,
   };
 
@@ -1341,26 +1343,26 @@ export function powerInfo(
 
   // with the build's damage boosts the damage rows read the boosted damage in place of the
   // enhanced one: "boosted (base)"
-  const dmgShown = boost ? dmgBoosted : dmgTotal;
-  if (dmgBase) {
+  const damageShown = boost ? damageBoosted : damageTotal;
+  if (damageBase) {
     // its bonus is read back from the damage: parts of it (a pet's) may take no enhancement
     stats.push(
       row(
         TEXT.totalDamage,
-        `<color #ff4b4b>${pair(dmgShown, dmgBase, f2)}`,
-        bonusOf(dmgTotal / dmgBase - 1, dmgTotal, dmgBase),
+        `<color #ff4b4b>${pair(damageShown, damageBase, f2)}`,
+        bonusOf(damageTotal / damageBase - 1, damageTotal, damageBase),
       ),
     );
   }
   const timed = power.type !== 'Auto';
-  if (timed && dmgBase && cast) {
-    stats.push(row(TEXT.damagePerAct, `<color #ff4b4b>${pair(dmgShown / cast, dmgBase / cast, f2)}`));
+  if (timed && damageBase && cast) {
+    stats.push(row(TEXT.damagePerAct, `<color #ff4b4b>${pair(damageShown / cast, damageBase / cast, f2)}`));
   }
   // a power with neither a cast time nor a recharge has no cycle to divide by (a pet's Self
   // Destruct): the row is left out, as the one above is for a power with no cast time
-  if (timed && dmgBase && cast + baseRech > 0 && cast + enhRech > 0) {
-    const dpc = dmgBase / (cast + baseRech);
-    const dpcEnh = dmgShown / (cast + enhRech);
+  if (timed && damageBase && cast + baseRecharge > 0 && cast + enhancedRecharge > 0) {
+    const dpc = damageBase / (cast + baseRecharge);
+    const dpcEnh = damageShown / (cast + enhancedRecharge);
     stats.push(row(TEXT.damagePerCast, `<color #ff4b4b>${pair(dpcEnh, dpc, f2)}`));
   }
   if (timed) {
@@ -1368,37 +1370,37 @@ export function powerInfo(
     stats.push(
       row(
         TEXT.rechargeTime,
-        `<color #ffffff>${pair(enhRech, baseRech, prettyDuration)}`,
-        bonusOf(rechBoost, enhRech, baseRech),
+        `<color #ffffff>${pair(enhancedRecharge, baseRecharge, prettyDuration)}`,
+        bonusOf(rechargeStrength, enhancedRecharge, baseRecharge),
       ),
     );
-    if (baseEnd) {
+    if (baseEndurance) {
       if (power.type === 'Toggle') {
         const ap = power.ap || 1;
         stats.push(
           row(
             TEXT.enduranceCost,
-            `<color #45bdff>${pair(enhEnd / ap, baseEnd / ap, f2, '/s')}`,
-            bonusOf(eff(O['EnduranceDiscount']), enhEnd, baseEnd),
+            `<color #45bdff>${pair(enhancedEndurance / ap, baseEndurance / ap, f2, '/s')}`,
+            bonusOf(eff(O['EnduranceDiscount']), enhancedEndurance, baseEndurance),
           ),
         );
       } else {
         stats.push(
           row(
             TEXT.enduranceCost,
-            `<color #45bdff>${pair(enhEnd, baseEnd, f2)}`,
-            bonusOf(eff(O['EnduranceDiscount']), enhEnd, baseEnd),
+            `<color #45bdff>${pair(enhancedEndurance, baseEndurance, f2)}`,
+            bonusOf(eff(O['EnduranceDiscount']), enhancedEndurance, baseEndurance),
           ),
         );
       }
     }
   }
-  if (baseAcc)
+  if (baseAccuracy)
     stats.push(
       row(
         TEXT.accuracy,
-        `<color #ffed61>${pair(enhAcc, baseAcc, f2, 'X')}`,
-        bonusOf(eff(O['Accuracy']), enhAcc, baseAcc),
+        `<color #ffed61>${pair(enhancedAccuracy, baseAccuracy, f2, 'X')}`,
+        bonusOf(eff(O['Accuracy']), enhancedAccuracy, baseAccuracy),
       ),
     );
   if (baseInt)
@@ -1418,12 +1420,12 @@ export function powerInfo(
   target.push(row(TEXT.powerType, `<color #ffffff>${POWER_TYPE[power.type] ?? 'Unknown'}`));
   target.push(row(TEXT.targetType, `<color #ffffff>${TARGET_TYPE[power.tgt] ?? 'Unknown'}`));
   if (power.rng) {
-    const enhRng = power.rng * (1 + eff(O['Range']));
+    const enhancedRange = power.rng * (1 + eff(O['Range']));
     target.push(
       row(
         TEXT.powerRange,
-        `<color #ffffff>${pair(enhRng, power.rng, f2, ' ft.')}`,
-        bonusOf(eff(O['Range']), enhRng, power.rng),
+        `<color #ffffff>${pair(enhancedRange, power.rng, f2, ' ft.')}`,
+        bonusOf(eff(O['Range']), enhancedRange, power.rng),
       ),
     );
   }
@@ -1496,7 +1498,7 @@ export function powerInfo(
     table: (tbl: string) => number,
     cls: string,
     both: boolean,
-    pet: { dur: number } | null,
+    pet: { duration: number } | null,
     depth: number,
     out: InfoEffect[],
     mods: boolean,
@@ -1553,11 +1555,11 @@ export function powerInfo(
       )
         continue;
 
-      const { mag: fMag, dur: fDuration } = magAndDur(table(m.tbl), m);
-      if (m.fl?.includes('HideZero') && fMag === 0) continue;
+      const { magnitude: fMagnitude, duration: fDuration } = magnitudeAndDuration(table(m.tbl), m);
+      if (m.fl?.includes('HideZero') && fMagnitude === 0) continue;
       // damage dealt only (a negative magnitude): a heal is a damage type too, and takes no damage boost
-      const dmgLine = isDamageOff(offset) && eType === 'Abs' && fMag < 0;
-      const boosted = !both ? 0 : dmgLine ? strengthWith(t, mods, eff(offset)) - 1 : eff(offset);
+      const damageLine = isDamageOff(offset) && eType === 'Abs' && fMagnitude < 0;
+      const boosted = !both ? 0 : damageLine ? strengthWith(t, mods, eff(offset)) - 1 : eff(offset);
       const cancelOnMiss = !!m.fl?.includes('CancelOnMiss');
       const fChance = t.shown * 100;
       const fTick = t.tick * 100;
@@ -1588,7 +1590,8 @@ export function powerInfo(
       }
       let iTicks = 0;
       if (isDamageOff(offset) && eType === 'Abs') {
-        if (pet && pet.dur && ap) iTicks = Math.floor(Math.fround(Math.fround(pet.dur) / Math.fround(ap))) + 1;
+        if (pet && pet.duration && ap)
+          iTicks = Math.floor(Math.fround(Math.fround(pet.duration) / Math.fround(ap))) + 1;
         else if (fDuration) iTicks = tickCount(fDuration, m.per);
         if (iTicks > 1) {
           pchTicks = TEXT.ticksOf.replace('{ticks}', String(iTicks));
@@ -1596,12 +1599,12 @@ export function powerInfo(
         }
       }
       // how long it is shown to last: a pet's effect lasts its lifetime unless it suppresses itself
-      let shownDur = fDuration;
-      if (pet && pet.dur && !(Array.isArray(m.sup) && m.sup.length)) {
-        if (iTicks > 1) shownDur = pet.dur;
+      let shownDuration = fDuration;
+      if (pet && pet.duration && !(Array.isArray(m.sup) && m.sup.length)) {
+        if (iTicks > 1) shownDuration = pet.duration;
         else
-          shownDur = fDuration
-            ? fDuration * (Math.trunc(Math.fround(Math.fround(pet.dur) / Math.fround(fDuration))) + 1)
+          shownDuration = fDuration
+            ? fDuration * (Math.trunc(Math.fround(Math.fround(pet.duration) / Math.fround(fDuration))) + 1)
             : 0;
       }
 
@@ -1614,12 +1617,12 @@ export function powerInfo(
         else if (eType === 'Abs') pchType = offset === 28 ? 'heal' : attr;
         else pchType = attr;
       } else if (offset >= (O['DefenseType00'] ?? 104) && offset < (O['Defense'] ?? 184)) {
-        const defName = allKind ? 'all defense' : attr;
+        const defenseLabel = allKind ? 'all defense' : attr;
         // both live clients word a Current defense as a Strength one (GenericStr; Homecoming
         // 0x1404e37e0, Thunderspy 0x1404da680): "+9.75% strength to ranged defense", as in game
-        pchType = eType === 'Str' || eType === 'Cur' ? `strength to ${defName}` : attr;
+        pchType = eType === 'Str' || eType === 'Cur' ? `strength to ${defenseLabel}` : attr;
       } else if (isStatus(offset)) {
-        if (eType === 'Cur') pchType = fMag < 0 ? `${attr} protection` : `magnitude ${attr}`;
+        if (eType === 'Cur') pchType = fMagnitude < 0 ? `${attr} protection` : `magnitude ${attr}`;
         else if (eType === 'Str') pchType = `strength to ${attr}`;
         else if (eType === 'Res') pchType = `resistance to ${attr}`;
         else pchType = attr;
@@ -1629,40 +1632,40 @@ export function powerInfo(
       else pchType = attr;
 
       // special magnitude strings (expressions)
-      let pchMag: string | null = null;
+      let pchMagnitude: string | null = null;
       if (m.mx && m.mx.length) {
         const joined = m.mx.join('');
         if (joined.toLowerCase() === '60kHitPointssource>-0100minmax60/0.2*'.toLowerCase())
-          pchMag = '.3 per Health Percentage Point below 60% ';
+          pchMagnitude = '.3 per Health Percentage Point below 60% ';
         else if (joined.toLowerCase() === '75kHitPointssource>-0100minmax60/0.5*'.toLowerCase())
-          pchMag = '.8 per Health Percentage Point below 75% ';
-        else pchMag = 'Special '; // trailing space like the two client strings above
+          pchMagnitude = '.8 per Health Percentage Point below 75% ';
+        else pchMagnitude = 'Special '; // trailing space like the two client strings above
       }
 
       // whether the line prints an enhanced value apart from its base
       let moved = false;
-      const value = attribValueMarkup(O, eType, m, offset, fMag, boosted, both, pchMag, (enhV, baseV) => {
+      const value = attribValueMarkup(O, eType, m, offset, fMagnitude, boosted, both, pchMagnitude, (enhV, baseV) => {
         if (enhV !== baseV) moved = true;
       });
 
       let pchTail = '';
       if (iTicks > 1) {
-        pchTail = TEXT.overTime.replace('{duration}', prettyDuration(shownDur));
-      } else if ((pet || type === 'Click') && shownDur) {
+        pchTail = TEXT.overTime.replace('{duration}', prettyDuration(shownDuration));
+      } else if ((pet || type === 'Click') && shownDuration) {
         if (both && eType === 'Cur' && isStatus(offset)) {
           // boosted hold effects lengthen the duration instead of the magnitude
           pchTail =
-            TEXT.forDurationBoosted.replace('{boostedDuration}', prettyDuration(shownDur * (1 + boosted))) +
-            `(${prettyDuration(shownDur)})<color #aaaaaa>`;
+            TEXT.forDurationBoosted.replace('{boostedDuration}', prettyDuration(shownDuration * (1 + boosted))) +
+            `(${prettyDuration(shownDuration)})<color #aaaaaa>`;
           if (boosted) moved = true;
-        } else pchTail = TEXT.forDuration.replace('{duration}', prettyDuration(shownDur));
+        } else pchTail = TEXT.forDuration.replace('{duration}', prettyDuration(shownDuration));
       }
       const pchTarget = m.tg === 'Caster' ? TEXT.onSelf : TEXT.onTarget;
       const pchDelay = t.delay ? TEXT.afterDelay.replace('{seconds}', prettyDuration(t.delay)) : '';
 
       const line = parseMarkup(pchChance + pchTicks + pchChance2 + value + pchType + pchTail + pchTarget + pchDelay);
       // the power's own enhancements behind the value: a damage line's `boosted` counts the build's boosts too
-      const own = dmgLine ? eff(offset) : boosted;
+      const own = damageLine ? eff(offset) : boosted;
       // the sentence starts in the default (white) color unless the markup says otherwise
       const notes: Seg[][] = [];
       const note = (text: string) => notes.push([{ text, color: NOTE_COLOR, italic: true }]);
@@ -1725,7 +1728,7 @@ export function powerInfo(
           table,
           petCls,
           shown,
-          { dur: c.dur ?? 0 },
+          { duration: c.dur ?? 0 },
           depth + 1,
           out,
           mods && copiesMods(source, c),

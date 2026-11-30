@@ -70,11 +70,11 @@ describe('granted powers', () => {
       members.map((m) => m.id),
       defensive,
     );
-    const dmg = computeTotals(gd, new BuildRules(gd, withDefensive), withDefensive).lines.get('dmg.00')!;
-    expect(dmg.sources.map((s) => s.name)).toEqual(['Defensive Adaptation']);
+    const damage = computeTotals(gd, new BuildRules(gd, withDefensive), withDefensive).lines.get('dmg.00')!;
+    expect(damage.sources.map((s) => s.name)).toEqual(['Defensive Adaptation']);
     // the mode it sets turns on Hardened Carapace's Defensive Adaptation bonus (kDefensiveAdaptation Source.Mode?)
-    const res = (given: Build) => computeTotals(gd, new BuildRules(gd, given), given).lines.get('res.00')!.value;
-    expect(res(withDefensive)).toBeGreaterThan(res(build) + 0.05);
+    const resistance = (given: Build) => computeTotals(gd, new BuildRules(gd, given), given).lines.get('res.00')!.value;
+    expect(resistance(withDefensive)).toBeGreaterThan(resistance(build) + 0.05);
     const offensive = setExclusive(
       build,
       members.map((m) => m.id),

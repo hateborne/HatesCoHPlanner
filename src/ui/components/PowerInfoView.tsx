@@ -100,8 +100,8 @@ export function AdvancedInfo({
   const info = useMemo(() => {
     void files; // read through gd: recomputed when the pets or info file arrives
     const enhs = entry.slots.filter((s) => s.level <= level).map((s) => s.enh);
-    const str = powerStrength(gd, at, entry.power, enhs, level).post;
-    return powerInfo(gd, at, entry.power, level, str, undefined, boost);
+    const strength = powerStrength(gd, at, entry.power, enhs, level).post;
+    return powerInfo(gd, at, entry.power, level, strength, undefined, boost);
   }, [gd, at, entry, level, files, boost]);
   return <InfoBlocks info={info} bonus />;
 }

@@ -136,13 +136,13 @@ describe('finder: what a power is for', () => {
     expect(role('Brute_Defense.Fiery_Aura.Healing_Flames')).toEqual(['heal']);
     expect(role('Pool.Fighting.Weave')).toEqual(['other']);
     // a hold that also does damage has both jobs
-    expect(role('Dominator_Control.Symphony_Control.Hymn_of_Dissonance')).toEqual(['singleTarget', 'ctrl']);
+    expect(role('Dominator_Control.Symphony_Control.Hymn_of_Dissonance')).toEqual(['singleTarget', 'control']);
     expect(isSelfHeal(gd, power('Brute_Defense.Fiery_Aura.Healing_Flames'))).toBe(true);
     expect(isSelfHeal(gd, power('Pool.Fighting.Weave'))).toBe(false);
     // a toggle on its own user against one aimed at enemies; only a click's recharge is worth a slot
-    expect(rolesOf(gd, power('Pool.Fighting.Weave'))).toMatchObject({ onSelf: true, rech: false });
+    expect(rolesOf(gd, power('Pool.Fighting.Weave'))).toMatchObject({ onSelf: true, recharge: false });
     expect(rolesOf(gd, power('Defender_Buff.Radiation_Emission.Radiation_Infection')).onSelf).toBe(false);
-    expect(rolesOf(gd, power('Brute_Defense.Fiery_Aura.Healing_Flames')).rech).toBe(true);
+    expect(rolesOf(gd, power('Brute_Defense.Fiery_Aura.Healing_Flames')).recharge).toBe(true);
   });
 
   it("tells a unique piece's global and a proc from a plain piece", () => {
@@ -338,9 +338,9 @@ describe('finder: search', () => {
     const build = corruptor();
     const rules = new BuildRules(gd, build);
     const issues = issuesOf(rules);
-    const rech = (given: Build) => computeTotals(gd, rules.reslotted(given), given).lines.get('rech')?.value ?? 0;
+    const recharge = (given: Build) => computeTotals(gd, rules.reslotted(given), given).lines.get('rech')?.value ?? 0;
     let kept: Swap[] = [];
-    let total = rech(build);
+    let total = recharge(build);
     for (let i = 0; i < 40; i++) {
       const top = findSwaps({
         gd,
@@ -352,7 +352,7 @@ describe('finder: search', () => {
       }).swaps[0];
       if (!top) break;
       kept = keepSwap(kept, top);
-      const now = rech(applySwaps(build, kept));
+      const now = recharge(applySwaps(build, kept));
       // every kept swap adds recharge the totals really count (the rule of five and unique pieces respected)
       expect(now).toBeGreaterThan(total + 1e-9);
       total = now;
@@ -377,8 +377,8 @@ describe('finder: search', () => {
       enh: { boost: boost('Crafted_Res_Damage'), ioLevel: 49 },
     }));
     const scored = scorer.score(flames, base.state(flames, flames.slots), base.state(flames, gutted));
-    expect(scored.crippled).toContainEqual(expect.objectContaining({ role: 'heal', aspect: 'out', only: true }));
-    expect(scored.crippled).toContainEqual(expect.objectContaining({ role: 'heal', aspect: 'rech' }));
+    expect(scored.crippled).toContainEqual(expect.objectContaining({ role: 'heal', aspect: 'output', only: true }));
+    expect(scored.crippled).toContainEqual(expect.objectContaining({ role: 'heal', aspect: 'recharge' }));
     expect(scored.score).toBeLessThan(0);
     // and no search result guts it without saying so
     for (const s of findSwaps({ gd, stats, build, query: q, limit: 500 }).swaps.filter((x) => x.key === flames.key)) {
@@ -395,7 +395,7 @@ describe('finder: search', () => {
       );
       // (a loss of recharge alone is a choice, not a warning)
       expect(s.warnings.filter((w) => w.kind === 'crippled')).toHaveLength(
-        heal.crippled.filter((c) => c.aspect !== 'rech').length,
+        heal.crippled.filter((c) => c.aspect !== 'recharge').length,
       );
     }
   });
@@ -522,7 +522,7 @@ describe('finder: review fixes', () => {
     const stripped = e.slots.map((x) => ({ level: x.level }));
     const scored = scorer.score(e, base.state(e, e.slots), base.state(e, stripped));
     expect([...scored.lines.keys()].filter((k) => k !== 'enduse')).toEqual([]);
-    expect(scored.crippled).toContainEqual(expect.objectContaining({ role: 'other', aspect: 'out' }));
+    expect(scored.crippled).toContainEqual(expect.objectContaining({ role: 'other', aspect: 'output' }));
     expect(scored.score).toBeLessThan(0);
     // a running toggle on its own user loses its lines instead, and is not counted twice
     const own = brute();
@@ -537,7 +537,7 @@ describe('finder: review fixes', () => {
         weave.slots.map((x) => ({ level: x.level })),
       ),
     );
-    expect(bare.crippled.some((c) => c.aspect === 'out')).toBe(false);
+    expect(bare.crippled.some((c) => c.aspect === 'output')).toBe(false);
     expect([...bare.lines.keys()].some((k) => k.startsWith('def.'))).toBe(true);
   });
 

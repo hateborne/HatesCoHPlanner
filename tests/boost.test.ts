@@ -65,7 +65,7 @@ const f2 = (n: number) => n.toFixed(2);
 describe('damageBoost', () => {
   it('counts nothing for clicks left off', () => {
     const bo = boostOf(brute());
-    expect(bo.str.get(SMASHING)).toBe(0);
+    expect(bo.strength.get(SMASHING)).toBe(0);
     expect(bo.tags).toEqual([]);
   });
 
@@ -73,8 +73,8 @@ describe('damageBoost', () => {
     const bo = boostOf(brute(true));
     const want = gd.table(gd.archetypeByName.get('class_brute')!, 'Melee_Buff_Dmg', L50) * 8;
     expect(want).toBeCloseTo(0.8, 6);
-    expect(bo.str.get(SMASHING)).toBeCloseTo(want, 6);
-    expect(bo.str.get(FIRE)).toBeCloseTo(want, 6);
+    expect(bo.strength.get(SMASHING)).toBeCloseTo(want, 6);
+    expect(bo.strength.get(FIRE)).toBeCloseTo(want, 6);
     expect(bo.tags).toEqual([]);
   });
 
@@ -87,7 +87,7 @@ describe('damageBoost', () => {
   it('Fiery Embrace switched on raises its tag and adds no strength', () => {
     const bo = boostOf(brute(undefined, true));
     expect(bo.tags).toEqual(['fieryembrace']);
-    expect(bo.str.get(FIRE)).toBe(0);
+    expect(bo.strength.get(FIRE)).toBe(0);
   });
 
   it('Dominator Embrace of Fire is a plain damage buff: strength, no tag', () => {
@@ -95,7 +95,7 @@ describe('damageBoost', () => {
     put(gd, build, 3, 'Dominator_Assault.Fiery_Assault.Fiery_Embrace', true);
     const bo = boostOf(build);
     expect(bo.tags).toEqual([]);
-    expect(bo.str.get(FIRE)!).toBeGreaterThan(bo.str.get(SMASHING)!);
+    expect(bo.strength.get(FIRE)!).toBeGreaterThan(bo.strength.get(SMASHING)!);
   });
 });
 
@@ -135,7 +135,7 @@ describe('powerInfo with damage boosts', () => {
   it("holds the boosted damage under the archetype's cap", () => {
     const rules = new BuildRules(gd, brute(true));
     const bo = damageBoost(gd, rules, L50);
-    for (const k of bo.str.keys()) bo.str.set(k, 20);
+    for (const k of bo.strength.keys()) bo.strength.set(k, 20);
     const n = powerInfo(gd, rules.at, gd.powerByName.get(SCORCH.toLowerCase())!, L50, new Map(), undefined, bo).numbers;
     expect(n.damageBoosted).toBeCloseTo(n.damage.base * 7, 4);
   });
@@ -220,7 +220,7 @@ describe('powerInfo with damage boosts', () => {
       put(gd, build, 2, 'Blaster_Ranged.Fire_Blast.Aim', aim);
       return build;
     };
-    const aim = boostOf(blaster(true)).str.get(FIRE)!;
+    const aim = boostOf(blaster(true)).strength.get(FIRE)!;
     expect(aim).toBeGreaterThan(0.3);
     const rain = info(blaster(true), 'Blaster_Ranged.Fire_Blast.Rain_of_Fire').numbers;
     expect(rain.damage.base).toBeGreaterThan(0);
@@ -237,22 +237,22 @@ describe('powerInfo with damage boosts', () => {
   it('a strike-from-stealth bonus is not counted as always on (Mask Presence, Shinobi)', () => {
     const scrapper = makeBuild(gd, 'Class_Scrapper', 'Scrapper_Melee.Claws', 'Scrapper_Defense.Psionic_Armor');
     put(gd, scrapper, 5, 'Scrapper_Defense.Psionic_Armor.Mask_Presence');
-    expect(boostOf(scrapper).str.get(SMASHING)).toBe(0);
+    expect(boostOf(scrapper).strength.get(SMASHING)).toBe(0);
     const blaster = makeBuild(gd, 'Class_Blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Ninja_Training');
     put(gd, blaster, 5, 'Blaster_Support.Ninja_Training.Kyokan');
-    expect(boostOf(blaster).str.get(SMASHING)).toBe(0);
+    expect(boostOf(blaster).strength.get(SMASHING)).toBe(0);
   });
 
   it("a foe debuff is not counted against its caster (Stalker Genetic Corruption's damage debuff)", () => {
     const build = makeBuild(gd, 'Class_Stalker', 'Stalker_Melee.Claws', 'Stalker_Defense.Bio_Organic_Armor');
     put(gd, build, 5, 'Stalker_Defense.Bio_Organic_Armor.Genetic_Corruption');
-    expect(boostOf(build).str.get(SMASHING)).toBe(0);
+    expect(boostOf(build).strength.get(SMASHING)).toBe(0);
   });
 
   it('a heal is a damage type too, and takes no damage boost even with strength on every type', () => {
     const rules = new BuildRules(gd, brute(true));
-    const bo = { ...damageBoost(gd, rules, L50), str: new Map<number, number>() };
-    for (let off = 0; off < 80; off += 4) bo.str.set(off, 0.8);
+    const bo = { ...damageBoost(gd, rules, L50), strength: new Map<number, number>() };
+    for (let off = 0; off < 80; off += 4) bo.strength.set(off, 0.8);
     const at = gd.archetypeByName.get('class_tanker')!;
     const p = gd.powerByName.get('tanker_defense.fiery_aura.healing_flames')!;
     const lines = (b?: typeof bo) =>
@@ -297,8 +297,8 @@ describe('Thunderspy', () => {
     put(thunderspyGd, build, 0, 'Brute_Melee.Fiery_Melee.Scorch');
     put(thunderspyGd, build, 2, 'Brute_Melee.Fiery_Melee.Build_Up', true);
     const bo = boostOf(build, thunderspyGd);
-    expect(bo.str.get(FIRE)!).toBeGreaterThan(0);
+    expect(bo.strength.get(FIRE)!).toBeGreaterThan(0);
     const n = info(build, 'Brute_Melee.Fiery_Melee.Scorch', new Map(), thunderspyGd).numbers;
-    expect(n.damageBoosted).toBeCloseTo(n.damage.base * (1 + bo.str.get(FIRE)!), 4);
+    expect(n.damageBoosted).toBeCloseTo(n.damage.base * (1 + bo.strength.get(FIRE)!), 4);
   });
 });

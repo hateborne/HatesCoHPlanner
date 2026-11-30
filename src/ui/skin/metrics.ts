@@ -113,9 +113,9 @@ export function tallestGlyph(font: GameFont, px: number, text: string): number {
   if (!canvas2d) return px * font.cap + (font.outline ? 2 : 0);
   canvas2d.font = `${px}px ${font.canvas}`;
   let h = 0;
-  for (const ch of new Set(text)) {
-    if (ch.trim() === '') continue;
-    const m = canvas2d.measureText(ch);
+  for (const character of new Set(text)) {
+    if (character.trim() === '') continue;
+    const m = canvas2d.measureText(character);
     h = Math.max(h, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent);
   }
   return h + (font.outline ? 2 * devPx : 0);
@@ -128,11 +128,11 @@ export function tallestGlyph(font: GameFont, px: number, text: string): number {
  */
 export function fitScale(font: GameFont, text: string, avail: number): number {
   if (avail < 1) return 0;
-  let sc = avail / Math.max(1, textWidth(font, font.size, text));
+  let scale = avail / Math.max(1, textWidth(font, font.size, text));
   for (let i = 0; i < 20; i++) {
-    const w = textWidth(font, font.size * sc, text);
+    const w = textWidth(font, font.size * scale, text);
     if (w <= avail) break;
-    sc = (sc * avail) / w;
+    scale = (scale * avail) / w;
   }
-  return sc;
+  return scale;
 }

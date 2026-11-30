@@ -363,9 +363,9 @@ describe('rules pinned from the data', () => {
   });
 
   it('uses IOs from three levels below theirs; attuned pieces from their set minimum (boost.c boost_Effectiveness)', () => {
-    const dmg = gd.power(pid(gd, 'Boosts.Crafted_Damage.Crafted_Damage'));
-    expect(effectiveness(gd, dmg, { boost: dmg.id, ioLevel: 49 }, 45)).toBe(0);
-    expect(effectiveness(gd, dmg, { boost: dmg.id, ioLevel: 49 }, 46)).toBe(1);
+    const damageBoost = gd.power(pid(gd, 'Boosts.Crafted_Damage.Crafted_Damage'));
+    expect(effectiveness(gd, damageBoost, { boost: damageBoost.id, ioLevel: 49 }, 45)).toBe(0);
+    expect(effectiveness(gd, damageBoost, { boost: damageBoost.id, ioLevel: 49 }, 46)).toBe(1);
     const lotg = gd.power(io('Attuned_Luck_of_the_Gambler_A').boost);
     expect(effectiveness(gd, lotg, { boost: lotg.id }, 20)).toBe(0);
     expect(effectiveness(gd, lotg, { boost: lotg.id }, 21)).toBe(1);

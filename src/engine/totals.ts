@@ -69,7 +69,7 @@ export interface Totals {
   bonusesOver5: number; // bonus copies suppressed by the rule of 5
   speeds: { run: number; fly: number; jump: number; jumpHeight: number }; // x 21 ft/s (height: x 4 ft), capped
   perception: number; // feet, capped
-  endMax: number;
+  enduranceMax: number;
   enduranceUsePerSecond: number;
   bonuses: EarnedBonus[];
 }
@@ -277,15 +277,15 @@ function walkChanceStatus(
 ): void {
   for (const e of effs ?? []) {
     if (e.ppm || !onCharacter(e) || !evalRequires(e.req, ctx)) continue;
-    const ch = chance * (e.ch ?? 1);
-    if (ch < 1) {
+    const groupChance = chance * (e.ch ?? 1);
+    if (groupChance < 1) {
       for (const m of e.m ?? []) {
         if (!standing(m)) continue;
         const status = m.a.every((a) => MEZ_NAMES.includes(gd.attribName.get(a) ?? ''));
-        if (status && (m.asp === 'Resistance' || m.asp === 'Current')) visit(m, ch);
+        if (status && (m.asp === 'Resistance' || m.asp === 'Current')) visit(m, groupChance);
       }
     }
-    walkChanceStatus(gd, e.sub, ctx, visit, ch);
+    walkChanceStatus(gd, e.sub, ctx, visit, groupChance);
   }
 }
 
@@ -384,51 +384,51 @@ export function attribLines(gd: GameData, m: Mod, base: number, strength: Map<nu
   const add = (key: string, label: string, value: number) => out.push({ key, label, value });
   for (const a of m.a) {
     const name = gd.attribName.get(a) ?? '';
-    let mag = m.t === 'Duration' ? (m.mag ?? 1) : base;
+    let magnitude = m.t === 'Duration' ? (m.mag ?? 1) : base;
     if (m.t === 'Magnitude' && strength && !m.fl?.includes('IgnoreStrength')) {
-      mag *= 1 + (strength.get(a) ?? 0);
+      magnitude *= 1 + (strength.get(a) ?? 0);
     }
     const dm = /^DamageType(\d+)$/.exec(name);
     const df = /^DefenseType(\d+)$/.exec(name);
     switch (m.asp) {
       case 'Current':
-        if (df) add(`def.${df[1]}`, defenseNameOf(gd, Number(df[1])), mag);
-        else if (name === 'Defense') add('def.base', 'All', mag);
-        else if (name === 'ToHit') add('tohit', 'ToHit', mag);
-        else if (name === 'Regeneration') add('regen', 'Regeneration', mag);
-        else if (name === 'Recovery') add('recov', 'Recovery', mag);
-        else if (name === 'SpeedRunning') add('run', 'Run Speed', mag);
-        else if (name === 'SpeedFlying') add('fly', 'Fly Speed', mag);
-        else if (name === 'SpeedJumping') add('jumpspd', 'Jump Speed', mag);
-        else if (name === 'JumpHeight') add('jumph', 'Jump Height', mag);
-        else if (name === 'StealthRadius') add('stealth', 'Stealth', mag);
-        else if (name === 'PerceptionRadius') add('perc', 'Perception', mag);
+        if (df) add(`def.${df[1]}`, defenseNameOf(gd, Number(df[1])), magnitude);
+        else if (name === 'Defense') add('def.base', 'All', magnitude);
+        else if (name === 'ToHit') add('tohit', 'ToHit', magnitude);
+        else if (name === 'Regeneration') add('regen', 'Regeneration', magnitude);
+        else if (name === 'Recovery') add('recov', 'Recovery', magnitude);
+        else if (name === 'SpeedRunning') add('run', 'Run Speed', magnitude);
+        else if (name === 'SpeedFlying') add('fly', 'Fly Speed', magnitude);
+        else if (name === 'SpeedJumping') add('jumpspd', 'Jump Speed', magnitude);
+        else if (name === 'JumpHeight') add('jumph', 'Jump Height', magnitude);
+        else if (name === 'StealthRadius') add('stealth', 'Stealth', magnitude);
+        else if (name === 'PerceptionRadius') add('perc', 'Perception', magnitude);
         else if (MEZ_NAMES.includes(name)) {
-          if (mag < 0) add(`mezprot.${name}`, MEZ[name]!, -mag);
+          if (magnitude < 0) add(`mezprot.${name}`, MEZ[name]!, -magnitude);
         }
         break;
       case 'Resistance':
-        if (dm) add(`res.${dm[1]}`, damageNameOf(gd, Number(dm[1])), mag);
+        if (dm) add(`res.${dm[1]}`, damageNameOf(gd, Number(dm[1])), magnitude);
         else if (MEZ_NAMES.includes(name)) {
-          add(`mezres.${name}`, MEZ[name]!, mag);
-        } else add(`resx.${name}`, `${name} resistance`, mag);
+          add(`mezres.${name}`, MEZ[name]!, magnitude);
+        } else add(`resx.${name}`, `${name} resistance`, magnitude);
         break;
       case 'Strength':
-        if (dm) add(`dmg.${dm[1]}`, damageNameOf(gd, Number(dm[1])), mag);
-        else if (name === 'RechargeTime') add('rech', 'Recharge', mag);
-        else if (name === 'Accuracy') add('acc', 'Accuracy', mag);
-        else if (name === 'EnduranceDiscount') add('endrdx', 'Endurance Reduction', mag);
-        else if (name === 'Range') add('range', 'Range', mag);
-        else if (name === 'HitPoints') add('heal', 'Healing', mag);
+        if (dm) add(`dmg.${dm[1]}`, damageNameOf(gd, Number(dm[1])), magnitude);
+        else if (name === 'RechargeTime') add('rech', 'Recharge', magnitude);
+        else if (name === 'Accuracy') add('acc', 'Accuracy', magnitude);
+        else if (name === 'EnduranceDiscount') add('endrdx', 'Endurance Reduction', magnitude);
+        else if (name === 'Range') add('range', 'Range', magnitude);
+        else if (name === 'HitPoints') add('heal', 'Healing', magnitude);
         break;
       case 'Maximum':
-        if (name === 'HitPoints') add('hp', 'Max HP', mag);
-        else if (name === 'Endurance') add('endmax', 'Max Endurance', mag);
-        else if (name === 'Absorb') add('absorb', 'Absorb', mag);
-        else if (CAP_RAISE[name]) add(`max.${CAP_RAISE[name]}`, `${name} cap`, mag);
+        if (name === 'HitPoints') add('hp', 'Max HP', magnitude);
+        else if (name === 'Endurance') add('endmax', 'Max Endurance', magnitude);
+        else if (name === 'Absorb') add('absorb', 'Absorb', magnitude);
+        else if (CAP_RAISE[name]) add(`max.${CAP_RAISE[name]}`, `${name} cap`, magnitude);
         break;
       case 'Absolute':
-        if (name === 'Absorb') add('absorb', 'Absorb', mag);
+        if (name === 'Absorb') add('absorb', 'Absorb', magnitude);
         break;
       default:
         break;
@@ -600,7 +600,7 @@ function walkRunning(
 ): Map<number, number> {
   const p = e.power;
   const slots = e.slots.filter((s) => s.level <= state.level);
-  const str = powerStrength(
+  const strength = powerStrength(
     gd,
     at,
     p,
@@ -608,7 +608,7 @@ function walkRunning(
     state.level,
   ).post;
   const take = (m: Mod, source: string) => {
-    for (const l of modLines(gd, at, state.level, p, m, str)) visit(l, source);
+    for (const l of modLines(gd, at, state.level, p, m, strength)) visit(l, source);
   };
   walkEffects(p.eff, state.ctx, (m) => take(m, p.dn));
   walkEffects(p.act, state.ctx, (m) => take(m, p.dn));
@@ -623,7 +623,7 @@ function walkRunning(
       (m) => m.tg === 'Caster' && !enhancing.has(m) && !isNullMod(gd, m) && take(m, boost.dn),
     );
   }
-  return str;
+  return strength;
 }
 
 /**
@@ -755,22 +755,22 @@ export function computeTotals(
   // raise, listed apart: the line's value counts only what is always there
   const addChance = (p: Power, m: Mod, chance: number, sourceName: string) => {
     if (!affectsSelf(p, m) || m.t !== 'Magnitude') return;
-    const mag = gd.table(at, m.tbl, level) * m.sc;
+    const magnitude = gd.table(at, m.tbl, level) * m.sc;
     for (const a of m.a) {
       const name = gd.attribName.get(a) ?? '';
-      const key = m.asp === 'Resistance' ? 'mezres' : m.asp === 'Current' && mag < 0 ? 'mezprot' : undefined;
+      const key = m.asp === 'Resistance' ? 'mezres' : m.asp === 'Current' && magnitude < 0 ? 'mezprot' : undefined;
       if (!key || !MEZ[name]) continue;
       (line(`${key}.${name}`, MEZ[name]).chances ??= []).push({
         name: sourceName,
         chance,
-        value: Math.abs(mag),
+        value: Math.abs(magnitude),
         duration: m.dur,
       });
     }
   };
 
   // Active powers
-  let endUse = 0;
+  let enduranceUse = 0;
   // running toggles' base cost per second and their own slotted End Reduction; the cost needs the
   // character-wide End Discount too, known once set bonuses are in (below)
   const toggles: { name: string; perSecond: number; slotted: number }[] = [];
@@ -778,12 +778,12 @@ export function computeTotals(
   for (const e of entries) {
     if (!isOn(e)) continue;
     const p = e.power;
-    const str = walkRunning(gd, at, state, e, pieceApplied, (l, source) => add(l.key, l.label, l.value, source));
+    const strength = walkRunning(gd, at, state, e, pieceApplied, (l, source) => add(l.key, l.label, l.value, source));
     if (p.type === 'Toggle' && p.end && p.ap) {
       toggles.push({
         name: p.dn,
         perSecond: p.end / p.ap,
-        slotted: str.get(gd.attribByName.get('EnduranceDiscount') ?? 368) ?? 0,
+        slotted: strength.get(gd.attribByName.get('EnduranceDiscount') ?? 368) ?? 0,
       });
     }
   }
@@ -824,7 +824,12 @@ export function computeTotals(
     walkBonusMods(bn, ctx, take);
     // a global's chance of a status effect at each tick is listed beside its line (walkChanceStatus)
     if (bn.global)
-      walkChanceStatus(gd, bn.power.eff, ctx, (m, ch) => m.tg === 'Caster' && addChance(bn.power, m, ch, label));
+      walkChanceStatus(
+        gd,
+        bn.power.eff,
+        ctx,
+        (m, chance) => m.tg === 'Caster' && addChance(bn.power, m, chance, label),
+      );
   }
   // every list in alphabetical order, so a source is easy to find: the sets, each set's bonuses
   const setGroups: SetBonusGroup[] = [...groups.values()]
@@ -843,7 +848,7 @@ export function computeTotals(
   const globalDiscount = lines.get('endrdx')?.value ?? 0;
   for (const t of toggles) {
     const cost = t.perSecond / Math.max(0.01, 1 + globalDiscount + t.slotted);
-    endUse += cost;
+    enduranceUse += cost;
     add('enduse', 'End use', -cost, t.name); // per toggle, negative: what drains the endurance bar
   }
 
@@ -851,7 +856,7 @@ export function computeTotals(
     ...finishTotals(gd, at, level, { lines, line, add }),
     setGroups,
     bonusesOver5,
-    enduranceUsePerSecond: endUse,
+    enduranceUsePerSecond: enduranceUse,
     bonuses,
   };
 }
@@ -874,12 +879,12 @@ export function finishTotals(gd: GameData, at: ClassTables, level: number, book:
   const { lines, line } = book;
   const defenseName = (i: number) => defenseNameOf(gd, i);
   // Fold the "all types" defense into each typed defense, apply caps.
-  const allDef = lines.get('def.base');
+  const allDefense = lines.get('def.base');
   for (let i = 0; i < gd.core.attribNames.Defense.length; i++) {
     const l = line(`def.${String(i).padStart(2, '0')}`, defenseName(i));
-    if (allDef) {
-      l.value += allDef.value;
-      l.sources.push(...allDef.sources);
+    if (allDefense) {
+      l.value += allDefense.value;
+      l.sources.push(...allDefense.sources);
     }
   }
   const hpBase = GameData.attrAt(at.max, 'HitPoints', level);
@@ -899,7 +904,7 @@ export function finishTotals(gd: GameData, at: ClassTables, level: number, book:
   hpLine.cap = hpCap;
   hpLine.capped = hpMax;
   // a class's maximum endurance (every archetype's is 100) and what its powers add
-  const endMax = GameData.attrAt(at.max, 'Endurance', level, 100) + (lines.get('endmax')?.value ?? 0);
+  const enduranceMax = GameData.attrAt(at.max, 'Endurance', level, 100) + (lines.get('endmax')?.value ?? 0);
   // CalcCur: the class base times (1 + the summed mods), e.g. Fly's 1.5 x (1 + 1.61)
   const currentValue = (attr: string, fallback: number, key: string) =>
     GameData.attrAt(at.base, attr, level, fallback) * (1 + (lines.get(key)?.value ?? 0));
@@ -915,8 +920,8 @@ export function finishTotals(gd: GameData, at: ClassTables, level: number, book:
   const floorOf = (attr: string) => GameData.attrAt(at.min, attr, level, 0);
   const capped = (attr: string, fallback: number, key: string) =>
     Math.max(floorOf(attr), Math.min(currentValue(attr, fallback, key), capOf(attr, key)));
-  const regenRaw = currentValue('Regeneration', 0.25, 'regen');
-  const recovRaw = currentValue('Recovery', 1, 'recov');
+  const regenerationRaw = currentValue('Regeneration', 0.25, 'regen');
+  const recoveryRaw = currentValue('Recovery', 1, 'recov');
   // per second: the regeneration or recovery value as a share of max HP or endurance
   const perSecond = (v: number, max: number) => v * (1 / 0.6) * (max / 100);
   return {
@@ -925,12 +930,15 @@ export function finishTotals(gd: GameData, at: ClassTables, level: number, book:
     hpMax,
     hpBase,
     regenerationPerSecond: perSecond(
-      Math.max(floorOf('Regeneration'), Math.min(regenRaw, capOf('Regeneration', 'regen'))),
+      Math.max(floorOf('Regeneration'), Math.min(regenerationRaw, capOf('Regeneration', 'regen'))),
       hpMax,
     ),
-    recoveryPerSecond: perSecond(Math.max(floorOf('Recovery'), Math.min(recovRaw, capOf('Recovery', 'recov'))), endMax),
-    regenerationPerSecondRaw: perSecond(regenRaw, hpMax),
-    recoveryPerSecondRaw: perSecond(recovRaw, endMax),
+    recoveryPerSecond: perSecond(
+      Math.max(floorOf('Recovery'), Math.min(recoveryRaw, capOf('Recovery', 'recov'))),
+      enduranceMax,
+    ),
+    regenerationPerSecondRaw: perSecond(regenerationRaw, hpMax),
+    recoveryPerSecondRaw: perSecond(recoveryRaw, enduranceMax),
     hpRaw: hpBase + (lines.get('hp')?.value ?? 0),
     speeds: {
       run: capped('SpeedRunning', 1, 'run'),
@@ -940,7 +948,7 @@ export function finishTotals(gd: GameData, at: ClassTables, level: number, book:
     },
     // perception mods are fractions of the base radius (+0.6 = +60%), unlike stealth's feet
     perception: capped('PerceptionRadius', 500, 'perc'),
-    endMax,
+    enduranceMax,
   };
 }
 
@@ -959,45 +967,46 @@ function describeBonusMod(
   defenseName: (i: number) => string,
 ): SetBonusStat[] {
   if (!affectsSelf(p, m) || (m.t !== 'Magnitude' && m.t !== 'Duration')) return [];
-  const mag = m.t === 'Duration' ? (m.mag ?? 1) : gd.table(at, m.tbl, level) * m.sc;
+  const magnitude = m.t === 'Duration' ? (m.mag ?? 1) : gd.table(at, m.tbl, level) * m.sc;
   const names = m.a.map((a) => gd.attribName.get(a) ?? '');
   const out: SetBonusStat[] = [];
-  const pct = (label: string, v = mag) => out.push({ label, value: v, unit: '%' });
+  const pct = (label: string, v = magnitude) => out.push({ label, value: v, unit: '%' });
   const mez = names.filter((n) => MEZ_NAMES.includes(n));
-  const dmgTypes = names.filter((n) => /^DamageType\d+$/.test(n));
-  const defTypes = names.filter((n) => /^DefenseType\d+$/.test(n));
-  const other = names.filter((n) => !mez.includes(n) && !dmgTypes.includes(n) && !defTypes.includes(n));
-  const dmgLabel = (n: string) => damageName(Number(n.slice('DamageType'.length))).replace(/_/g, ' ');
-  const defLabel = (n: string) => defenseName(Number(n.slice('DefenseType'.length))).replace(/_/g, ' ');
+  const damageTypes = names.filter((n) => /^DamageType\d+$/.test(n));
+  const defenseTypes = names.filter((n) => /^DefenseType\d+$/.test(n));
+  const other = names.filter((n) => !mez.includes(n) && !damageTypes.includes(n) && !defenseTypes.includes(n));
+  const damageLabel = (n: string) => damageName(Number(n.slice('DamageType'.length))).replace(/_/g, ' ');
+  const defenseLabel = (n: string) => defenseName(Number(n.slice('DefenseType'.length))).replace(/_/g, ' ');
   const nice = (n: string) => BONUS_LABEL[n] ?? n.replace(/([a-z])([A-Z])/g, '$1 $2');
   switch (m.asp) {
     case 'Resistance':
-      for (const n of dmgTypes) pct(`${dmgLabel(n)} (Res)`);
+      for (const n of damageTypes) pct(`${damageLabel(n)} (Res)`);
       if (mez.length >= 5) pct('Mez (Res)');
       else for (const n of mez) pct(`${MEZ[n]} (Res)`);
-      if (defTypes.length) pct('Defense (Res)');
+      if (defenseTypes.length) pct('Defense (Res)');
       for (const n of other) pct(`${/^Speed(Running|Flying)$/.test(n) ? 'Slow' : nice(n)} (Res)`);
       break;
     case 'Current':
-      for (const n of defTypes) pct(`${defLabel(n)} (Def)`);
-      if (mag < 0 && mez.length >= 5) out.push({ label: 'Mez (Prot)', value: -mag, unit: 'mag' });
-      else if (mag < 0) for (const n of mez) out.push({ label: `${MEZ[n]} (Prot)`, value: -mag, unit: 'mag' });
+      for (const n of defenseTypes) pct(`${defenseLabel(n)} (Def)`);
+      if (magnitude < 0 && mez.length >= 5) out.push({ label: 'Mez (Prot)', value: -magnitude, unit: 'mag' });
+      else if (magnitude < 0)
+        for (const n of mez) out.push({ label: `${MEZ[n]} (Prot)`, value: -magnitude, unit: 'mag' });
       for (const n of other) {
         if (n === 'Defense') pct('All (Def)');
-        else if (n === 'StealthRadius') out.push({ label: 'Stealth', value: mag, unit: 'ft' });
+        else if (n === 'StealthRadius') out.push({ label: 'Stealth', value: magnitude, unit: 'ft' });
         else if (n === 'PerceptionRadius') pct('Perception');
         else pct(nice(n));
       }
       break;
     case 'Strength':
-      if (dmgTypes.length >= 8) pct('Damage');
-      else for (const n of dmgTypes) pct(`${dmgLabel(n)} Damage`);
+      if (damageTypes.length >= 8) pct('Damage');
+      else for (const n of damageTypes) pct(`${damageLabel(n)} Damage`);
       for (const n of other) pct(nice(n));
       break;
     case 'Maximum':
       for (const n of other) {
-        if (n === 'HitPoints') pct('Max HP', mag / hpBase);
-        else if (n === 'Endurance') pct('Max End', mag / 100);
+        if (n === 'HitPoints') pct('Max HP', magnitude / hpBase);
+        else if (n === 'Endurance') pct('Max End', magnitude / 100);
         else pct(`Max ${nice(n)}`);
       }
       break;

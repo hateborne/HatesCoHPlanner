@@ -241,9 +241,9 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
       for (const i of left) {
         const trial = current.slice();
         trial[i] = emptied(current[i]!);
-        const sc = scorer.score(e, now, base.state(e, trial)).score - keepValue(from[i]!);
-        if (sc > bestScore) {
-          bestScore = sc;
+        const score = scorer.score(e, now, base.state(e, trial)).score - keepValue(from[i]!);
+        if (score > bestScore) {
+          bestScore = score;
           best = i;
         }
       }
@@ -274,11 +274,11 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
       for (const o of rest) {
         const trial = bare.slice();
         [...chosen, o].forEach((c, j) => (trial[free[j]!] = { level: from[free[j]!]!.level, enh: c.enh }));
-        let sc = scorer.score(e, now, base.state(e, trial)).score;
-        if (o.kind === 'proc') sc -= 1000;
-        if (prefer.has(o.letter)) sc += 1000;
-        if (sc > bestScore) {
-          bestScore = sc;
+        let score = scorer.score(e, now, base.state(e, trial)).score;
+        if (o.kind === 'proc') score -= 1000;
+        if (prefer.has(o.letter)) score += 1000;
+        if (score > bestScore) {
+          bestScore = score;
           best = o;
         }
       }
