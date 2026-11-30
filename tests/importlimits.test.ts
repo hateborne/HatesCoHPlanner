@@ -201,9 +201,9 @@ describe('/build_save files have the same kind of limits', () => {
     ]);
     const imp = readBuildTxt(gd, [...head, caltrops, ...lines].join('\n'));
     const t0 = Date.now();
-    const b = finishBuildTxt(gd, imp, { alignment: 'Hero', respec: true });
+    const build = finishBuildTxt(gd, imp, { alignment: 'Hero', respec: true });
     expect(Date.now() - t0).toBeLessThan(1000);
-    expect(b.picks.some((p) => p && p.slots.length === 64)).toBe(true); // checkBuild trims these as it opens the build
+    expect(build.picks.some((p) => p && p.slots.length === 64)).toBe(true); // checkBuild trims these as it opens the build
   });
 });
 

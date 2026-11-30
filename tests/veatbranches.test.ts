@@ -37,10 +37,12 @@ function arachnos(atName: string, respecTo?: number): Build {
   });
 }
 
-const state = (b: Build, power: string, pick: number) => new BuildRules(gd, b).powerOption(pid(gd, power), pick);
+const state = (build: Build, power: string, pick: number) =>
+  new BuildRules(gd, build).powerOption(pid(gd, power), pick);
 const listed = (r: BuildRules, pick: number) => r.setOptions(pick).map((o) => o.set.n);
 // a build that has trained to 24: it holds the level-24 pick (a trunk power)
-const trained = (b: Build) => setPick(gd, b, pickAt(AT24), pid(gd, 'Arachnos_Soldiers.Arachnos_Soldier.Single_Shot'));
+const trained = (build: Build) =>
+  setPick(gd, build, pickAt(AT24), pid(gd, 'Arachnos_Soldiers.Arachnos_Soldier.Single_Shot'));
 
 // the store tests leave no build or level behind for the next test
 afterEach(() => useStore.setState({ build: undefined, level: undefined, view: 'loading', confirm: null }));
@@ -111,8 +113,8 @@ describe('Arachnos branches (open at level 24)', () => {
   });
 
   it('keep their own power levels in a respec', () => {
-    const b = arachnos('class_arachnos_soldier', 49);
-    const o = state(b, 'Arachnos_Soldiers.Crab_Spider_Soldier.Frenzy', pickAt(0));
+    const build = arachnos('class_arachnos_soldier', 49);
+    const o = state(build, 'Arachnos_Soldiers.Crab_Spider_Soldier.Frenzy', pickAt(0));
     expect(o.state).toBe('unavailable');
     expect(o.reason).toBe('Available at level 22');
   });
@@ -124,10 +126,10 @@ describe('Arachnos branches (open at level 24)', () => {
   });
 
   it('open from level 1 in a leveling build (a link or an import) that has trained to 24, and stay shut in one stopped before', () => {
-    const b = trained(arachnos('class_arachnos_soldier'));
-    expect(state(b, CHANNELGUN, 0).state).toBe('available');
-    expect(state({ ...b, endLevel: AT24 }, CHANNELGUN, 0).state).toBe('available');
-    expect(state({ ...b, endLevel: 21 }, CHANNELGUN, 0).reason).toBe('Available at level 24');
+    const build = trained(arachnos('class_arachnos_soldier'));
+    expect(state(build, CHANNELGUN, 0).state).toBe('available');
+    expect(state({ ...build, endLevel: AT24 }, CHANNELGUN, 0).state).toBe('available');
+    expect(state({ ...build, endLevel: 21 }, CHANNELGUN, 0).reason).toBe('Available at level 24');
     // a respec below 24 that levels on past it gets the training respec too
     const continued = trained({ ...arachnos('class_arachnos_soldier', 19), endLevel: undefined });
     expect(new BuildRules(gd, continued).respecLevel()).toBe(AT24);
@@ -160,41 +162,41 @@ describe('Arachnos branches (open at level 24)', () => {
     expect(listed(fresh, 0)).toEqual(
       expect.arrayContaining(['Arachnos_Soldiers.Bane_Spider_Soldier', 'Arachnos_Soldiers.Crab_Spider_Soldier']),
     );
-    const b = setPick(gd, arachnos('class_arachnos_soldier', 49), 0, pid(gd, CHANNELGUN));
+    const build = setPick(gd, arachnos('class_arachnos_soldier', 49), 0, pid(gd, CHANNELGUN));
     const later = pickAt(1);
-    expect(state(b, 'Arachnos_Soldiers.Crab_Spider_Soldier.Longfang', later).state).toBe('available');
-    const bane = state(b, 'Arachnos_Soldiers.Bane_Spider_Soldier.Mace_Beam_Blast', later);
+    expect(state(build, 'Arachnos_Soldiers.Crab_Spider_Soldier.Longfang', later).state).toBe('available');
+    const bane = state(build, 'Arachnos_Soldiers.Bane_Spider_Soldier.Mace_Beam_Blast', later);
     expect(bane.state).toBe('unavailable');
     expect(bane.reason).toBe('Another specialization is chosen');
-    const sets = listed(new BuildRules(gd, b), later);
+    const sets = listed(new BuildRules(gd, build), later);
     expect(sets).toContain('Arachnos_Soldiers.Crab_Spider_Soldier');
     expect(sets).toContain('Training_Gadgets.Crab_Spider_Training');
     expect(sets).not.toContain('Arachnos_Soldiers.Bane_Spider_Soldier');
     expect(sets).not.toContain('Training_Gadgets.Bane_Spider_Training');
     // re-making the pick that chose the path opens both again
-    expect(listed(new BuildRules(gd, b), 0)).toContain('Arachnos_Soldiers.Bane_Spider_Soldier');
+    expect(listed(new BuildRules(gd, build), 0)).toContain('Arachnos_Soldiers.Bane_Spider_Soldier');
   });
 
   it('pass the build checks with a branch power at level 1 in a build past 24, and flag it in one stopped before', () => {
     const power = pid(gd, CHANNELGUN);
-    for (const b of [
+    for (const build of [
       setPick(gd, arachnos('class_arachnos_soldier', 49), 0, power),
       trained(setPick(gd, arachnos('class_arachnos_soldier'), 0, power)),
     ]) {
-      expect(new BuildRules(gd, b).issues().filter((i) => i.key === 'pick:0')).toEqual([]);
-      expect(checkBuild(gd, b).build?.picks[0]?.power).toBe(power);
+      expect(new BuildRules(gd, build).issues().filter((i) => i.key === 'pick:0')).toEqual([]);
+      expect(checkBuild(gd, build).build?.picks[0]?.power).toBe(power);
     }
     const stopped = { ...trained(setPick(gd, arachnos('class_arachnos_soldier'), 0, power)), endLevel: 21 };
     expect(new BuildRules(gd, stopped).issues().find((i) => i.key === 'pick:0')?.message).toBe('Available at level 24');
   });
 
   it('let the slots up to 24 go on any power in a leveling build past 24', () => {
-    const b = trained(arachnos('class_arachnos_soldier'));
-    expect(new BuildRules(gd, b).slotsAnyPower(4)).toBe(true);
-    expect(new BuildRules(gd, b).slotsAnyPower(AT24 + 1)).toBe(false);
-    expect(new BuildRules(gd, { ...b, endLevel: 21 }).slotsAnyPower(4)).toBe(false);
+    const build = trained(arachnos('class_arachnos_soldier'));
+    expect(new BuildRules(gd, build).slotsAnyPower(4)).toBe(true);
+    expect(new BuildRules(gd, build).slotsAnyPower(AT24 + 1)).toBe(false);
+    expect(new BuildRules(gd, { ...build, endLevel: 21 }).slotsAnyPower(4)).toBe(false);
     // other archetypes never respec on training
-    const blaster = { ...b, at: gd.archetypeByName.get('class_blaster')!.id };
+    const blaster = { ...build, at: gd.archetypeByName.get('class_blaster')!.id };
     expect(new BuildRules(gd, blaster).slotsAnyPower(4)).toBe(false);
   });
 });

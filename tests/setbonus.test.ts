@@ -28,20 +28,20 @@ function blaster(): Build {
 }
 
 /** Put a power in pick i with Luck of the Gambler pieces by letter, at level 50. */
-function put(b: Build, i: number, power: string, letters: string): void {
+function put(build: Build, i: number, power: string, letters: string): void {
   const enh = (l: string): SlottedEnh => ({
     boost: pid(gd, `Boosts.Crafted_Luck_of_the_Gambler_${l}.Crafted_Luck_of_the_Gambler_${l}`),
     ioLevel: 49,
   });
-  b.picks[i] = {
+  build.picks[i] = {
     power: pid(gd, power),
     level: P[i]!,
     slots: letters.split('').map((l) => ({ level: P[i]!, enh: enh(l) })),
   };
 }
 
-const lotgGroup = (b: Build) =>
-  computeTotals(gd, new BuildRules(gd, b), b).setGroups.find((g) => g.set.n === 'Luck_of_the_Gambler');
+const lotgGroup = (build: Build) =>
+  computeTotals(gd, new BuildRules(gd, build), build).setGroups.find((g) => g.set.n === 'Luck_of_the_Gambler');
 
 describe('one piece of a set earns no set bonus', () => {
   it("stores only unique pieces' globals as one-piece entries, each gated on its piece", () => {
@@ -54,24 +54,24 @@ describe('one piece of a set earns no set bonus', () => {
   });
 
   it('a lone ordinary piece earns nothing and is not listed', () => {
-    const b = blaster();
-    put(b, 3, 'Pool.Leaping.Combat_Jumping', 'A');
-    const bon = earnedBonuses(gd, new BuildRules(gd, b).entries());
+    const build = blaster();
+    put(build, 3, 'Pool.Leaping.Combat_Jumping', 'A');
+    const bon = earnedBonuses(gd, new BuildRules(gd, build).entries());
     expect(bon.filter((x) => x.set.n === 'Luck_of_the_Gambler')).toEqual([]);
-    expect(lotgGroup(b)).toBeUndefined();
+    expect(lotgGroup(build)).toBeUndefined();
   });
 
   it('a lone global piece keeps its +7.5% recharge but is no set bonus', () => {
-    const b = blaster();
-    put(b, 3, 'Pool.Leaping.Combat_Jumping', 'F');
-    put(b, 4, 'Pool.Fighting.Weave', 'F');
-    const rules = new BuildRules(gd, b);
+    const build = blaster();
+    put(build, 3, 'Pool.Leaping.Combat_Jumping', 'F');
+    put(build, 4, 'Pool.Fighting.Weave', 'F');
+    const rules = new BuildRules(gd, build);
     const bon = earnedBonuses(gd, rules.entries()).filter((x) => x.set.n === 'Luck_of_the_Gambler');
     expect(bon.map((x) => [x.power.n, x.slotted, x.global])).toEqual([
       [GLOBAL, 1, true],
       [GLOBAL, 1, true],
     ]);
-    const t = computeTotals(gd, rules, b);
+    const t = computeTotals(gd, rules, build);
     // no set bonus at all: the set is not listed
     expect(t.setGroups.find((g) => g.set.n === 'Luck_of_the_Gambler')).toBeUndefined();
     // the piece's own effect still counts, under the piece's name: 2 x 7.5%
@@ -102,13 +102,13 @@ describe('one piece of a set earns no set bonus', () => {
           pickCount: VP.length,
         });
       const withPiece = (power: number, boost?: number): Build => {
-        const b = blank();
-        b.picks[3] = {
+        const build = blank();
+        build.picks[3] = {
           power,
           level: VP[3]!,
           slots: [{ level: VP[3]!, ...(boost !== undefined ? { enh: { boost, ioLevel: 49 } } : {}) }],
         };
-        return b;
+        return build;
       };
       // the power's build entry, made once per power; each piece then swaps in its one slot
       const entries = new Map<number, BuildEntry>();
@@ -139,8 +139,8 @@ describe('one piece of a set earns no set bonus', () => {
               `${vd.power(boost).n} alone`,
             ).toEqual(bon.map(() => boost));
             globalSets.add(set.n);
-            const b = withPiece(power, boost);
-            const t = computeTotals(vd, new BuildRules(vd, b), b);
+            const build = withPiece(power, boost);
+            const t = computeTotals(vd, new BuildRules(vd, build), build);
             expect(
               t.setGroups.find((g) => g.set.id === set.id),
               `${vd.power(boost).n} alone`,
@@ -160,13 +160,13 @@ describe('one piece of a set earns no set bonus', () => {
   }
 
   it('lists only the powers with two or more pieces: (3), not (3) (1) (1)', () => {
-    const b = blaster();
-    put(b, 3, 'Pool.Leaping.Combat_Jumping', 'ABF');
-    put(b, 4, 'Pool.Fighting.Weave', 'F');
-    put(b, 5, 'Pool.Leadership.Defense', 'F');
-    put(b, 6, 'Pool.Flight.Combat_Flight', 'C');
-    const rules = new BuildRules(gd, b);
-    const t = computeTotals(gd, rules, b);
+    const build = blaster();
+    put(build, 3, 'Pool.Leaping.Combat_Jumping', 'ABF');
+    put(build, 4, 'Pool.Fighting.Weave', 'F');
+    put(build, 5, 'Pool.Leadership.Defense', 'F');
+    put(build, 6, 'Pool.Flight.Combat_Flight', 'C');
+    const rules = new BuildRules(gd, build);
+    const t = computeTotals(gd, rules, build);
     const g = t.setGroups.find((x) => x.set.n === 'Luck_of_the_Gambler')!;
     expect(g.counts).toEqual([3]);
     // the (2) and (3) bonuses of the one 3-piece power; the globals add no stat to the set
@@ -184,12 +184,12 @@ describe('one piece of a set earns no set bonus', () => {
 
 describe('chance globals and list order', () => {
   /** Shield Wall pieces by letter in pick i, at level 50. */
-  const shieldWall = (b: Build, i: number, power: string, letters: string) => {
+  const shieldWall = (build: Build, i: number, power: string, letters: string) => {
     const enh = (l: string): SlottedEnh => ({
       boost: pid(gd, `Boosts.Crafted_Shield_Wall_${l}.Crafted_Shield_Wall_${l}`),
       ioLevel: 49,
     });
-    b.picks[i] = {
+    build.picks[i] = {
       power: pid(gd, power),
       level: P[i]!,
       slots: letters.split('').map((l) => ({ level: P[i]!, enh: enh(l) })),
@@ -197,15 +197,15 @@ describe('chance globals and list order', () => {
   };
 
   it("lists the teleport uniques' 20% chances apart, adding nothing to the Teleport value", () => {
-    const b = blaster();
-    shieldWall(b, 3, 'Pool.Leaping.Combat_Jumping', 'F');
+    const build = blaster();
+    shieldWall(build, 3, 'Pool.Leaping.Combat_Jumping', 'F');
     const ga = pid(gd, 'Boosts.Crafted_Gladiators_Armor_F.Crafted_Gladiators_Armor_F');
-    b.picks[4] = {
+    build.picks[4] = {
       power: pid(gd, 'Pool.Fighting.Weave'),
       level: P[4]!,
       slots: [{ level: P[4]!, enh: { boost: ga, ioLevel: 49 } }],
     };
-    const t = computeTotals(gd, new BuildRules(gd, b), b);
+    const t = computeTotals(gd, new BuildRules(gd, build), build);
     // each global rolls its own 20% every 10 s for 100% resistance lasting 10.25 s: no standing value
     const tp = t.lines.get('mezres.Teleport');
     expect(tp?.value).toBe(0);
@@ -219,12 +219,12 @@ describe('chance globals and list order', () => {
   });
 
   it('lists every source, set and set bonus alphabetically', () => {
-    const b = blaster();
-    put(b, 3, 'Pool.Leaping.Combat_Jumping', 'ABCDEF');
-    shieldWall(b, 4, 'Pool.Fighting.Weave', 'ABCDEF');
-    put(b, 5, 'Pool.Leadership.Defense', 'ABF'); // Maneuvers' internal name
-    shieldWall(b, 6, 'Pool.Fighting.Tough', 'AB');
-    const t = computeTotals(gd, new BuildRules(gd, b), b);
+    const build = blaster();
+    put(build, 3, 'Pool.Leaping.Combat_Jumping', 'ABCDEF');
+    shieldWall(build, 4, 'Pool.Fighting.Weave', 'ABCDEF');
+    put(build, 5, 'Pool.Leadership.Defense', 'ABF'); // Maneuvers' internal name
+    shieldWall(build, 6, 'Pool.Fighting.Tough', 'AB');
+    const t = computeTotals(gd, new BuildRules(gd, build), build);
     const sorted = (xs: string[]) =>
       [...xs].sort((x, y) => x.localeCompare(y, 'en', { sensitivity: 'base', numeric: true }));
     expect(t.setGroups.map((g) => g.set.dn)).toEqual(['Luck of the Gambler', 'Shield Wall']);

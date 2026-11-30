@@ -75,7 +75,7 @@ describe("booking a respec's slots again (rebookRespecSlots)", () => {
    * its level 1 power one at 20.
    */
   const blaster = (respecTo: number | undefined) => {
-    const b = newBuild({
+    const build = newBuild({
       dataVersion: gd.core.manifest.dataVersion,
       name: 'Rebook',
       at: gd.archetypeByName.get('class_blaster')!.id,
@@ -87,32 +87,32 @@ describe("booking a respec's slots again (rebookRespecSlots)", () => {
       server: gd.server,
       respecTo,
     });
-    b.picks[0] = {
+    build.picks[0] = {
       power: pid(gd, 'Blaster_Ranged.Fire_Blast.Flares'),
       level: P[0]!,
       slots: [{ level: P[0]! }, { level: 20 }],
     };
-    b.picks[6] = {
+    build.picks[6] = {
       power: HASTEN,
       level: P[6]!,
       slots: [{ level: P[6]! }, { level: 2 }, { level: 28, enh: { boost: RECH, ioLevel: 49 } }, { level: 40 }],
     };
-    return b;
+    return build;
   };
 
   it("gives each empty slot a level at or after its power's when the respec's levels allow it", () => {
-    const b = rebookRespecSlots(gd, blaster(29));
-    expect(b.picks[0]!.slots.map((s) => s.level)).toEqual([P[0], 2]);
+    const build = rebookRespecSlots(gd, blaster(29));
+    expect(build.picks[0]!.slots.map((s) => s.level)).toEqual([P[0], 2]);
     // Hasten's: the slotted one keeps its level (locked), the level 41 one (after the respec) stays
-    expect(b.picks[6]!.slots.map((s) => s.level)).toEqual([P[6], 20, 28, 40]);
-    expect(b.picks[6]!.slots.map((s) => s.enh?.boost)).toEqual([undefined, undefined, RECH, undefined]);
+    expect(build.picks[6]!.slots.map((s) => s.level)).toEqual([P[6], 20, 28, 40]);
+    expect(build.picks[6]!.slots.map((s) => s.enh?.boost)).toEqual([undefined, undefined, RECH, undefined]);
   });
 
   it('keeps a slotted slot where it is, the empty ones moving round it in level order', () => {
-    const b = blaster(29);
+    const build = blaster(29);
     // the empty slot below Hasten's level is the only one to move: to 20, past nothing
-    b.picks[6]!.slots = [{ level: P[6]! }, { level: 2 }, { level: 15, enh: { boost: RECH, ioLevel: 49 } }];
-    const after = rebookRespecSlots(gd, b);
+    build.picks[6]!.slots = [{ level: P[6]! }, { level: 2 }, { level: 15, enh: { boost: RECH, ioLevel: 49 } }];
+    const after = rebookRespecSlots(gd, build);
     expect(after.picks[6]!.slots.map((s) => [s.level, s.enh?.boost])).toEqual([
       [P[6], undefined],
       [15, RECH],
@@ -172,13 +172,13 @@ describe('the respec wizard', () => {
     expect(useStore.getState().level!.sub).toBe('slots');
     expect(useStore.getState().build!.picks.every((p) => p)).toBe(true);
     while (useStore.getState().view === 'level') slotAndNext();
-    const b = useStore.getState().build!;
+    const build = useStore.getState().build!;
     expect(useStore.getState().view).toBe('overview');
-    const rules = new BuildRules(gd, b);
+    const rules = new BuildRules(gd, build);
     expect(rules.issues()).toEqual([]);
     expect(rules.slotsLeft([...new Set(gd.core.schedule.slot)])).toBe(0);
-    expect(b.respecTo).toBe(49);
-    expect(respecUnfinished(gd, b, steps)).toBe(false);
+    expect(build.respecTo).toBe(49);
+    expect(respecUnfinished(gd, build, steps)).toBe(false);
   });
 
   it('asks the level 1 secondary power first, with the primary column locked', () => {
@@ -214,10 +214,10 @@ describe('the respec wizard', () => {
 
   it('a respec with only its secondary chosen still reloads', () => {
     pickAndNext();
-    const b = useStore.getState().build!;
-    expect(b.picks[1]).not.toBeNull();
-    expect(b.picks[0]).toBeNull();
-    expect(checkBuild(gd, b).build).not.toBeNull();
+    const build = useStore.getState().build!;
+    expect(build.picks[1]).not.toBeNull();
+    expect(build.picks[0]).toBeNull();
+    expect(checkBuild(gd, build).build).not.toBeNull();
   });
 
   it('Back from the first slot screen returns to the last power with every pick kept', () => {
@@ -260,14 +260,14 @@ describe('the respec wizard', () => {
         .find((x) => x.key === `pick:${last}`)!.slots.length,
     ).toBe(6);
     while (useStore.getState().view === 'level') slotAndNext();
-    const b = useStore.getState().build!;
-    const rules = new BuildRules(gd, b);
+    const build = useStore.getState().build!;
+    const rules = new BuildRules(gd, build);
     expect(rules.entries().find((x) => x.key === `pick:${last}`)!.slots.length).toBe(6);
     expect(rules.slotsLeft([...new Set(gd.core.schedule.slot)])).toBe(0);
     expect(rules.issues()).toEqual([]);
     // the same slots on a leveling build break the leveling rule
     expect(
-      new BuildRules(gd, { ...b, respecTo: undefined })
+      new BuildRules(gd, { ...build, respecTo: undefined })
         .issues()
         .some((i) => i.message === 'Slot is below the power level'),
     ).toBe(true);
@@ -301,7 +301,8 @@ describe('the respec wizard', () => {
     const after = useStore.getState().build!;
     expect(useStore.getState().view).toBe('overview');
     expect(new BuildRules(gd, after).issues()).toEqual([]);
-    const atLvlOnLast = (b: typeof done) => b.picks[last]!.slots.filter((sl, i) => i > 0 && sl.level === lvl).length;
+    const atLvlOnLast = (build: typeof done) =>
+      build.picks[last]!.slots.filter((sl, i) => i > 0 && sl.level === lvl).length;
     if (before < 6) expect(atLvlOnLast(after)).toBe(atLvlOnLast(done) + 1);
     // a leveling build still can't put a level-3 slot on a power it doesn't own yet
     expect(new BuildRules(gd, { ...after, respecTo: undefined }).slotBlock(lastEntry, lvl)).toBe('Not owned yet');
@@ -313,13 +314,13 @@ describe('the respec wizard', () => {
     for (let i = 0; i < powers; i++) pickAndNext();
     while (useStore.getState().view === 'level') slotAndNext();
     // put an enhancement in the last bought slot of a pick that has one
-    const b0 = useStore.getState().build!;
-    const k = b0.picks.findIndex((p) => p && p.slots.length > 2);
-    const pick = b0.picks[k]!;
+    const leveled = useStore.getState().build!;
+    const k = leveled.picks.findIndex((p) => p && p.slots.length > 2);
+    const pick = leveled.picks[k]!;
     const at = pick.slots.length - 1;
     const enhanced = {
-      ...b0,
-      picks: b0.picks.map((p, i) =>
+      ...leveled,
+      picks: leveled.picks.map((p, i) =>
         i === k
           ? {
               ...pick,
@@ -370,9 +371,9 @@ describe('a respec to a lower level', () => {
     const powers = flow.filter((s) => s.picks.length).reduce((n, s) => n + s.picks.length, 0);
     for (let i = 0; i < powers; i++) pickAndNext();
     while (useStore.getState().view === 'level') slotAndNext();
-    const b = useStore.getState().build!;
-    expect(b.picks.every((p, i) => (gd.core.schedule.power[i]! <= 29 ? p : !p))).toBe(true);
-    expect(new BuildRules(gd, b).issues()).toEqual([]);
+    const build = useStore.getState().build!;
+    expect(build.picks.every((p, i) => (gd.core.schedule.power[i]! <= 29 ? p : !p))).toBe(true);
+    expect(new BuildRules(gd, build).issues()).toEqual([]);
   });
 });
 
@@ -394,9 +395,9 @@ describe('the build type in links and checks', () => {
     expect((await decodeShare(await encodeShare(lev))).respecTo).toBeUndefined();
   });
   it('survives checkBuild, and a bad value is dropped', () => {
-    const b = base();
-    b.picks[0] = { power: gd.powerset(b.primary).p[0]!, level: 0, slots: [{ level: 0 }] };
-    expect(checkBuild(gd, b).build?.respecTo).toBe(34);
-    expect(checkBuild(gd, { ...b, respecTo: 77 }).build?.respecTo).toBeUndefined();
+    const build = base();
+    build.picks[0] = { power: gd.powerset(build.primary).p[0]!, level: 0, slots: [{ level: 0 }] };
+    expect(checkBuild(gd, build).build?.respecTo).toBe(34);
+    expect(checkBuild(gd, { ...build, respecTo: 77 }).build?.respecTo).toBeUndefined();
   });
 });

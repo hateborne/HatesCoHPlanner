@@ -115,7 +115,7 @@ export async function changeOrigin(id: number): Promise<void> {
     });
     if (!ok) return;
   }
-  let nb = { ...build, origin: id };
-  for (const { e, slot } of bound) nb = setEnh(nb, e.key, slot, undefined, e.level);
-  setBuild(nb);
+  let updated = { ...build, origin: id };
+  for (const { e, slot } of bound) updated = setEnh(updated, e.key, slot, undefined, e.level);
+  setBuild(updated);
 }

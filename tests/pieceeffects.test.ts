@@ -30,72 +30,73 @@ function blaster(serverGd: GameData = gd): Build {
 /** A piece by its short name ("Crafted_Miracle_F"). */
 const io = (short: string, ioLevel = 49): SlottedEnh => ({ boost: pid(gd, `Boosts.${short}.${short}`), ioLevel });
 /** Put a power in pick i with pieces in its slots. */
-function put(b: Build, i: number, power: string, pieces: SlottedEnh[], on?: boolean): void {
-  b.picks[i] = { power: pid(gd, power), level: P[i]!, slots: pieces.map((enh) => ({ level: P[i]!, enh })), on };
+function put(build: Build, i: number, power: string, pieces: SlottedEnh[], on?: boolean): void {
+  build.picks[i] = { power: pid(gd, power), level: P[i]!, slots: pieces.map((enh) => ({ level: P[i]!, enh })), on };
 }
 /** Put pieces in Health (granted at level 1). */
-function inHealth(b: Build, pieces: SlottedEnh[]): void {
-  b.granted[pid(gd, 'Inherent.Fitness.Health')] = { slots: pieces.map((enh) => ({ level: 0, enh })) };
+function inHealth(build: Build, pieces: SlottedEnh[]): void {
+  build.granted[pid(gd, 'Inherent.Fitness.Health')] = { slots: pieces.map((enh) => ({ level: 0, enh })) };
 }
-const totals = (b: Build, serverGd: GameData = gd) => computeTotals(serverGd, new BuildRules(serverGd, b), b);
+const totals = (build: Build, serverGd: GameData = gd) =>
+  computeTotals(serverGd, new BuildRules(serverGd, build), build);
 /** @return The named sources of a totals line. */
-const from = (b: Build, key: string, name: string) =>
-  totals(b)
+const from = (build: Build, key: string, name: string) =>
+  totals(build)
     .lines.get(key)
     ?.sources.filter((s) => s.name === name) ?? [];
 
 describe("a slotted piece's own effects count in the totals", () => {
   it('Miracle: +Recovery in Health adds 15% recovery', () => {
-    const b = blaster();
-    inHealth(b, [io('Crafted_Miracle_F')]);
-    expect(from(b, 'recov', 'Miracle: +Recovery').map((s) => s.value)).toEqual([0.15]);
+    const build = blaster();
+    inHealth(build, [io('Crafted_Miracle_F')]);
+    expect(from(build, 'recov', 'Miracle: +Recovery').map((s) => s.value)).toEqual([0.15]);
   });
 
   it("Numina's Convalescence adds 20% regeneration and 10% recovery", () => {
-    const b = blaster();
-    inHealth(b, [io('Crafted_Numinas_Convalesence_F')]);
+    const build = blaster();
+    inHealth(build, [io('Crafted_Numinas_Convalesence_F')]);
     const name = "Numina's Convalescence: Regeneration/Recovery";
-    expect(from(b, 'regen', name).map((s) => s.value)).toEqual([0.2]);
-    expect(from(b, 'recov', name).map((s) => s.value)).toEqual([0.1]);
+    expect(from(build, 'regen', name).map((s) => s.value)).toEqual([0.2]);
+    expect(from(build, 'recov', name).map((s) => s.value)).toEqual([0.1]);
   });
 
   it('Kismet: +ToHit counts while its toggle runs, not when it is switched off', () => {
-    const b = blaster();
-    put(b, 3, 'Pool.Leaping.Combat_Jumping', [io('Crafted_Kismet_E', 29)]);
-    expect(from(b, 'tohit', 'Kismet: +ToHit').map((s) => s.value)).toEqual([0.06]);
-    put(b, 3, 'Pool.Leaping.Combat_Jumping', [io('Crafted_Kismet_E', 29)], /*on=*/ false);
-    expect(from(b, 'tohit', 'Kismet: +ToHit')).toEqual([]);
+    const build = blaster();
+    put(build, 3, 'Pool.Leaping.Combat_Jumping', [io('Crafted_Kismet_E', 29)]);
+    expect(from(build, 'tohit', 'Kismet: +ToHit').map((s) => s.value)).toEqual([0.06]);
+    put(build, 3, 'Pool.Leaping.Combat_Jumping', [io('Crafted_Kismet_E', 29)], /*on=*/ false);
+    expect(from(build, 'tohit', 'Kismet: +ToHit')).toEqual([]);
   });
 
   it('one piece in two running powers counts once (Replace stacking)', () => {
-    const b = blaster();
-    put(b, 3, 'Pool.Leaping.Combat_Jumping', [io('Attuned_Kismet_E')]);
-    put(b, 4, 'Pool.Flight.Combat_Flight', [io('Attuned_Kismet_E')]);
-    expect(totals(b).lines.get('tohit')?.value).toBeCloseTo(0.06, 6);
+    const build = blaster();
+    put(build, 3, 'Pool.Leaping.Combat_Jumping', [io('Attuned_Kismet_E')]);
+    put(build, 4, 'Pool.Flight.Combat_Flight', [io('Attuned_Kismet_E')]);
+    expect(totals(build).lines.get('tohit')?.value).toBeCloseTo(0.06, 6);
   });
 
   it('keeps working when exemplared below the piece: the test is at the real level', () => {
     // character_AccrueBoosts tests boost_Effectiveness at character_CalcExperienceLevel
-    const b = blaster();
-    b.exemplar = 9;
-    inHealth(b, [io('Crafted_Miracle_F')]);
-    expect(from(b, 'recov', 'Miracle: +Recovery').map((s) => s.value)).toEqual([0.15]);
+    const build = blaster();
+    build.exemplar = 9;
+    inHealth(build, [io('Crafted_Miracle_F')]);
+    expect(from(build, 'recov', 'Miracle: +Recovery').map((s) => s.value)).toEqual([0.15]);
   });
 
   it('a build stopped below the piece does not get it; an attuned one works from its MinSlotLevel', () => {
-    const b = blaster();
-    b.endLevel = 19;
-    inHealth(b, [io('Crafted_Miracle_F')]);
-    expect(from(b, 'recov', 'Miracle: +Recovery')).toEqual([]);
+    const build = blaster();
+    build.endLevel = 19;
+    inHealth(build, [io('Crafted_Miracle_F')]);
+    expect(from(build, 'recov', 'Miracle: +Recovery')).toEqual([]);
     // attuned: from its MinSlotLevel (level 17) up
-    inHealth(b, [io('Attuned_Miracle_F')]);
-    expect(from(b, 'recov', 'Miracle: +Recovery').map((s) => s.value)).toEqual([0.15]);
+    inHealth(build, [io('Attuned_Miracle_F')]);
+    expect(from(build, 'recov', 'Miracle: +Recovery').map((s) => s.value)).toEqual([0.15]);
   });
 
   it("Luck of the Gambler's Null help-text carrier adds nothing on its own: 7.5% recharge, once", () => {
-    const b = blaster();
-    put(b, 3, 'Pool.Leaping.Combat_Jumping', [io('Crafted_Luck_of_the_Gambler_F')]);
-    const t = totals(b);
+    const build = blaster();
+    put(build, 3, 'Pool.Leaping.Combat_Jumping', [io('Crafted_Luck_of_the_Gambler_F')]);
+    const t = totals(build);
     expect(t.lines.get('rech')?.value).toBeCloseTo(0.075, 6);
     expect([...t.lines.keys()].filter((k) => k.includes('Null'))).toEqual([]);
   });
@@ -129,15 +130,15 @@ for (const { id } of loadVersionIndex().versions) {
         .flat()
         .map((x) => serverGd.power(x))
         .filter((x) => hasOwnEffect(serverGd, x))) {
-        const b = blaster(serverGd);
-        b.picks[3] = {
+        const build = blaster(serverGd);
+        build.picks[3] = {
           power,
           level: serverGd.core.schedule.power[3]!,
           slots: [{ level: serverGd.core.schedule.power[3]!, enh: { boost: boost.id, ioLevel: 49 } }],
           on: true,
         };
         for (const out of [true, false]) {
-          const t = computeTotals(serverGd, new BuildRules(serverGd, b), b, 49, out);
+          const t = computeTotals(serverGd, new BuildRules(serverGd, build), build, 49, out);
           expect(
             [...t.lines.keys()].filter((k) => k.includes('Null')),
             boost.n,

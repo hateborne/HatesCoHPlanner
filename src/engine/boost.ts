@@ -53,7 +53,7 @@ export function damageBoost(gd: GameData, rules: BuildRules, level: number, outO
 /** damageBoost, worked out afresh. */
 function workOut(gd: GameData, rules: BuildRules, level: number, outOfCombat: boolean): DamageBoost {
   const at = rules.at;
-  const totals = computeTotals(gd, rules, rules.b, level, outOfCombat);
+  const totals = computeTotals(gd, rules, rules.build, level, outOfCombat);
   const str = new Map<number, number>();
   const cap = new Map<number, number>();
   for (let i = 0; i < gd.core.attribNames.Damage.length; i++) {
@@ -64,7 +64,7 @@ function workOut(gd: GameData, rules: BuildRules, level: number, outOfCombat: bo
     cap.set(off, (lineCap(at, `dmg.${nn}`, level) ?? 4) + 1);
   }
 
-  const state = totalsState(gd, rules, rules.b, level, outOfCombat);
+  const state = totalsState(gd, rules, rules.build, level, outOfCombat);
   const chanceMod = gd.attribByName.get('GlobalChanceMod') ?? 484;
   const setMode = gd.attribByName.get('SetMode') ?? 473;
   const modeNames = gd.core.attribNames.Mode ?? [];

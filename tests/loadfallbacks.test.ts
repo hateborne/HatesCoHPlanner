@@ -15,7 +15,7 @@ const thunderspyGd = loadData(undefined, 'thunderspy');
 
 /** @return A Homecoming build with one power picked. */
 function homecoming(name: string): Build {
-  const b = newBuild({
+  const build = newBuild({
     dataVersion: gd.core.manifest.dataVersion,
     name,
     at: gd.archetypeByName.get('class_blaster')!.id,
@@ -25,13 +25,13 @@ function homecoming(name: string): Build {
     secondary: sid(gd, 'Blaster_Support.Fire_Manipulation'),
     pickCount: gd.core.schedule.power.length,
   });
-  b.picks[0] = { power: pid(gd, 'Blaster_Ranged.Fire_Blast.Flares'), level: 0, slots: [{ level: 0 }] };
-  return b;
+  build.picks[0] = { power: pid(gd, 'Blaster_Ranged.Fire_Blast.Flares'), level: 0, slots: [{ level: 0 }] };
+  return build;
 }
 
 /** @return A Thunderspy build with one power picked. */
 function thunderspy(name: string): Build {
-  const b = newBuild({
+  const build = newBuild({
     dataVersion: thunderspyGd.core.manifest.dataVersion,
     name,
     at: thunderspyGd.archetypeByName.get('class_blaster')!.id,
@@ -41,8 +41,8 @@ function thunderspy(name: string): Build {
     secondary: sid(thunderspyGd, 'Blaster_Support.Fire_Manipulation'),
     pickCount: thunderspyGd.core.schedule.power.length,
   });
-  b.picks[0] = { power: pid(thunderspyGd, 'Blaster_Ranged.Fire_Blast.Flares'), level: 0, slots: [{ level: 0 }] };
-  return { ...b, server: 'thunderspy' };
+  build.picks[0] = { power: pid(thunderspyGd, 'Blaster_Ranged.Fire_Blast.Flares'), level: 0, slots: [{ level: 0 }] };
+  return { ...build, server: 'thunderspy' };
 }
 
 afterEach(() => {
@@ -55,8 +55,8 @@ afterEach(() => {
 describe("a build whose server's files won't download", () => {
   it("leaves the other servers a click away when the remembered build's version list fails", async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const b = thunderspy('Spy Guy');
-    const { useStore, local, done } = await visit({ build: b, failing: /^data\/thunderspy\/versions\.json$/ });
+    const build = thunderspy('Spy Guy');
+    const { useStore, local, done } = await visit({ build, failing: /^data\/thunderspy\/versions\.json$/ });
     // not the error screen: the server list, as when that version's data fails
     expect(useStore.getState().view).toBe('loading');
     expect(useStore.getState().serverAsk).not.toBeNull();
@@ -64,7 +64,7 @@ describe("a build whose server's files won't download", () => {
     await done;
     const s = useStore.getState();
     expect([s.view, s.server, s.build]).toEqual(['setup', 'homecoming', undefined]);
-    expect(JSON.parse(local.m.get('hcp.current')!)).toEqual(b); // still remembered
+    expect(JSON.parse(local.m.get('hcp.current')!)).toEqual(build); // still remembered
   });
 
   it("shows the error screen in plain words when the address's own server won't load", async () => {
@@ -85,15 +85,15 @@ describe("a build whose server's files won't download", () => {
 describe('a stored build the check cannot read', () => {
   it('takes any value in a text field as it takes a missing one', () => {
     for (const bad of [5, {}, [], true, null, undefined]) expect(toAlignment(bad)).toBe('Hero');
-    const b = { ...homecoming('Odd'), alignment: 5 } as unknown as Build;
-    expect(checkBuild(gd, b).build?.alignment).toBe('Hero');
+    const build = { ...homecoming('Odd'), alignment: 5 } as unknown as Build;
+    expect(checkBuild(gd, build).build?.alignment).toBe('Hero');
   });
 
   it('opens New Build and says so, instead of failing every load from then on', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const b = homecoming('Cursed');
+    const build = homecoming('Cursed');
     const { useStore, local, done } = await visit({
-      build: b,
+      build,
       // the check failing outright, whatever the cause: it is meant to refuse, never to throw
       before: () =>
         vi.doMock('../src/engine/validate.ts', () => ({
@@ -110,7 +110,7 @@ describe('a stored build the check cannot read', () => {
     expect([s.view, s.server, s.build]).toEqual(['setup', 'homecoming', undefined]);
     expect(s.confirm?.title).toBe("Couldn't open your last build");
     expect(s.confirm?.text).not.toContain('boom');
-    expect(JSON.parse(local.m.get('hcp.current')!)).toEqual(b); // the planner removes nothing on its own
+    expect(JSON.parse(local.m.get('hcp.current')!)).toEqual(build); // the planner removes nothing on its own
   });
 });
 

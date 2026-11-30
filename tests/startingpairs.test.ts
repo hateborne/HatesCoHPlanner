@@ -77,7 +77,7 @@ const ordered = (g: (typeof SHIELD_PAIRS)[number], melee: string): [string, stri
  * @return True when no first pick leaves the second without a power.
  */
 function wizardStarts(data: GameData, at: Archetype, pri: Powerset, sec: Powerset): boolean {
-  const b = newBuild({
+  const build = newBuild({
     dataVersion: data.core.manifest.dataVersion,
     at: at.id,
     origin: data.core.origins[0]!.id,
@@ -86,15 +86,15 @@ function wizardStarts(data: GameData, at: Archetype, pri: Powerset, sec: Powerse
     secondary: sec.id,
     pickCount: data.core.schedule.power.length,
   });
-  const r0 = new BuildRules(data, b);
+  const r0 = new BuildRules(data, build);
   // level 1's picks: only powers available at level 1 can be taken
   const firsts = pri.p.filter((p, i) => pri.av[i] === 0 && r0.powerOption(p, 0).state === 'available');
   return (
     firsts.length > 0 &&
     firsts.every((first) => {
       const r = new BuildRules(data, {
-        ...b,
-        picks: b.picks.map((x, i) => (i === 0 ? { power: first, level: 0, slots: [{ level: 0 }] } : x)),
+        ...build,
+        picks: build.picks.map((x, i) => (i === 0 ? { power: first, level: 0, slots: [{ level: 0 }] } : x)),
       });
       return sec.p.some((p, i) => sec.av[i] === 0 && r.powerOption(p, 1).state === 'available');
     })

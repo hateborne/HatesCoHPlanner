@@ -209,7 +209,7 @@ export function readBuildTxt(gd: GameData, text: string): BuildTxtImport {
   if (!pri || !sec) throw new ImportProblem("the planner can't find its primary or secondary power set", newer);
   const level = Math.min(49, Math.max(0, buildTxt.level - 1));
   const sched = gd.core.schedule.power;
-  const b: Build = {
+  const build: Build = {
     v: 1,
     // read against this server's data, so it is its build
     ...(gd.server !== DEFAULT_SERVER ? { server: gd.server } : {}),
@@ -274,9 +274,9 @@ export function readBuildTxt(gd: GameData, text: string): BuildTxtImport {
       continue;
     }
     used.add(index);
-    b.picks[index] = { power: power.id, level: lvl, slots: toSlots(p, lvl, power.dn) };
+    build.picks[index] = { power: power.id, level: lvl, slots: toSlots(p, lvl, power.dn) };
   }
-  const granted = new BuildRules(gd, b).granted();
+  const granted = new BuildRules(gd, build).granted();
   for (const { p, power } of grants) {
     const lvl = granted.get(power.id);
     if (lvl === undefined) {
@@ -284,10 +284,10 @@ export function readBuildTxt(gd: GameData, text: string): BuildTxtImport {
         warn.push(`${power.dn} isn't part of a build in the planner, so its enhancements were left out`);
       continue;
     }
-    if (p.slots.length > 1 || p.slots.some((s) => s)) b.granted[power.id] = { slots: toSlots(p, lvl, power.dn) };
+    if (p.slots.length > 1 || p.slots.some((s) => s)) build.granted[power.id] = { slots: toSlots(p, lvl, power.dn) };
   }
 
-  const entries = new BuildRules(gd, b).entries();
+  const entries = new BuildRules(gd, build).entries();
   const short = leveledSlotShortfall(
     entries.map((e) => ({ level: e.level, count: Math.max(0, e.slots.length - 1) })),
     gd.core.schedule.slot.filter((s) => s <= level),
@@ -305,7 +305,7 @@ export function readBuildTxt(gd: GameData, text: string): BuildTxtImport {
   // an archetype planned as Respec only (Arachnos Soldier and Widow) is never imported as leveling
   leveledBlock = respecOnlyNote(gd, at)?.text ?? leveledBlock;
   const summary = `${cleanName(buildTxt.name) || 'The character'}: level ${buildTxt.level} ${origin.dn} ${at.dn}, ${pri.dn} / ${sec.dn}`;
-  return { build: b, level, summary, leveledBlock, warnings: warn };
+  return { build, level, summary, leveledBlock, warnings: warn };
 }
 
 /**
@@ -323,12 +323,12 @@ export function finishBuildTxt(
   imp: BuildTxtImport,
   options: { alignment: Alignment; respec: boolean },
 ): Build {
-  const b = cloneBuild(imp.build);
-  b.alignment = options.alignment;
-  if (options.respec) b.respecTo = imp.level;
+  const build = cloneBuild(imp.build);
+  build.alignment = options.alignment;
+  if (options.respec) build.respecTo = imp.level;
   const keys: string[] = [];
   const owned: number[] = [];
-  for (const e of new BuildRules(gd, b).entries()) {
+  for (const e of new BuildRules(gd, build).entries()) {
     for (let i = 1; i < e.slots.length; i++) {
       keys.push(e.key);
       owned.push(e.level);
@@ -346,10 +346,10 @@ export function finishBuildTxt(
     else byKey.set(k, [levels[i]!]);
   });
   for (const [key, lv] of byKey) {
-    const ref = slotsFor(b, key);
+    const ref = slotsFor(build, key);
     if (!ref) continue;
     lv.sort((x, y) => x - y);
     ref.set(ref.slots.map((s, i) => (i === 0 ? s : { ...s, level: lv[i - 1] ?? s.level })));
   }
-  return b;
+  return build;
 }

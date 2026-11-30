@@ -54,7 +54,7 @@ describe('build names', () => {
   });
 
   it('cleans the name of a build from a link when it is checked', async () => {
-    const b = {
+    const build = {
       v: 1 as const,
       dataVersion: gd.core.manifest.dataVersion,
       name: `${RLO}${'W'.repeat(60)}`,
@@ -70,8 +70,8 @@ describe('build names', () => {
       })[],
       granted: {},
     };
-    b.picks[0] = { power: pid(gd, 'Blaster_Ranged.Fire_Blast.Flares'), level: 0, slots: [{ level: 0 }] };
-    const checked = checkBuild(gd, await decodeShare(await encodeShare(b))).build!;
+    build.picks[0] = { power: pid(gd, 'Blaster_Ranged.Fire_Blast.Flares'), level: 0, slots: [{ level: 0 }] };
+    const checked = checkBuild(gd, await decodeShare(await encodeShare(build))).build!;
     expect(checked.name).toBe('W'.repeat(NAME_MAX));
   });
 });

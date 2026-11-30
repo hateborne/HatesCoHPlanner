@@ -85,36 +85,36 @@ const onCode = (on: boolean | undefined) => (on === undefined ? 0 : on ? 1 : 2);
 const onValue = (c: number) => (c === 0 ? undefined : c === 1);
 
 /** Encode a build as the share fragment payload (without '#b='). */
-export async function encodeShare(b: Build): Promise<string> {
+export async function encodeShare(build: Build): Promise<string> {
   const w = new ByteWriter();
   w.u8(VERSION);
-  w.varint(b.at);
-  w.varint(b.origin);
-  w.varint(Math.max(0, SHARE_ALIGN.indexOf(b.alignment)));
-  w.varint(b.primary);
-  w.varint(b.secondary);
-  w.netString(b.name);
-  w.varint(b.exemplar === undefined ? 0 : b.exemplar + 1);
-  w.varint(b.picks.length);
-  for (const p of b.picks) {
+  w.varint(build.at);
+  w.varint(build.origin);
+  w.varint(Math.max(0, SHARE_ALIGN.indexOf(build.alignment)));
+  w.varint(build.primary);
+  w.varint(build.secondary);
+  w.netString(build.name);
+  w.varint(build.exemplar === undefined ? 0 : build.exemplar + 1);
+  w.varint(build.picks.length);
+  for (const p of build.picks) {
     w.varint(p ? p.power : 0);
     if (!p) continue;
     w.u8(p.level);
     w.u8(onCode(p.on));
     writeSlots(w, p.slots);
   }
-  const grants = Object.entries(b.granted).filter(([, g]) => g.slots.length || g.on !== undefined);
+  const grants = Object.entries(build.granted).filter(([, g]) => g.slots.length || g.on !== undefined);
   w.varint(grants.length);
   for (const [pid, g] of grants) {
     w.varint(Number(pid));
     w.u8(onCode(g.on));
     writeSlots(w, g.slots);
   }
-  w.varint(b.endLevel === undefined ? 0 : b.endLevel + 1);
-  w.netString(b.dataVersion);
-  w.varint(b.respecTo === undefined ? 0 : b.respecTo + 1);
+  w.varint(build.endLevel === undefined ? 0 : build.endLevel + 1);
+  w.netString(build.dataVersion);
+  w.varint(build.respecTo === undefined ? 0 : build.respecTo + 1);
   // written only when there are any, so every other build's link stays as it was
-  const pets = Object.entries(b.petOn ?? {});
+  const pets = Object.entries(build.petOn ?? {});
   if (pets.length) {
     w.varint(pets.length);
     for (const [name, on] of pets) {
@@ -213,7 +213,7 @@ async function readShare(payload: string): Promise<Build> {
 }
 
 /** @return The full share link for a build, on its server's address. */
-export async function shareLink(b: Build): Promise<string> {
-  const server = serverById(serverOf(b)) ?? defaultServer();
-  return `${location.origin}${serverHref(server, import.meta.env.BASE_URL)}#b=${await encodeShare(b)}`;
+export async function shareLink(build: Build): Promise<string> {
+  const server = serverById(serverOf(build)) ?? defaultServer();
+  return `${location.origin}${serverHref(server, import.meta.env.BASE_URL)}#b=${await encodeShare(build)}`;
 }

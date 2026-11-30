@@ -122,8 +122,8 @@ export function serverByMidsDb(db: string | undefined): GameServer | undefined {
 }
 
 /** @return The server id a build belongs to (one that names none is Homecoming's). */
-export function serverOf(b: { server?: string }): string {
-  return typeof b.server === 'string' && b.server ? b.server : DEFAULT_SERVER;
+export function serverOf(build: { server?: string }): string {
+  return typeof build.server === 'string' && build.server ? build.server : DEFAULT_SERVER;
 }
 
 /** @return The server whose address segment this is (any case), or undefined. */
@@ -284,10 +284,10 @@ export function dataRoot(s: GameServer, base: string): string {
 /**
  * A build marked with its server (left unmarked for Homecoming, as builds for it always were).
  *
- * @param b The build (a decoded share code carries no server: its link's address does).
+ * @param build The build (a decoded share code carries no server: its link's address does).
  * @param id The server's id, or undefined for Homecoming.
  * @return The build, with `server` set only for another server.
  */
-export function withServer<T extends { server?: string }>(b: T, id: string | undefined): T {
-  return id && id !== DEFAULT_SERVER ? { ...b, server: id } : b;
+export function withServer<T extends { server?: string }>(build: T, id: string | undefined): T {
+  return id && id !== DEFAULT_SERVER ? { ...build, server: id } : build;
 }

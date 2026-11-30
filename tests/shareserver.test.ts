@@ -80,10 +80,10 @@ describe('the server a share code opens on', () => {
   });
 
   it('opens a link from before versions on its address, else Homecoming', async () => {
-    const b = await decodeShare(OLD);
-    expect(b.dataVersion).toBe('i28p4');
-    expect(shareServer({}, b.dataVersion)).toBe('homecoming');
-    expect(() => shareServer({ server: thunderspy }, b.dataVersion)).toThrow(/made on Homecoming's game data/);
+    const build = await decodeShare(OLD);
+    expect(build.dataVersion).toBe('i28p4');
+    expect(shareServer({}, build.dataVersion)).toBe('homecoming');
+    expect(() => shareServer({ server: thunderspy }, build.dataVersion)).toThrow(/made on Homecoming's game data/);
     expect(shareServer({}, undefined)).toBeUndefined();
     expect(shareServer({ server: thunderspy }, undefined)).toBe('thunderspy');
   });

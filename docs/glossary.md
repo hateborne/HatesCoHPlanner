@@ -187,7 +187,7 @@ Bare `sets`: `string[]` 10, `Powerset[]` 5, `BoostSet[]` 2, others 12.
 
 | Concept | Code word | Prose | Retired |
 |---|---|---|---|
-| A build (`Build`) | `build` | "build" | `b` (375 of its 571 uses) |
+| A build (`Build`) | `build` | "build" | `b` (375 of its 571 uses), `nb`, and any other one-letter name for it outside rule 3. Where `build` already names another build, the name says which: the changed copy an action returns is `updated`, a checked one `checked`, one read from a link `linked`, an imported one `imported`, the open one beside those `current`, a helper's any-build parameter `given`. A function that makes one is `makeBuild`, never bare `build` |
 | An archetype (`Archetype`) | `at` | "archetype" | `a` (24), `archetype` as a variable (21) |
 | A class by its internal name (`Class_Blaster`; pets have classes that are no archetype) | `classKey` | "class" | `cls` (35 / 6). It holds the class's full name (section 7), used as a key |
 | An origin: its id, and its data (`Origin`) | `originId`, `originData` | "origin" | `o` (27), and bare `origin` as a variable (18), which is the browser's `window.origin`; the stored `Build.origin` keeps its spelling |

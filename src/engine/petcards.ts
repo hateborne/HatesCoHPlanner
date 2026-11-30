@@ -264,16 +264,22 @@ function fieldOf(at: Archetype, level: number, variants: readonly Variant[], com
  *
  * @param gd Game data (its real pets file: none, no rows).
  * @param rules Rules view of the build.
- * @param b The build.
+ * @param build The build.
  * @param level 0-based level (the totals' level).
  * @param outOfCombat Count the out-of-combat bonuses, as the totals' switch has it (default in combat).
  * @return The rows.
  */
-export function petEntries(gd: GameData, rules: BuildRules, b: Build, level: number, outOfCombat = false): PetEntry[] {
+export function petEntries(
+  gd: GameData,
+  rules: BuildRules,
+  build: Build,
+  level: number,
+  outOfCombat = false,
+): PetEntry[] {
   const file = gd.henchmen;
   if (!file) return [];
   const at = rules.at;
-  const state = totalsState(gd, rules, b, level, outOfCombat);
+  const state = totalsState(gd, rules, build, level, outOfCombat);
   // the creator's combat level decides which of a summon's pets spawn (`combatlevel source>`); a
   // pet's target is a critter, and a test of which one (Soul Extraction's fallen henchman) is taken
   // as met: the row says which it must be
@@ -300,7 +306,7 @@ export function petEntries(gd: GameData, rules: BuildRules, b: Build, level: num
       file,
       at,
       level,
-      build: b,
+      build,
       field: fieldOf(
         at,
         level,
@@ -402,12 +408,12 @@ export function petEntries(gd: GameData, rules: BuildRules, b: Build, level: num
  *
  * @param gd Game data (its real pets file: none, no cards).
  * @param rules Rules view of the build.
- * @param b The build.
+ * @param build The build.
  * @param level 0-based level (the totals' level).
  * @return The cards.
  */
-export function petCards(gd: GameData, rules: BuildRules, b: Build, level: number): PetCard[] {
-  return petEntries(gd, rules, b, level).map((e) => e.card());
+export function petCards(gd: GameData, rules: BuildRules, build: Build, level: number): PetCard[] {
+  return petEntries(gd, rules, build, level).map((e) => e.card());
 }
 
 /** @return How many pets a card stands for, sure and maybe. */

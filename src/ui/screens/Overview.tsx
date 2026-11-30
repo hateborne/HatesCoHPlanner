@@ -663,13 +663,13 @@ export function Overview({ skin }: { skin: Skin }) {
           // the archetype's inherent always runs: its switch stays on (and no switch moves while
           // the set finder's powers are picked)
           if (e.inherent || picking) return;
-          let nb = setOn(build, e.key, !on === fallback ? undefined : !on);
+          let updated = setOn(build, e.key, !on === fallback ? undefined : !on);
           // as in the game, switching on one of toggles that exclude each other switches the rest off
           if (!on) {
             for (const o of onState.groupOf.get(e.key) ?? [])
-              if (o.key !== e.key) nb = setOn(nb, o.key, onState.defaults.get(o.key) ? false : undefined);
+              if (o.key !== e.key) updated = setOn(updated, o.key, onState.defaults.get(o.key) ? false : undefined);
           }
-          setBuild(nb);
+          setBuild(updated);
         };
         // the set finder's powers to consider: a power a set can go into is picked by its bar, and lit while picked
         const pickable =

@@ -39,7 +39,7 @@ function memory(init: Record<string, string> = {}) {
 
 /** @return A Blaster build on a server's data with one power picked (a build with work in it). */
 function blaster(gd: GameData, name: string, power = 'Blaster_Ranged.Fire_Blast.Flares'): Build {
-  const b = newBuild({
+  const build = newBuild({
     server: gd.server,
     dataVersion: gd.core.manifest.dataVersion,
     name,
@@ -50,8 +50,8 @@ function blaster(gd: GameData, name: string, power = 'Blaster_Ranged.Fire_Blast.
     secondary: sid(gd, 'Blaster_Support.Fire_Manipulation'),
     pickCount: gd.core.schedule.power.length,
   });
-  b.picks[0] = { power: pid(gd, power), level: 0, slots: [{ level: 0 }] };
-  return b;
+  build.picks[0] = { power: pid(gd, power), level: 0, slots: [{ level: 0 }] };
+  return build;
 }
 
 /** @return The name of the build a storage remembers ('' for none). */
@@ -153,12 +153,12 @@ async function afterTile(tile: string) {
 
 describe('hasWork', () => {
   it('counts a picked power or an enhancement in a granted slot, and nothing in a damaged build', () => {
-    const b = blaster(hc, 'x');
-    expect(hasWork(b)).toBe(true);
-    b.picks[0] = null;
-    expect(hasWork(b)).toBe(false);
-    b.granted = { 1: { slots: [{ level: 0 }, { level: 2, enh: { boost: 5 } }] } };
-    expect(hasWork(b)).toBe(true);
+    const build = blaster(hc, 'x');
+    expect(hasWork(build)).toBe(true);
+    build.picks[0] = null;
+    expect(hasWork(build)).toBe(false);
+    build.granted = { 1: { slots: [{ level: 0 }, { level: 2, enh: { boost: 5 } }] } };
+    expect(hasWork(build)).toBe(true);
     for (const junk of [
       { picks: 'x', granted: null },
       { picks: [null], granted: { 1: null } },

@@ -19,7 +19,7 @@ const map = JSON.parse(
 ) as MidsMap;
 
 /** A new level-50 build. */
-function build(at: string, primary: string, secondary: string): Build {
+function makeBuild(at: string, primary: string, secondary: string): Build {
   return newBuild({
     dataVersion: gd.core.manifest.dataVersion,
     at: gd.archetypeByName.get(at)!.id,
@@ -30,39 +30,39 @@ function build(at: string, primary: string, secondary: string): Build {
     pickCount: P.length,
   });
 }
-const put = (b: Build, i: number, power: string) => {
-  b.picks[i] = { power: pid(gd, power), level: P[i]!, slots: [{ level: P[i]! }] };
+const put = (build: Build, i: number, power: string) => {
+  build.picks[i] = { power: pid(gd, power), level: P[i]!, slots: [{ level: P[i]! }] };
 };
 const NOVA = 'Warshade_Offensive.Umbral_Blast.Dark_Nova';
 const DWARF = 'Warshade_Defensive.Umbral_Aura.Black_Dwarf';
-const warshade = () => build('class_warshade', 'Warshade_Offensive.Umbral_Blast', 'Warshade_Defensive.Umbral_Aura');
-const defaults = (b: Build) => defaultsOf(gd, new BuildRules(gd, b).entries());
-const keyOf = (b: Build, power: string) => `pick:${b.picks.findIndex((p) => p?.power === pid(gd, power))}`;
-const counted = (b: Build, key: string) =>
-  computeTotals(gd, new BuildRules(gd, b), b)
+const warshade = () => makeBuild('class_warshade', 'Warshade_Offensive.Umbral_Blast', 'Warshade_Defensive.Umbral_Aura');
+const defaults = (build: Build) => defaultsOf(gd, new BuildRules(gd, build).entries());
+const keyOf = (build: Build, power: string) => `pick:${build.picks.findIndex((p) => p?.power === pid(gd, power))}`;
+const counted = (build: Build, key: string) =>
+  computeTotals(gd, new BuildRules(gd, build), build)
     .lines.get(key)
     ?.sources.map((s) => s.name) ?? [];
 
 describe('toggles that switch each other off', () => {
   it('groups the Kheldian forms, and counts only the earliest picked', () => {
-    const b = warshade();
-    put(b, 5, NOVA);
-    put(b, 10, DWARF);
-    const groups = exclusiveGroups(new BuildRules(gd, b).entries()).map((g) => g.map((e) => e.power.n));
+    const build = warshade();
+    put(build, 5, NOVA);
+    put(build, 10, DWARF);
+    const groups = exclusiveGroups(new BuildRules(gd, build).entries()).map((g) => g.map((e) => e.power.n));
     expect(groups).toContainEqual([NOVA, DWARF]);
-    const d = defaults(b);
-    expect(d.get(keyOf(b, NOVA))).toBe(true);
-    expect(d.get(keyOf(b, DWARF))).toBe(false);
-    expect(counted(b, 'hp')).not.toContain('Black Dwarf');
+    const d = defaults(build);
+    expect(d.get(keyOf(build, NOVA))).toBe(true);
+    expect(d.get(keyOf(build, DWARF))).toBe(false);
+    expect(counted(build, 'hp')).not.toContain('Black Dwarf');
   });
 
   it('keeps whichever form was picked first on', () => {
-    const b = warshade();
-    put(b, 5, DWARF);
-    put(b, 10, NOVA);
-    const d = defaults(b);
-    expect(d.get(keyOf(b, DWARF))).toBe(true);
-    expect(d.get(keyOf(b, NOVA))).toBe(false);
+    const build = warshade();
+    put(build, 5, DWARF);
+    put(build, 10, NOVA);
+    const d = defaults(build);
+    expect(d.get(keyOf(build, DWARF))).toBe(true);
+    expect(d.get(keyOf(build, NOVA))).toBe(false);
   });
 });
 
@@ -86,21 +86,21 @@ describe('emergency toggles', () => {
   });
 
   it('leaves them out of the totals until switched on', () => {
-    const b = build('class_tanker', 'Tanker_Defense.Ice_Armor', 'Tanker_Melee.Super_Strength');
-    put(b, 3, 'Tanker_Defense.Ice_Armor.Hibernate');
-    expect(defaults(b).get('pick:3')).toBe(false);
-    expect(counted(b, 'regen')).not.toContain('Icy Bastion');
-    b.picks[3]!.on = true;
-    expect(counted(b, 'regen')).toContain('Icy Bastion');
+    const build = makeBuild('class_tanker', 'Tanker_Defense.Ice_Armor', 'Tanker_Melee.Super_Strength');
+    put(build, 3, 'Tanker_Defense.Ice_Armor.Hibernate');
+    expect(defaults(build).get('pick:3')).toBe(false);
+    expect(counted(build, 'regen')).not.toContain('Icy Bastion');
+    build.picks[3]!.on = true;
+    expect(counted(build, 'regen')).toContain('Icy Bastion');
   });
 });
 
 describe('Mids files', () => {
   it('keeps only the earliest form Mids counts (Mids counts every toggle)', () => {
-    const b = warshade();
-    put(b, 5, NOVA);
-    put(b, 10, DWARF);
-    const { mbd } = exportMbd(gd, map, b);
+    const build = warshade();
+    put(build, 5, NOVA);
+    put(build, 10, DWARF);
+    const { mbd } = exportMbd(gd, map, build);
     for (const e of mbd.PowerEntries) if (e.PowerName) e.StatInclude = true;
     const back = importMbd(gd, map, mbd).build;
     const d = defaults(back);
@@ -110,10 +110,10 @@ describe('Mids files', () => {
   });
 
   it('keeps a later form Mids counts when the earlier one is off', () => {
-    const b = warshade();
-    put(b, 5, NOVA);
-    put(b, 10, DWARF);
-    const { mbd } = exportMbd(gd, map, b);
+    const build = warshade();
+    put(build, 5, NOVA);
+    put(build, 10, DWARF);
+    const { mbd } = exportMbd(gd, map, build);
     for (const e of mbd.PowerEntries) {
       if (e.PowerName.endsWith('Dark_Nova')) e.StatInclude = false;
       if (e.PowerName.endsWith('Black_Dwarf')) e.StatInclude = true;
@@ -124,10 +124,10 @@ describe('Mids files', () => {
   });
 
   it('round-trips the defaults unchanged', () => {
-    const b = warshade();
-    put(b, 5, NOVA);
-    put(b, 10, DWARF);
-    const back = importMbd(gd, map, exportMbd(gd, map, b).mbd).build;
+    const build = warshade();
+    put(build, 5, NOVA);
+    put(build, 10, DWARF);
+    const back = importMbd(gd, map, exportMbd(gd, map, build).mbd).build;
     expect(back.picks[5]?.on).toBeUndefined();
     expect(back.picks[10]?.on).toBeUndefined();
   });

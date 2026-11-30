@@ -88,14 +88,14 @@ describe('enhancement values and ED', () => {
 
 describe('set bonuses and totals', () => {
   it('earns LotG bonuses and enforces the rule of 5', () => {
-    const b = blaster();
+    const build = blaster();
     const lotg = 'abcdef'
       .split('')
       .map((l) =>
         pid(gd, `Boosts.Crafted_Luck_of_the_Gambler_${l.toUpperCase()}.Crafted_Luck_of_the_Gambler_${l.toUpperCase()}`),
       );
-    b.picks[0] = { power: pid(gd, 'Blaster_Ranged.Fire_Blast.Flares'), level: 0, slots: [] };
-    b.picks[1] = { power: pid(gd, 'Blaster_Support.Fire_Manipulation.Ring_of_Fire'), level: 0, slots: [] };
+    build.picks[0] = { power: pid(gd, 'Blaster_Ranged.Fire_Blast.Flares'), level: 0, slots: [] };
+    build.picks[1] = { power: pid(gd, 'Blaster_Support.Fire_Manipulation.Ring_of_Fire'), level: 0, slots: [] };
     const defPowers = [
       'Pool.Leaping.Combat_Jumping',
       'Pool.Fighting.Weave',
@@ -105,28 +105,28 @@ describe('set bonuses and totals', () => {
     ];
     const lvls = [3, 13, 15, 17, 19];
     defPowers.slice(0, 4).forEach((n, k) => {
-      b.picks[k + 3] = {
+      build.picks[k + 3] = {
         power: pid(gd, n),
         level: gd.core.schedule.power[k + 3]!,
         slots: [{ level: 0, enh: { boost: lotg[5]!, ioLevel: 49 } }],
       };
     });
     void lvls;
-    const rules = new BuildRules(gd, b);
+    const rules = new BuildRules(gd, build);
     const bon = earnedBonuses(gd, rules.entries());
     const global = bon.filter((x) => x.power.n === 'Set_Bonus.Global_Bonus.Luck_of_the_Gambler');
     expect(global).toHaveLength(4);
     expect(global.every((x) => !x.suppressed)).toBe(true);
-    const t = computeTotals(gd, rules, b);
+    const t = computeTotals(gd, rules, build);
     expect(t.lines.get('rech')?.value).toBeCloseTo(0.3, 3); // 4 x 7.5%
   });
 
   it('computes typed defense from toggles', () => {
-    const b = blaster();
-    b.picks[0] = { power: pid(gd, 'Blaster_Ranged.Fire_Blast.Flares'), level: 0, slots: [] };
-    b.picks[1] = { power: pid(gd, 'Blaster_Support.Fire_Manipulation.Ring_of_Fire'), level: 0, slots: [] };
-    b.picks[3] = { power: pid(gd, 'Pool.Leaping.Combat_Jumping'), level: 3, slots: [] };
-    const t = computeTotals(gd, new BuildRules(gd, b), b);
+    const build = blaster();
+    build.picks[0] = { power: pid(gd, 'Blaster_Ranged.Fire_Blast.Flares'), level: 0, slots: [] };
+    build.picks[1] = { power: pid(gd, 'Blaster_Support.Fire_Manipulation.Ring_of_Fire'), level: 0, slots: [] };
+    build.picks[3] = { power: pid(gd, 'Pool.Leaping.Combat_Jumping'), level: 3, slots: [] };
+    const t = computeTotals(gd, new BuildRules(gd, build), build);
     // Combat Jumping: 0.25 x Melee_Buff_Def (0.07 for Blasters at 50) = 1.75%
     expect(t.lines.get('def.00')?.value).toBeCloseTo(0.0175, 4);
     expect(t.hpBase).toBeCloseTo(1204.76, 1);

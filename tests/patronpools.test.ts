@@ -77,13 +77,13 @@ describe('Patron Power Pools', () => {
   });
 
   it('take the one epic pool a build has', () => {
-    const b = setPick(
+    const build = setPick(
       gd,
       buildFor(gd, 'class_controller'),
       EPIC_PICK,
       pid(gd, 'Epic.Controller_Mace_Mastery.Scorpion_Shield'),
     );
-    const rules = new BuildRules(gd, b);
+    const rules = new BuildRules(gd, build);
     const next = EPIC_PICK + 1;
     const others = rules.newSetChoices('epic', next).filter((c) => c.set.n !== 'Epic.Controller_Mace_Mastery');
     expect(others.length).toBeGreaterThan(0);

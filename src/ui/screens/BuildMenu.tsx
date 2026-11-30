@@ -45,9 +45,9 @@ const MIDS_BEST_EFFORT =
   "Warning: Mids export is best effort. Mids doesn't have all of the game's powers and enhancements, so the build may not match in Mids.";
 
 /** @return An issue as a line for the patch-move dialog ("Knockout Blow: Available at level 24"). */
-function issueLine(gd: GameData, b: Build, i: Issue): string {
+function issueLine(gd: GameData, build: Build, i: Issue): string {
   const [kind, raw] = i.key.split(':');
-  const power = kind === 'pick' ? b.picks[Number(raw)]?.power : kind === 'grant' ? Number(raw) : undefined;
+  const power = kind === 'pick' ? build.picks[Number(raw)]?.power : kind === 'grant' ? Number(raw) : undefined;
   return power !== undefined && gd.powerById.has(power) ? `${gd.power(power).dn}: ${i.message}` : i.message;
 }
 
@@ -163,12 +163,12 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
    * Open an imported build, then say what couldn't be brought over, if anything (the menu closes
    * when a build opens, so that goes to the dialog).
    *
-   * @param b The build.
+   * @param toOpen The build.
    * @param gaps What the import couldn't bring over, worded for the user.
    */
-  const open = async (b: Build, gaps: string[]) => {
-    await useStore.getState().openBuild(b);
-    const name = cleanName(b.name) ? `"${cleanName(b.name)}"` : 'The build';
+  const open = async (toOpen: Build, gaps: string[]) => {
+    await useStore.getState().openBuild(toOpen);
+    const name = cleanName(toOpen.name) ? `"${cleanName(toOpen.name)}"` : 'The build';
     // a damaged file can report thousands: list the first ones and how many more
     const lines =
       gaps.length > MAX_GAP_LINES
@@ -193,9 +193,9 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
    * Save the open build in this browser, then remind the player that only this browser has it. A
    * saved build of the same name is replaced, or kept beside it, as the player chooses.
    */
-  const saveHere = async (b: Build) => {
+  const saveHere = async (toSave: Build) => {
     let id: number | undefined;
-    const name = savedName(b);
+    const name = savedName(toSave);
     // those of that name, newest first (as the list is); unreadable storage: the save says so below
     const named = await listBuilds().then(
       (all) => all.filter((s) => s.name === name),
@@ -220,7 +220,7 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
         return;
       }
     }
-    return saveBuild(b, id).then(
+    return saveBuild(toSave, id).then(
       () => {
         void refresh();
         say('Saved in this browser.');
@@ -236,11 +236,11 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
    */
   const buildData = async () => {
     const store = useStore.getState();
-    const b = store.build!;
+    const current = store.build!;
     const bgd =
-      store.gd && store.gd.core.manifest.dataVersion === b.dataVersion
+      store.gd && store.gd.core.manifest.dataVersion === current.dataVersion
         ? store.gd
-        : await store.dataForVersion(b.dataVersion);
+        : await store.dataForVersion(current.dataVersion);
     return { bgd, map: await loadMidsMap(bgd) };
   };
   /** Mids is an untrusted reference: a failed export says so instead of failing silently. */
@@ -278,9 +278,9 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
         const named = serverInLink(t, import.meta.env.BASE_URL, location.host);
         if (named.unknown) throw unknownServer(named.unknown);
         const code = await decodeShare(m[1]!);
-        const b = withServer(code, shareServer(named, code.dataVersion));
-        if (!(await replaceOk(b.name))) return;
-        await open(b, []);
+        const linked = withServer(code, shareServer(named, code.dataVersion));
+        if (!(await replaceOk(linked.name))) return;
+        await open(linked, []);
         return;
       }
       if (isBuildTxt(t)) {
@@ -301,10 +301,10 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
       const { version, move } = versions ? importTarget(versions, made) : { version: undefined, move: false };
       const tgd = version ? await store.dataForVersion(version.id) : gd;
       const result = await importParsed(tgd, await loadMidsMap(tgd), parsed);
-      let b = result.build;
+      let imported = result.build;
       let changes: string[] = [];
       if (move && made && version) {
-        const fit = fitToPatch(tgd, b);
+        const fit = fitToPatch(tgd, imported);
         const still = fit.remaining.map((i) => `Still flagged: ${issueLine(tgd, fit.build, i)}`);
         const ok = await store.askConfirm({
           title: `Open on ${version.label}?`,
@@ -322,11 +322,11 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
           say('Import cancelled.');
           return;
         }
-        b = fit.build;
+        imported = fit.build;
         changes = fit.changes;
       }
-      if (!(await replaceOk(b.name))) return;
-      await open(b, result.warnings);
+      if (!(await replaceOk(imported.name))) return;
+      await open(imported, result.warnings);
       if (changes.length && version)
         useStore.getState().setPatchNotes({ title: `Changes for ${version.label}`, lines: changes });
       // loading a build closes this menu, so the note on approximate data goes to the notice line
@@ -365,9 +365,9 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
       say('Import cancelled.');
       return;
     }
-    const b = finishBuildTxt(tgd, imp, { alignment: toAlignment(picked[0]), respec: picked[1] !== 'leveling' });
-    if (!(await replaceOk(b.name))) return;
-    await open(b, imp.warnings);
+    const imported = finishBuildTxt(tgd, imp, { alignment: toAlignment(picked[0]), respec: picked[1] !== 'leveling' });
+    if (!(await replaceOk(imported.name))) return;
+    await open(imported, imp.warnings);
   };
 
   // Desktop: two columns. Phone: the whole screen, the same two sections stacked in one scrolling column.

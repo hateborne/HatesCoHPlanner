@@ -53,18 +53,18 @@ function petSwitches(raw: unknown): Record<string, boolean> | undefined {
  */
 export function checkBuild(gd: GameData, raw: unknown): Checked {
   const fixes: string[] = [];
-  const b = raw as Partial<Build> | null;
-  if (!b || typeof b !== 'object') return { build: null, fixes: ['not a build'] };
-  if (!isInt(b.at, 0, 1e9) || !gd.archetypeById.has(b.at)) return { build: null, fixes: ['unknown archetype'] };
+  const given = raw as Partial<Build> | null;
+  if (!given || typeof given !== 'object') return { build: null, fixes: ['not a build'] };
+  if (!isInt(given.at, 0, 1e9) || !gd.archetypeById.has(given.at)) return { build: null, fixes: ['unknown archetype'] };
   if (
-    !isInt(b.primary, 0, 1e9) ||
-    !gd.setById.has(b.primary) ||
-    !isInt(b.secondary, 0, 1e9) ||
-    !gd.setById.has(b.secondary)
+    !isInt(given.primary, 0, 1e9) ||
+    !gd.setById.has(given.primary) ||
+    !isInt(given.secondary, 0, 1e9) ||
+    !gd.setById.has(given.secondary)
   ) {
     return { build: null, fixes: ['unknown primary or secondary set'] };
   }
-  if (!isInt(b.origin, 0, 1e9) || !gd.core.origins.some((o) => o.id === b.origin))
+  if (!isInt(given.origin, 0, 1e9) || !gd.core.origins.some((o) => o.id === given.origin))
     return { build: null, fixes: ['unknown origin'] };
 
   const sched = gd.core.schedule.power;
@@ -98,7 +98,7 @@ export function checkBuild(gd: GameData, raw: unknown): Checked {
     return out.slice(0, 6);
   };
 
-  const rawPicks = Array.isArray(b.picks) ? b.picks : [];
+  const rawPicks = Array.isArray(given.picks) ? given.picks : [];
   if (rawPicks.length !== sched.length) fixes.push(`picks: ${rawPicks.length} -> ${sched.length}`);
   const picks: (Pick | null)[] = sched.map((lvl, i) => {
     const p = rawPicks[i] as Pick | null | undefined;
@@ -117,7 +117,7 @@ export function checkBuild(gd: GameData, raw: unknown): Checked {
   });
 
   const granted: Build['granted'] = {};
-  for (const [k, g] of Object.entries(b.granted && typeof b.granted === 'object' ? b.granted : {})) {
+  for (const [k, g] of Object.entries(given.granted && typeof given.granted === 'object' ? given.granted : {})) {
     const pid = Number(k);
     const pw = gd.powerById.get(pid);
     if (!pw || !g || typeof g !== 'object') {
@@ -125,7 +125,7 @@ export function checkBuild(gd: GameData, raw: unknown): Checked {
       continue;
     }
     // the archetype's inherent always runs: a switch an older build stored for it isn't kept
-    const on = typeof g.on === 'boolean' && !isArchetypeInherent(gd, gd.archetype(b.at), pw) ? g.on : undefined;
+    const on = typeof g.on === 'boolean' && !isArchetypeInherent(gd, gd.archetype(given.at), pw) ? g.on : undefined;
     granted[pid] = { slots: slotsOk(g.slots, pw.dn), on };
   }
 
@@ -133,19 +133,19 @@ export function checkBuild(gd: GameData, raw: unknown): Checked {
     v: 1,
     ...(gd.server !== DEFAULT_SERVER ? { server: gd.server } : {}), // tied to the data's server, like its version
     dataVersion: gd.core.manifest.dataVersion, // checked against (and from now on tied to) this game version's data
-    name: cleanName(b.name),
-    at: b.at,
-    origin: b.origin,
-    alignment: toAlignment(b.alignment),
-    primary: b.primary,
-    secondary: b.secondary,
+    name: cleanName(given.name),
+    at: given.at,
+    origin: given.origin,
+    alignment: toAlignment(given.alignment),
+    primary: given.primary,
+    secondary: given.secondary,
     picks,
     granted,
-    exemplar: isInt(b.exemplar, 0, 49) ? b.exemplar : undefined,
-    endLevel: isInt(b.endLevel, 0, 49) ? b.endLevel : undefined,
-    respecTo: isInt(b.respecTo, 0, 49) ? b.respecTo : undefined,
+    exemplar: isInt(given.exemplar, 0, 49) ? given.exemplar : undefined,
+    endLevel: isInt(given.endLevel, 0, 49) ? given.endLevel : undefined,
+    respecTo: isInt(given.respecTo, 0, 49) ? given.respecTo : undefined,
   };
-  const petOn = petSwitches(b.petOn);
+  const petOn = petSwitches(given.petOn);
   if (petOn) out.petOn = petOn;
 
   // A build left mid-way through leveling (no stop level, picks missing from some point on) is

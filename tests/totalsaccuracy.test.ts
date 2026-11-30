@@ -14,7 +14,7 @@ const gd = loadData();
 const P = gd.core.schedule.power;
 
 /** A new level-50 build of an archetype and its two sets. */
-function build(at: string, primary: string, secondary: string): Build {
+function makeBuild(at: string, primary: string, secondary: string): Build {
   return newBuild({
     dataVersion: gd.core.manifest.dataVersion,
     at: gd.archetypeByName.get(at)!.id,
@@ -27,25 +27,25 @@ function build(at: string, primary: string, secondary: string): Build {
 }
 
 /** Put a power in pick i with the given enhancements (level 50 IOs), one slot each. */
-function put(b: Build, i: number, power: string, enh: string[] = []): void {
+function put(build: Build, i: number, power: string, enh: string[] = []): void {
   const slots = (enh.length ? enh : ['']).map((e) => ({
     level: P[i]!,
     enh: e ? { boost: pid(gd, e), ioLevel: 49 } : undefined,
   }));
-  b.picks[i] = { power: pid(gd, power), level: P[i]!, slots };
+  build.picks[i] = { power: pid(gd, power), level: P[i]!, slots };
 }
 
-const totals = (b: Build) => computeTotals(gd, new BuildRules(gd, b), b);
-const sourcesOf = (b: Build, key: string) =>
-  totals(b)
+const totals = (build: Build) => computeTotals(gd, new BuildRules(gd, build), build);
+const sourcesOf = (build: Build, key: string) =>
+  totals(build)
     .lines.get(key)
     ?.sources.map((s) => s.name) ?? [];
 
 describe('only what lands on the character', () => {
   it("doesn't give the caster Group Fly's lift for teammates", () => {
-    const fly = build('class_blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation');
+    const fly = makeBuild('class_blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation');
     put(fly, 3, 'Pool.Flight.Fly');
-    const both = build('class_blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation');
+    const both = makeBuild('class_blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation');
     put(both, 3, 'Pool.Flight.Fly');
     put(both, 4, 'Pool.Flight.Group_Fly');
     expect(sourcesOf(both, 'fly')).not.toContain('Group Fly');
@@ -53,25 +53,25 @@ describe('only what lands on the character', () => {
   });
 
   it("leaves out Reaction Time's slow on foes and the burst it gives when switched off", () => {
-    const b = build('class_blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Martial_Manipulation');
-    put(b, 3, 'Blaster_Support.Martial_Manipulation.Reaction_Time');
-    for (const key of ['rech', 'run', 'max.run']) expect(sourcesOf(b, key), key).not.toContain('Reaction Time');
+    const build = makeBuild('class_blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Martial_Manipulation');
+    put(build, 3, 'Blaster_Support.Martial_Manipulation.Reaction_Time');
+    for (const key of ['rech', 'run', 'max.run']) expect(sourcesOf(build, key), key).not.toContain('Reaction Time');
   });
 });
 
 describe('toggle endurance use', () => {
   it("divides a toggle's cost by the character's End Discount plus its own slotted End Reduction", () => {
-    const b = build('class_tanker', 'Tanker_Melee.Super_Strength', 'Tanker_Defense.Invulnerability');
+    const build = makeBuild('class_tanker', 'Tanker_Melee.Super_Strength', 'Tanker_Defense.Invulnerability');
     const ug = (l: string) => `Boosts.Crafted_Unbreakable_Guard_${l}.Crafted_Unbreakable_Guard_${l}`;
-    put(b, 0, 'Tanker_Defense.Invulnerability.Temp_Invulnerability', ['A', 'B', 'C', 'D', 'E'].map(ug));
-    const t = totals(b);
+    put(build, 0, 'Tanker_Defense.Invulnerability.Temp_Invulnerability', ['A', 'B', 'C', 'D', 'E'].map(ug));
+    const t = totals(build);
     const power = gd.power(pid(gd, 'Tanker_Defense.Invulnerability.Temp_Invulnerability'));
     const slotted =
       powerStrength(
         gd,
-        gd.archetype(b.at),
+        gd.archetype(build.at),
         power,
-        b.picks[0]!.slots.map((s) => s.enh),
+        build.picks[0]!.slots.map((s) => s.enh),
         49,
       ).post.get(gd.attribByName.get('EnduranceDiscount')!) ?? 0;
     const global = t.lines.get('endrdx')?.value ?? 0;
