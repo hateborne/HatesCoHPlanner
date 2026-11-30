@@ -293,10 +293,10 @@ const SHIFT_HINT = 'Hold SHIFT for the advanced tooltip.';
 
 /**
  * The build screen's normal hover tip: the power's description drawn like the level-up help box
- * (DescBox) -- a framed panel, the icon in powers_description_iconring on its left edge and the
+ * (DescriptionBox) -- a framed panel, the icon in powers_description_iconring on its left edge and the
  * long help in the skin's description green.
  */
-export function DescTip({
+export function DescriptionTooltip({
   skin,
   power,
   x,
@@ -330,7 +330,7 @@ export function DescTip({
           <>
             <MenuFrame x={b.x} y={b.y} w={w} h={h} skin={skin} style={{ background: skin.panel }} />
             <Sprite
-              src={ui('creation/powers/powers_description_iconring', skin)}
+              source={ui('creation/powers/powers_description_iconring', skin)}
               x={b.x - ring / 2}
               y={b.y + h / 2 - ring / 2}
               w={ring}
@@ -338,7 +338,7 @@ export function DescTip({
               z={3}
             />
             <Sprite
-              src={icon('powers', power.icon || 'power_missing')}
+              source={icon('powers', power.icon || 'power_missing')}
               x={b.x - 16 * S}
               y={b.y + h / 2 - 16 * S}
               w={32 * S}
@@ -355,7 +355,7 @@ export function DescTip({
                 maxHeight: b.maxH,
                 boxSizing: 'border-box',
                 padding: `${pad}px ${b.gutter}px ${pad}px 0`,
-                color: skin.desc,
+                color: skin.description,
                 fontFamily: "'Montreal'",
                 fontSize: px,
                 lineHeight: `${Math.round(1.255 * px)}px`,
@@ -385,7 +385,7 @@ export const TIP = { name: '#a9dcff', text: '#ffffff', list: '#8fcfff' };
  */
 export function SlotDetails({ gd, power, longColor }: { gd: GameData; power: Power; longColor?: string }) {
   const types = allowedTypes(gd, power);
-  const cats = allowedSetCategories(gd, power);
+  const categories = allowedSetCategories(gd, power);
   return (
     <>
       <div style={{ color: TIP.name, fontWeight: 700, fontSize: '1.1em' }}>{power.dn}</div>
@@ -402,10 +402,10 @@ export function SlotDetails({ gd, power, longColor }: { gd: GameData; power: Pow
       ) : (
         <div style={{ color: TIP.list, marginTop: '0.9em' }}>This power cannot be enhanced.</div>
       )}
-      {cats.length ? (
+      {categories.length ? (
         <>
           <div style={{ color: TIP.text, marginTop: '0.9em' }}>Allowed Enhancements Set Categories:</div>
-          <div style={{ color: TIP.list }}>{cats.join(', ')}</div>
+          <div style={{ color: TIP.list }}>{categories.join(', ')}</div>
         </>
       ) : null}
     </>

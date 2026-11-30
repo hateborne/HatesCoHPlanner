@@ -72,9 +72,9 @@ function request() {
  *
  * @param tag The release's tag.
  * @param askedPath The file holding the request.
- * @param rawDir The folder its record goes into, as <tag>.json.
+ * @param rawDirectory The folder its record goes into, as <tag>.json.
  */
-function record(tag, askedPath, rawDir) {
+function record(tag, askedPath, rawDirectory) {
   const lock = (ref) => git(ROOT, 'rev-parse', `${ref}:package-lock.json`);
   if (lock(tag) !== lock('HEAD'))
     throw new Error(
@@ -92,7 +92,7 @@ function record(tag, askedPath, rawDir) {
     execFileSync(process.execPath, [VITEST, 'run', 'tests/corpus/recordrelease.test.ts'], {
       cwd: checkout,
       stdio: 'inherit',
-      env: { ...process.env, CORPUS_IN: askedPath, CORPUS_OUT: join(rawDir, `${tag}.json`) },
+      env: { ...process.env, CORPUS_IN: askedPath, CORPUS_OUT: join(rawDirectory, `${tag}.json`) },
     });
   } finally {
     git(ROOT, 'worktree', 'remove', '--force', checkout);
@@ -105,16 +105,16 @@ if (tags.length === 0) {
   process.exit(2);
 }
 const work = mkdtempSync(join(tmpdir(), 'hcp-corpus-'));
-const rawDir = join(work, 'raw');
-mkdirSync(rawDir);
+const rawDirectory = join(work, 'raw');
+mkdirSync(rawDirectory);
 const askedPath = join(work, 'asked.json');
 writeFileSync(askedPath, JSON.stringify(request()));
 try {
-  for (const tag of tags) record(tag, askedPath, rawDir);
+  for (const tag of tags) record(tag, askedPath, rawDirectory);
   execFileSync(process.execPath, [VITEST, 'run', '--config', 'tests/corpuswrite.config.ts'], {
     cwd: ROOT,
     stdio: 'inherit',
-    env: { ...process.env, HCP_CORPUS_RAW: rawDir },
+    env: { ...process.env, HCP_CORPUS_RAW: rawDirectory },
   });
 } finally {
   rmSync(work, { recursive: true, force: true });

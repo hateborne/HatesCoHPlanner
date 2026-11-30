@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { checkRecipes, RECIPES_FOLDER } from '../src/data/recipes.ts';
 import { itemSearch } from '../src/engine/finder/shopping.ts';
-import { dataDir } from '../tests/helpers/data.ts';
+import { dataDirectory } from '../tests/helpers/data.ts';
 import { gd, Player } from './player.ts';
 
 const CHUNK = readFileSync(join(process.cwd(), 'tests', 'fixtures', 'builds', 'symphony-dark-dominator.txt'), 'utf-8');
@@ -86,7 +86,9 @@ test('set finder: powers are picked on a still overview, and the copy keys copy 
   if (me.phone) return;
   // the copy keys over a slot: a set's piece that a recipe makes
   const version = gd.core.manifest.dataVersion;
-  const recipes = checkRecipes(JSON.parse(readFileSync(join(dataDir(), RECIPES_FOLDER, `${version}.json`), 'utf-8')))!;
+  const recipes = checkRecipes(
+    JSON.parse(readFileSync(join(dataDirectory(), RECIPES_FOLDER, `${version}.json`), 'utf-8')),
+  )!;
   let target: { ring: string; text: string } | undefined;
   build.picks.forEach((p, i) =>
     p?.slots.forEach((s, j) => {

@@ -5,12 +5,19 @@ import type { Power } from '../../data/types.ts';
 import type { Build } from '../../engine/build.ts';
 import { earlierOption } from '../../engine/actions.ts';
 import { BuildRules, type PowerOption, type SetOption } from '../../engine/rules.ts';
-import { autoAdvanceReady, currentPick, inRespec, stepsOf, useStore, type LevelCtx } from '../../state/store.ts';
+import { autoAdvanceReady, currentPick, inRespec, stepsOf, useStore, type LevelContext } from '../../state/store.ts';
 import { useEscape } from '../escape.ts';
 import { hoverPower, useFreshHover, useHover } from '../hover.ts';
-import { DescBox, MenuBar, MenuFrame, NextButton, RespecCounter, TitleBar } from '../components/Chrome.tsx';
+import { DescriptionBox, MenuBar, MenuFrame, NextButton, RespecCounter, TitleBar } from '../components/Chrome.tsx';
 import { GameText } from '../components/GameText.tsx';
-import { PHONE_DESC_H, phoneDesc, phoneGeom, phonePanel, PhoneTabs, type Rect } from '../components/Phone.tsx';
+import {
+  PHONE_DESCRIPTION_H,
+  phoneDescription,
+  phoneGeom,
+  phonePanel,
+  PhoneTabs,
+  type Rect,
+} from '../components/Phone.tsx';
 import { PhoneTipLayer } from '../components/PhoneTip.tsx';
 import { PickTip, pressPickTip } from '../components/PickTip.tsx';
 import { desktopColumn, PowerColumn, type ColumnGeom } from '../components/PowerColumn.tsx';
@@ -19,13 +26,13 @@ import { S, SY, TOP_LABEL_RIGHT, vx, vy } from '../skin/metrics.ts';
 import { icon, type Skin } from '../skin/skin.ts';
 
 /** The green description box: follows the hovered power (on phones, the chosen one when nothing is hovered). */
-function HoverDesc({ skin, fallback, box }: { skin: Skin; fallback: Power | null; box?: Rect }) {
-  const shown = useHover((h) => h.desc?.p) ?? fallback;
+function HoverDescription({ skin, fallback, box }: { skin: Skin; fallback: Power | null; box?: Rect }) {
+  const shown = useHover((h) => h.description?.p) ?? fallback;
   return (
-    <DescBox
+    <DescriptionBox
       skin={skin}
       {...box}
-      iconSrc={shown ? icon('powers', shown.icon || 'power_missing') : undefined}
+      iconSource={shown ? icon('powers', shown.icon || 'power_missing') : undefined}
       text={shown ? shown.lh || shown.sh : ''}
     />
   );
@@ -69,7 +76,7 @@ function phoneTabState(
  * picker), Pools for a set just chosen there, the chosen power's tab, else the first tab with
  * something to pick.
  */
-function initialTab(gd: GameData, steps: Parameters<typeof currentPick>[0], level: LevelCtx): number {
+function initialTab(gd: GameData, steps: Parameters<typeof currentPick>[0], level: LevelContext): number {
   if (tabMemo && tabMemo.base === level.base && tabMemo.step === level.step && tabMemo.pick === level.pickInStep)
     return tabMemo.tab;
   if (level.pendingSet !== undefined) return 2;
@@ -230,21 +237,25 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
   // without the client's Show Detailed Info buttons over the frame tops, the lists start 25
   // higher (the third keeps its place under the new pool / epic set bars)
   const UP = -vy(25);
-  const desc = (
-    <HoverDesc skin={skin} fallback={fallback} box={phone && respec ? phoneDesc(pg, PHONE_COUNTER_H + 8) : undefined} />
+  const description = (
+    <HoverDescription
+      skin={skin}
+      fallback={fallback}
+      box={phone && respec ? phoneDescription(pg, PHONE_COUNTER_H + 8) : undefined}
+    />
   );
   const buttons = (
     <>
       {/* choosing a pick again after a swap: Cancel undoes the swap already confirmed */}
       <NextButton
         skin={skin}
-        dir="left"
+        direction="left"
         text={level.chain ? 'Undo Swap' : level.mode === 'edit' || (firstStep && !respec) ? 'Cancel' : 'Back'}
         onClick={backLevel}
       />
       <NextButton
         skin={skin}
-        dir="right"
+        direction="right"
         text={respec ? 'Next' : 'Finish'}
         locked={level.pendingPower === undefined}
         onClick={finishLevel}
@@ -318,7 +329,7 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
     );
 
   if (phone) {
-    const P = phonePanel(pg, PHONE_DESC_H + 8 + (respec ? PHONE_COUNTER_H + 8 : 0));
+    const P = phonePanel(pg, PHONE_DESCRIPTION_H + 8 + (respec ? PHONE_COUNTER_H + 8 : 0));
     const lists = [primary, secondary, extra];
     const off = shownTab === 2 ? extraButtons * (BAR_H + 6) : 0;
     const g: ColumnGeom = {
@@ -356,7 +367,7 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
           onLong={onLong}
           flash={lockFlash}
         />
-        {desc}
+        {description}
         {buttons}
         <PhoneTipLayer gd={gd} skin={skin} at={rules.at} level={rules.pickLevel(pick)} rules={rules} />
       </>
@@ -398,7 +409,7 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
         onHover={hoverPower}
         flash={lockFlash}
       />
-      {desc}
+      {description}
       {buttons}
       <PickTip gd={gd} skin={skin} rules={rules} pick={pick} />
     </>

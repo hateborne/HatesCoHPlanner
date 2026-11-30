@@ -98,7 +98,7 @@ function tallyRows(t: Tally, top = 1000): [string, number][] {
 }
 
 /** A group's stats added up by family: the share spent, the share offered and the lift. */
-function familyRows(g: FinderGroup): { fam: string; share: number; offered: number }[] {
+function familyRows(g: FinderGroup): { family: string; share: number; offered: number }[] {
   const acc = new Map<string, { share: number; offered: number }>();
   for (const [key, s] of Object.entries(g.stats)) {
     const a = acc.get(family(key)) ?? { share: 0, offered: 0 };
@@ -106,7 +106,7 @@ function familyRows(g: FinderGroup): { fam: string; share: number; offered: numb
     a.offered += s.lift ? s.share / s.lift : 0;
     acc.set(family(key), a);
   }
-  return [...acc].map(([fam, a]) => ({ fam, ...a })).sort((a, b) => b.share - a.share);
+  return [...acc].map(([key, a]) => ({ family: key, ...a })).sort((a, b) => b.share - a.share);
 }
 
 /**
@@ -120,7 +120,7 @@ export function reportText(gd: GameData, run: Run): string {
   const out: string[] = [];
   const all = run.stats.groups.all!;
   const atDn = (n: string) => gd.archetypeByName.get(n.toLowerCase())?.dn ?? n;
-  const famName = (f: string) => FAMILY[f] ?? statLabel(gd, f);
+  const familyName = (f: string) => FAMILY[f] ?? statLabel(gd, f);
   const failed = [...run.failures.values()].reduce((a, v) => a + v, 0);
 
   out.push(`# Build research report -- data ${run.stats.dataVersion}\n`);
@@ -165,9 +165,9 @@ export function reportText(gd: GameData, run: Run): string {
   );
   out.push('### Builds that could not be imported\n');
   out.push(table(['Reason', 'Builds'], tallyRows(run.failures, 40)));
-  for (const [cat, items] of run.warnings) {
+  for (const [category, items] of run.warnings) {
     const total = [...items.values()].reduce((a, v) => a + v, 0);
-    out.push(`### Warning: ${cat} (${total})\n`);
+    out.push(`### Warning: ${category} (${total})\n`);
     out.push(table(['Item', 'Times'], tallyRows(items, 25)));
   }
   out.push('### Repairs by checkBuild\n');
@@ -198,16 +198,21 @@ export function reportText(gd: GameData, run: Run): string {
       ['Stat', 'Share', 'Offered', 'Lift'],
       familyRows(all)
         .filter((r) => r.share > 0 || r.offered > 0)
-        .map((r) => [famName(r.fam), pct(r.share), pct(r.offered), r.offered ? (r.share / r.offered).toFixed(2) : '-']),
+        .map((r) => [
+          familyName(r.family),
+          pct(r.share),
+          pct(r.offered),
+          r.offered ? (r.share / r.offered).toFixed(2) : '-',
+        ]),
     ),
   );
-  for (const fam of ['def', 'res']) {
-    out.push(`### ${famName(fam)}, type by type\n`);
+  for (const typedFamily of ['def', 'res']) {
+    out.push(`### ${familyName(typedFamily)}, type by type\n`);
     out.push(
       table(
         ['Stat', 'Share', 'Lift', 'Typical bonus', 'Median total', 'Median from set bonuses'],
         Object.entries(all.stats)
-          .filter(([k, s]) => family(k) === fam && (s.share > 0 || s.total > 0))
+          .filter(([k, s]) => family(k) === typedFamily && (s.share > 0 || s.total > 0))
           .sort((a, b) => b[1].share - a[1].share)
           .map(([k, s]) => [
             statLabel(gd, k),
@@ -251,7 +256,9 @@ export function reportText(gd: GameData, run: Run): string {
           g.n,
           familyRows(g)
             .slice(0, 6)
-            .map((r) => `${famName(r.fam)} ${pct(r.share)} (${r.offered ? (r.share / r.offered).toFixed(2) : '-'})`)
+            .map(
+              (r) => `${familyName(r.family)} ${pct(r.share)} (${r.offered ? (r.share / r.offered).toFixed(2) : '-'})`,
+            )
             .join(', '),
         ]),
     ),

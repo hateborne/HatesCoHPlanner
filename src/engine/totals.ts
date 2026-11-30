@@ -60,17 +60,17 @@ export interface Totals {
   lines: Map<string, StatLine>;
   hpMax: number;
   hpBase: number;
-  regenPerSec: number;
-  recovPerSec: number;
-  regenPerSecRaw: number; // before the archetype's regeneration cap
-  recovPerSecRaw: number; // before the recovery cap
+  regenerationPerSecond: number;
+  recoveryPerSecond: number;
+  regenerationPerSecondRaw: number; // before the archetype's regeneration cap
+  recoveryPerSecondRaw: number; // before the recovery cap
   hpRaw: number; // max HP before the HP cap
   setGroups: SetBonusGroup[]; // active set bonuses by set (rule-of-5 copies and unique pieces' globals left out)
   bonusesOver5: number; // bonus copies suppressed by the rule of 5
   speeds: { run: number; fly: number; jump: number; jumpHeight: number }; // x 21 ft/s (height: x 4 ft), capped
   perception: number; // feet, capped
   endMax: number;
-  endUsePerSec: number;
+  enduranceUsePerSecond: number;
   bonuses: EarnedBonus[];
 }
 
@@ -596,7 +596,7 @@ function walkRunning(
   st: TotalsState,
   e: { power: Power; slots: Slot[] },
   pieceApplied: Set<number>,
-  fn: (l: ModLine, src: string) => void,
+  fn: (l: ModLine, source: string) => void,
 ): Map<number, number> {
   const p = e.power;
   const slots = e.slots.filter((s) => s.level <= st.level);
@@ -607,8 +607,8 @@ function walkRunning(
     slots.map((s) => s.enh),
     st.level,
   ).post;
-  const take = (m: Mod, src: string) => {
-    for (const l of modLines(gd, at, st.level, p, m, str)) fn(l, src);
+  const take = (m: Mod, source: string) => {
+    for (const l of modLines(gd, at, st.level, p, m, str)) fn(l, source);
   };
   walkEffects(p.eff, st.ctx, (m) => take(m, p.dn));
   walkEffects(p.act, st.ctx, (m) => take(m, p.dn));
@@ -698,7 +698,7 @@ export function lineCap(at: ClassTables, key: string, level: number): number | u
 export interface LineBook {
   lines: Map<string, StatLine>;
   line: (key: string, label: string) => StatLine; // the line, made on first use
-  add: (key: string, label: string, v: number, src: string) => void; // a nonzero contribution and its source
+  add: (key: string, label: string, v: number, source: string) => void; // a nonzero contribution and its source
 }
 
 /** @return An empty LineBook. */
@@ -712,11 +712,11 @@ export function lineBook(): LineBook {
     }
     return l;
   };
-  const add = (key: string, label: string, v: number, src: string) => {
+  const add = (key: string, label: string, v: number, source: string) => {
     if (!v) return;
     const l = line(key, label);
     l.value += v;
-    l.sources.push({ name: src, value: v });
+    l.sources.push({ name: source, value: v });
   };
   return { lines, line, add };
 }
@@ -748,12 +748,12 @@ export function computeTotals(
   const st = totalsState(gd, rules, b, level, outOfCombat);
   const { ctx, entries, isOn } = st;
 
-  const apply = (p: Power, m: Mod, strength: Map<number, number> | null, srcName: string) => {
-    for (const l of modLines(gd, at, level, p, m, strength)) add(l.key, l.label, l.value, srcName);
+  const apply = (p: Power, m: Mod, strength: Map<number, number> | null, sourceName: string) => {
+    for (const l of modLines(gd, at, level, p, m, strength)) add(l.key, l.label, l.value, sourceName);
   };
   // a chance status effect (walkChanceStatus) on the protection or resistance line it would
   // raise, listed apart: the line's value counts only what is always there
-  const addChance = (p: Power, m: Mod, chance: number, srcName: string) => {
+  const addChance = (p: Power, m: Mod, chance: number, sourceName: string) => {
     if (!affectsSelf(p, m) || m.t !== 'Magnitude') return;
     const mag = gd.table(at, m.tbl, level) * m.sc;
     for (const a of m.a) {
@@ -761,7 +761,7 @@ export function computeTotals(
       const key = m.asp === 'Resistance' ? 'mezres' : m.asp === 'Current' && mag < 0 ? 'mezprot' : undefined;
       if (!key || !MEZ[name]) continue;
       (line(`${key}.${name}`, MEZ[name]).chances ??= []).push({
-        name: srcName,
+        name: sourceName,
         chance,
         value: Math.abs(mag),
         duration: m.dur,
@@ -773,16 +773,16 @@ export function computeTotals(
   let endUse = 0;
   // running toggles' base cost per second and their own slotted End Reduction; the cost needs the
   // character-wide End Discount too, known once set bonuses are in (below)
-  const toggles: { name: string; perSec: number; slotted: number }[] = [];
+  const toggles: { name: string; perSecond: number; slotted: number }[] = [];
   const pieceApplied = new Set<number>();
   for (const e of entries) {
     if (!isOn(e)) continue;
     const p = e.power;
-    const str = walkRunning(gd, at, st, e, pieceApplied, (l, src) => add(l.key, l.label, l.value, src));
+    const str = walkRunning(gd, at, st, e, pieceApplied, (l, source) => add(l.key, l.label, l.value, source));
     if (p.type === 'Toggle' && p.end && p.ap) {
       toggles.push({
         name: p.dn,
-        perSec: p.end / p.ap,
+        perSecond: p.end / p.ap,
         slotted: str.get(gd.attribByName.get('EnduranceDiscount') ?? 368) ?? 0,
       });
     }
@@ -842,7 +842,7 @@ export function computeTotals(
   // strength starts from the character's, character_mods.c)
   const globalDiscount = lines.get('endrdx')?.value ?? 0;
   for (const t of toggles) {
-    const cost = t.perSec / Math.max(0.01, 1 + globalDiscount + t.slotted);
+    const cost = t.perSecond / Math.max(0.01, 1 + globalDiscount + t.slotted);
     endUse += cost;
     add('enduse', 'End use', -cost, t.name); // per toggle, negative: what drains the endurance bar
   }
@@ -851,13 +851,13 @@ export function computeTotals(
     ...finishTotals(gd, at, level, { lines, line, add }),
     setGroups,
     bonusesOver5,
-    endUsePerSec: endUse,
+    enduranceUsePerSecond: endUse,
     bonuses,
   };
 }
 
 /** What finishTotals works out from summed lines: everything in Totals but the set bonuses and toggle costs. */
-export type FinishedTotals = Omit<Totals, 'setGroups' | 'bonusesOver5' | 'endUsePerSec' | 'bonuses'>;
+export type FinishedTotals = Omit<Totals, 'setGroups' | 'bonusesOver5' | 'enduranceUsePerSecond' | 'bonuses'>;
 
 /**
  * Finish summed totals lines against a class: "All" defense folded into each type, caps applied,
@@ -918,16 +918,19 @@ export function finishTotals(gd: GameData, at: ClassTables, level: number, book:
   const regenRaw = cur('Regeneration', 0.25, 'regen');
   const recovRaw = cur('Recovery', 1, 'recov');
   // per second: the regeneration or recovery value as a share of max HP or endurance
-  const perSec = (v: number, max: number) => v * (1 / 0.6) * (max / 100);
+  const perSecond = (v: number, max: number) => v * (1 / 0.6) * (max / 100);
   return {
     level,
     lines,
     hpMax,
     hpBase,
-    regenPerSec: perSec(Math.max(floorOf('Regeneration'), Math.min(regenRaw, capOf('Regeneration', 'regen'))), hpMax),
-    recovPerSec: perSec(Math.max(floorOf('Recovery'), Math.min(recovRaw, capOf('Recovery', 'recov'))), endMax),
-    regenPerSecRaw: perSec(regenRaw, hpMax),
-    recovPerSecRaw: perSec(recovRaw, endMax),
+    regenerationPerSecond: perSecond(
+      Math.max(floorOf('Regeneration'), Math.min(regenRaw, capOf('Regeneration', 'regen'))),
+      hpMax,
+    ),
+    recoveryPerSecond: perSecond(Math.max(floorOf('Recovery'), Math.min(recovRaw, capOf('Recovery', 'recov'))), endMax),
+    regenerationPerSecondRaw: perSecond(regenRaw, hpMax),
+    recoveryPerSecondRaw: perSecond(recovRaw, endMax),
     hpRaw: hpBase + (lines.get('hp')?.value ?? 0),
     speeds: {
       run: capped('SpeedRunning', 1, 'run'),

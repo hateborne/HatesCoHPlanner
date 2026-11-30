@@ -95,14 +95,16 @@ describe('the lines the client lists for requirements', () => {
 });
 
 describe("Thunderspy's client checks an effect's own group only", () => {
-  const ts = loadData('ts9-6', 'thunderspy');
+  const thunderspyGd = loadData('ts9-6', 'thunderspy');
 
   it("lists Twilight Shield's effects under a parent group the check reads as false", () => {
     // Thunderspy's Twilight Shield nests its 7 mods under "kWarshade_Blaster_Mode Source.Mode? !",
     // which reads false (the ? pops two, the ! negates); Homecoming's client would hide them all
     expect(infoRequires(r('kWarshade_Blaster_Mode Source.Mode? !'), 'Class_Warshade', null)).toBe(false);
-    const p = ts.powerByName.get('warshade_defensive.umbral_aura.twilight_shield')!;
-    expect(powerInfo(ts, ts.archetypeByName.get('class_warshade')!, p, 49, null).effects.length).toBeGreaterThan(0);
+    const p = thunderspyGd.powerByName.get('warshade_defensive.umbral_aura.twilight_shield')!;
+    expect(
+      powerInfo(thunderspyGd, thunderspyGd.archetypeByName.get('class_warshade')!, p, 49, null).effects.length,
+    ).toBeGreaterThan(0);
   });
 });
 
@@ -136,16 +138,16 @@ describe("each client's notes read the requirements its check reads", () => {
   });
 
   it('lists and counts it bare on Thunderspy', () => {
-    const ts = lines('thunderspy');
-    expect(ts.lines).toEqual([expect.stringMatching(/^[\d.]+ fire damage on target$/)]);
-    expect(ts.dmg).not.toBe(null);
-    expect(ts.lines[0]!.startsWith(ts.dmg!)).toBe(true);
+    const thunderspyLines = lines('thunderspy');
+    expect(thunderspyLines.lines).toEqual([expect.stringMatching(/^[\d.]+ fire damage on target$/)]);
+    expect(thunderspyLines.dmg).not.toBe(null);
+    expect(thunderspyLines.lines[0]!.startsWith(thunderspyLines.dmg!)).toBe(true);
   });
 });
 
 describe('Thunderspy\'s "Applies to" note (the owner\'s screenshots, Thunderspy, level 50, November 17, 2026)', () => {
-  const ts = loadData('ts9-6', 'thunderspy');
-  const show = (gd: typeof ts, cls: string, name: string) => {
+  const thunderspyGd = loadData('ts9-6', 'thunderspy');
+  const show = (gd: typeof thunderspyGd, cls: string, name: string) => {
     const pi = powerInfo(gd, gd.archetypeByName.get(cls)!, gd.powerByName.get(name)!, 49, null);
     const avg = pi.stats.find((s) => s.label === 'Average Damage:');
     return {
@@ -155,7 +157,7 @@ describe('Thunderspy\'s "Applies to" note (the owner\'s screenshots, Thunderspy,
   };
 
   it('says "Applies to enemies" for a critter target, and keeps the hit in the damage (Fire Blast)', () => {
-    const fb = show(ts, 'class_blaster', 'blaster_ranged.fire_blast.fire_blast');
+    const fb = show(thunderspyGd, 'class_blaster', 'blaster_ranged.fire_blast.fire_blast');
     expect(fb.lines[0]).toBe('62.56 fire damage on target / Applies to enemies');
     expect(fb.lines[1]).toBe('4 Ticks of 80.00% chance for 9.38 fire damage over 3.10s on target after 0.50s delay');
     expect(fb.dmg).toBe('84.72');
@@ -163,14 +165,14 @@ describe('Thunderspy\'s "Applies to" note (the owner\'s screenshots, Thunderspy,
 
   it('says "Applies to allies" for any other requirement that names the target (Stygian Circle, Judgement)', () => {
     // Stygian Circle's heals require the target's rank and say nothing of friends
-    const sc = show(ts, 'class_warshade', 'warshade_defensive.umbral_aura.stygian_circle').lines;
+    const sc = show(thunderspyGd, 'class_warshade', 'warshade_defensive.umbral_aura.stygian_circle').lines;
     expect(sc[0]).toMatch(/^20\.00 endurance on self after 0\.25s delay \/ unresistable$/i); // no requirement: no note
     expect(sc.slice(1)).toEqual([
       '321.27 heal on self after 0.25s delay / Applies to allies',
       '535.45 heal on self after 0.25s delay / Applies to allies',
     ]);
     // Radiant Blast's Judgement: its damage groups (target not a friend) are left out by the check
-    expect(show(ts, 'class_defender', 'defender_ranged.holy_light.judgement').lines).toEqual([
+    expect(show(thunderspyGd, 'class_defender', 'defender_ranged.holy_light.judgement').lines).toEqual([
       '401.59 heal on target / Applies to allies',
     ]);
   });

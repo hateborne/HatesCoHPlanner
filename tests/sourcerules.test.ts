@@ -93,15 +93,15 @@ describe('current values are the class base x (1 + mods), capped (character_attr
     expect(t.lines.get('regen')!.value).toBeCloseTo(10.65, 6);
     // 0.25 x 11.65 = 2.9125 (of 7.5): / 0.6 x 1338.62 / 100 = 64.98 HP/s. Comparing 1 + 10.65 with
     // 7.5 instead held it at 750%: 41.83 HP/s.
-    expect(t.regenPerSec).toBeCloseTo(64.979, 3);
-    expect(t.regenPerSecRaw).toBeCloseTo(t.regenPerSec, 9);
+    expect(t.regenerationPerSecond).toBeCloseTo(64.979, 3);
+    expect(t.regenerationPerSecondRaw).toBeCloseTo(t.regenerationPerSecond, 9);
   });
 
   it('gives a fresh level-50 Blaster 7.03 HP/s and 2.08 end/s (Health +40%, Stamina +25%)', () => {
     const t = totals(blaster());
     expect(t.hpMax).toBeCloseTo(1204.76, 2);
-    expect(t.regenPerSec).toBeCloseTo(((0.25 * 1.4) / 0.6) * 12.0476, 4); // 7.0278
-    expect(t.recovPerSec).toBeCloseTo(1.25 / 0.6, 4); // 2.0833
+    expect(t.regenerationPerSecond).toBeCloseTo(((0.25 * 1.4) / 0.6) * 12.0476, 4); // 7.0278
+    expect(t.recoveryPerSecond).toBeCloseTo(1.25 / 0.6, 4); // 2.0833
   });
 });
 
@@ -383,10 +383,10 @@ describe('rules pinned from the data', () => {
   it("charges a toggle's endurance per second, less its End Reduction", () => {
     const b = blaster();
     put(b, 3, 'Pool.Leaping.Combat_Jumping');
-    expect(totals(b).endUsePerSec).toBeCloseTo(0.0325 / 0.5, 6); // 0.065
+    expect(totals(b).enduranceUsePerSecond).toBeCloseTo(0.0325 / 0.5, 6); // 0.065
     // a level-50 End Reduction IO: +42.38% (under ED): 0.065 / 1.4238 = 0.04565
     put(b, 3, 'Pool.Leaping.Combat_Jumping', [io('Crafted_Endurance_Discount')]);
-    expect(totals(b).endUsePerSec).toBeCloseTo(0.065 / 1.42384, 4);
+    expect(totals(b).enduranceUsePerSecond).toBeCloseTo(0.065 / 1.42384, 4);
   });
 
   it('makes superior archetype origin pieces 1.25 x the regular ones', () => {

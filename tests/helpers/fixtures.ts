@@ -6,11 +6,11 @@ import type { Build } from '../../src/engine/build.ts';
 import { importMbd, importMidsText, type Mbd, type MidsMap } from '../../src/io/mids.ts';
 
 // where the forum builds are kept (their sources are in its README)
-const FIXTURE_DIR = join(process.cwd(), 'tests', 'fixtures', 'builds');
+const FIXTURE_DIRECTORY = join(process.cwd(), 'tests', 'fixtures', 'builds');
 
 /** @return The names of the forum build files, in alphabetical order (the README is not one). */
 export function fixtureNames(): string[] {
-  return readdirSync(FIXTURE_DIR)
+  return readdirSync(FIXTURE_DIRECTORY)
     .filter((name) => name.endsWith('.txt') || name.endsWith('.mbd'))
     .sort();
 }
@@ -22,7 +22,7 @@ export function fixtureNames(): string[] {
  * @return Its text.
  */
 export function fixtureText(name: string): string {
-  return readFileSync(join(FIXTURE_DIR, name), 'utf-8');
+  return readFileSync(join(FIXTURE_DIRECTORY, name), 'utf-8');
 }
 
 /**

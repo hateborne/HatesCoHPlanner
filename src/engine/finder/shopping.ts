@@ -5,7 +5,7 @@
  * come in, rows and auction house search lines go out.
  */
 import type { GameData } from '../../data/gamedata.ts';
-import type { RecipeData, RecipeDef } from '../../data/recipes.ts';
+import type { RecipeData, RecipeDefinition } from '../../data/recipes.ts';
 import type { BoostSet, Power } from '../../data/types.ts';
 import type { Swap } from './pending.ts';
 
@@ -85,7 +85,7 @@ export function swapItems(swaps: readonly Swap[]): ShopItem[] {
 }
 
 // each recipe file's entries by lower-case enhancement name, made once
-const byName = new WeakMap<RecipeData, Map<string, RecipeDef>>();
+const byName = new WeakMap<RecipeData, Map<string, RecipeDefinition>>();
 
 /**
  * The dropped recipe that makes an item, at the item's level.
@@ -100,7 +100,7 @@ export function recipeOf(
   gd: GameData,
   recipes: RecipeData,
   item: ShopItem,
-): { def: RecipeDef; level: number; salvage: number[] } | null {
+): { definition: RecipeDefinition; level: number; salvage: number[] } | null {
   const boost = gd.powerById.get(item.boost);
   if (!boost || item.level === null) return null;
   let map = byName.get(recipes);
@@ -108,11 +108,11 @@ export function recipeOf(
     map = new Map(Object.entries(recipes.recipes).map(([n, d]) => [n.toLowerCase(), d]));
     byName.set(recipes, map);
   }
-  const def = map.get(boost.n.toLowerCase());
+  const definition = map.get(boost.n.toLowerCase());
   const level = item.level + 1;
-  if (!def || (def.lv && !def.lv.includes(level))) return null;
-  const tier = def.t.find((t) => t[0] <= level && level <= t[1]);
-  return tier ? { def, level, salvage: tier[2] } : null;
+  if (!definition || (definition.lv && !definition.lv.includes(level))) return null;
+  const tier = definition.t.find((t) => t[0] <= level && level <= t[1]);
+  return tier ? { definition, level, salvage: tier[2] } : null;
 }
 
 /**
@@ -195,7 +195,15 @@ export function shoppingList(gd: GameData, recipes: RecipeData | null, items: re
     const key = `${boost.id}:${made.level}`;
     const row = recipeRows.get(key);
     if (row) row.count++;
-    else recipeRows.set(key, { key, name: made.def.dn, count: 1, rarity: made.def.r, level: made.level, boost });
+    else
+      recipeRows.set(key, {
+        key,
+        name: made.definition.dn,
+        count: 1,
+        rarity: made.definition.r,
+        level: made.level,
+        boost,
+      });
     for (const i of made.salvage) salvageCount.set(i, (salvageCount.get(i) ?? 0) + 1);
   });
   const byNameThenLevel = (a: ShopRow, b: ShopRow) => a.name.localeCompare(b.name) || (a.level ?? 0) - (b.level ?? 0);

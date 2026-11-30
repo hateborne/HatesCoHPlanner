@@ -19,15 +19,14 @@ import type { Power } from '../src/data/types.ts';
 import { BuildRules } from '../src/engine/rules.ts';
 import { computeTotals } from '../src/engine/totals.ts';
 import { petCount } from '../src/ui/components/PetCard.tsx';
-import { dataDir, loadData, loadVersionIndex, pid, sid, withHenchmen } from './helpers/data.ts';
+import { dataDirectory, loadData, loadVersionIndex, pid, sid, withHenchmen } from './helpers/data.ts';
 
 const gd = withHenchmen(loadData());
 const P = gd.core.schedule.power;
 const raw = (): Record<string, unknown> =>
-  JSON.parse(readFileSync(join(dataDir(), 'henchmen', `${gd.core.manifest.dataVersion}.json`), 'utf-8')) as Record<
-    string,
-    unknown
-  >;
+  JSON.parse(
+    readFileSync(join(dataDirectory(), 'henchmen', `${gd.core.manifest.dataVersion}.json`), 'utf-8'),
+  ) as Record<string, unknown>;
 
 /** A Mastermind with every power of its primary picked as early as allowed (both upgrades included). */
 function mastermind(primary: string, skip: readonly string[] = []): Build {
@@ -459,9 +458,9 @@ describe('fetching the real pets file', () => {
         const path = String(url)
           .split('?')[0]!
           .replace(/^.*?\/data\//, '');
-        if (!path.startsWith(`${HENCHMEN_FOLDER}/`)) return new Response(readFileSync(join(dataDir(), path)));
+        if (!path.startsWith(`${HENCHMEN_FOLDER}/`)) return new Response(readFileSync(join(dataDirectory(), path)));
         asked++;
-        return asked === 1 ? first() : new Response(readFileSync(join(dataDir(), path)));
+        return asked === 1 ? first() : new Response(readFileSync(join(dataDirectory(), path)));
       });
       const fresh = await loadGameData(server, '/x/', version);
       expect(asked).toBe(0); // not before a build asks
@@ -485,7 +484,7 @@ function withPick(b: Build, power: string, on?: boolean): Build {
 describe("what lands on a pet (the pet pane's stats)", () => {
   it("reads its base values and caps from its class, as a character's from its archetype", () => {
     const drone = card(cards(mastermind('Robotics')), 'Battle Drone');
-    expect(drone.stats.regenPerSec).toBeGreaterThan(0);
+    expect(drone.stats.regenerationPerSecond).toBeGreaterThan(0);
     expect(drone.stats.speeds.run).toBeGreaterThan(0);
     expect(drone.stats.endMax).toBe(100);
     // a resistance line is capped by its class (ResistanceMax)
@@ -554,8 +553,8 @@ describe("what lands on a pet (the pet pane's stats)", () => {
   it("holds regeneration at the class minimum (the Maintenance Drone can't regenerate)", () => {
     const drone = card(cards(mastermind('Robotics')), 'Maintenance Drone');
     expect(drone.stats.lines.get('regen')!.value).toBeLessThan(-1000); // its -999999 sentinel
-    expect(drone.stats.regenPerSec).toBe(0);
-    expect(drone.stats.regenPerSecRaw).toBeLessThan(0); // shown as no loss, not as a cap passed
+    expect(drone.stats.regenerationPerSecond).toBe(0);
+    expect(drone.stats.regenerationPerSecondRaw).toBeLessThan(0); // shown as no loss, not as a cap passed
   });
 
   it('counts every earned copy of a set bonus that reaches pets (Decimation in two attacks)', () => {
@@ -631,17 +630,17 @@ describe("a buff its data gives to the others, not its caster (Grant Cover's def
 
 describe('Thunderspy', () => {
   it("shows a Mastermind's henchmen from its own data, upgrades included", () => {
-    const ts = withHenchmen(loadData(undefined, 'thunderspy'), 'thunderspy');
-    const pri = ts.setByName.get('mastermind_summon.robotics')!;
-    const TP = ts.core.schedule.power;
+    const thunderspyGd = withHenchmen(loadData(undefined, 'thunderspy'), 'thunderspy');
+    const pri = thunderspyGd.setByName.get('mastermind_summon.robotics')!;
+    const TP = thunderspyGd.core.schedule.power;
     const b = newBuild({
       server: 'thunderspy',
-      dataVersion: ts.core.manifest.dataVersion,
-      at: ts.archetypeByName.get('class_mastermind')!.id,
-      origin: ts.core.origins[0]!.id,
+      dataVersion: thunderspyGd.core.manifest.dataVersion,
+      at: thunderspyGd.archetypeByName.get('class_mastermind')!.id,
+      origin: thunderspyGd.core.origins[0]!.id,
       alignment: 'Villain',
       primary: pri.id,
-      secondary: ts.setByName.get('mastermind_buff.force_field')!.id,
+      secondary: thunderspyGd.setByName.get('mastermind_buff.force_field')!.id,
       pickCount: TP.length,
     });
     let i = 0;
@@ -650,7 +649,7 @@ describe('Thunderspy', () => {
       b.picks[i] = { power: id, level: TP[i]!, slots: [{ level: TP[i]! }] };
       i++;
     });
-    const cs = petCards(ts, new BuildRules(ts, b), b, 49);
+    const cs = petCards(thunderspyGd, new BuildRules(thunderspyGd, b), b, 49);
     const drone = cs.find((c) => c.name === 'Battle Drone')!;
     expect(drone.sources[0]!.count).toBe(3);
     expect(drone.stats.hpMax).toBeGreaterThan(500);

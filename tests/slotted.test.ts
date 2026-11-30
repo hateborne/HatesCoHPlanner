@@ -69,10 +69,16 @@ describe('slotted bonuses on the power info', () => {
 
 describe('slotted bonuses on Thunderspy', () => {
   it('puts the bonus on its lines there too', () => {
-    const ts = loadData(undefined, 'thunderspy');
-    const scrapper = ts.archetypeByName.get('class_scrapper')!;
-    const followUp = ts.powerByName.get('scrapper_melee.claws.follow_up')!;
-    const info = powerInfo(ts, scrapper, followUp, LEVEL, new Map([[ts.attribByName.get('ToHit')!, 0.5]]));
+    const thunderspyGd = loadData(undefined, 'thunderspy');
+    const scrapper = thunderspyGd.archetypeByName.get('class_scrapper')!;
+    const followUp = thunderspyGd.powerByName.get('scrapper_melee.claws.follow_up')!;
+    const info = powerInfo(
+      thunderspyGd,
+      scrapper,
+      followUp,
+      LEVEL,
+      new Map([[thunderspyGd.attribByName.get('ToHit')!, 0.5]]),
+    );
     const toHit = info.effects.find((e) => /hit on self/.test(segText(e.line)))!;
     expect(toHit.bonus).toBe(0.5);
   });

@@ -32,7 +32,7 @@ import {
   type MidsVariant,
   type StoredVariant,
 } from './helpers/corpus.ts';
-import { dataDir, loadData } from './helpers/data.ts';
+import { dataDirectory, loadData } from './helpers/data.ts';
 
 declare module 'vitest' {
   /** What a vitest config hands its tests: only tests/corpuswrite.config.ts sets this one. */
@@ -44,7 +44,7 @@ declare module 'vitest' {
 // whether this run adds to the corpus. Only the write config says so (tests/corpus/record.mjs runs it).
 const WRITE = inject('corpusWrite') === true;
 // in a write run: the folder holding what each release recorded, a <tag>.json each
-const RAW_DIR = process.env.HCP_CORPUS_RAW;
+const RAW_DIRECTORY = process.env.HCP_CORPUS_RAW;
 // hundreds of links are opened, a few milliseconds each
 const TIMEOUT_MS = 5 * 60_000;
 
@@ -67,7 +67,7 @@ interface Recorded {
  */
 function dataOf(key: string): { server: string; gd: GameData; map: MidsMap | undefined } {
   const [server, version] = key.split('/') as [string, string];
-  const mapPath = join(dataDir(server), version, 'mids-map.json');
+  const mapPath = join(dataDirectory(server), version, 'mids-map.json');
   return {
     server,
     gd: loadData(version, server),
@@ -120,16 +120,19 @@ describe.runIf(WRITE)('recorded corpus, added to', () => {
   it(
     'takes in the releases recorded in HCP_CORPUS_RAW',
     async () => {
-      if (!RAW_DIR) throw new Error('HCP_CORPUS_RAW names no folder: run node tests/corpus/record.mjs <tag>...');
+      if (!RAW_DIRECTORY) throw new Error('HCP_CORPUS_RAW names no folder: run node tests/corpus/record.mjs <tag>...');
       const links = readCorpus<LinkVariant>('links.json');
       const stored = readCorpus<StoredVariant>('stored.json');
       const mids = readCorpus<MidsVariant>('mids.json');
       const failed: string[] = [];
-      for (const file of readdirSync(RAW_DIR)
+      for (const file of readdirSync(RAW_DIRECTORY)
         .filter((name) => name.endsWith('.json'))
         .sort()) {
         const tag = file.replace(/\.json$/, '');
-        const raw = JSON.parse(readFileSync(join(RAW_DIR, file), 'utf-8')) as Record<string, Record<string, Recorded>>;
+        const raw = JSON.parse(readFileSync(join(RAW_DIRECTORY, file), 'utf-8')) as Record<
+          string,
+          Record<string, Recorded>
+        >;
         for (const [key, builds] of Object.entries(raw)) {
           const { gd, map } = dataOf(key);
           for (const [name, recorded] of Object.entries(builds)) {

@@ -54,9 +54,9 @@ const DERIVED: Record<
 > = {
   hp: { label: 'Max HP', of: (t) => t.hpMax, raw: (t) => t.hpRaw },
   endmax: { label: 'Max End', of: (t) => t.endMax },
-  regen: { label: 'Regeneration', of: (t) => t.regenPerSec, raw: (t) => t.regenPerSecRaw },
-  recov: { label: 'Recovery', of: (t) => t.recovPerSec, raw: (t) => t.recovPerSecRaw },
-  enduse: { label: 'Endurance use', of: (t) => t.endUsePerSec, lowerIsBetter: true },
+  regen: { label: 'Regeneration', of: (t) => t.regenerationPerSecond, raw: (t) => t.regenerationPerSecondRaw },
+  recov: { label: 'Recovery', of: (t) => t.recoveryPerSecond, raw: (t) => t.recoveryPerSecondRaw },
+  enduse: { label: 'Endurance use', of: (t) => t.enduranceUsePerSecond, lowerIsBetter: true },
   run: { label: 'Running Speed', of: (t) => t.speeds.run },
   fly: { label: 'Flying Speed', of: (t) => t.speeds.fly },
   jumpspd: { label: 'Jumping Speed', of: (t) => t.speeds.jump },

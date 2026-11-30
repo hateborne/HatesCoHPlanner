@@ -12,7 +12,7 @@ import type { BuildEntry } from '../engine/rules.ts';
  */
 export interface HoverState {
   // power / set under the pointer (the green description boxes) and its bar (window px)
-  desc: { p?: Power; s?: Powerset; at?: DOMRect } | null;
+  description: { p?: Power; s?: Powerset; at?: DOMRect } | null;
   // power bar under the pointer (tooltip), and the bar itself (window px)
   tip: { entry: BuildEntry; x: number; y: number; at?: DOMRect } | null;
   ringTip: { entry: BuildEntry; slot: number; x: number; y: number } | null; // filled slot ring under the pointer
@@ -47,7 +47,7 @@ export type PressTip = { x: number; y: number } & (
 );
 
 const EMPTY: HoverState = {
-  desc: null,
+  description: null,
   tip: null,
   ringTip: null,
   blink: null,
@@ -81,5 +81,5 @@ export function useFreshHover(): void {
  * @param at Its bar (window px), which the tooltip keeps clear of.
  */
 export function hoverPower(p: Power | null, at?: DOMRect): void {
-  useHover.setState({ desc: p ? { p, at } : null });
+  useHover.setState({ description: p ? { p, at } : null });
 }

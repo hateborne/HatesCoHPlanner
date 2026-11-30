@@ -166,7 +166,9 @@ describe("tag modes on Thunderspy (its client reads a group's own first tag only
   });
 
   it("doesn't read a parent's tag (Homecoming's does)", () => {
-    const groups = (d: GameData): Effect[] => [{ tag: ['FieryEmbrace'], sub: [fireGroup(d, { tag: ['SentCrit'] })] }];
+    const groups = (serverGd: GameData): Effect[] => [
+      { tag: ['FieryEmbrace'], sub: [fireGroup(serverGd, { tag: ['SentCrit'] })] },
+    ];
     expect(info(gd, 'Class_Blaster', madeUp(gd, groups(gd))).lines).toEqual(['62.56 fire damage on target']);
     expect(info(hc, 'Class_Blaster', madeUp(hc, groups(hc))).lines).toEqual([
       '62.56 fire damage on target / Only using Fiery Embrace',

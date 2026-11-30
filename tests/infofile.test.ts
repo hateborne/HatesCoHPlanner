@@ -12,12 +12,12 @@ import { GameData, INFO_FOLDER, loadGameData } from '../src/data/gamedata.ts';
 import { serverById } from '../src/data/servers.ts';
 import type { GameVersion } from '../src/data/versions.ts';
 import { powerInfo, segText } from '../src/engine/powerinfo.ts';
-import { dataDir, loadData, loadVersionIndex } from './helpers/data.ts';
+import { dataDirectory, loadData, loadVersionIndex } from './helpers/data.ts';
 
 type Rec = Record<string, unknown>;
 
 const raw = (server = 'homecoming', id = 'i28p4'): Rec =>
-  JSON.parse(readFileSync(join(dataDir(server), INFO_FOLDER, `${id}.json`), 'utf-8')) as Rec;
+  JSON.parse(readFileSync(join(dataDirectory(server), INFO_FOLDER, `${id}.json`), 'utf-8')) as Rec;
 const fresh = () => {
   const gd = loadData('i28p4');
   return new GameData({
@@ -112,7 +112,7 @@ describe('loading the info file', () => {
       const path = String(url)
         .split('?')[0]!
         .replace(/^.*?\/data\//, '');
-      return new Response(readFileSync(join(dataDir(), path)));
+      return new Response(readFileSync(join(dataDirectory(), path)));
     });
     const gd = await loadGameData(server, '/x/', version);
     expect(asked).toContain(`/x/data/${INFO_FOLDER}/i28p4.json?v=${version.hash}`);
@@ -125,7 +125,7 @@ describe('loading the info file', () => {
 
 describe('what the info file changes in the power info', () => {
   const hc = loadData('i28p4');
-  const ts = loadData('ts9-6', 'thunderspy');
+  const thunderspyGd = loadData('ts9-6', 'thunderspy');
 
   it("lists no grant of a power the client keeps out of the inventory (Crushing Uppercut's Assassin's Focus)", () => {
     const cu = (gd: GameData) => show(gd, 'class_stalker', 'stalker_melee.brawling.crushing_uppercut').lines;
@@ -170,7 +170,7 @@ describe('what the info file changes in the power info', () => {
   });
 
   it("lists Thunderspy's PvP-only groups as its client does (Twilight Shield, in game: 14 lines)", () => {
-    const tw = show(ts, 'class_warshade', 'warshade_defensive.umbral_aura.twilight_shield').lines;
+    const tw = show(thunderspyGd, 'class_warshade', 'warshade_defensive.umbral_aura.twilight_shield').lines;
     expect(tw).toHaveLength(14);
     expect(tw.slice(7, 10)).toEqual([
       '10.00 knockback protection on self / Ignores buffs and enhancements / unresistable',
@@ -179,7 +179,10 @@ describe('what the info file changes in the power info', () => {
     ]);
     expect(tw.at(-1)).toBe('93.42% resistance to immobilize on self / Ignores buffs and enhancements');
     expect(
-      without(ts, () => show(ts, 'class_warshade', 'warshade_defensive.umbral_aura.twilight_shield').lines),
+      without(
+        thunderspyGd,
+        () => show(thunderspyGd, 'class_warshade', 'warshade_defensive.umbral_aura.twilight_shield').lines,
+      ),
     ).toHaveLength(7);
   });
 });

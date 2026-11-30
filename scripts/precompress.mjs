@@ -31,24 +31,24 @@ export function wantsCopies(name, size) {
 /**
  * List a folder's files, at any depth.
  *
- * @param dir The folder.
+ * @param directory The folder.
  * @return Every file under it, as full paths.
  */
-async function filesUnder(dir) {
+async function filesUnder(directory) {
   const out = [];
-  for (const e of await readdir(dir, { withFileTypes: true })) {
-    const p = join(dir, e.name);
+  for (const e of await readdir(directory, { withFileTypes: true })) {
+    const p = join(directory, e.name);
     if (e.isDirectory()) out.push(...(await filesUnder(p)));
     else if (e.isFile()) out.push(p);
   }
   return out;
 }
 
-export async function precompress(dir, formats = FORMATS) {
+export async function precompress(directory, formats = FORMATS) {
   const odd = formats.filter((f) => !FORMATS.includes(f));
   if (odd.length || !formats.length)
     throw new Error(`The copies to write are "br", "gz" or both, not ${JSON.stringify(formats)}.`);
-  const all = await filesUnder(dir);
+  const all = await filesUnder(directory);
   const names = new Set(all);
   // A copy left by an earlier run goes first: one that outlived a change to its file would be
   // handed out in the file's place.
@@ -92,14 +92,14 @@ export async function precompress(dir, formats = FORMATS) {
 
 // run as a script, not when a test imports it
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [dir, ...named] = process.argv.slice(2);
-  if (!dir) {
+  const [directory, ...named] = process.argv.slice(2);
+  if (!directory) {
     console.error('Usage: node scripts/precompress.mjs <folder> [br] [gz]');
     process.exit(1);
   }
   const formats = named.length ? named : FORMATS;
   const mb = (n) => (n / 1048576).toFixed(2);
-  precompress(dir, formats).then(
+  precompress(directory, formats).then(
     (t) =>
       console.log(
         `Pre-compressed ${t.files} files: ${mb(t.bytes)} MB as they are${formats.includes('gz') ? `, ${mb(t.gz)} MB as gzip` : ''}${formats.includes('br') ? `, ${mb(t.br)} MB as brotli` : ''}.`,

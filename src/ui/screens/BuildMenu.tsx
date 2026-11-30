@@ -266,9 +266,9 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
    * the planner carries it; otherwise on the nearest newer patch (else the newest), after the user
    * agrees to the swaps that fit it there (listed before, and kept on the overview after).
    */
-  const doImport = async (src: string, file?: string) => {
+  const doImport = async (source: string, file?: string) => {
     try {
-      const t = src.trim();
+      const t = source.trim();
       const m = /#b=([A-Za-z0-9_-]+)/.exec(t);
       if (m) {
         // a link's address names its server (/HatesCoHPlanner/Homecoming/#b=...); a bare code is the

@@ -71,7 +71,7 @@ export class FinderBase {
   private readonly copies = new Map<number, number>(); // bonus power id -> copies the build earns
   private readonly endDiscount: number; // attribute offset of EnduranceDiscount
   // the running toggles: entry key -> base cost per second and slotted endurance reduction
-  private readonly toggles = new Map<string, { perSec: number; discount: number }>();
+  private readonly toggles = new Map<string, { perSecond: number; discount: number }>();
   private readonly running: BuildEntry[] = []; // the powers that run, in the totals' order
   private readonly place = new Map<string, number>(); // entry key -> index in `running`
   // enhancement id -> indexes (ascending) of the running powers holding it as a working piece
@@ -115,7 +115,7 @@ export class FinderBase {
       if (p.type !== 'Toggle' || !p.end || !p.ap || !this.st.isOn(e)) continue;
       const usable = e.slots.filter((s) => s.level <= this.level).map((s) => s.enh);
       const discount = powerStrength(gd, this.at, p, usable, this.level).post.get(this.endDiscount) ?? 0;
-      this.toggles.set(e.key, { perSec: p.end / p.ap, discount });
+      this.toggles.set(e.key, { perSecond: p.end / p.ap, discount });
     }
     this.hpRoom = GameData.attrAt(this.at.maxMax, 'HitPoints', this.level) - this.totals.hpBase;
   }
@@ -213,8 +213,8 @@ export class FinderBase {
       const global = this.value('endrdx');
       let change = 0;
       for (const [key, t] of this.toggles) {
-        const now = t.perSec / Math.max(0.01, 1 + global + t.discount);
-        const next = t.perSec / Math.max(0.01, 1 + global + moved + (key === e.key ? to.discount : t.discount));
+        const now = t.perSecond / Math.max(0.01, 1 + global + t.discount);
+        const next = t.perSecond / Math.max(0.01, 1 + global + moved + (key === e.key ? to.discount : t.discount));
         change += next - now;
       }
       // the line holds what the toggles drain, as a negative number

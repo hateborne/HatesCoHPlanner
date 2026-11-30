@@ -16,15 +16,15 @@ const gd = loadData();
 const P = gd.core.schedule.power;
 
 /** A new level-50 Fire/Fire Blaster of a data version. */
-function blaster(d: GameData = gd): Build {
+function blaster(serverGd: GameData = gd): Build {
   return newBuild({
-    dataVersion: d.core.manifest.dataVersion,
-    at: d.archetypeByName.get('class_blaster')!.id,
-    origin: d.core.origins[0]!.id,
+    dataVersion: serverGd.core.manifest.dataVersion,
+    at: serverGd.archetypeByName.get('class_blaster')!.id,
+    origin: serverGd.core.origins[0]!.id,
     alignment: 'Hero',
-    primary: sid(d, 'Blaster_Ranged.Fire_Blast'),
-    secondary: sid(d, 'Blaster_Support.Fire_Manipulation'),
-    pickCount: d.core.schedule.power.length,
+    primary: sid(serverGd, 'Blaster_Ranged.Fire_Blast'),
+    secondary: sid(serverGd, 'Blaster_Support.Fire_Manipulation'),
+    pickCount: serverGd.core.schedule.power.length,
   });
 }
 /** A piece by its short name ("Crafted_Miracle_F"). */
@@ -37,7 +37,7 @@ function put(b: Build, i: number, power: string, pieces: SlottedEnh[], on?: bool
 function inHealth(b: Build, pieces: SlottedEnh[]): void {
   b.granted[pid(gd, 'Inherent.Fitness.Health')] = { slots: pieces.map((enh) => ({ level: 0, enh })) };
 }
-const totals = (b: Build, d: GameData = gd) => computeTotals(d, new BuildRules(d, b), b);
+const totals = (b: Build, serverGd: GameData = gd) => computeTotals(serverGd, new BuildRules(serverGd, b), b);
 /** @return The named sources of a totals line. */
 const from = (b: Build, key: string, name: string) =>
   totals(b)
@@ -102,13 +102,13 @@ describe("a slotted piece's own effects count in the totals", () => {
 });
 
 /** @return Whether a piece has any self-targeted mod besides its enhancement values. */
-function hasOwnEffect(d: GameData, boost: Power): boolean {
+function hasOwnEffect(serverGd: GameData, boost: Power): boolean {
   const enhancing = new Set(boostMods(boost));
   const walk = (effs: Power['eff']): boolean =>
     (effs ?? []).some(
       (e) =>
         (e.m ?? []).some(
-          (m) => m.tg === 'Caster' && !enhancing.has(m) && !m.a.every((a) => d.attribName.get(a) === 'Null'),
+          (m) => m.tg === 'Caster' && !enhancing.has(m) && !m.a.every((a) => serverGd.attribName.get(a) === 'Null'),
         ) || walk(e.sub),
     );
   return walk(boost.eff);
@@ -117,27 +117,27 @@ function hasOwnEffect(d: GameData, boost: Power): boolean {
 // every published version: each piece with a self effect, alone in a running power that takes it
 for (const { id } of loadVersionIndex().versions) {
   it(`only the always-on unique pieces add their own effects (${id})`, () => {
-    const d = loadData(id);
+    const serverGd = loadData(id);
     const family = (n: string) => n.split('.')[1]!.replace(/^(Crafted|Attuned|Superior_Attuned|Superior)_/, '');
     // out of combat, and in combat (a fight stops the travel pieces' stealth)
     const added = new Set<string>();
     const inCombat = new Set<string>();
-    for (const set of d.boostSets) {
+    for (const set of serverGd.boostSets) {
       const power = set.elig[0];
       if (power === undefined) continue;
       for (const boost of set.slots
         .flat()
-        .map((x) => d.power(x))
-        .filter((x) => hasOwnEffect(d, x))) {
-        const b = blaster(d);
+        .map((x) => serverGd.power(x))
+        .filter((x) => hasOwnEffect(serverGd, x))) {
+        const b = blaster(serverGd);
         b.picks[3] = {
           power,
-          level: d.core.schedule.power[3]!,
-          slots: [{ level: d.core.schedule.power[3]!, enh: { boost: boost.id, ioLevel: 49 } }],
+          level: serverGd.core.schedule.power[3]!,
+          slots: [{ level: serverGd.core.schedule.power[3]!, enh: { boost: boost.id, ioLevel: 49 } }],
           on: true,
         };
         for (const out of [true, false]) {
-          const t = computeTotals(d, new BuildRules(d, b), b, 49, out);
+          const t = computeTotals(serverGd, new BuildRules(serverGd, b), b, 49, out);
           expect(
             [...t.lines.keys()].filter((k) => k.includes('Null')),
             boost.n,

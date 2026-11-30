@@ -400,8 +400,9 @@ it, and the full list of what counts: `docs/releases.md`.
   its figures for whole builds on each server's default game version. A change that moves a figure
   on purpose writes them again in the same pull request and says why; a change that should move
   none (a refactor) leaves them as they are. The one refactor that writes them again is a rename
-  of an engine field they hold: its pull request shows that main's files, with the same keys
-  renamed by a script, are byte for byte the new ones (`docs/glossary.md`, rule 8). They are never
+  of an engine field they hold: its pull request shows that main's full files, with the same keys
+  renamed by a script, are byte for byte the new ones, and that the digests match when the branch
+  is run with the fields spelled as on main (`docs/glossary.md`, rule 8). They are never
   edited by hand, and a new default game version gets its folder the same way
   (`docs/architecture.md`, "Golden numbers").
 - Browser tests (`e2e/`, `npm run e2e`) recreate forum builds from `tests/fixtures/builds/`

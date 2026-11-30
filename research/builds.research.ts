@@ -156,9 +156,9 @@ describe('build research', () => {
       pieces: pieceUsage(facts, (id) => gd.power(id).n),
     };
 
-    const statsDir = join(process.cwd(), 'public', 'data', 'finder');
-    mkdirSync(statsDir, { recursive: true });
-    writeFileSync(join(statsDir, 'stats.json'), `${JSON.stringify(stats, null, 1)}\n`, 'utf-8');
+    const statisticsDirectory = join(process.cwd(), 'public', 'data', 'finder');
+    mkdirSync(statisticsDirectory, { recursive: true });
+    writeFileSync(join(statisticsDirectory, 'stats.json'), `${JSON.stringify(stats, null, 1)}\n`, 'utf-8');
     writeFileSync(
       join(process.cwd(), 'pipeline', 'report-finder.md'),
       reportText(gd, { ...run, facts, stats }),

@@ -17,7 +17,7 @@ import { BROTLI_COPIES, COPY_STALL_MS, fetchJson, unpacksBrotli } from '../src/d
 import { asAgain, Watch } from '../src/data/watch.ts'; // their own tests: tests/watch.test.ts
 import { checkBuild } from '../src/engine/validate.ts';
 import { decodeShare } from '../src/io/share.ts';
-import { dataDir, loadVersionIndex } from './helpers/data.ts';
+import { dataDirectory, loadVersionIndex } from './helpers/data.ts';
 
 // the DecompressionStream this Node has: the stand-ins below hand every other format on to it, as
 // share links are unpacked with it (deflate)
@@ -281,9 +281,9 @@ describe('loading a game version through its copies', () => {
       try {
         if (path.endsWith('.br'))
           return copies
-            ? copies(readFileSync(join(dataDir(), path.slice(0, -3))))
+            ? copies(readFileSync(join(dataDirectory(), path.slice(0, -3))))
             : new Response('not found', { status: 404 });
-        return new Response(readFileSync(join(dataDir(), path)));
+        return new Response(readFileSync(join(dataDirectory(), path)));
       } catch {
         return new Response('not found', { status: 404 });
       }

@@ -29,8 +29,8 @@ const pending = new Map<string, Promise<void>>();
  * pixel-snaps differently from the fill, leaking the raw texture as a bright 1px line wherever
  * two pieces meet at a fractional position.
  */
-function bake(src: string, r: number, g: number, b: number): Promise<void> {
-  const key = `${src}|${r},${g},${b}`;
+function bake(source: string, r: number, g: number, b: number): Promise<void> {
+  const key = `${source}|${r},${g},${b}`;
   let p = pending.get(key);
   if (p) return p;
   p = new Promise<void>((resolve) => {
@@ -56,34 +56,34 @@ function bake(src: string, r: number, g: number, b: number): Promise<void> {
       });
     };
     img.onerror = () => resolve();
-    img.src = src;
+    img.src = source;
   });
   pending.set(key, p);
   return p;
 }
 
-/** The baked URL for (src, tint) once ready; re-renders the caller when it arrives. */
-function useTinted(src: string, tint?: { r: number; g: number; b: number }): string | undefined {
-  const key = tint ? `${src}|${tint.r},${tint.g},${tint.b}` : '';
+/** The baked URL for (source, tint) once ready; re-renders the caller when it arrives. */
+function useTinted(source: string, tint?: { r: number; g: number; b: number }): string | undefined {
+  const key = tint ? `${source}|${tint.r},${tint.g},${tint.b}` : '';
   const ready = key ? tinted.get(key) : undefined;
   const [, force] = useState(0);
   useEffect(() => {
     if (!tint || ready) return;
     let alive = true;
-    void bake(src, tint.r, tint.g, tint.b).then(() => {
+    void bake(source, tint.r, tint.g, tint.b).then(() => {
       if (alive) force((n) => n + 1);
     });
     return () => {
       alive = false;
     };
-    // src and tint are folded into key
+    // source and tint are folded into key
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, ready]);
   return ready;
 }
 
 interface SpriteProps {
-  src: string;
+  source: string;
   x: number;
   y: number;
   w: number;
@@ -100,10 +100,10 @@ interface SpriteProps {
  * Its edges are snapped to device pixels (relative to its positioned parent, which callers keep
  * device-aligned), so pieces that share an edge tile without anti-aliased seams.
  */
-export function Sprite({ src, x, y, w, h, z, tint, style }: SpriteProps) {
+export function Sprite({ source, x, y, w, h, z, tint, style }: SpriteProps) {
   useStage(); // re-render when the scale (and so the snapping grid) changes
   const t = tint ? parseTint(tint) : null;
-  const baked = useTinted(src, t ?? undefined);
+  const baked = useTinted(source, t ?? undefined);
   const l = snap(x);
   const tp = snap(y);
   const base: CSSProperties = {
@@ -112,7 +112,7 @@ export function Sprite({ src, x, y, w, h, z, tint, style }: SpriteProps) {
     width: Math.max(0, snap(x + w) - l),
     height: Math.max(0, snap(y + h) - tp),
     zIndex: z,
-    backgroundImage: `url(${src})`,
+    backgroundImage: `url(${source})`,
     ...style,
   };
   if (!t) return <div className="sprite" style={base} />;
@@ -134,8 +134,8 @@ export function Sprite({ src, x, y, w, h, z, tint, style }: SpriteProps) {
       style={{
         ...base,
         backgroundColor: `rgb(${t.r},${t.g},${t.b})`,
-        WebkitMaskImage: `url(${src})`,
-        maskImage: `url(${src})`,
+        WebkitMaskImage: `url(${source})`,
+        maskImage: `url(${source})`,
         opacity: t.a,
       }}
     />

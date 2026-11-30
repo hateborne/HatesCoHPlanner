@@ -105,15 +105,15 @@ export class Scorer {
         this.counts[r.role]++;
         const amount =
           r.role === 'heal' ? (n?.heal.base ?? 0) : r.role === 'st' || r.role === 'aoe' ? (n?.damage.base ?? 0) : 1;
-        const perSec = r.role === 'ctrl' || r.role === 'other' ? 1 : amount / Math.max(0.5, cycle);
-        output.set(`${e.key}|${r.role}`, perSec);
-        totals[r.role] += perSec;
+        const perSecond = r.role === 'ctrl' || r.role === 'other' ? 1 : amount / Math.max(0.5, cycle);
+        output.set(`${e.key}|${r.role}`, perSecond);
+        totals[r.role] += perSecond;
       }
     }
-    for (const [key, perSec] of output) {
+    for (const [key, perSecond] of output) {
       const role = key.slice(key.indexOf('|') + 1) as Role;
       const even = 1 / this.counts[role];
-      const share = totals[role] > 0 ? perSec / totals[role] : even;
+      const share = totals[role] > 0 ? perSecond / totals[role] : even;
       this.shares.set(key, Math.max(share, SHARE_FLOOR_OF_EVEN * even));
     }
   }

@@ -187,19 +187,23 @@ describe('a page load after a long break', () => {
   });
 
   it("drops a bare Thunderspy link that couldn't open once Homecoming is shown instead", async () => {
-    const ts = loadData(undefined, 'thunderspy');
-    const at = ts.archetypeByName.get('class_blaster')!;
+    const thunderspyGd = loadData(undefined, 'thunderspy');
+    const at = thunderspyGd.archetypeByName.get('class_blaster')!;
     const b = newBuild({
-      dataVersion: ts.core.manifest.dataVersion,
+      dataVersion: thunderspyGd.core.manifest.dataVersion,
       name: 'Spy',
       at: at.id,
-      origin: ts.core.origins[0]!.id,
+      origin: thunderspyGd.core.origins[0]!.id,
       alignment: 'Hero',
-      primary: ts.setByName.get('blaster_ranged.fire_blast')!.id,
-      secondary: ts.setByName.get('blaster_support.fire_manipulation')!.id,
-      pickCount: ts.core.schedule.power.length,
+      primary: thunderspyGd.setByName.get('blaster_ranged.fire_blast')!.id,
+      secondary: thunderspyGd.setByName.get('blaster_support.fire_manipulation')!.id,
+      pickCount: thunderspyGd.core.schedule.power.length,
     });
-    b.picks[0] = { power: ts.powerByName.get('blaster_ranged.fire_blast.flares')!.id, level: 0, slots: [{ level: 0 }] };
+    b.picks[0] = {
+      power: thunderspyGd.powerByName.get('blaster_ranged.fire_blast.flares')!.id,
+      level: 0,
+      slots: [{ level: 0 }],
+    };
     const code = await encodeShare(b);
     // Thunderspy's list loads but its game data doesn't: the link can't open
     const { useStore, history, done } = await visit({

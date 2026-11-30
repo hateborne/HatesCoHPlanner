@@ -43,7 +43,7 @@ function nice(s: string): string {
 }
 
 /** Source values: absolute numbers (HP) as such, fractions as percentages. */
-const srcDefault = (v: number) => (Math.abs(v) >= 5 ? v.toFixed(1) : pct(v));
+const sourceDefault = (v: number) => (Math.abs(v) >= 5 ? v.toFixed(1) : pct(v));
 
 /** A number with at most two decimals and no trailing zeros: 100, 10.25, 0.5. */
 const trim = (x: number) => String(Number(x.toFixed(2)));
@@ -68,7 +68,7 @@ interface RowProps {
   tone?: number; // signed distance from the neutral value; undefined = never colored
   over?: string; // the uncapped value when it is past the cap: shown as "cap (actual)"
   line?: StatLine;
-  fmt?: (v: number) => string; // source value format (default srcDefault)
+  fmt?: (v: number) => string; // source value format (default sourceDefault)
   detail?: ReactNode; // expanded content in place of the source list
   cap?: boolean;
   noMark?: boolean; // no +/- column: a list where nothing expands (the enhancement picker)
@@ -92,7 +92,7 @@ function Row({
   tone,
   over,
   line,
-  fmt = srcDefault,
+  fmt = sourceDefault,
   detail,
   cap,
   noMark,
@@ -330,10 +330,10 @@ export const TotalsPanel = memo(function TotalsPanel({
   memory?: SectionMemory;
 }) {
   const mem = memory ?? { key: OPEN_KEY, dflt: OPEN_DEFAULT };
-  const [openSec, setOpenSec] = useState(() => readOpen(mem.key, mem.dflt));
+  const [openSections, setOpenSections] = useState(() => readOpen(mem.key, mem.dflt));
   const toggle = (id: string) => {
-    const next = { ...openSec, [id]: !openSec[id] };
-    setOpenSec(next);
+    const next = { ...openSections, [id]: !openSections[id] };
+    setOpenSections(next);
     try {
       localStorage.setItem(mem.key, JSON.stringify(next));
     } catch {
@@ -358,31 +358,35 @@ export const TotalsPanel = memo(function TotalsPanel({
   const section = (id: string, title: string, rows: () => ReactNode) => {
     // a closed section's rows are not built; a pet's stats build them all the same, as they show
     // no section with nothing in it
-    const body = openSec[id] || nonZero ? rows() : null;
+    const body = openSections[id] || nonZero ? rows() : null;
     if (nonZero && Array.isArray(body) && !body.some(Boolean)) return null;
     return (
       <div key={id}>
         <div
           onClick={() => toggle(id)}
           style={{ cursor: 'pointer', display: 'flex', alignItems: 'baseline', marginTop: 8 }}
-          title={openSec[id] ? 'Click to collapse' : 'Click to expand'}
+          title={openSections[id] ? 'Click to collapse' : 'Click to expand'}
         >
-          <HeadMark open={!!openSec[id]} />
+          <HeadMark open={!!openSections[id]} />
           <TitleText style={{ fontSize: HEAD_PX }}>{title}</TitleText>
         </div>
-        {openSec[id] ? body : null}
+        {openSections[id] ? body : null}
       </div>
     );
   };
 
   const hp = t.hpMax.toFixed(1);
-  const regen = `${t.regenPerSec.toFixed(2)}/s`;
-  const recov = `${t.recovPerSec.toFixed(2)}/s`;
-  const bal = t.recovPerSec - t.endUsePerSec;
+  const regen = `${t.regenerationPerSecond.toFixed(2)}/s`;
+  const recov = `${t.recoveryPerSecond.toFixed(2)}/s`;
+  const bal = t.recoveryPerSecond - t.enduranceUsePerSecond;
   const past = (raw: number, shown: number, text: string) => (raw > shown + 1e-6 ? text : undefined);
   const hpOver = past(t.hpRaw, t.hpMax, t.hpRaw.toFixed(1));
-  const regenOver = past(t.regenPerSecRaw, t.regenPerSec, `${t.regenPerSecRaw.toFixed(2)}/s`);
-  const recovOver = past(t.recovPerSecRaw, t.recovPerSec, `${t.recovPerSecRaw.toFixed(2)}/s`);
+  const regenOver = past(
+    t.regenerationPerSecondRaw,
+    t.regenerationPerSecond,
+    `${t.regenerationPerSecondRaw.toFixed(2)}/s`,
+  );
+  const recovOver = past(t.recoveryPerSecondRaw, t.recoveryPerSecond, `${t.recoveryPerSecondRaw.toFixed(2)}/s`);
   const ft = (x: number) => `${x.toFixed(1)} ft`;
   const speed = (label: string, key: string, mult: number) =>
     row(mult, {
@@ -417,7 +421,7 @@ export const TotalsPanel = memo(function TotalsPanel({
           cap: !!hpOver,
         }),
         row(t.endMax, { label: 'Max End', value: t.endMax.toFixed(1), tone: v('endmax'), line: L('endmax') }),
-        row(t.regenPerSec, {
+        row(t.regenerationPerSecond, {
           label: 'Regeneration',
           value: regen,
           openValue: `${regen} (${pct(1 + v('regen'))})`,
@@ -426,7 +430,7 @@ export const TotalsPanel = memo(function TotalsPanel({
           line: L('regen'),
           cap: !!regenOver,
         }),
-        row(t.recovPerSec, {
+        row(t.recoveryPerSecond, {
           label: 'Recovery',
           value: recov,
           openValue: `${recov} (${pct(1 + v('recov'))})`,
@@ -439,7 +443,7 @@ export const TotalsPanel = memo(function TotalsPanel({
         row(bal, {
           label: 'End Balance',
           value: `${bal.toFixed(2)}/s`,
-          openValue: `${bal.toFixed(2)}/s (${t.recovPerSec.toFixed(2)} - ${t.endUsePerSec.toFixed(2)})`,
+          openValue: `${bal.toFixed(2)}/s (${t.recoveryPerSecond.toFixed(2)} - ${t.enduranceUsePerSecond.toFixed(2)})`,
           tone: bal,
           line: L('enduse'),
           fmt: (x) => `${x.toFixed(2)}/s`,

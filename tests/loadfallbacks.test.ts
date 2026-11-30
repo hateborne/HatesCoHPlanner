@@ -11,7 +11,7 @@ import { loadData, pid, sid } from './helpers/data.ts';
 import { visit } from './helpers/visit.ts';
 
 const gd = loadData();
-const ts = loadData(undefined, 'thunderspy');
+const thunderspyGd = loadData(undefined, 'thunderspy');
 
 /** @return A Homecoming build with one power picked. */
 function homecoming(name: string): Build {
@@ -32,16 +32,16 @@ function homecoming(name: string): Build {
 /** @return A Thunderspy build with one power picked. */
 function thunderspy(name: string): Build {
   const b = newBuild({
-    dataVersion: ts.core.manifest.dataVersion,
+    dataVersion: thunderspyGd.core.manifest.dataVersion,
     name,
-    at: ts.archetypeByName.get('class_blaster')!.id,
-    origin: ts.core.origins[0]!.id,
+    at: thunderspyGd.archetypeByName.get('class_blaster')!.id,
+    origin: thunderspyGd.core.origins[0]!.id,
     alignment: 'Hero',
-    primary: sid(ts, 'Blaster_Ranged.Fire_Blast'),
-    secondary: sid(ts, 'Blaster_Support.Fire_Manipulation'),
-    pickCount: ts.core.schedule.power.length,
+    primary: sid(thunderspyGd, 'Blaster_Ranged.Fire_Blast'),
+    secondary: sid(thunderspyGd, 'Blaster_Support.Fire_Manipulation'),
+    pickCount: thunderspyGd.core.schedule.power.length,
   });
-  b.picks[0] = { power: pid(ts, 'Blaster_Ranged.Fire_Blast.Flares'), level: 0, slots: [{ level: 0 }] };
+  b.picks[0] = { power: pid(thunderspyGd, 'Blaster_Ranged.Fire_Blast.Flares'), level: 0, slots: [{ level: 0 }] };
   return { ...b, server: 'thunderspy' };
 }
 

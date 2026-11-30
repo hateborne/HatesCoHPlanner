@@ -98,7 +98,7 @@ export interface FieldPet {
 /** The pet whose stats are worked out: a FieldPet, with what tests of it as a target read. */
 export interface StatPet extends FieldPet {
   vd?: string; // its villain def (`<name> target.VillainName>`)
-  grp?: string; // its villain group (`group target>`)
+  group?: string; // its villain group (`group target>`)
 }
 
 /** A power of the creator that runs (switched on in the overview), with its slotting's strength. */
@@ -245,7 +245,7 @@ export function petStats(input: PetStatsInput, pet: StatPet): Totals {
       isSource: own,
       villain: (n) => n.toLowerCase() === vd,
       prop: (n) =>
-        n === 'group' ? (pet.grp ?? '') : n === 'combatlevel' ? level + 1 : isClass(n) ? pet.cls : undefined,
+        n === 'group' ? (pet.group ?? '') : n === 'combatlevel' ? level + 1 : isClass(n) ? pet.cls : undefined,
     });
   const collective = (p: Power, m: Mod) => !!file.collective?.[p.n]?.includes(placeOf(p, m));
   // collective mods already counted, by power and place: a second caster adds nothing
@@ -257,14 +257,14 @@ export function petStats(input: PetStatsInput, pet: StatPet): Totals {
     return true;
   };
   /** Add a mod at a caster's table and strength, `copies` times, under one source. */
-  const take = (m: Mod, p: Power, table: number, strength: Map<number, number>, copies: number, src: string) => {
+  const take = (m: Mod, p: Power, table: number, strength: Map<number, number>, copies: number, source: string) => {
     for (const l of attribLines(gd, m, table * m.sc, p.ign ? null : strength))
-      book.add(l.key, l.label, l.value * copies, src);
+      book.add(l.key, l.label, l.value * copies, source);
   };
 
   // its own powers: what lands on itself
   let endUse = 0;
-  const toggles: { name: string; perSec: number; slotted: number }[] = [];
+  const toggles: { name: string; perSecond: number; slotted: number }[] = [];
   for (const p of pet.powers) {
     if (p.life || !petPowerOn(gd, build, p)) continue;
     const self = atPet(pet.ctx, /*own=*/ true);
@@ -278,7 +278,7 @@ export function petStats(input: PetStatsInput, pet: StatPet): Totals {
     if (p.type === 'Toggle' && p.end && p.ap)
       toggles.push({
         name: p.dn,
-        perSec: p.end / p.ap,
+        perSecond: p.end / p.ap,
         slotted: pet.strength.get(gd.attribByName.get('EnduranceDiscount') ?? 368) ?? 0,
       });
   }
@@ -329,7 +329,7 @@ export function petStats(input: PetStatsInput, pet: StatPet): Totals {
   // its toggles' cost, as computeTotals works a character's out
   const discount = book.lines.get('endrdx')?.value ?? 0;
   for (const t of toggles) {
-    const cost = t.perSec / Math.max(0.01, 1 + discount + t.slotted);
+    const cost = t.perSecond / Math.max(0.01, 1 + discount + t.slotted);
     endUse += cost;
     book.add('enduse', 'End use', -cost, t.name);
   }
@@ -337,7 +337,7 @@ export function petStats(input: PetStatsInput, pet: StatPet): Totals {
     ...finishTotals(gd, classTables(gd, file, pet.cls), level, book),
     setGroups: [],
     bonusesOver5: 0,
-    endUsePerSec: endUse,
+    enduranceUsePerSecond: endUse,
     bonuses: [],
   };
 }

@@ -25,7 +25,7 @@ export const ORIGIN_PANE_H = 420 + 2 * ROW + 50;
  *
  * @param props.k Size of the bars and their spacing (1: the New Build screen's; the pane is
  *   ORIGIN_PANE_H * k tall).
- * @param props.onDesc Called with an origin's help text while it is hovered (null on leave).
+ * @param props.onDescription Called with an origin's help text while it is hovered (null on leave).
  */
 export function OriginAlignPane(props: {
   skin: Skin;
@@ -37,9 +37,9 @@ export function OriginAlignPane(props: {
   align: Alignment;
   onOrigin: (id: number) => void;
   onAlign: (a: Alignment) => void;
-  onDesc?: (d: { text: string; icon?: string } | null) => void;
+  onDescription?: (d: { text: string; icon?: string } | null) => void;
 }) {
-  const { skin, x, y, w, k = 1, origin, align, onOrigin, onAlign, onDesc } = props;
+  const { skin, x, y, w, k = 1, origin, align, onOrigin, onAlign, onDescription } = props;
   const gd = useStore((s) => s.gd);
   if (!gd) return null;
   return (
@@ -62,7 +62,7 @@ export function OriginAlignPane(props: {
           clickSounds={originSounds(o)}
           hoverSounds
           onClick={() => onOrigin(o.id)}
-          onHover={(on) => onDesc?.(on ? { text: o.lh || o.sh, icon: icon('origin', o.icon) } : null)}
+          onHover={(on) => onDescription?.(on ? { text: o.lh || o.sh, icon: icon('origin', o.icon) } : null)}
         />
       ))}
       {ALIGNMENTS.map((a, i) => (

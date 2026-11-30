@@ -231,7 +231,7 @@ function PowInfoBox({ power, set, skin }: { power?: Power; set?: Powerset; skin:
             {set?.dn}
           </div>
           <Sprite
-            src={icon('powers', power.icon || 'power_missing')}
+            source={icon('powers', power.icon || 'power_missing')}
             x={vx(tx) + 24 * S}
             y={vy(ty) + ((headerHt - 32) * S) / 2}
             w={32 * S}
@@ -245,7 +245,7 @@ function PowInfoBox({ power, set, skin }: { power?: Power; set?: Powerset; skin:
 
 /** The last hovered power's info box (desktop) or its name and short help over the counter (phone). */
 function HoveredInfo({ gd, skin, phone }: { gd: GameData; skin: Skin; phone?: PhoneGeom }) {
-  const hovered = useHover((h) => h.desc?.p);
+  const hovered = useHover((h) => h.description?.p);
   if (phone) {
     const c = phoneCounter(phone);
     return hovered ? (
@@ -462,23 +462,23 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
     const items: ReactElement[] = [];
     const u = g.unit;
     let primY = g.start;
-    for (const grp of list) {
-      primY += g.setGap !== undefined && grp !== list[0] ? g.setGap : g.row;
+    for (const group of list) {
+      primY += g.setGap !== undefined && group !== list[0] ? g.setGap : g.row;
       const top = primY;
       const boxAt = items.length; // the set frame goes in behind this set's heading and bars
       items.push(
         <GameText
-          key={`h${grp.set?.id ?? 'x'}`}
+          key={`h${group.set?.id ?? 'x'}`}
           font="title_12"
           scale={S}
           x={g.headCX}
           y={top - 23 * u}
           align="center"
           colors={skin.heading}
-          text={grp.title}
+          text={group.title}
         />,
       );
-      for (const e of grp.entries) {
+      for (const e of group.entries) {
         const y = primY;
         items.push(
           <CheckBar
@@ -502,7 +502,7 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
               // the info box keeps the last hovered power; the tooltip only while over the bar
               if (on)
                 useHover.setState({
-                  desc: { p: e.power },
+                  description: { p: e.power },
                   tip: phone ? null : { entry: e, x: mouse.current.x, y: mouse.current.y, at },
                 });
               else useHover.setState((h) => (h.tip?.entry.key === e.key ? { tip: null } : h));
@@ -600,7 +600,7 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
         boxAt,
         0,
         <SetFrame
-          key={`b${grp.set?.id ?? 'x'}`}
+          key={`b${group.set?.id ?? 'x'}`}
           skin={skin}
           x={g.barCX}
           y={top - 30 * u}
@@ -711,8 +711,14 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
         {noSlotFades}
         <HoveredInfo gd={gd} skin={skin} phone={pg} />
         <PhoneTipLayer gd={gd} skin={skin} at={gd.archetype(preview!.at)} level={L} rules={rules} />
-        <NextButton skin={skin} dir="left" text={backText} onClick={backLevel} />
-        <NextButton skin={skin} dir="right" text={finishText} locked={remaining > 0 && anyPlaceable} onClick={finish} />
+        <NextButton skin={skin} direction="left" text={backText} onClick={backLevel} />
+        <NextButton
+          skin={skin}
+          direction="right"
+          text={finishText}
+          locked={remaining > 0 && anyPlaceable}
+          onClick={finish}
+        />
       </>
     );
   }
@@ -742,8 +748,8 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
             colors={['#ffffff', skin.poolHeader]}
             text="POOL POWERS"
           />
-          <Sprite src={dot} x={headX - (headW / 2 + 15 * S)} y={headY - 5 * S} w={10 * S} h={10 * S} />
-          <Sprite src={dot} x={headX + headW / 2 + 5 * S} y={headY - 5 * S} w={10 * S} h={10 * S} />
+          <Sprite source={dot} x={headX - (headW / 2 + 15 * S)} y={headY - 5 * S} w={10 * S} h={10 * S} />
+          <Sprite source={dot} x={headX + headW / 2 + 5 * S} y={headY - 5 * S} w={10 * S} h={10 * S} />
         </>
       )}
       {[0, 1, 2].map((i) => renderPanel(desktopPanel(i), panelGroups(i), i))}
@@ -751,8 +757,14 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
       <SlotTipLayer gd={gd} skin={skin} atId={preview!.at} level={L} rules={rules} />
       {counter()}
       {noSlotFades}
-      <NextButton skin={skin} dir="left" text={backText} onClick={backLevel} />
-      <NextButton skin={skin} dir="right" text={finishText} locked={remaining > 0 && anyPlaceable} onClick={finish} />
+      <NextButton skin={skin} direction="left" text={backText} onClick={backLevel} />
+      <NextButton
+        skin={skin}
+        direction="right"
+        text={finishText}
+        locked={remaining > 0 && anyPlaceable}
+        onClick={finish}
+      />
     </>
   );
 }

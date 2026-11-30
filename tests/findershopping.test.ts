@@ -21,11 +21,11 @@ import {
 } from '../src/engine/finder/shopping.ts';
 import { MAX_SHOP_ITEMS, readShopping, SHOPPING_KEY, writeShopping } from '../src/io/shopping.ts';
 import { slotSearch } from '../src/ui/copyenh.ts';
-import { dataDir, loadData, pid } from './helpers/data.ts';
+import { dataDirectory, loadData, pid } from './helpers/data.ts';
 
 const gd = loadData();
 const version = gd.core.manifest.dataVersion;
-const raw = (): unknown => JSON.parse(readFileSync(join(dataDir(), RECIPES_FOLDER, `${version}.json`), 'utf-8'));
+const raw = (): unknown => JSON.parse(readFileSync(join(dataDirectory(), RECIPES_FOLDER, `${version}.json`), 'utf-8'));
 const recipes = checkRecipes(raw())!;
 
 const LOTG = pid(gd, 'Boosts.Crafted_Luck_of_the_Gambler_F.Crafted_Luck_of_the_Gambler_F');
@@ -46,12 +46,12 @@ describe('recipe file', () => {
 
   it('names only set pieces its game version has, and every crafted one at every level it is made at', () => {
     // every version that has a recipe file, against that version's own data
-    const files = readdirSync(join(dataDir(), RECIPES_FOLDER)).filter((f) => f.endsWith('.json'));
+    const files = readdirSync(join(dataDirectory(), RECIPES_FOLDER)).filter((f) => f.endsWith('.json'));
     expect(files).toContain(`${version}.json`);
     for (const file of files) {
       const id = file.slice(0, -'.json'.length);
       const data = loadData(id);
-      const file_ = checkRecipes(JSON.parse(readFileSync(join(dataDir(), RECIPES_FOLDER, file), 'utf-8')))!;
+      const file_ = checkRecipes(JSON.parse(readFileSync(join(dataDirectory(), RECIPES_FOLDER, file), 'utf-8')))!;
       expect(file_, id).not.toBeNull();
       expect(file_.dataVersion).toBe(id);
       const strangers = Object.keys(file_.recipes).filter((n) => {
@@ -166,8 +166,8 @@ describe('shopping list', () => {
     const high = recipeOf(gd, recipes, item(LOTG, 49))!;
     expect(low.level).toBe(25);
     expect(high.level).toBe(50);
-    expect(high.def.dn).toBe('Luck of the Gambler: +7.5% Recharge Speed (Recipe)');
-    expect(high.def.r).toBe(3);
+    expect(high.definition.dn).toBe('Luck of the Gambler: +7.5% Recharge Speed (Recipe)');
+    expect(high.definition.r).toBe(3);
     expect(high.salvage).toHaveLength(5);
     expect(low.salvage).not.toEqual(high.salvage);
     // below the set's first level, with no level, and a level a common IO does not come at
@@ -283,13 +283,13 @@ describe('shopping list', () => {
     expect(itemSearch(gd, recipes, { boost: COMMON, level: 49 })).toEqual([]);
     // every crafted piece has a search at every level it is made at: lines the box takes, two at
     // most (a long recipe name with long salvage names runs over one)
-    for (const [name, def] of Object.entries(recipes.recipes)) {
+    for (const [name, definition] of Object.entries(recipes.recipes)) {
       const boost = gd.powerByName.get(name.toLowerCase());
       if (!boost) continue;
-      for (const [lo, hi] of def.t) {
+      for (const [lo, hi] of definition.t) {
         for (const level of [lo, hi]) {
           const found = itemSearch(gd, recipes, { boost: boost.id, level: level - 1 });
-          if (def.lv && !def.lv.includes(level)) continue;
+          if (definition.lv && !definition.lv.includes(level)) continue;
           expect(found.length, `${name} ${level}`).toBeGreaterThanOrEqual(1);
           expect(found.length, `${name} ${level}`).toBeLessThanOrEqual(2);
           for (const l of found) expect(l.length, `${name} ${level}`).toBeLessThanOrEqual(AUCTION_SEARCH_MAX);

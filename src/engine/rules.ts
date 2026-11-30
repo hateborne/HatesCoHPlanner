@@ -148,8 +148,8 @@ const forcedRespecs = new WeakMap<Archetype, number | undefined>();
 export function levelUpRespec(gd: GameData, at: Archetype): number | undefined {
   if (forcedRespecs.has(at)) return forcedRespecs.get(at);
   let lv: number | undefined;
-  for (const cat of [at.cats.pri, at.cats.sec]) {
-    for (const s of gd.setsInCategory(cat)) if (s.spa && (lv === undefined || s.spa < lv)) lv = s.spa;
+  for (const category of [at.cats.pri, at.cats.sec]) {
+    for (const s of gd.setsInCategory(category)) if (s.spa && (lv === undefined || s.spa < lv)) lv = s.spa;
   }
   forcedRespecs.set(at, lv);
   return lv;
@@ -193,16 +193,16 @@ export function respecOnlyNote(gd: GameData, at: Archetype): { title: string; te
  * hides its staff-only sets that way). VEAT branches (SpecializeAt) and empty sets are left out.
  *
  * @param gd Game data.
- * @param cat The category (the archetype's primary or secondary).
+ * @param category The category (the archetype's primary or secondary).
  * @param at The archetype.
  * @return The sets, in the data's order.
  */
-export function startingSets(gd: GameData, cat: string, at: Archetype): Powerset[] {
+export function startingSets(gd: GameData, category: string, at: Archetype): Powerset[] {
   const ctx = nobody((n) => (n === 'archetype' ? at.n : n === 'level' ? 1 : 0));
   // a level-1 power a player can buy: Thunderspy's client has no SetRequires, and hides its staff-only
   // sets (Organic Armor) by their powers' BuyRequires ("accesslevel char> 0 >") instead
   return gd
-    .setsInCategory(cat)
+    .setsInCategory(category)
     .filter((s) => !s.spa && s.p.length > 0 && evalRequires(s.sr, ctx) && evalRequires(s.sbr, ctx))
     .filter((s) => s.p.some((p, i) => s.av[i] === 0 && evalRequires(gd.power(p).br, ctx)));
 }
@@ -247,12 +247,12 @@ export class BuildRules {
   setKind(set: Powerset): SetKind {
     if (set.id === this.b.primary) return 'primary';
     if (set.id === this.b.secondary) return 'secondary';
-    const cat = this.gd.categoryOfSet.get(set.id) ?? '';
-    const cats = this.at.cats;
-    if (cat === cats.pri || cat === cats.sec) return set.spa ? 'branch' : 'other';
-    if (cat === cats.pool) return 'pool';
-    if (cat === cats.epic) return 'epic';
-    if (cat === cats.inherent) return 'inherent';
+    const category = this.gd.categoryOfSet.get(set.id) ?? '';
+    const categories = this.at.cats;
+    if (category === categories.pri || category === categories.sec) return set.spa ? 'branch' : 'other';
+    if (category === categories.pool) return 'pool';
+    if (category === categories.epic) return 'epic';
+    if (category === categories.inherent) return 'inherent';
     return 'other';
   }
 
@@ -265,9 +265,9 @@ export class BuildRules {
    * @return 0, 1 or 2.
    */
   column(set: Powerset): 0 | 1 | 2 {
-    const cat = this.gd.categoryOfSet.get(set.id) ?? '';
-    if (cat === this.at.cats.pri) return 0;
-    if (cat === this.at.cats.sec) return 1;
+    const category = this.gd.categoryOfSet.get(set.id) ?? '';
+    if (category === this.at.cats.pri) return 0;
+    if (category === this.at.cats.sec) return 1;
     return 2;
   }
 
@@ -436,9 +436,9 @@ export class BuildRules {
     if (level === this.pickLevel(0) && (pickIndex === 0 || pickIndex === 1)) {
       // the level-1 picks lock a column (category), not a set: a branch in the primary category
       // (a respec at 24+) may take the primary pick, as its trunk may
-      const cat = this.gd.categoryOfSet.get(ref.set.id);
-      const isPri = kind === 'primary' || (kind === 'branch' && cat === this.at.cats.pri);
-      const isSec = kind === 'secondary' || (kind === 'branch' && cat === this.at.cats.sec);
+      const category = this.gd.categoryOfSet.get(ref.set.id);
+      const isPri = kind === 'primary' || (kind === 'branch' && category === this.at.cats.pri);
+      const isSec = kind === 'secondary' || (kind === 'branch' && category === this.at.cats.sec);
       if (pickIndex === 0 && !isPri) return fail('Choose a primary power now');
       if (pickIndex === 1 && !isSec) return fail('Choose a secondary power now');
     }
@@ -478,17 +478,17 @@ export class BuildRules {
         powers: buyable(set).map((pid) => this.powerOption(pid, pickIndex)),
       });
     };
-    for (const [main, cat] of [
+    for (const [main, category] of [
       [this.b.primary, this.at.cats.pri],
       [this.b.secondary, this.at.cats.sec],
     ] as const) {
       add(this.gd.powerset(main));
-      for (const s of this.gd.setsInCategory(cat))
+      for (const s of this.gd.setsInCategory(category))
         if (s.spa && (ownedSets.has(s.id) || evalRequires(s.spr, ctx))) add(s);
     }
     for (const kind of ['pool', 'epic'] as const) {
-      const cat = kind === 'pool' ? this.at.cats.pool : this.at.cats.epic;
-      for (const s of this.gd.setsInCategory(cat)) if (ownedSets.has(s.id)) add(s);
+      const category = kind === 'pool' ? this.at.cats.pool : this.at.cats.epic;
+      for (const s of this.gd.setsInCategory(category)) if (ownedSets.has(s.id)) add(s);
     }
     return out;
   }
@@ -500,11 +500,11 @@ export class BuildRules {
   newSetChoices(kind: 'pool' | 'epic', pickIndex: number): { set: Powerset; block: string | null }[] {
     const level = this.pickLevel(pickIndex);
     const ownedSets = this.ownedSets(this.ownedAt(level, pickIndex));
-    const cat = kind === 'pool' ? this.at.cats.pool : this.at.cats.epic;
+    const category = kind === 'pool' ? this.at.cats.pool : this.at.cats.epic;
     const ctx = this.ctx(level, this.ownedAt(level, pickIndex));
     return (
       this.gd
-        .setsInCategory(cat)
+        .setsInCategory(category)
         .filter((s) => !ownedSets.has(s.id))
         // Hide sets the game hides: SetRequires ['0'] (Gadgetry, Utility Belt), the retired
         // Pool.Fitness, AT-gated epics. Sets blocked only by SetBuyRequires (one specialized pool)
@@ -995,8 +995,8 @@ function characterContext(
       for (const pid of owned) {
         const ref = gd.setOfPower.get(pid);
         if (!ref) continue;
-        const cat = (gd.categoryOfSet.get(ref.set.id) ?? '').toLowerCase();
-        if (cat === n || ref.set.n.toLowerCase() === n) count++;
+        const category = (gd.categoryOfSet.get(ref.set.id) ?? '').toLowerCase();
+        if (category === n || ref.set.n.toLowerCase() === n) count++;
       }
       return count;
     },

@@ -7,11 +7,11 @@ import { autoAdvanceReady, currentPick, inRespec, useStore } from '../../state/s
 import { useEscape } from '../escape.ts';
 import { useFreshHover, useHover } from '../hover.ts';
 import { CheckBar } from '../components/CheckBar.tsx';
-import { DescBox, MenuFrame, NextButton, SetFrame, TitleBar } from '../components/Chrome.tsx';
+import { DescriptionBox, MenuFrame, NextButton, SetFrame, TitleBar } from '../components/Chrome.tsx';
 import { GameScroll } from '../components/GameScroll.tsx';
 import { GameText } from '../components/GameText.tsx';
 import { S, vx, vy } from '../skin/metrics.ts';
-import { PHONE_DESC_H, phoneGeom, phonePanel, PhoneTabs } from '../components/Phone.tsx';
+import { PHONE_DESCRIPTION_H, phoneGeom, phonePanel, PhoneTabs } from '../components/Phone.tsx';
 import { PhoneTipLayer } from '../components/PhoneTip.tsx';
 import { PickTip, pressPickTip } from '../components/PickTip.tsx';
 import { useStage } from '../components/Stage.tsx';
@@ -30,7 +30,7 @@ type SetChoice = ReturnType<BuildRules['newSetChoices']>[number];
  * over the lists (uiPowers.c); phones have no hover, so there the chosen set / power stays described.
  * A Patron pool in its own box, and its powers, are described in the villain skin's colour.
  */
-function PoolDesc({
+function PoolDescription({
   skin,
   phone,
   power,
@@ -43,10 +43,10 @@ function PoolDesc({
   chosen?: Powerset;
   patronIds: ReadonlySet<number>;
 }) {
-  const hover = useHover((h) => h.desc);
+  const hover = useHover((h) => h.description);
   const shownP = hover?.p ?? (phone && !hover ? power : undefined);
   const shownS = hover?.s ?? (hover || !phone ? undefined : chosen);
-  const descText = hover?.s
+  const descriptionText = hover?.s
     ? hover.s.lh || hover.s.sh
     : shownP
       ? shownP.lh || shownP.sh
@@ -58,11 +58,11 @@ function PoolDesc({
     ? patronIds.has(shownS.id)
     : shownP !== undefined && chosen !== undefined && patronIds.has(chosen.id);
   return (
-    <DescBox
+    <DescriptionBox
       skin={skin}
-      iconSrc={shownP ? icon('powers', shownP.icon || 'power_missing') : undefined}
-      text={descText}
-      color={(patron ? PATRON_SKIN : skin).poolDesc}
+      iconSource={shownP ? icon('powers', shownP.icon || 'power_missing') : undefined}
+      text={descriptionText}
+      color={(patron ? PATRON_SKIN : skin).poolDescription}
       textScale={1.05}
     />
   );
@@ -117,8 +117,8 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
         .map((pid) => rules.powerOption(pid, pick))
         .map((o) => (earlier ? earlierOption(gd, level.base, pick, o) : o))
     : [];
-  const desc = (
-    <PoolDesc
+  const description = (
+    <PoolDescription
       skin={skin}
       phone={phone}
       power={power !== undefined ? gd.power(power) : undefined}
@@ -155,7 +155,7 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
                 }
               }
         }
-        onHover={(on) => useHover.setState({ desc: on ? { s: c.set } : null })}
+        onHover={(on) => useHover.setState({ description: on ? { s: c.set } : null })}
       />
     ));
   // both groups of sets, each in its own frame (the frame 10/270 narrower than the bars, as uiPowers.c
@@ -211,13 +211,13 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
             ? (pt) => pressPickTip(rules, o.power, pick, pt, o.state === 'available' ? undefined : o.reason)
             : undefined
         }
-        onHover={(on, at) => useHover.setState({ desc: on ? { p: o.power, at } : null })}
+        onHover={(on, at) => useHover.setState({ description: on ? { p: o.power, at } : null })}
       />
     ));
 
   if (phone) {
     const pg = phoneGeom(stage, false);
-    const P = phonePanel(pg, PHONE_DESC_H + 8);
+    const P = phonePanel(pg, PHONE_DESCRIPTION_H + 8);
     const n = tab === 0 ? choices.length : powers.length;
     // with a Patron box the sets (and their powers) get frames, so they start below the frame's top
     const framed = patron.length > 0;
@@ -252,11 +252,11 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
             {tab === 1 ? powerBars(52, top, P.w - 90) : null}
           </div>
         </GameScroll>
-        {desc}
-        <NextButton skin={skin} dir="left" text="Back" onClick={() => closeSetPicker()} />
+        {description}
+        <NextButton skin={skin} direction="left" text="Back" onClick={() => closeSetPicker()} />
         <NextButton
           skin={skin}
-          dir="right"
+          direction="right"
           text="Finish"
           locked={power === undefined}
           onClick={() => closeSetPicker(setId, power)}
@@ -350,11 +350,11 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
           {powerBars(vx(636) - R.left, powY, vx(270))}
         </div>
       </GameScroll>
-      {desc}
-      <NextButton skin={skin} dir="left" text="Back" onClick={() => closeSetPicker()} />
+      {description}
+      <NextButton skin={skin} direction="left" text="Back" onClick={() => closeSetPicker()} />
       <NextButton
         skin={skin}
-        dir="right"
+        direction="right"
         text="Finish"
         locked={power === undefined}
         onClick={() => closeSetPicker(setId, power)}

@@ -21,7 +21,7 @@ import { loadData, pid, sid } from './helpers/data.ts';
 
 const BASE = import.meta.env.BASE_URL; // the site base the store builds its addresses on ("/" under vitest)
 const hc = loadData();
-const ts = loadData(undefined, 'thunderspy');
+const thunderspyGd = loadData(undefined, 'thunderspy');
 const away = Date.now() - RETURN_AFTER - 60_000;
 const LOADED = { timeout: 15_000 }; // a wait for a load that reads a whole server's game data
 vi.setConfig({ testTimeout: 30_000 }); // some tests load both servers' game data
@@ -284,14 +284,14 @@ describe('starting a build', () => {
   it("refuses choices that aren't in the data shown, in words, and starts one that is", async () => {
     const v = await visit({ path: `${BASE}Thunderspy/` });
     expect([v.useStore.getState().view, v.useStore.getState().server]).toEqual(['setup', 'thunderspy']);
-    const at = ts.archetypeByName.get('class_blaster')!;
+    const at = thunderspyGd.archetypeByName.get('class_blaster')!;
     const ok = {
       name: 'n',
       at: at.id,
-      origin: ts.core.origins[0]!.id,
+      origin: thunderspyGd.core.origins[0]!.id,
       alignment: 'Hero' as const,
-      primary: sid(ts, 'Blaster_Ranged.Fire_Blast'),
-      secondary: sid(ts, 'Blaster_Support.Fire_Manipulation'),
+      primary: sid(thunderspyGd, 'Blaster_Ranged.Fire_Blast'),
+      secondary: sid(thunderspyGd, 'Blaster_Support.Fire_Manipulation'),
     };
     for (const bad of [{ at: 999_999 }, { primary: ok.secondary }, { secondary: ok.primary }, { origin: 999_999 }]) {
       v.useStore.getState().startBuild({ ...ok, ...bad });
@@ -317,7 +317,7 @@ describe('starting a build', () => {
 
 describe('a page load whose link fails', () => {
   it('keeps the address on the error screen, so Try again opens a Thunderspy link at the site root', async () => {
-    const code = await encodeShare(blaster(ts, 'Spy'));
+    const code = await encodeShare(blaster(thunderspyGd, 'Spy'));
     const v = await visit({ hash: `#b=${code}`, failing: /^data\/thunderspy\// });
     await v.done;
     expect(v.useStore.getState().view).toBe('error');
@@ -364,8 +364,8 @@ describe('a page load whose link fails', () => {
   });
 
   it("opens New Build on a refused link's own server, the link moved to that server's address", async () => {
-    const bad = blaster(ts, 'Bad');
-    bad.at = Math.max(...ts.core.archetypes.map((a) => a.id)) + 1; // no such archetype: checkBuild refuses it
+    const bad = blaster(thunderspyGd, 'Bad');
+    bad.at = Math.max(...thunderspyGd.core.archetypes.map((a) => a.id)) + 1; // no such archetype: checkBuild refuses it
     const code = await encodeShare(bad);
     const v = await visit({ hash: `#b=${code}` });
     await v.done;

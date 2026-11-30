@@ -140,7 +140,7 @@ export function GameScroll({
             }}
             onClick={() => step(-15)}
           >
-            <Sprite src={ui('hud/map/map_zoom_uparrow')} x={0} y={0} w={13.2 * s} h={13.2 * s} tint={color} />
+            <Sprite source={ui('hud/map/map_zoom_uparrow')} x={0} y={0} w={13.2 * s} h={13.2 * s} tint={color} />
           </div>
           <div
             className="abs"
@@ -154,7 +154,7 @@ export function GameScroll({
             }}
             onClick={() => step(15)}
           >
-            <Sprite src={ui('hud/map/map_zoom_downarrow')} x={0} y={0} w={13.2 * s} h={13.2 * s} tint={color} />
+            <Sprite source={ui('hud/map/map_zoom_downarrow')} x={0} y={0} w={13.2 * s} h={13.2 * s} tint={color} />
           </div>
           <div
             className="abs"
@@ -169,9 +169,9 @@ export function GameScroll({
               touchAction: 'none',
             }}
           >
-            <Sprite src={ui('hud/common/scroll_bar/scrollbar_top')} x={0} y={0} w={18 * s} h={9 * s} tint={color} />
+            <Sprite source={ui('hud/common/scroll_bar/scrollbar_top')} x={0} y={0} w={18 * s} h={9 * s} tint={color} />
             <Sprite
-              src={ui('hud/common/scroll_bar/scrollbar_mid_plain')}
+              source={ui('hud/common/scroll_bar/scrollbar_mid_plain')}
               x={0}
               y={9 * s}
               w={18 * s}
@@ -179,7 +179,7 @@ export function GameScroll({
               tint={color}
             />
             <Sprite
-              src={ui('hud/common/scroll_bar/scrollbar_btm')}
+              source={ui('hud/common/scroll_bar/scrollbar_btm')}
               x={0}
               y={9 * s + 4 * buttonScale * SY}
               w={18 * s}

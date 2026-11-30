@@ -13,7 +13,7 @@ import type { GameVersions } from '../src/data/versions.ts';
 import { BuildRules, startingSets } from '../src/engine/rules.ts';
 import { checkBuild } from '../src/engine/validate.ts';
 import { decodeShare } from '../src/io/share.ts';
-import { dataDir, loadData } from './helpers/data.ts';
+import { dataDirectory, loadData } from './helpers/data.ts';
 import { RECORDED_LINKS } from './helpers/links.ts';
 import { walkTo50 } from './helpers/walk.ts';
 
@@ -21,7 +21,7 @@ const FILES = ['core.json', 'powersets.json', 'powers.json', 'boosts.json'];
 
 // each server keeps its own versions and stable ids (pipeline/ids.json, pipeline/ids-<server>.json)
 describe.each(SERVERS.map((s) => [s.label, s] as const))('published game versions: %s', (_, server) => {
-  const DATA = dataDir(server.id);
+  const DATA = dataDirectory(server.id);
   const read = (...p: string[]) => readFileSync(join(DATA, ...p), 'utf-8');
   const versions = JSON.parse(read('versions.json')) as GameVersions;
   const idsFile = server.id === DEFAULT_SERVER ? 'ids.json' : `ids-${server.id}.json`;
@@ -44,9 +44,9 @@ describe.each(SERVERS.map((s) => [s.label, s] as const))('published game version
   it('uses version ids no other server uses (a share code tells its server by its version)', () => {
     for (const other of SERVERS.filter((s) => s.id !== server.id)) {
       const theirs = new Set(
-        (JSON.parse(readFileSync(join(dataDir(other.id), 'versions.json'), 'utf-8')) as GameVersions).versions.map(
-          (v) => v.id,
-        ),
+        (
+          JSON.parse(readFileSync(join(dataDirectory(other.id), 'versions.json'), 'utf-8')) as GameVersions
+        ).versions.map((v) => v.id),
       );
       expect(
         versions.versions.filter((v) => theirs.has(v.id)).map((v) => v.id),

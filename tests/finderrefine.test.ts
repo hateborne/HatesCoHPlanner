@@ -563,10 +563,10 @@ describe('finder: the order of the lists', () => {
     let sort: FinderSort = { by: 'default' };
     for (let i = 0; i < 5; i++) steps.push((sort = nextSort(sort)));
     expect(steps).toEqual([
-      { by: 'power', desc: false },
-      { by: 'power', desc: true },
-      { by: 'slots', desc: false },
-      { by: 'slots', desc: true },
+      { by: 'power', descending: false },
+      { by: 'power', descending: true },
+      { by: 'slots', descending: false },
+      { by: 'slots', descending: true },
       { by: 'default' },
     ]);
   });
@@ -574,10 +574,10 @@ describe('finder: the order of the lists', () => {
   it('orders by power name or by slots filled, ties in rank order', () => {
     expect(scores({ by: 'default' })).toEqual([9, 8, 7, 6]);
     // Fire Shield, Fire Shield, Fire Sword Circle, Scorch
-    expect(scores({ by: 'power', desc: false })).toEqual([8, 6, 7, 9]);
-    expect(scores({ by: 'power', desc: true })).toEqual([9, 7, 8, 6]);
-    expect(scores({ by: 'slots', desc: false })).toEqual([8, 9, 6, 7]);
-    expect(scores({ by: 'slots', desc: true })).toEqual([7, 6, 9, 8]);
+    expect(scores({ by: 'power', descending: false })).toEqual([8, 6, 7, 9]);
+    expect(scores({ by: 'power', descending: true })).toEqual([9, 7, 8, 6]);
+    expect(scores({ by: 'slots', descending: false })).toEqual([8, 9, 6, 7]);
+    expect(scores({ by: 'slots', descending: true })).toEqual([7, 6, 9, 8]);
     // the list handed in is left as it was
     expect(ranked.map((s) => s.score)).toEqual([9, 8, 7, 6]);
   });

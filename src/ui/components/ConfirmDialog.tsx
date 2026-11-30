@@ -244,10 +244,10 @@ export function ConfirmDialog() {
           barX={x + w - pad / 2}
         >
           <div className="body-text" style={{ fontSize: 18, lineHeight: 1.4, color: '#e8f4ff' }}>
-            {sections.map((sec, i) => (
+            {sections.map((section, i) => (
               <div key={i} style={{ marginTop: i ? 14 : 0 }}>
-                {sec.heading ? <div style={{ color: '#cfe8ff', fontSize: 19 }}>{sec.heading}</div> : null}
-                {sec.lines.map((l, k) => (
+                {section.heading ? <div style={{ color: '#cfe8ff', fontSize: 19 }}>{section.heading}</div> : null}
+                {section.lines.map((l, k) => (
                   <div key={k} style={{ paddingLeft: 18, textIndent: -14 }}>
                     {`* ${l}`}
                   </div>
