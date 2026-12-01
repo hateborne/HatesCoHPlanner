@@ -145,8 +145,8 @@ describe('Issue 28, Page 3 data (the December 16, 2025 client)', () => {
     expect(p3.setByName.has('stalker_defense.sonic_aura')).toBe(false);
     expect(p4.setByName.has('stalker_defense.sonic_aura')).toBe(true);
     const s = p3.setByName.get('tanker_melee.super_strength')!;
-    const at = (n: string) => s.av[s.p.indexOf(pid(p3, `Tanker_Melee.Super_Strength.${n}`))]! + 1;
-    expect([at('Hand_Clap'), at('Knockout_Blow'), at('Rage')]).toEqual([16, 20, 24]);
+    const levelOf = (n: string) => s.av[s.p.indexOf(pid(p3, `Tanker_Melee.Super_Strength.${n}`))]! + 1;
+    expect([levelOf('Hand_Clap'), levelOf('Knockout_Blow'), levelOf('Rage')]).toEqual([16, 20, 24]);
   });
 
   it("shows Page 4's enhancement frames (the December client has none)", () => {

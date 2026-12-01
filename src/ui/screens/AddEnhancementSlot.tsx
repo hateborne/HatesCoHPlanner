@@ -70,7 +70,7 @@ const PHONE_INFO_H = 76;
 /** A slot placed by a click on this visit to the level (uiLevelSpec.c enhancementAnim_add). */
 interface NewSlot {
   ring: string; // its pending ring's key, `${entry key}:n${k}`
-  at: number; // performance.now() of the click
+  clickedAt: number; // performance.now() of the click
 }
 
 interface Group {
@@ -293,7 +293,7 @@ function SlotTipLayer({
       power={tip.entry.power}
       x={tip.x}
       y={tip.y}
-      avoid={tip.at}
+      avoid={tip.anchor}
       hint={tipLevel === 'basic' && hint}
       advanced={
         tipLevel === 'advanced' ? (
@@ -406,7 +406,7 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
       return;
     }
     // enhancementAnim_add, electric_init on the new ring, then sndPlay("powerselect2")
-    const slot = { ring: `${e.key}:n${pendingOf(e.key)}`, at: performance.now() };
+    const slot = { ring: `${e.key}:n${pendingOf(e.key)}`, clickedAt: performance.now() };
     // one click time per ring: an older one left for the same place would date the new slot's flash
     setVisit((v) => ({
       base: level.base,
@@ -498,12 +498,12 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
             onLongPress={
               phone ? (pt) => useHover.setState({ press: { kind: 'power', entry: e, notes: [], ...pt } }) : undefined
             }
-            onHover={(on, at) => {
+            onHover={(on, anchor) => {
               // the info box keeps the last hovered power; the tooltip only while over the bar
               if (on)
                 useHover.setState({
                   description: { p: e.power },
-                  tip: phone ? null : { entry: e, x: mouse.current.x, y: mouse.current.y, at },
+                  tip: phone ? null : { entry: e, x: mouse.current.x, y: mouse.current.y, anchor },
                 });
               else useHover.setState((h) => (h.tip?.entry.key === e.key ? { tip: null } : h));
             }}
@@ -524,7 +524,7 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
         });
         for (let k = 0; k < pending; k++) {
           const ring = `${e.key}:n${k}`;
-          const born = added.find((a) => a.ring === ring)?.at;
+          const born = added.find((a) => a.ring === ring)?.clickedAt;
           const rx = g.ringX + (k + 1) * g.ringStep;
           items.push(
             <SlotRing

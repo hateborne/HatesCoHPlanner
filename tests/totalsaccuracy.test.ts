@@ -14,10 +14,10 @@ const gd = loadData();
 const P = gd.core.schedule.power;
 
 /** A new level-50 build of an archetype and its two sets. */
-function makeBuild(at: string, primary: string, secondary: string): Build {
+function makeBuild(classKey: string, primary: string, secondary: string): Build {
   return newBuild({
     dataVersion: gd.core.manifest.dataVersion,
-    at: gd.archetypeByName.get(at)!.id,
+    at: gd.archetypeByName.get(classKey)!.id,
     origin: gd.core.origins[0]!.id,
     alignment: 'Hero',
     primary: sid(gd, primary),

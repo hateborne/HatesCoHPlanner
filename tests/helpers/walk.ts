@@ -10,7 +10,7 @@ import { BuildRules, MAX_BOUGHT_SLOTS } from '../../src/engine/rules.ts';
  * first powers that can take one.
  *
  * @param gd Game data.
- * @param at Archetype full name ("Class_Blaster").
+ * @param classKey Archetype full name ("Class_Blaster").
  * @param primary Primary powerset id.
  * @param secondary Secondary powerset id.
  * @param alignment Alignment (default Hero).
@@ -21,17 +21,17 @@ import { BuildRules, MAX_BOUGHT_SLOTS } from '../../src/engine/rules.ts';
  */
 export function walkTo50(
   gd: GameData,
-  at: string,
+  classKey: string,
   primary: number,
   secondary: number,
   alignment: Alignment = 'Hero',
   prefer: readonly number[] = [],
 ): Build {
-  const arch = gd.archetypeByName.get(at.toLowerCase());
-  if (!arch) throw new Error(`no archetype ${at}`);
+  const at = gd.archetypeByName.get(classKey.toLowerCase());
+  if (!at) throw new Error(`no archetype ${classKey}`);
   let build = newBuild({
     dataVersion: gd.core.manifest.dataVersion,
-    at: arch.id,
+    at: at.id,
     origin: gd.core.origins[0]!.id,
     alignment,
     primary,
@@ -58,9 +58,9 @@ export function walkTo50(
       ...prefer.map((id) => gd.powerset(id)).filter((s) => owned.has(s.id) || s.spa || offered.has(s.id)),
       gd.powerset(primary),
       gd.powerset(secondary),
-      ...gd.setsInCategory(arch.cats.pri).filter((s) => s.spa),
-      ...gd.setsInCategory(arch.cats.sec).filter((s) => s.spa),
-      ...[arch.cats.pool, arch.cats.epic].flatMap((c) => gd.setsInCategory(c)).filter((s) => owned.has(s.id)),
+      ...gd.setsInCategory(at.cats.pri).filter((s) => s.spa),
+      ...gd.setsInCategory(at.cats.sec).filter((s) => s.spa),
+      ...[at.cats.pool, at.cats.epic].flatMap((c) => gd.setsInCategory(c)).filter((s) => owned.has(s.id)),
     ];
     let pick: number | undefined;
     for (const s of sets) if (pick === undefined) pick = first(s.p);
@@ -68,7 +68,7 @@ export function walkTo50(
       for (const c of pick === undefined ? r.newSetChoices(kind, i) : [])
         if (pick === undefined && !c.block) pick = first(c.set.p);
     }
-    if (pick === undefined) throw new Error(`${at}: nothing to pick at pick ${i + 1}`);
+    if (pick === undefined) throw new Error(`${classKey}: nothing to pick at pick ${i + 1}`);
     build = setPick(gd, build, i, pick);
   }
   // slots planned from one rules view (a new one per slot recomputes the granted powers every time);

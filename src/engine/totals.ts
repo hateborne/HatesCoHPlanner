@@ -694,17 +694,17 @@ export type ClassTables = Pick<Archetype, 'base' | 'min' | 'max' | 'maxMax' | 's
  * The archetype's cap on a totals line, for the lines that have one: damage resistance, damage
  * and recharge.
  *
- * @param at The archetype (or a pet's class tables).
+ * @param tables The archetype (or a pet's class tables).
  * @param key The line's key ('res.03', 'dmg.00', 'rech').
  * @param level 0-based level.
  * @return The cap in the line's unit, or undefined for a line without one.
  */
-export function lineCap(at: ClassTables, key: string, level: number): number | undefined {
+export function lineCap(tables: ClassTables, key: string, level: number): number | undefined {
   const dm = /^res\.(\d+)$/.exec(key);
-  if (dm) return GameData.attribAt(at.resMax, `DamageType${dm[1]}`, level, 0.75);
+  if (dm) return GameData.attribAt(tables.resMax, `DamageType${dm[1]}`, level, 0.75);
   const dd = /^dmg\.(\d+)$/.exec(key);
-  if (dd) return GameData.attribAt(at.strMax, `DamageType${dd[1]}`, level, 5) - 1;
-  if (key === 'rech') return GameData.attribAt(at.strMax, 'RechargeTime', level, 5) - 1;
+  if (dd) return GameData.attribAt(tables.strMax, `DamageType${dd[1]}`, level, 5) - 1;
+  if (key === 'rech') return GameData.attribAt(tables.strMax, 'RechargeTime', level, 5) - 1;
   return undefined;
 }
 
@@ -889,12 +889,12 @@ export type FinishedTotals = Omit<Totals, 'setGroups' | 'bonusesOver5' | 'endura
  * class's base values, minimums and caps.
  *
  * @param gd Game data.
- * @param at The class's attribute tables (the character's archetype, or a pet's class).
+ * @param tables The class's attribute tables (the character's archetype, or a pet's class).
  * @param level 0-based level.
  * @param book The summed lines; their sources are sorted and their caps set here.
  * @return The finished totals.
  */
-export function finishTotals(gd: GameData, at: ClassTables, level: number, book: LineBook): FinishedTotals {
+export function finishTotals(gd: GameData, tables: ClassTables, level: number, book: LineBook): FinishedTotals {
   const { lines, line } = book;
   const defenseName = (i: number) => defenseNameOf(gd, i);
   // Fold the "all types" defense into each typed defense, apply caps.
@@ -906,13 +906,13 @@ export function finishTotals(gd: GameData, at: ClassTables, level: number, book:
       l.sources.push(...allDefense.sources);
     }
   }
-  const hpBase = GameData.attribAt(at.max, 'HitPoints', level);
-  const hpCap = GameData.attribAt(at.maxMax, 'HitPoints', level);
+  const hpBase = GameData.attribAt(tables.max, 'HitPoints', level);
+  const hpCap = GameData.attribAt(tables.maxMax, 'HitPoints', level);
   for (const l of lines.values()) {
     l.sources.sort((a, b) => byName(a.name, b.name)); // stable: one name's entries keep their order
     l.chances?.sort((a, b) => byName(a.name, b.name));
     l.capped = l.value;
-    const cap = lineCap(at, l.key, level);
+    const cap = lineCap(tables, l.key, level);
     if (cap !== undefined) {
       l.cap = cap;
       l.capped = Math.min(l.value, cap);
@@ -923,20 +923,20 @@ export function finishTotals(gd: GameData, at: ClassTables, level: number, book:
   hpLine.cap = hpCap;
   hpLine.capped = hpMax;
   // a class's maximum endurance (every archetype's is 100) and what its powers add
-  const enduranceMax = GameData.attribAt(at.max, 'Endurance', level, 100) + (lines.get('endmax')?.value ?? 0);
+  const enduranceMax = GameData.attribAt(tables.max, 'Endurance', level, 100) + (lines.get('endmax')?.value ?? 0);
   // CalcCur: the class base times (1 + the summed mods), e.g. Fly's 1.5 x (1 + 1.61)
   const currentValue = (attribName: string, fallback: number, key: string) =>
-    GameData.attribAt(at.base, attribName, level, fallback) * (1 + (lines.get(key)?.value ?? 0));
+    GameData.attribAt(tables.base, attribName, level, fallback) * (1 + (lines.get(key)?.value ?? 0));
   // ClampCur against attrMax: the class maximum plus Maximum-aspect raises, which ClampMax holds
   // under the class's MaxMax (Super Speed lifts the run cap from 6.46 to 8.398)
   const capOf = (attribName: string, key: string) =>
     Math.min(
-      GameData.attribAt(at.max, attribName, level, 1e9) + (lines.get(`max.${key}`)?.value ?? 0),
-      GameData.attribAt(at.maxMax, attribName, level, 1e9),
+      GameData.attribAt(tables.max, attribName, level, 1e9) + (lines.get(`max.${key}`)?.value ?? 0),
+      GameData.attribAt(tables.maxMax, attribName, level, 1e9),
     );
   // ClampCur against attrMin too: the class minimum (one it doesn't list is 0), so a class that
   // can't regenerate (the Maintenance Drone's -999999 regeneration) shows none, not a loss
-  const floorOf = (attribName: string) => GameData.attribAt(at.min, attribName, level, 0);
+  const floorOf = (attribName: string) => GameData.attribAt(tables.min, attribName, level, 0);
   const capped = (attribName: string, fallback: number, key: string) =>
     Math.max(floorOf(attribName), Math.min(currentValue(attribName, fallback, key), capOf(attribName, key)));
   const regenerationRaw = currentValue('Regeneration', 0.25, 'regen');

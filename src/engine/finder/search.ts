@@ -176,7 +176,7 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
     weights,
     needsFor(stats.needs, [base.at.n, gd.powerset(build.primary).n, gd.powerset(build.secondary).n]),
   );
-  const origin = gd.core.origins.findIndex((o) => o.id === build.origin);
+  const originIndex = gd.core.origins.findIndex((o) => o.id === build.origin);
   const [lo, hi] = depthRange(q.main?.depth);
   const attuned = !!q.attuned;
 
@@ -310,7 +310,7 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
     const offers: Offer[] = [];
     for (let letter = 0; letter < set.slots.length; letter++) {
       const boost = have.has(letter) ? undefined : pieceFor(gd, set, letter, attuned);
-      if (!boost || !canSlot(gd, e.power, boost, origin)) continue;
+      if (!boost || !canSlot(gd, e.power, boost, originIndex)) continue;
       const enh = enhFor(gd, boost, base.last);
       // no slot is named: the piece may not already be in the power, nor a unique piece in the build
       if (tester.slotRefusal(probe, -1, boost, enh.ioLevel) !== null) continue;

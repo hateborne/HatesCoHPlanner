@@ -97,7 +97,7 @@ describe('Thunderspy icons', () => {
           for (const p of s.p) need('powers', thunderspyGd.power(p).icon, thunderspyGd.power(p).n);
       }
     }
-    for (const o of thunderspyGd.core.origins) need('origin', o.icon, o.n);
+    for (const originData of thunderspyGd.core.origins) need('origin', originData.icon, originData.n);
     for (const b of thunderspyGd.boosts) {
       need('enh', b.icon, b.n);
       for (const f of b.bf ?? []) need('enh', f, `${b.n} frame`);
@@ -118,7 +118,7 @@ describe('Thunderspy icons', () => {
           for (const p of s.p) own(thunderspyGd.power(p).icon, thunderspyGd.power(p).n);
       }
     }
-    for (const o of thunderspyGd.core.origins) own(o.icon, o.n);
+    for (const originData of thunderspyGd.core.origins) own(originData.icon, originData.n);
     for (const b of thunderspyGd.boosts) {
       own(b.icon, b.n);
       for (const f of b.bf ?? []) own(f, `${b.n} frame`);
@@ -419,9 +419,9 @@ describe('Thunderspy enhancement levels (its client, not the source)', () => {
 
 describe('Thunderspy and the other server', () => {
   it('carries the origin over by name: each server numbers origins on its own', () => {
-    for (const o of hc.core.origins) {
-      const there = thunderspyGd.core.origins.find((x) => x.n === o.n);
-      expect(carryOrigin(o.id, hc.core.origins, thunderspyGd.core.origins), o.n).toBe(there?.id);
+    for (const originData of hc.core.origins) {
+      const there = thunderspyGd.core.origins.find((x) => x.n === originData.n);
+      expect(carryOrigin(originData.id, hc.core.origins, thunderspyGd.core.origins), originData.n).toBe(there?.id);
     }
     expect(carryOrigin(undefined, hc.core.origins, thunderspyGd.core.origins)).toBeUndefined();
     // no old data to read the name from: the id is only kept when the new data has it

@@ -28,7 +28,7 @@ const fixture = (name: string) => readFileSync(join(process.cwd(), 'tests', 'fix
 /** A build's facts with everything empty but what a test sets. */
 function facts(over: Partial<BuildFacts>): BuildFacts {
   return {
-    at: 1,
+    atId: 1,
     primary: 1,
     secondary: 2,
     picks: 24,
@@ -226,7 +226,7 @@ describe('aggregating builds', () => {
   it('counts sets slotted for a bonus and unique pieces, as shares of builds', () => {
     const list = [
       facts({
-        at: 1,
+        atId: 1,
         sets: [
           { set: 7, pieces: 6 },
           { set: 7, pieces: 2 },
@@ -234,9 +234,9 @@ describe('aggregating builds', () => {
         ],
         globals: [100],
       }),
-      facts({ at: 2, sets: [{ set: 7, pieces: 2 }], globals: [100, 200] }),
-      facts({ at: 2 }),
-      facts({ at: 2 }),
+      facts({ atId: 2, sets: [{ set: 7, pieces: 2 }], globals: [100, 200] }),
+      facts({ atId: 2 }),
+      facts({ atId: 2 }),
     ];
     const sets = setUsage(
       list,
@@ -245,7 +245,7 @@ describe('aggregating builds', () => {
     );
     expect(sets).toEqual({ Set_7: { builds: 0.5, pieces: [2, 0, 0, 0, 1], at: { Class_1: 1, Class_2: 0.3333 } } });
     expect(pieceUsage(list, (id) => `Boost_${id}`)).toEqual({ Boost_100: 0.5, Boost_200: 0.25 });
-    expect([...groupBy(list, (f) => [`at${f.at}`])].map(([k, v]) => [k, v.length])).toEqual([
+    expect([...groupBy(list, (f) => [`at${f.atId}`])].map(([k, v]) => [k, v.length])).toEqual([
       ['at1', 1],
       ['at2', 3],
     ]);

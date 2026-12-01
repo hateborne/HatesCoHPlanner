@@ -198,13 +198,13 @@ export function onThisSite(pathname: string, base: string): string {
  * @return As serverFromPath; neither for a bare code or a link on another site.
  */
 export function serverInLink(text: string, base: string, host?: string): NamedServer {
-  const at = text.indexOf('#b=');
-  if (at < 0) return {};
+  const codeStart = text.indexOf('#b=');
+  if (codeStart < 0) return {};
   // the link runs back from its code to the whitespace before it; a plain scan, since a regex
   // like /(\S*)#b=/ backtracks over long pasted text (2 MB of it froze the tab for minutes)
-  let start = at;
+  let start = codeStart;
   while (start > 0 && !/\s/.test(text.charAt(start - 1))) start--;
-  const before = text.slice(start, at).replace(/^[<("'[]+/, '');
+  const before = text.slice(start, codeStart).replace(/^[<("'[]+/, '');
   let path = '';
   let own = true; // on this site's own host (a path alone is)
   try {

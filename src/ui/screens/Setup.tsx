@@ -39,7 +39,7 @@ const FRAME_TOP = 58; // the outer frame; the name field sits fully above it
 const DOUBLE_CLICK_MS = 500;
 
 // an archetype click also plays N_Archetype_<class> (origin sounds live with OriginAlignPane)
-const atSounds = (a: Archetype) => [...SELECT, `n_archetype_${a.n}`];
+const atSounds = (at: Archetype) => [...SELECT, `n_archetype_${at.n}`];
 
 /** How the build is made: leveling up one level at a time, or a respec (every power, then every slot). */
 type BuildType = 'leveling' | 'respec';
@@ -93,11 +93,11 @@ export function Setup() {
   const hasPicks = !!build?.picks.some((p) => p);
   // the build's archetype and sets start picked only on its own server: another's may not have them
   const own = build && gd && serverOf(build) === gd.server ? build : undefined;
-  const [at, setAt] = useState<number | undefined>(own?.at);
+  const [atId, setAtId] = useState<number | undefined>(own?.at);
   const [pri, setPri] = useState<number | undefined>(own?.primary);
   const [sec, setSec] = useState<number | undefined>(own?.secondary);
-  const [origin, setOrigin] = useState<number | undefined>(build?.origin);
-  const [align, setAlign] = useState<Alignment>(build?.alignment ?? 'Hero');
+  const [originId, setOriginId] = useState<number | undefined>(build?.origin);
+  const [alignment, setAlignment] = useState<Alignment>(build?.alignment ?? 'Hero');
   const [name, setName] = useState(build?.name ?? '');
   const [description, setDescription] = useState<{ text: string; icon?: string } | null>(null);
   const [buildType, setBuildType] = useState<BuildType>(build?.respecTo !== undefined ? 'respec' : 'leveling');
@@ -120,48 +120,48 @@ export function Setup() {
   if (gd && gd !== seenGd) {
     setSeenGd(gd);
     if (gd.server !== seenGd?.server) {
-      setAt(undefined);
+      setAtId(undefined);
       setPri(undefined);
       setSec(undefined);
       setDescription(null);
-      setOrigin(carryOrigin(origin, seenGd?.core.origins, gd.core.origins));
+      setOriginId(carryOrigin(originId, seenGd?.core.origins, gd.core.origins));
     }
   }
   const stage = useStage();
   const { phone } = stage;
-  const archetype = at !== undefined ? gd?.archetypeById.get(at) : undefined;
-  const pris = useMemo(() => (gd && archetype ? startingSets(gd, archetype.cats.pri, archetype) : []), [gd, archetype]);
-  const secs = useMemo(() => (gd && archetype ? startingSets(gd, archetype.cats.sec, archetype) : []), [gd, archetype]);
+  const at = atId !== undefined ? gd?.archetypeById.get(atId) : undefined;
+  const pris = useMemo(() => (gd && at ? startingSets(gd, at.cats.pri, at) : []), [gd, at]);
+  const secs = useMemo(() => (gd && at ? startingSets(gd, at.cats.sec, at) : []), [gd, at]);
   const priSet = pris.find((s) => s.id === pri);
   const secSet = secs.find((s) => s.id === sec);
   // sets that can't go with the set chosen in the other list, and why: the character creator greys
   // them (a requirement may also read the origin and alignment chosen)
   const clashes = useMemo(
     () =>
-      gd && archetype
-        ? startingLocks(gd, archetype, pris, secs, priSet, secSet, { origin, alignment: align })
+      gd && at
+        ? startingLocks(gd, at, pris, secs, priSet, secSet, { origin: originId, alignment })
         : new Map<number, string>(),
-    [gd, archetype, pris, secs, priSet, secSet, origin, align],
+    [gd, at, pris, secs, priSet, secSet, originId, alignment],
   );
   // whether level 1's picks can't be made with the chosen pair, and why when the sets clash
   const { pairBlocked, problem } = useMemo(() => {
-    if (!gd || !archetype || !priSet || !secSet) return { pairBlocked: false, problem: null };
-    const who = { origin, alignment: align };
-    if (setsGoTogether(gd, archetype, priSet, secSet, who)) return { pairBlocked: false, problem: null };
-    return { pairBlocked: true, problem: pairProblem(gd, archetype, priSet, secSet, who) };
-  }, [gd, archetype, priSet, secSet, origin, align]);
+    if (!gd || !at || !priSet || !secSet) return { pairBlocked: false, problem: null };
+    const who = { origin: originId, alignment };
+    if (setsGoTogether(gd, at, priSet, secSet, who)) return { pairBlocked: false, problem: null };
+    return { pairBlocked: true, problem: pairProblem(gd, at, priSet, secSet, who) };
+  }, [gd, at, priSet, secSet, originId, alignment]);
   // a choice that blocks the pair says why at once (a tapped set's help stays up on phones)
   useEffect(() => {
     if (pairBlocked) setDescription(null);
   }, [pairBlocked]);
   useEffect(() => {
-    setMusicSkin(skinOf(align));
-    useStore.setState({ setupAlign: align });
-  }, [align]);
+    setMusicSkin(skinOf(alignment));
+    useStore.setState({ setupAlignment: alignment });
+  }, [alignment]);
   // an archetype whose training forces a respec (Arachnos Soldier and Widow at 24) is planned as a
   // Respec build: Leveling is greyed for it, with the reason, and the player's own Build Type
   // comes back for another archetype
-  const respecOnly = gd && archetype ? respecOnlyNote(gd, archetype) : null;
+  const respecOnly = gd && at ? respecOnlyNote(gd, at) : null;
   const noteTitle = respecOnly?.title;
   const noteText = respecOnly?.text;
   // picked (or already picked when New Build opens) while Leveling is ticked: say why it is a Respec
@@ -170,17 +170,17 @@ export function Setup() {
       void useStore.getState().tell({ title: noteTitle, text: noteText });
   }, [noteTitle, noteText, buildType]);
   if (!gd) return null;
-  const skin = SKINS[skinOf(align)];
+  const skin = SKINS[skinOf(alignment)];
   const type: BuildType = respecOnly ? 'respec' : buildType;
   const levelingLocked = noteText ?? null;
-  const lowest = lowestRespec(gd, archetype);
+  const lowest = lowestRespec(gd, at);
   // ids are stable across game versions, but a choice may not exist in the version picked here
   const ready =
-    archetype !== undefined &&
+    at !== undefined &&
     priSet !== undefined &&
     secSet !== undefined &&
     !pairBlocked &&
-    gd.core.origins.some((o) => o.id === origin);
+    gd.core.origins.some((o) => o.id === originId);
   /** @return A set's help text, after why it can't be chosen when it can't. */
   const setHelp = (s: (typeof pris)[number]) => {
     const lock = clashes.get(s.id);
@@ -192,7 +192,7 @@ export function Setup() {
     : undefined;
   const ROW = 47;
   const finish = async () => {
-    if (at === undefined || pri === undefined || sec === undefined || origin === undefined) return;
+    if (atId === undefined || pri === undefined || sec === undefined || originId === undefined) return;
     // a new build replaces the current one (and this tab's address): ask first when it has any work
     if (build && hasWork(build)) {
       const keep = await saveFirstText(build, 'Saved builds / Import');
@@ -212,21 +212,21 @@ export function Setup() {
     if (useStore.getState().gd?.server !== gd.server) return;
     startBuild({
       name,
-      at,
-      origin,
-      alignment: align,
+      at: atId,
+      origin: originId,
+      alignment,
       primary: pri,
       secondary: sec,
       respecTo: type === 'respec' ? respecLevel(respecTo, lowest) - 1 : undefined,
     });
   };
-  const pickAt = (a: Archetype) => {
-    if (a.id === at) return;
-    setAt(a.id);
+  const pickAt = (at: Archetype) => {
+    if (at.id === atId) return;
+    setAtId(at.id);
     setPri(undefined);
     setSec(undefined);
     // a respec level below the one the archetype's training forces moves up to it
-    const low = lowestRespec(gd, a);
+    const low = lowestRespec(gd, at);
     if (low > 1) setRespecTo((t) => String(respecLevel(t, low)));
   };
   /** Which game version's data the new build uses (each version keeps its own data on the site). */
@@ -379,45 +379,45 @@ export function Setup() {
         y += 56;
       };
       heading('Origin');
-      gd.core.origins.forEach((o) => {
+      gd.core.origins.forEach((originData) => {
         bars.push(
           <CheckBar
-            key={o.id}
-            testId={`origin:${o.id}`}
+            key={originData.id}
+            testId={`origin:${originData.id}`}
             skin={skin}
             x={BX}
             y={y}
             w={BW}
-            text={o.dn}
-            state={o.id === origin ? 'selected' : 'standard'}
-            down={o.id === origin}
-            icon={icon('origin', o.icon)}
-            clickSounds={originSounds(o)}
+            text={originData.dn}
+            state={originData.id === originId ? 'selected' : 'standard'}
+            down={originData.id === originId}
+            icon={icon('origin', originData.icon)}
+            clickSounds={originSounds(originData)}
             hoverSounds
             onClick={() => {
-              setOrigin(o.id);
-              setDescription({ text: o.lh || o.sh, icon: icon('origin', o.icon) });
+              setOriginId(originData.id);
+              setDescription({ text: originData.lh || originData.sh, icon: icon('origin', originData.icon) });
             }}
           />,
         );
         y += R;
       });
       heading('Alignment');
-      ALIGNMENTS.forEach((a) => {
+      ALIGNMENTS.forEach((choice) => {
         bars.push(
           <CheckBar
-            key={a}
-            testId={`align:${a}`}
+            key={choice}
+            testId={`alignment:${choice}`}
             skin={skin}
             x={BX}
             y={y}
             w={BW}
-            text={a}
-            state={a === align ? 'selected' : 'standard'}
-            down={a === align}
+            text={choice}
+            state={choice === alignment ? 'selected' : 'standard'}
+            down={choice === alignment}
             clickSounds={SELECT}
             hoverSounds
-            onClick={() => setAlign(a)}
+            onClick={() => setAlignment(choice)}
           />,
         );
         y += R;
@@ -432,24 +432,24 @@ export function Setup() {
       }
       end = y;
     } else if (tab === 1) {
-      gd.core.archetypes.forEach((a, i) =>
+      gd.core.archetypes.forEach((at, i) =>
         bars.push(
           <CheckBar
-            key={a.id}
-            testId={`at:${a.id}`}
+            key={at.id}
+            testId={`at:${at.id}`}
             skin={skin}
             x={BX}
             y={44 + i * R}
             w={BW}
-            text={a.dn}
-            state={a.id === at ? 'selected' : 'standard'}
-            down={a.id === at}
-            icon={icon('at', a.icon)}
-            clickSounds={atSounds(a)}
+            text={at.dn}
+            state={at.id === atId ? 'selected' : 'standard'}
+            down={at.id === atId}
+            icon={icon('at', at.icon)}
+            clickSounds={atSounds(at)}
             hoverSounds
             onClick={() => {
-              pickAt(a);
-              setDescription({ text: a.lh || a.sh, icon: icon('at', a.icon) });
+              pickAt(at);
+              setDescription({ text: at.lh || at.sh, icon: icon('at', at.icon) });
             }}
           />,
         ),
@@ -577,10 +577,10 @@ export function Setup() {
         x={cOrigin.x}
         y={TOP}
         w={cOrigin.w}
-        origin={origin}
-        align={align}
-        onOrigin={setOrigin}
-        onAlign={setAlign}
+        originId={originId}
+        alignment={alignment}
+        onOrigin={setOriginId}
+        onAlignment={setAlignment}
         onDescription={setDescription}
       />
       {/* Build Type under Alignment, spaced like the pane's own headings and bars */}
@@ -592,23 +592,23 @@ export function Setup() {
       <SetTitle skin={skin} x={cSec.x + 20} y={TOP + 18} text="Secondary Power Set" />
       <GameScroll skin={skin} left={cAt.x + 2} top={TOP + 62} width={cAt.w - 4} height={H - 80} barX={cAt.x + cAt.w}>
         <div style={{ position: 'relative', height: gd.core.archetypes.length * ROW + 30 }}>
-          {gd.core.archetypes.map((a, i) => (
+          {gd.core.archetypes.map((at, i) => (
             <CheckBar
-              key={a.id}
-              testId={`at:${a.id}`}
+              key={at.id}
+              testId={`at:${at.id}`}
               skin={skin}
               x={60}
               y={28 + i * ROW}
               w={cAt.w - 100}
               scale={1}
-              text={a.dn}
-              state={a.id === at ? 'selected' : 'standard'}
-              down={a.id === at}
-              icon={icon('at', a.icon)}
-              clickSounds={atSounds(a)}
+              text={at.dn}
+              state={at.id === atId ? 'selected' : 'standard'}
+              down={at.id === atId}
+              icon={icon('at', at.icon)}
+              clickSounds={atSounds(at)}
               hoverSounds
-              onClick={() => pickAt(a)}
-              onHover={(on) => setDescription(on ? { text: a.lh || a.sh, icon: icon('at', a.icon) } : null)}
+              onClick={() => pickAt(at)}
+              onHover={(on) => setDescription(on ? { text: at.lh || at.sh, icon: icon('at', at.icon) } : null)}
             />
           ))}
         </div>

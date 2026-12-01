@@ -23,7 +23,7 @@ export interface SetUse {
 
 /** Everything the research keeps about one build. */
 export interface BuildFacts {
-  at: number; // archetype id
+  atId: number; // archetype id
   primary: number; // powerset id
   secondary: number; // powerset id
   picks: number; // powers picked
@@ -143,7 +143,7 @@ export function measure(gd: GameData, build: Build, offer: Offer): BuildFacts {
   }
 
   return {
-    at: build.at,
+    atId: build.at,
     primary: build.primary,
     secondary: build.secondary,
     picks: build.picks.filter(Boolean).length,

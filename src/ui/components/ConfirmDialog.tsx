@@ -36,15 +36,15 @@ import { POPUP_LAYER } from '../floating.ts';
  * @return The text, with the link in place.
  */
 function linked(text: string, link: DialogLink | undefined): ReactNode {
-  const at = link && /^https:\/\//.test(link.href) ? text.indexOf(link.phrase) : -1;
-  if (!link || at < 0) return text;
+  const phraseStart = link && /^https:\/\//.test(link.href) ? text.indexOf(link.phrase) : -1;
+  if (!link || phraseStart < 0) return text;
   return (
     <>
-      {text.slice(0, at)}
+      {text.slice(0, phraseStart)}
       <a className="support-link" href={link.href} target="_blank" rel="noopener noreferrer">
         {link.phrase}
       </a>
-      {text.slice(at + link.phrase.length)}
+      {text.slice(phraseStart + link.phrase.length)}
     </>
   );
 }

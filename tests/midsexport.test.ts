@@ -72,18 +72,18 @@ const reopen = async (m: Mbd) => importMbd(gd, map, m, { link: await linkedBuild
  * the given pieces slotted in the first.
  */
 function makeBuild(
-  at: string,
+  classKey: string,
   primary: string,
   secondary: string,
   powers: string[],
   pieces: string[] = [],
-  origin = 'Science',
+  originName = 'Science',
 ): Build {
-  const a = gd.archetypeByName.get(at.toLowerCase())!;
+  const at = gd.archetypeByName.get(classKey.toLowerCase())!;
   const build = newBuild({
     dataVersion: gd.core.manifest.dataVersion,
-    at: a.id,
-    origin: gd.core.origins.find((o) => o.n === origin)!.id,
+    at: at.id,
+    origin: gd.core.origins.find((o) => o.n === originName)!.id,
     alignment: 'Hero',
     primary: sid(gd, primary),
     secondary: sid(gd, secondary),

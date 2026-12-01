@@ -43,12 +43,12 @@ function midsLacks(gd: GameData, map: MidsMap): string[] {
 }
 
 /** @return An empty Blaster build of an origin, to export powers and pieces in. */
-function blank(gd: GameData, origin = gd.core.origins[0]!.id): Build {
+function blank(gd: GameData, originId = gd.core.origins[0]!.id): Build {
   const at = gd.archetypeByName.get('class_blaster')!;
   return newBuild({
     dataVersion: gd.core.manifest.dataVersion,
     at: at.id,
-    origin,
+    origin: originId,
     alignment: 'Hero',
     primary: gd.setsInCategory(at.cats.pri)[0]!.id,
     secondary: gd.setsInCategory(at.cats.sec)[0]!.id,
@@ -185,13 +185,13 @@ describe.each(Object.keys(LACKS))('Mids map %s', (version) => {
       const byOrigin = new Map<number, number[]>();
       for (const b of gd.boosts) {
         if (isLegacyDuplicate(gd, b)) continue;
-        const o = gd.core.origins.find((x) => b.n.split('.')[1]!.startsWith(`${x.n}_`)) ?? gd.core.origins[0]!;
-        byOrigin.set(o.id, [...(byOrigin.get(o.id) ?? []), b.id]);
+        const originData = gd.core.origins.find((x) => b.n.split('.')[1]!.startsWith(`${x.n}_`)) ?? gd.core.origins[0]!;
+        byOrigin.set(originData.id, [...(byOrigin.get(originData.id) ?? []), b.id]);
       }
       const sched = gd.core.schedule.power;
-      for (const [origin, boosts] of byOrigin) {
+      for (const [originId, boosts] of byOrigin) {
         for (const run of runs(boosts, sched.length * 6)) {
-          const build = blank(gd, origin);
+          const build = blank(gd, originId);
           const pri = gd.powerset(build.primary).p;
           runs(run, 6).forEach((pieces, i) => {
             build.picks[i] = {

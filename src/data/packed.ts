@@ -108,20 +108,20 @@ async function viaCopy(url: string, watch?: Watch): Promise<Fetched> {
  *
  * @param r The answer.
  * @param watch The watch.
- * @param at The download's address, as the watch was told it began.
+ * @param address The download's address, as the watch was told it began.
  * @return The answer, its JSON read through the watch. A failed answer is returned as it came,
  *   its download over. Where the body can't be read in parts (an older browser) the watch is told
  *   it can't hear this download (Watch.unheard), and that it has ended once its JSON is read.
  */
-export function heard(r: Response, watch: Watch, at: string): Fetched {
+export function heard(r: Response, watch: Watch, address: string): Fetched {
   if (!r.ok) {
-    watch.end(at);
+    watch.end(address);
     return r;
   }
   const body = r.body;
   if (!body || typeof TransformStream !== 'function') {
-    watch.unheard(at);
-    return { ok: r.ok, status: r.status, json: () => r.json().finally(() => watch.end(at)) };
+    watch.unheard(address);
+    return { ok: r.ok, status: r.status, json: () => r.json().finally(() => watch.end(address)) };
   }
   const seen = new TransformStream<Uint8Array, Uint8Array>({
     transform(chunk, to) {
@@ -130,7 +130,7 @@ export function heard(r: Response, watch: Watch, at: string): Fetched {
     },
     // the last of it has arrived (a body cut short or given up never gets here)
     flush() {
-      watch.end(at);
+      watch.end(address);
     },
   });
   return { ok: r.ok, status: r.status, json: () => new Response(body.pipeThrough(seen)).json() };
@@ -168,6 +168,6 @@ export async function fetchJson(
     }
   }
   if (!watch) return fetch(url + query);
-  const at = url + query;
-  return heard(await ask(at, watch), watch, at);
+  const address = url + query;
+  return heard(await ask(address, watch), watch, address);
 }

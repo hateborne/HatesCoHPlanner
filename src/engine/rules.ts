@@ -789,8 +789,8 @@ export class BuildRules {
     const gd = this.gd;
     const boost = gd.powerById.get(enh.boost);
     if (!boost) return 'Unknown enhancement';
-    const oi = gd.core.origins.findIndex((o) => o.id === this.build.origin);
-    if (!canSlot(gd, e.power, boost, oi)) {
+    const originIndex = gd.core.origins.findIndex((o) => o.id === this.build.origin);
+    if (!canSlot(gd, e.power, boost, originIndex)) {
       return gd.core.origins.some((_, i) => canSlot(gd, e.power, boost, i))
         ? 'Not for this origin'
         : "This power can't take it";
@@ -945,10 +945,10 @@ export class BuildRules {
       )
     )
       return 'Needs level 50';
-    const classes = boost.slr
+    const classNames = boost.slr
       .filter((t) => /^Class_/i.test(t))
       .map((t) => gd.archetypeByName.get(t.toLowerCase())?.dn ?? t);
-    return classes.length ? `Only for ${classes.join(' or ')}` : 'Not slottable by this character';
+    return classNames.length ? `Only for ${classNames.join(' or ')}` : 'Not slottable by this character';
   }
 }
 
@@ -979,8 +979,8 @@ function characterContext(
   owned: Set<number>,
   ownedSets: Set<number>,
 ): EvalContext {
-  const origin = gd.core.origins.find((o) => o.id === who.origin);
-  const align = toAlignment(who.alignment).toLowerCase();
+  const originData = gd.core.origins.find((o) => o.id === who.origin);
+  const alignmentName = toAlignment(who.alignment).toLowerCase();
   const self: EvalContext = {
     ownsPower: (name) => {
       const p = gd.powerByName.get(name.toLowerCase());
@@ -1011,15 +1011,15 @@ function characterContext(
         case 'class':
           return at.n;
         case 'origin':
-          return origin?.n ?? '';
+          return originData?.n ?? '';
         case 'level':
           return level + 1;
         case 'alignment':
-          return align === 'villain' ? 'villain' : 'hero';
+          return alignmentName === 'villain' ? 'villain' : 'hero';
         case 'type':
-          return align === 'villain' ? 'villain' : 'hero';
+          return alignmentName === 'villain' ? 'villain' : 'hero';
         case 'subtype':
-          return align === 'praetorian' ? 'paragon' : 'normal';
+          return alignmentName === 'praetorian' ? 'paragon' : 'normal';
         default:
           return 0;
       }

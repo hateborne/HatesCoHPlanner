@@ -465,9 +465,9 @@ describe('finder: review fixes', () => {
     expect(base.totals.lines.get('regen')!.sources.filter((x) => /Impervious Skin/.test(x.name))).toHaveLength(1);
     for (const name of ['Brute_Defense.Fiery_Aura.Fire_Shield', 'Brute_Defense.Fiery_Aura.Plasma_Shield']) {
       const e = entryOf(rules, name);
-      const at = e.slots.findIndex((x) => x.enh?.boost === boost('Crafted_Impervious_Skin_E'));
+      const slotIndex = e.slots.findIndex((x) => x.enh?.boost === boost('Crafted_Impervious_Skin_E'));
       // take the piece out of one power: the other still gives its effects
-      const emptied = e.slots.map((x, i) => (i === at ? { level: x.level } : x));
+      const emptied = e.slots.map((x, i) => (i === slotIndex ? { level: x.level } : x));
       const out = base.delta(e, base.state(e, e.slots), base.state(e, emptied)).lines;
       expect(out.get('regen') ?? 0, name).toBeCloseTo(0, 9);
       const pick = Number(e.key.split(':')[1]);

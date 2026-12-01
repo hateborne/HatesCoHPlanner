@@ -12,8 +12,8 @@ const PATRON = /(Leviathan|Mace|Mu|Soul)_Mastery$/;
 const EPIC_PICK = gd.core.schedule.power.findIndex((lv) => lv >= 34);
 
 /** @return A new build of an archetype, on its first primary and secondary sets. */
-function buildFor(g: GameData, atName: string): Build {
-  const at = g.archetypeByName.get(atName)!;
+function buildFor(g: GameData, classKey: string): Build {
+  const at = g.archetypeByName.get(classKey)!;
   return newBuild({
     name: 'Patron',
     at: at.id,
@@ -28,8 +28,8 @@ function buildFor(g: GameData, atName: string): Build {
 }
 
 /** @return The Patron sets an archetype's level-35 epic screen offers, by name. */
-function offered(atName: string): string[] {
-  const rules = new BuildRules(gd, buildFor(gd, atName));
+function offered(classKey: string): string[] {
+  const rules = new BuildRules(gd, buildFor(gd, classKey));
   return rules
     .newSetChoices('epic', EPIC_PICK)
     .filter((c) => PATRON.test(c.set.n) && c.block === null)
@@ -44,27 +44,27 @@ describe('Patron Power Pools', () => {
     for (const s of gd.setsInCategory('Epic').filter((x) => PATRON.test(x.n))) {
       for (const tok of gd.power(s.p[0]!).br ?? []) {
         if (!tok.startsWith('@Class_')) continue;
-        const at = tok.slice(1).toLowerCase();
-        byAt.set(at, [...(byAt.get(at) ?? []), s.n]);
+        const classKey = tok.slice(1).toLowerCase();
+        byAt.set(classKey, [...(byAt.get(classKey) ?? []), s.n]);
       }
     }
     expect(byAt.size).toBeGreaterThanOrEqual(9);
     expect(byAt.get('class_controller')?.length).toBe(4);
-    for (const [at, sets] of byAt) expect(offered(at).sort(), at).toEqual(sets.sort());
+    for (const [classKey, sets] of byAt) expect(offered(classKey).sort(), classKey).toEqual(sets.sort());
   });
 
   it('are the only epic pools of Arachnos Soldiers and Widows, and Kheldians get none at all', () => {
     // the wiki: Warshades, Peacebringers, Arachnos Soldiers and Widows get no Ancillary Power Pools
-    for (const at of ['class_arachnos_soldier', 'class_arachnos_widow']) {
-      const epics = new BuildRules(gd, buildFor(gd, at)).newSetChoices('epic', EPIC_PICK).map((c) => c.set.n);
-      expect(epics.length, at).toBe(4);
+    for (const classKey of ['class_arachnos_soldier', 'class_arachnos_widow']) {
+      const epics = new BuildRules(gd, buildFor(gd, classKey)).newSetChoices('epic', EPIC_PICK).map((c) => c.set.n);
+      expect(epics.length, classKey).toBe(4);
       expect(
         epics.every((n) => PATRON.test(n)),
-        at,
+        classKey,
       ).toBe(true);
     }
-    for (const at of ['class_peacebringer', 'class_warshade']) {
-      expect(new BuildRules(gd, buildFor(gd, at)).newSetChoices('epic', EPIC_PICK), at).toEqual([]);
+    for (const classKey of ['class_peacebringer', 'class_warshade']) {
+      expect(new BuildRules(gd, buildFor(gd, classKey)).newSetChoices('epic', EPIC_PICK), classKey).toEqual([]);
     }
   });
 

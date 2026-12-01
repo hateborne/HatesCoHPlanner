@@ -271,7 +271,7 @@ describe('what a card counts', () => {
     expect(gd.classTable('Class_Minion_Pets', 'Ones', 49)).toBe(1); // the class lacks it
     const at = gd.archetypeByName.get('class_controller')!;
     const lines = () =>
-      powerInfo(gd, at, p, 49, null, { cls: 'Class_Minion_Pets', creator: 'Class_Controller' }).effects.map((e) =>
+      powerInfo(gd, at, p, 49, null, { classKey: 'Class_Minion_Pets', creator: 'Class_Controller' }).effects.map((e) =>
         segText(e.line),
       );
     const now = lines();

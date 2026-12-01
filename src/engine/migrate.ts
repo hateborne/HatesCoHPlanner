@@ -39,7 +39,7 @@ function pickIssues(gd: GameData, build: Build): Set<number> {
  */
 function swapPicks(gd: GameData, build: Build, i: number, j: number): Build {
   const updated = cloneBuild(build);
-  const at = (k: number, p: Pick | null): Pick | null => {
+  const movedTo = (k: number, p: Pick | null): Pick | null => {
     if (!p) return null;
     const level = gd.core.schedule.power[k] ?? p.level;
     const slots = p.slots.map((s, si) => (si === 0 ? { ...s, level } : s));
@@ -47,8 +47,8 @@ function swapPicks(gd: GameData, build: Build, i: number, j: number): Build {
   };
   const a = updated.picks[i] ?? null;
   const c = updated.picks[j] ?? null;
-  updated.picks[i] = at(i, c);
-  updated.picks[j] = at(j, a);
+  updated.picks[i] = movedTo(i, c);
+  updated.picks[j] = movedTo(j, a);
   return updated;
 }
 

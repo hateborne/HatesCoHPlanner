@@ -211,7 +211,7 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
             ? (pt) => pressPickTip(rules, o.power, pick, pt, o.state === 'available' ? undefined : o.reason)
             : undefined
         }
-        onHover={(on, at) => useHover.setState({ description: on ? { p: o.power, at } : null })}
+        onHover={(on, anchor) => useHover.setState({ description: on ? { p: o.power, anchor } : null })}
       />
     ));
 

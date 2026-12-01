@@ -29,8 +29,8 @@ const fresh = () => {
 };
 
 /** @return A power's lines (with notes) and its target rows, at level 50 unenhanced. */
-function show(gd: GameData, cls: string, name: string, level = 49) {
-  const pi = powerInfo(gd, gd.archetypeByName.get(cls)!, gd.powerByName.get(name)!, level, null);
+function show(gd: GameData, classKey: string, name: string, level = 49) {
+  const pi = powerInfo(gd, gd.archetypeByName.get(classKey)!, gd.powerByName.get(name)!, level, null);
   return {
     lines: pi.effects.map((e) => [segText(e.line), ...e.notes.map(segText)].join(' / ')),
     rows: Object.fromEntries(pi.target.map((r) => [r.label, segText(r.value)])),

@@ -65,8 +65,8 @@ async function now(): Promise<Taken> {
 
 /** @return The note's wording of which planner the pictures are of. */
 function describe(taken: Taken): string {
-  const at = taken.main ? `main at ${taken.main.slice(0, 7)}` : 'main';
-  return taken.sameAsMain ? `the planner of ${at}` : `a planner that differs from ${at}`;
+  const mainLabel = taken.main ? `main at ${taken.main.slice(0, 7)}` : 'main';
+  return taken.sameAsMain ? `the planner of ${mainLabel}` : `a planner that differs from ${mainLabel}`;
 }
 
 /**

@@ -49,8 +49,8 @@ describe('infoRequires', () => {
 
 describe('the lines the client lists for requirements', () => {
   const gd = loadData('i28p4');
-  const lines = (cls: string, name: string) =>
-    powerInfo(gd, gd.archetypeByName.get(cls)!, gd.powerByName.get(name)!, 49, null).effects.map((e) =>
+  const lines = (classKey: string, name: string) =>
+    powerInfo(gd, gd.archetypeByName.get(classKey)!, gd.powerByName.get(name)!, 49, null).effects.map((e) =>
       [segText(e.line), ...e.notes.map(segText)].join(' / '),
     );
 
@@ -147,8 +147,8 @@ describe("each client's notes read the requirements its check reads", () => {
 
 describe('Thunderspy\'s "Applies to" note (the owner\'s screenshots, Thunderspy, level 50, November 17, 2026)', () => {
   const thunderspyGd = loadData('ts9-6', 'thunderspy');
-  const show = (gd: typeof thunderspyGd, cls: string, name: string) => {
-    const pi = powerInfo(gd, gd.archetypeByName.get(cls)!, gd.powerByName.get(name)!, 49, null);
+  const show = (gd: typeof thunderspyGd, classKey: string, name: string) => {
+    const pi = powerInfo(gd, gd.archetypeByName.get(classKey)!, gd.powerByName.get(name)!, 49, null);
     const avg = pi.stats.find((s) => s.label === 'Average Damage:');
     return {
       lines: pi.effects.map((e) => [segText(e.line), ...e.notes.map(segText)].join(' / ')),

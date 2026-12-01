@@ -85,7 +85,7 @@ The list is complete: nothing else is shortened.
 | `gd` | the game data (`GameData`) | 474 | `d` for it (14) goes; a helper that takes any server's game data beside the file's own `gd` names it `serverGd` |
 | `ctx` | an evaluation context (`EvalContext`) | 56 | a canvas's 2D context (6) becomes `canvas2d` |
 | `id` | an id | 208 | |
-| `at` | the archetype (`Archetype`) | 313 bare | also a string 24, a number 22, a rectangle or point 18: those take other words (`atId`, `atName`, `anchor`) |
+| `at` | the archetype (`Archetype`) | 313 bare | also a string 24, a number 22, a rectangle or point 18: those take other words: `atId` for an archetype's id, `classKey` for its internal name, `anchor` for the rectangle a tooltip keeps clear of; an index, a time or an address says what it is (`codeStart`, `clickedAt`, `address`) |
 | `min`, `max` | minimum, maximum | 153 | |
 | `x`, `y`, `w`, `h` | position and size | 377, 178, 163, 141 | `wd` (16) and `ht` (4) go; `width` and `height` stay where CSS names them. Where `w` or `h` is taken, the name says whose (`frameW`, `drawnH`, `pieceW`). A part's are spelled with the part (`innerX`, `tabW`, `listH`, `detailX`): no `ix`, `twd`, `lh`, `dx` for them |
 | `dx`, `dy`, `cx`, `cy` | an offset, a centre | 37 | `barCX` becomes `barCx`, `headCX` `headingCx` |
@@ -195,10 +195,10 @@ Bare `sets`: `string[]` 10, `Powerset[]` 5, `BoostSet[]` 2, others 12.
 | Concept | Code word | Prose | Retired |
 |---|---|---|---|
 | A build (`Build`) | `build` | "build" | `b` (375 of its 571 uses), `nb`, and any other one-letter name for it outside rule 3. Where `build` already names another build, the name says which: the changed copy an action returns is `updated`, a checked one `checked`, one read from a link `linked`, an imported one `imported`, the open one beside those `current`, a helper's any-build parameter `given`. A function that makes one is `makeBuild`, never bare `build` |
-| An archetype (`Archetype`) | `at` | "archetype" | `a` (24), `archetype` as a variable (21) |
-| A class by its internal name (`Class_Blaster`; pets have classes that are no archetype) | `classKey` | "class" | `cls` (35 / 6). It holds the class's full name (section 7), used as a key |
-| An origin: its id, and its data (`Origin`) | `originId`, `originData` | "origin" | `o` (27), and bare `origin` as a variable (18), which is the browser's `window.origin`; the stored `Build.origin` keeps its spelling |
-| An alignment | `alignment` | the same | `a` (6) |
+| An archetype (`Archetype`) | `at` | "archetype" | `a` (24), `archetype` as a variable (21). Its id is `atId` (the stored `Build.at` holds an id and keeps its spelling); a test's own helper that finds one by its name is `atNamed` |
+| A class by its internal name (`Class_Blaster`; pets have classes that are no archetype) | `classKey` | "class" | `cls` (35 / 6), and `atName`, or an `at` or `archetype` typed string: an archetype's internal name is a `classKey` wherever it is held. It holds the class's full name (section 7), used as a key. The pets files' stored `cls` keeps its spelling |
+| An origin: its id, and its data (`Origin`) | `originId`, `originData` | "origin" | `o` (27), and bare `origin` as a variable (18), which is the browser's `window.origin`; the stored `Build.origin` keeps its spelling. Its name is `originName`, its place in the data's list `originIndex` (`oi` goes) |
+| An alignment | `alignment` | the same | `a` (6), and `align` for it (`setupAlign`, `onAlign`). `align` stays for a text's alignment (`GameText`'s `align`), the browser's word |
 | A level, 0-based as the data has it | `level` | "level" (shown as level + 1) | `lvl`, `lv`, `lev` |
 | A power (`Power`) | `power` | "power" | `p` (97), `pw`, `m` (9), `b` (46) |
 | A power chosen at a level (`Build.picks`) | `pick` (noun only); the type is `BuildPick` | "pick" | `p` (72); the type's name `Pick`, which is TypeScript's own `Pick<T, K>` |
@@ -259,7 +259,9 @@ call. That call stays as its library spells it (`statSync`, `Path.stat()`; 4 use
   Where they break the rules above: `Build.at`, `primary`, `secondary`, `server` and
   `SlottedEnh.boost` hold ids, not the things; `dataVersion` is a version id; `ioLevel` carries
   the retired `io`. The values are stored too: the alignment's (`Hero`, `Villain`,
-  `Praetorian`).
+  `Praetorian`). What carries these fields straight into a build keeps their names too: the
+  options of `newBuild` and of the store's `startBuild` (`at`, `origin`, `alignment`, `primary`,
+  `secondary`), and `CharacterTraits`, which a `Build` is read through.
 - **The browser's storage**: the `hcp.*` keys (`hcp.petpane.sections` among them) and the
   IndexedDB names, and what is written under them, field names and string values alike:
   - a saved build's record (`SavedBuild.id`, `name`, `at`, `saved`, `build`);

@@ -89,9 +89,9 @@ async function visit(
   const history = {
     state: null,
     replaceState: vi.fn((_s: unknown, _t: string, url: string) => {
-      const at = url.indexOf('#');
-      loc.pathname = (at < 0 ? url : url.slice(0, at)).split('?')[0]!;
-      loc.hash = at < 0 ? '' : url.slice(at);
+      const hashStart = url.indexOf('#');
+      loc.pathname = (hashStart < 0 ? url : url.slice(0, hashStart)).split('?')[0]!;
+      loc.hash = hashStart < 0 ? '' : url.slice(hashStart);
     }),
   };
   const handlers = new Map<string, (() => void)[]>();

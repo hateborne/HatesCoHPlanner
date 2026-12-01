@@ -76,9 +76,9 @@ describe('forum build fixtures import', () => {
       // a power the game renamed since (Afterburner is Evasive Maneuvers now) still has its old
       // name in its internal name; every other pick matches by display name
       const old = (pw.n.split('.').pop() ?? '').replace(/_/g, ' ');
-      const at = plan.findIndex((e) => e.level === p.level + 1 && (e.name === pw.dn || e.name === old));
-      expect(at, `${pw.dn} at level ${p.level + 1}`).toBeGreaterThanOrEqual(0);
-      plan.splice(at, 1);
+      const index = plan.findIndex((e) => e.level === p.level + 1 && (e.name === pw.dn || e.name === old));
+      expect(index, `${pw.dn} at level ${p.level + 1}`).toBeGreaterThanOrEqual(0);
+      plan.splice(index, 1);
     }
   };
 

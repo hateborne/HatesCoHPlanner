@@ -294,7 +294,7 @@ function ErrorScreen({ text }: { text: string }) {
 
 /** Top-level router: loading, setup, the level-up screens and the build overview. */
 export function App() {
-  const { view, error, build, level, load, menuOpen, setMenu, setupAlign } = useStore(
+  const { view, error, build, level, load, menuOpen, setMenu, setupAlignment } = useStore(
     useShallow((s) => ({
       view: s.view,
       error: s.error,
@@ -303,7 +303,7 @@ export function App() {
       load: s.load,
       menuOpen: s.menuOpen,
       setMenu: s.setMenu,
-      setupAlign: s.setupAlign,
+      setupAlignment: s.setupAlignment,
     })),
   );
   const finderOpen = useFinderOpen((s) => s.open);
@@ -320,7 +320,7 @@ export function App() {
     if (view !== 'setup') setMusicSkin(view === 'loading' || view === 'error' ? null : skin.name);
   }, [view, skin.name]);
 
-  const stageSkin = view === 'setup' ? SKINS[skinOf(setupAlign)] : skin;
+  const stageSkin = view === 'setup' ? SKINS[skinOf(setupAlignment)] : skin;
   let screen = null;
   if (view === 'loading') {
     screen = <LoadingScreen />;

@@ -87,8 +87,8 @@ describe('powerInfo: enhanced values', () => {
 
 describe("powerInfo: the client's line order", () => {
   /** @return A power's lines at level 50, unenhanced, with their notes. */
-  const lines = (cls: string, name: string) =>
-    powerInfo(gd, gd.archetypeByName.get(cls)!, gd.powerByName.get(name)!, 49, null).effects.map((e) =>
+  const lines = (classKey: string, name: string) =>
+    powerInfo(gd, gd.archetypeByName.get(classKey)!, gd.powerByName.get(name)!, 49, null).effects.map((e) =>
       [segText(e.line), ...e.notes.map(segText)].join(' / '),
     );
 
@@ -113,8 +113,8 @@ describe("powerInfo: the client's line order", () => {
 
 describe("powerInfo: damage by the client's chance rule (getTotalDamage)", () => {
   /** @return A power's damage stats at level 50, unenhanced. */
-  const damage = (cls: string, name: string) => {
-    const s = rows(powerInfo(gd, gd.archetypeByName.get(cls)!, gd.powerByName.get(name)!, 49, null).stats);
+  const damage = (classKey: string, name: string) => {
+    const s = rows(powerInfo(gd, gd.archetypeByName.get(classKey)!, gd.powerByName.get(name)!, 49, null).stats);
     return [s['Average Damage:'], s['Damage Per Activation Time:'], s['Damage Per Cast Cycle:']];
   };
 
@@ -141,8 +141,8 @@ describe("powerInfo: damage by the client's chance rule (getTotalDamage)", () =>
 });
 
 describe("powerInfo: the client's wording and rows (Homecoming, the owner's screenshots, November 17, 2026)", () => {
-  const info = (cls: string, name: string, level = 49) =>
-    powerInfo(gd, gd.archetypeByName.get(cls)!, gd.powerByName.get(name)!, level, null);
+  const info = (classKey: string, name: string, level = 49) =>
+    powerInfo(gd, gd.archetypeByName.get(classKey)!, gd.powerByName.get(name)!, level, null);
   const lines = (i: ReturnType<typeof info>) =>
     i.effects.map((e) => [segText(e.line), ...e.notes.map(segText)].join(' / '));
 
@@ -179,8 +179,8 @@ describe("powerInfo: the client's wording and rows (Homecoming, the owner's scre
 });
 
 describe("powerInfo: the owner's second round of checks (Homecoming, level 50, November 17, 2026)", () => {
-  const info = (cls: string, name: string) =>
-    powerInfo(gd, gd.archetypeByName.get(cls)!, gd.powerByName.get(name)!, 49, null);
+  const info = (classKey: string, name: string) =>
+    powerInfo(gd, gd.archetypeByName.get(classKey)!, gd.powerByName.get(name)!, 49, null);
   const lines = (i: ReturnType<typeof info>) =>
     i.effects.map((e) => [segText(e.line), ...e.notes.map(segText)].join(' / '));
 
@@ -307,9 +307,9 @@ describe('powerInfo: "all damage" and "all defense" groups (markAllTypes, both c
 describe('powerInfo: a Constant or Expression effect without a stored magnitude reads 1', () => {
   // the pipeline leaves a magnitude of 1 out (export.py); the client shows the template's own
   // (modGetMagnitudeAndDuration), as the Singularity's Gravitational Pull shows "1.00 magnitude repel"
-  const lines = (name: string, cls: string) =>
-    powerInfo(gd, gd.archetypeByName.get(cls)!, gd.powerByName.get(name.toLowerCase())!, 49, null).effects.map((e) =>
-      segText(e.line),
+  const lines = (name: string, classKey: string) =>
+    powerInfo(gd, gd.archetypeByName.get(classKey)!, gd.powerByName.get(name.toLowerCase())!, 49, null).effects.map(
+      (e) => segText(e.line),
     );
 
   it("Inner Will's mez lines (Expressions)", () => {

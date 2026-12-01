@@ -36,10 +36,10 @@ describe('schedule', () => {
 });
 
 describe('requires evaluator', () => {
-  const ctx = (owned: string[], at = 'Class_Blaster'): EvalContext => ({
+  const ctx = (owned: string[], classKey = 'Class_Blaster'): EvalContext => ({
     ownsPower: (n) => owned.includes(n.toLowerCase()),
     ownsSet: () => false,
-    prop: (n) => (n === 'archetype' ? at : n === 'level' ? 10 : 0),
+    prop: (n) => (n === 'archetype' ? classKey : n === 'level' ? 10 : 0),
   });
   it('treats bare power names as ownership', () => {
     expect(evalRequires(['pool.flight.fly'], ctx(['pool.flight.fly']))).toBe(true);

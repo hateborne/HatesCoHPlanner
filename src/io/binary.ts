@@ -168,10 +168,10 @@ export async function streamBytes(
 /** @return The chunks joined into one array of `total` bytes. */
 export function concatBytes(chunks: Uint8Array[], total = chunks.reduce((n, c) => n + c.length, 0)): Uint8Array {
   const out = new Uint8Array(total);
-  let at = 0;
+  let offset = 0;
   for (const c of chunks) {
-    out.set(c, at);
-    at += c.length;
+    out.set(c, offset);
+    offset += c.length;
   }
   return out;
 }

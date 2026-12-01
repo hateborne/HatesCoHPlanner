@@ -51,7 +51,7 @@ export interface ImportResult {
   warnings: string[];
 }
 
-const MIDS_ALIGN = ['Hero', 'Rogue', 'Vigilante', 'Villain', 'Loyalist', 'Resistance'];
+const MIDS_ALIGNMENTS = ['Hero', 'Rogue', 'Vigilante', 'Villain', 'Loyalist', 'Resistance'];
 const RELATIVE = [
   'None',
   'MinusThree',
@@ -268,22 +268,22 @@ class Translator {
    * one of the two in two of them (Mutation_Magic, Natural_Magic), and the first in the data's
    * order is taken (they are the same strength).
    */
-  boostFor(entry: MidsMap['enh'][number] | undefined, grade: string, origin: string): number | undefined {
+  boostFor(entry: MidsMap['enh'][number] | undefined, grade: string, originName: string): number | undefined {
     if (!entry) return undefined;
     if (entry.boost !== undefined) return entry.boost;
     if (!entry.normal) return this.boostByLongName(entry);
     if (grade === 'DualO') {
       const want = entry.normal.toLowerCase();
-      const o = origin.toLowerCase();
+      const lowerName = originName.toLowerCase();
       const dual = this.gd.boosts.find((b) => {
         const n = shortName(b);
         const prefix = ORIGIN_PREFIX.exec(n)?.[0] ?? '';
         const origins = prefix.toLowerCase().split('_').filter(Boolean);
-        return origins.length === 2 && origins.includes(o) && n.slice(prefix.length).toLowerCase() === want;
+        return origins.length === 2 && origins.includes(lowerName) && n.slice(prefix.length).toLowerCase() === want;
       });
       if (dual) return dual.id;
     }
-    const prefix = grade === 'TrainingO' ? 'Generic' : origin;
+    const prefix = grade === 'TrainingO' ? 'Generic' : originName;
     return this.gd.powerByName.get(`boosts.${prefix}_${entry.normal}.${prefix}_${entry.normal}`.toLowerCase())?.id;
   }
 
@@ -513,7 +513,7 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
       `its archetype (${readable(m.Class.replace(/^Class_/i, ''))}) isn't one the planner has`,
       notOursHint(gd, m),
     );
-  const origin =
+  const originData =
     gd.core.origins.find((o) => o.n.toLowerCase() === (m.Origin ?? '').toLowerCase()) ?? gd.core.origins[0]!;
   const alignment = toAlignment(m.Alignment);
   const sets = Array.isArray(m.PowerSets) ? m.PowerSets : [];
@@ -534,7 +534,7 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
     dataVersion: gd.core.manifest.dataVersion,
     name: m.Name ?? '',
     at: at.id,
-    origin: origin.id,
+    origin: originData.id,
     alignment,
     primary,
     secondary,
@@ -566,7 +566,7 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
     const entry =
       (e.Uid ? t.byUid.get(e.Uid.toLowerCase()) : undefined) ??
       (e.Enhancement ? t.byName.get(norm(e.Enhancement)) : undefined);
-    let boost = t.boostFor(entry, e.Grade ?? 'None', origin.n);
+    let boost = t.boostFor(entry, e.Grade ?? 'None', originData.n);
     if (boost === undefined && e.Enhancement) boost = t.boostByDisplay.get(norm(e.Enhancement));
     // a set the Mids database the map was built from doesn't have at all: Mids normally names an
     // IO set piece by the game's own boost name, so look that up in the game data itself
@@ -819,7 +819,7 @@ export function exportMbd(
   const warn: string[] = [];
   const rules = new BuildRules(gd, build);
   const at = gd.archetype(build.at);
-  const origin = gd.core.origins.find((o) => o.id === build.origin)!;
+  const originData = gd.core.origins.find((o) => o.id === build.origin)!;
   const pools: string[] = [];
   let epic = '';
   for (const p of build.picks) {
@@ -920,7 +920,7 @@ export function exportMbd(
     },
     Level: '49',
     Class: at.n,
-    Origin: origin.n,
+    Origin: originData.n,
     // Mids has no plain Praetorian; Loyalist and Resistance only differ in its colors and labels
     Alignment: build.alignment === 'Praetorian' ? 'Loyalist' : build.alignment,
     Name: build.name,
@@ -997,18 +997,18 @@ async function brotliDecompress(input: Uint8Array, limit: number): Promise<Uint8
   const ds = new br.DecompressStream();
   const chunks: Uint8Array[] = [];
   let total = 0;
-  let at = 0;
+  let offset = 0;
   try {
     for (;;) {
-      const result = ds.decompress(input.subarray(at), BROTLI_STEP);
+      const result = ds.decompress(input.subarray(offset), BROTLI_STEP);
       const { buf, code } = result;
-      at += result.input_offset;
+      offset += result.input_offset;
       result.free();
       total += buf.length;
       if (total > limit) throw new TooLarge(`decompressed data passed ${limit} bytes`);
       chunks.push(buf);
       if (code === codes.ResultSuccess) return concatBytes(chunks, total);
-      if (code === codes.NeedsMoreInput && at >= input.length) throw new Error('the data ends early');
+      if (code === codes.NeedsMoreInput && offset >= input.length) throw new Error('the data ends early');
     }
   } finally {
     ds.free();
@@ -1039,7 +1039,7 @@ export async function buildToMxDz(
   w.bool(true); // old sub-power fields
   w.netString(mbd.Class);
   w.netString(mbd.Origin);
-  w.i32(Math.max(0, MIDS_ALIGN.indexOf(mbd.Alignment)));
+  w.i32(Math.max(0, MIDS_ALIGNMENTS.indexOf(mbd.Alignment)));
   w.netString(mbd.Name ?? '');
   w.i32(mbd.PowerSets.length - 1);
   for (const s of mbd.PowerSets) w.netString(s);
@@ -1131,7 +1131,7 @@ function parseHeroPlan(head: string): PlanEntry[] {
  * @param gd Game data.
  * @param t The translator.
  * @param sets The chunk's power set names.
- * @param cls The chunk's archetype name.
+ * @param classKey The chunk's archetype name.
  * @param plan The Hero Plan's power lines.
  * @param known Powers the chunk identified itself (never reassigned).
  * @param lost The unidentified entries (their Level is 1-based).
@@ -1141,7 +1141,7 @@ function planNames(
   gd: GameData,
   t: Translator,
   sets: string[],
-  cls: string,
+  classKey: string,
   plan: readonly PlanEntry[],
   known: Set<number>,
   lost: MbdPower[],
@@ -1151,7 +1151,7 @@ function planNames(
     const id = n ? setIdFor(gd, t, n) : undefined;
     if (id !== undefined) ids.add(id);
   }
-  const inherent = gd.archetypeByName.get(cls.toLowerCase())?.cats.inherent;
+  const inherent = gd.archetypeByName.get(classKey.toLowerCase())?.cats.inherent;
   for (const id of (inherent && gd.core.categories[inherent]) || []) ids.add(id);
   const key = (x: string) => x.replace(/\s+/g, ' ').trim().toLowerCase();
   const byDisplay = new Map<string, Set<number>>();
@@ -1210,9 +1210,9 @@ async function mxdzToMbd(
   const version = r.f32();
   const qualified = r.bool();
   const hasSub = r.bool();
-  const cls = r.netString();
-  const origin = r.netString();
-  const align = MIDS_ALIGN[r.i32()] ?? 'Hero';
+  const classKey = r.netString();
+  const originName = r.netString();
+  const alignment = MIDS_ALIGNMENTS[r.i32()] ?? 'Hero';
   const name = r.netString();
   const nSets = r.i32();
   if (nSets >= LIMITS.sets) throw DAMAGED_CODE();
@@ -1315,7 +1315,7 @@ async function mxdzToMbd(
           gd,
           t,
           sets,
-          cls,
+          classKey,
           plan,
           knownPids,
           lost.filter((l) => l.entry.Level >= 1).map((l) => l.entry),
@@ -1327,7 +1327,14 @@ async function mxdzToMbd(
     else if (l.text) warn.push(l.text);
   }
   return {
-    mbd: { Class: cls, Origin: origin, Alignment: align, Name: name, PowerSets: sets, PowerEntries: entries },
+    mbd: {
+      Class: classKey,
+      Origin: originName,
+      Alignment: alignment,
+      Name: name,
+      PowerSets: sets,
+      PowerEntries: entries,
+    },
     warnings: warn,
   };
 }

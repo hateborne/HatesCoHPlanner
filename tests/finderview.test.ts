@@ -108,8 +108,8 @@ describe('finder: lists for the screens', () => {
   });
 
   it('lists a bonus of several stats under one key, and carries a search over to the key a list has', () => {
-    const grouped = (at: string) =>
-      bonusChoices(gd, stats, at)
+    const grouped = (classKey: string) =>
+      bonusChoices(gd, stats, classKey)
         .flatMap((s) => s.stats)
         .filter((c) => c.same)
         .map((c) => `${c.label}: ${c.key}`);
@@ -118,7 +118,7 @@ describe('finder: lists for the screens', () => {
       expect.arrayContaining(['Damage', 'Status resistance', 'Knockback protection', 'Slow resistance']),
     );
     // with these statistics every archetype's list names them by the same keys
-    for (const at of Object.keys(stats.groups)) expect(grouped(at), at).toEqual(blaster);
+    for (const classKey of Object.keys(stats.groups)) expect(grouped(classKey), classKey).toEqual(blaster);
     const all = bonusChoices(gd, stats, 'Class_Blaster').flatMap((s) => s.stats);
     expect(all.find((c) => c.label === 'Knockback protection')!.same).toEqual(['mezprot.Knockup']);
     const damage = all.find((c) => c.label === 'Damage')!;

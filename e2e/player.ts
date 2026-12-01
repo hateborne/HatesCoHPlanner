@@ -218,7 +218,7 @@ export class Player {
     };
     await tab('Origin');
     await this.press(this.id(`origin:${build.origin}`));
-    await this.press(this.id(`align:${build.alignment}`));
+    await this.press(this.id(`alignment:${build.alignment}`));
     await this.press(this.id(`buildtype:${type}`));
     if (type === 'respec') await expect(this.page.locator('#respec-level')).toHaveValue(String(RESPEC_TO + 1));
     await tab('Archetype');

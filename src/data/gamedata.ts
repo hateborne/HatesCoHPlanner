@@ -110,9 +110,9 @@ export class GameData {
     for (const [category, ids] of Object.entries(raw.core.categories)) {
       for (const id of ids) this.categoryOfSet.set(id, category);
     }
-    for (const a of raw.core.archetypes) {
-      this.archetypeById.set(a.id, a);
-      this.archetypeByName.set(a.n.toLowerCase(), a);
+    for (const at of raw.core.archetypes) {
+      this.archetypeById.set(at.id, at);
+      this.archetypeByName.set(at.n.toLowerCase(), at);
     }
     for (const bs of raw.boosts.sets) {
       this.boostSetById.set(bs.id, bs);
@@ -153,9 +153,9 @@ export class GameData {
 
   /** @return The archetype with this id (throws if unknown). */
   archetype(id: number): Archetype {
-    const a = this.archetypeById.get(id);
-    if (!a) throw new Error(`unknown archetype id ${id}`);
-    return a;
+    const at = this.archetypeById.get(id);
+    if (!at) throw new Error(`unknown archetype id ${id}`);
+    return at;
   }
 
   /** @return Powersets in a power category (e.g. "Blaster_Ranged", "Pool", "Epic"). */
@@ -300,16 +300,16 @@ export class GameData {
    * for that class first (a villain class's, or one core.json lacks for an archetype), then the real
    * pets file's, else the archetype's from core.json.
    *
-   * @param cls Class name (Class_Brute, Class_Minion_Pets).
+   * @param classKey Class name (Class_Brute, Class_Minion_Pets).
    * @param table Table name (case-insensitive).
    * @param level 0-based level, clamped to the table length.
    * @return The table value; when the class lacks the table, 1 for a pet class (as the client) and 0
    *   for an archetype.
    */
-  classTable(cls: string, table: string, level: number): number {
+  classTable(classKey: string, table: string, level: number): number {
     const t = table.toLowerCase();
-    const fromPets = this.pets?.classes[cls]?.[t];
-    const fromHenchmen = this.henchmen?.classes[cls]?.mod[t];
+    const fromPets = this.pets?.classes[classKey]?.[t];
+    const fromHenchmen = this.henchmen?.classes[classKey]?.mod[t];
     const values =
       fromPets !== undefined
         ? this.pets?.tables[fromPets]
@@ -321,11 +321,11 @@ export class GameData {
       const v = values[Math.max(0, Math.min(values.length - 1, level))];
       return typeof v === 'number' ? v : 0;
     }
-    const at = this.archetypeByName.get(cls.toLowerCase());
+    const at = this.archetypeByName.get(classKey.toLowerCase());
     if (at) return this.table(at, table, level);
     // a pet class lacking the table reads 1, the client's fallback (classes.c class_GetNamedTableValue):
     // the Assault Bot's Conserve Power names Melee_One, which no pet class has, and gives +100%
-    return this.henchmen?.classes[cls] || this.pets?.classes[cls] ? 1 : 0;
+    return this.henchmen?.classes[classKey] || this.pets?.classes[classKey] ? 1 : 0;
   }
 
   /** @return An archetype attribute table value (e.g. at.max.HitPoints) at a 0-based level. */

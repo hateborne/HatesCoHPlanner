@@ -277,7 +277,7 @@ export function PhoneTabs({
   const cell = rowW / perRow;
   const s = 1.3;
   const bulb = 22 * s + 4; // the check box's center from the cell's left edge
-  const at = (i: number) => ({ cx: x + i * cell + bulb, cy: y0, w: cell - bulb - 8 });
+  const cellAt = (i: number) => ({ cx: x + i * cell + bulb, cy: y0, w: cell - bulb - 8 });
   if (labels.length > 3)
     return (
       <PhoneTabStrip
@@ -297,7 +297,7 @@ export function PhoneTabs({
   return (
     <>
       {labels.map((l, i) => {
-        const { cx, cy, w } = at(i);
+        const { cx, cy, w } = cellAt(i);
         const off = !!disabled?.[i];
         return (
           <CheckBar
@@ -319,7 +319,7 @@ export function PhoneTabs({
       })}
       {flash !== undefined && labels[flash] !== undefined
         ? (() => {
-            const { cx, cy, w } = at(flash);
+            const { cx, cy, w } = cellAt(flash);
             // LockFlash's shape, in green
             return (
               <div

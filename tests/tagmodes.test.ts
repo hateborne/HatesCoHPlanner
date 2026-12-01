@@ -14,11 +14,15 @@ import { loadData } from './helpers/data.ts';
 const L50 = 49;
 
 /** @return A power's info at level 50, unenhanced: its stats as { label: text } and its lines. */
-function info(gd: GameData, at: string, power: string | Power): { stats: Record<string, string>; lines: string[] } {
-  const a = gd.archetypeByName.get(at.toLowerCase());
+function info(
+  gd: GameData,
+  classKey: string,
+  power: string | Power,
+): { stats: Record<string, string>; lines: string[] } {
+  const at = gd.archetypeByName.get(classKey.toLowerCase());
   const p = typeof power === 'string' ? gd.powerByName.get(power.toLowerCase()) : power;
-  if (!a || !p) throw new Error(`no ${at} or ${String(power)}`);
-  const pi = powerInfo(gd, a, p, L50, null);
+  if (!at || !p) throw new Error(`no ${classKey} or ${String(power)}`);
+  const pi = powerInfo(gd, at, p, L50, null);
   return {
     stats: Object.fromEntries(pi.stats.map((r) => [r.label, segText(r.value)])),
     lines: pi.effects.map((e) => [segText(e.line), ...e.notes.map(segText)].join(' / ')),

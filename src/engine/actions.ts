@@ -9,7 +9,7 @@ import { canSlot, ioLevelRange, levelsAbove, madeLevel } from './enhance.ts';
 import { BuildRules, MAX_BOUGHT_SLOTS, MAX_LEVEL, type BuildEntry, type PowerOption } from './rules.ts';
 import { lowestFreeLevels } from './schedule.ts';
 
-function originIndex(gd: GameData, build: Build): number {
+function originIndexOf(gd: GameData, build: Build): number {
   return gd.core.origins.findIndex((o) => o.id === build.origin);
 }
 
@@ -45,11 +45,11 @@ export function setPick(gd: GameData, build: Build, i: number, power: number, ca
   const level = gd.core.schedule.power[i] ?? 49;
   const previous = updated.picks[i] ?? carry;
   const p = gd.power(power);
-  const oi = originIndex(gd, updated);
+  const originIndex = originIndexOf(gd, updated);
   const slots: Slot[] = (previous?.slots ?? []).map((s) => {
     if (!s.enh) return { level: s.level };
     const boost = gd.powerById.get(s.enh.boost);
-    return boost && canSlot(gd, p, boost, oi) ? { ...s } : { level: s.level };
+    return boost && canSlot(gd, p, boost, originIndex) ? { ...s } : { level: s.level };
   });
   if (slots[0]) slots[0].level = level;
   updated.picks[i] = { power, level, slots, on: undefined };
@@ -168,11 +168,11 @@ export function earlierOption(gd: GameData, base: Build, pick: number, o: PowerO
     pick,
   );
   if (probe.state === 'available') return probe;
-  const at = (gd.core.schedule.power[later] ?? 0) + 1;
+  const shownLevel = (gd.core.schedule.power[later] ?? 0) + 1;
   return {
     ...probe,
     state: 'unavailable',
-    reason: `Your level ${at} power, and it can't be taken here: ${probe.reason ?? 'not allowed at this level'}`,
+    reason: `Your level ${shownLevel} power, and it can't be taken here: ${probe.reason ?? 'not allowed at this level'}`,
   };
 }
 

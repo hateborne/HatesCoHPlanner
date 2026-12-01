@@ -143,7 +143,7 @@ interface Store {
   // until switched on)
   muted: boolean;
   musicOn: boolean; // the login-screen music switch (this tab's, like muted; off until switched on)
-  setupAlign: Alignment; // the alignment picked on the setup screen (its skin and backdrop)
+  setupAlignment: Alignment; // the alignment picked on the setup screen (its skin and backdrop)
   tips: TipMode; // hover tooltip setting (the browser's: open tabs follow a change in any tab)
   shift: boolean; // Shift held: Enabled tooltips show the Advanced view
   setTips(m: TipMode): void;
@@ -1288,7 +1288,7 @@ export const useStore = create<Store>((set, get) => ({
     writeSwitch('hcp.enhAtCap', on);
     set({ enhAtCap: on });
   },
-  setupAlign: 'Hero',
+  setupAlignment: 'Hero',
   lockFlash: null,
   poolsBlinked: false,
   epicBlinked: false,

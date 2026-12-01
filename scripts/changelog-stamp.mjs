@@ -133,13 +133,13 @@ function main() {
   const [releasedPath, version, when] = process.argv.slice(2);
   if (!releasedPath || !version)
     throw new Error('Usage: node scripts/changelog-stamp.mjs <released CHANGELOG.md> <X.Y.Z> [<ISO time>]');
-  const at = when ? new Date(when) : new Date();
-  if (Number.isNaN(at.getTime())) throw new Error(`"${when}" is not a time.`);
+  const stampDate = when ? new Date(when) : new Date();
+  if (Number.isNaN(stampDate.getTime())) throw new Error(`"${when}" is not a time.`);
   const { outcome, text } = stampChangelog(
     readFileSync(CHANGELOG, 'utf8'),
     readFileSync(releasedPath, 'utf8'),
     version,
-    releaseDate(at),
+    releaseDate(stampDate),
   );
   if (outcome === 'stamped') writeFileSync(CHANGELOG, text);
   const say = {

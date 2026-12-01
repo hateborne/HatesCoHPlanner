@@ -390,10 +390,10 @@ describe('finder: damage types a build deals', () => {
   });
 
   /** @return A bare build of an archetype with these powers, one empty slot each. */
-  const bare = (at: string, primary: string, secondary: string, powers: string[]): Build => {
+  const bare = (classKey: string, primary: string, secondary: string, powers: string[]): Build => {
     const build = newBuild({
       dataVersion: gd.core.manifest.dataVersion,
-      at: gd.archetypeByName.get(at)!.id,
+      at: gd.archetypeByName.get(classKey)!.id,
       origin: gd.core.origins[0]!.id,
       alignment: 'Hero',
       primary: sid(gd, primary),

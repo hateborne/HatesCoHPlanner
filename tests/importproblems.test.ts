@@ -186,8 +186,8 @@ describe('import problems: the message the user sees', () => {
 });
 
 /** @return A build of an archetype with its first primary and secondary and no picks. */
-function starter(cls: string, picks: Build['picks'] = []): Build {
-  const at = gd.archetypeByName.get(cls.toLowerCase())!;
+function starter(classKey: string, picks: Build['picks'] = []): Build {
+  const at = gd.archetypeByName.get(classKey.toLowerCase())!;
   const build = newBuild({
     dataVersion: gd.core.manifest.dataVersion,
     name: 'Test',
@@ -230,9 +230,9 @@ describe('Mids epic pools under their own names', () => {
     for (const [mids, game] of MIDS_EPIC_POOLS) {
       const set = gd.setById.get(sid(gd, game))!;
       const first = set.p.find((p, i) => (set.av[i] ?? 99) <= 34 && !gd.power(p).auto)!;
-      for (const cls of FOR[mids]!) {
+      for (const classKey of FOR[mids]!) {
         const build = starter(
-          cls,
+          classKey,
           Array.from({ length: EPIC_PICK + 1 }, (_, i) =>
             i === EPIC_PICK ? { power: first, level: 34, slots: [] } : null,
           ),
@@ -240,13 +240,13 @@ describe('Mids epic pools under their own names', () => {
         const option = new BuildRules(gd, build).powerOption(first, EPIC_PICK);
         expect(
           option.state === 'owned' || option.state === 'available',
-          `${cls} taking ${game}: ${option.reason ?? ''}`,
+          `${classKey} taking ${game}: ${option.reason ?? ''}`,
         ).toBe(true);
         const probe = new BuildRules(gd, { ...build, picks: build.picks.map(() => null) }).powerOption(
           first,
           EPIC_PICK,
         );
-        expect(probe.state, `${cls} taking ${game}: ${probe.reason ?? ''}`).toBe('available');
+        expect(probe.state, `${classKey} taking ${game}: ${probe.reason ?? ''}`).toBe('available');
       }
     }
   });

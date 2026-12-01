@@ -37,11 +37,11 @@ const OLD_DATA_ID = /^\d{8}-[0-9a-f]{8}$/;
  * @return The index; throws a readable error when it is missing or malformed.
  */
 export async function loadVersions(root: string, watch?: Watch): Promise<GameVersions> {
-  const at = `${root}versions.json`;
+  const address = `${root}versions.json`;
   // revalidated, or fetched anew when its last download was given up
   const r: Fetched = watch
-    ? heard(await ask(at, watch, { cache: 'no-cache' }), watch, at)
-    : await fetch(at, { cache: 'no-cache' });
+    ? heard(await ask(address, watch, { cache: 'no-cache' }), watch, address)
+    : await fetch(address, { cache: 'no-cache' });
   if (!r.ok) throw new Error(`the game version list is missing (HTTP ${r.status})`);
   const v = (await r.json()) as Partial<GameVersions>;
   const list = Array.isArray(v.versions)

@@ -44,7 +44,7 @@ export interface ShopRow {
   boost?: Power; // recipes and enhancements: the enhancement, for its icon
   // enhancements to buy: the 0-based level the (first such) piece is slotted at, null for one with
   // no level
-  at?: number | null;
+  slottedLevel?: number | null;
   icon?: string; // salvage: its icon's name
 }
 
@@ -189,7 +189,15 @@ export function shoppingList(gd: GameData, recipes: RecipeData | null, items: re
     if (!made) {
       const row = buyRows.get(boost.id);
       if (row) row.count++;
-      else buyRows.set(boost.id, { key: String(boost.id), name: boost.dn, count: 1, rarity: 0, boost, at: item.level });
+      else
+        buyRows.set(boost.id, {
+          key: String(boost.id),
+          name: boost.dn,
+          count: 1,
+          rarity: 0,
+          boost,
+          slottedLevel: item.level,
+        });
       return;
     }
     const key = `${boost.id}:${made.level}`;
