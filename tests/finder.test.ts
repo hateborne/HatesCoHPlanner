@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { brotliDecompressSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import type { FinderStats } from '../src/data/finderStats.ts';
+import type { FinderStatistics } from '../src/data/finderstatistics.ts';
 import { truncateAbove } from '../src/engine/actions.ts';
 import { newBuild, type Build, type Slot } from '../src/engine/build.ts';
 import { setRarity } from '../src/engine/enhance.ts';
@@ -31,9 +31,9 @@ import { importMbd, importMidsText, type Mbd } from '../src/io/mids.ts';
 import { loadData, loadMidsMapFile, pid, sid } from './helpers/data.ts';
 
 const gd = loadData();
-const stats = JSON.parse(
+const buildStatistics = JSON.parse(
   readFileSync(join(process.cwd(), 'public', 'data', 'finder', 'stats.json'), 'utf-8'),
-) as FinderStats;
+) as FinderStatistics;
 const map = loadMidsMapFile(gd.core.manifest.dataVersion);
 const fixture = (name: string) => readFileSync(join(process.cwd(), 'tests', 'fixtures', 'builds', name), 'utf-8');
 const power = (name: string) => gd.power(pid(gd, name));
@@ -110,11 +110,11 @@ function expectNoNewIssue(before: Set<string>, rules: BuildRules): void {
 /** Expect quick line changes to equal the difference of two full totals, line by line. */
 function expectExact(build: Build, rules: BuildRules, after: Build, quick: Map<string, number>, what: string): void {
   const level = rules.lastLevel();
-  const t0 = computeTotals(gd, rules, build, level);
-  const t1 = computeTotals(gd, rules.reslotted(after), after, level);
-  for (const key of new Set([...t0.lines.keys(), ...t1.lines.keys(), ...quick.keys()])) {
+  const totalsBefore = computeTotals(gd, rules, build, level);
+  const totalsAfter = computeTotals(gd, rules.reslotted(after), after, level);
+  for (const key of new Set([...totalsBefore.lines.keys(), ...totalsAfter.lines.keys(), ...quick.keys()])) {
     if (key === 'def.base') continue;
-    const exact = (t1.lines.get(key)?.value ?? 0) - (t0.lines.get(key)?.value ?? 0);
+    const exact = (totalsAfter.lines.get(key)?.value ?? 0) - (totalsBefore.lines.get(key)?.value ?? 0);
     expect(quick.get(key) ?? 0, `${what}: ${key}`).toBeCloseTo(exact, 9);
   }
 }
@@ -171,54 +171,59 @@ describe('finder: what a power is for', () => {
     // the damage number is the one the "Average Damage" row prints
     const strike = power('Brute_Melee.Radiation_Melee.Contaminated_Strike');
     const info = powerInfo(gd, at, strike, 49, null);
-    expect(segText(info.stats[0]!.value)).toBe(info.numbers.damage.base.toFixed(2));
+    expect(segText(info.figures[0]!.value)).toBe(info.numbers.damage.base.toFixed(2));
   });
 });
 
 describe('finder: weights', () => {
   it('counts a chosen goal by its importance, the rest a little, and a loss in full', () => {
-    const w = weightsFor(gd, stats, 'Class_Blaster', query({}));
+    const w = weightsFor(gd, buildStatistics, 'Class_Blaster', query({}));
     const unchosen = weightsFor(
       gd,
-      stats,
+      buildStatistics,
       'Class_Blaster',
       query({ goals: [{ goal: 'movement', importance: 'low' }] }),
     );
-    expect(w.stat.get('rech')!).toBeGreaterThan(unchosen.stat.get('rech')!);
-    expect(unchosen.stat.get('rech')).toBeCloseTo(BASELINE);
-    expect(unchosen.statLoss.get('rech')).toBeCloseTo(LOSS_WEIGHT);
-    for (const [key, gain] of w.stat) expect(w.statLoss.get(key)!).toBeGreaterThanOrEqual(gain);
+    expect(w.lineWorth.get('rech')!).toBeGreaterThan(unchosen.lineWorth.get('rech')!);
+    expect(unchosen.lineWorth.get('rech')).toBeCloseTo(BASELINE);
+    expect(unchosen.lineLossWorth.get('rech')).toBeCloseTo(LOSS_WEIGHT);
+    for (const [key, gain] of w.lineWorth) expect(w.lineLossWorth.get(key)!).toBeGreaterThanOrEqual(gain);
     // the wanted bonus and the additional ones raise their own stat
     const main = weightsFor(
       gd,
-      stats,
+      buildStatistics,
       'Class_Blaster',
-      query({ main: { stat: 'acc', depth: 'any' }, extra: ['recov'] }),
+      query({ main: { lineKey: 'acc', depth: 'any' }, extra: ['recov'] }),
     );
-    expect(main.stat.get('acc')! - w.stat.get('acc')!).toBeCloseTo(MAIN_WEIGHT);
-    expect(main.stat.get('recov')!).toBeGreaterThan(w.stat.get('recov')!);
+    expect(main.lineWorth.get('acc')! - w.lineWorth.get('acc')!).toBeCloseTo(MAIN_WEIGHT);
+    expect(main.lineWorth.get('recov')!).toBeGreaterThan(w.lineWorth.get('recov')!);
   });
 
   it('counts an "all damage" bonus once, and the healing bonus as sustain', () => {
     const w = weightsFor(
       gd,
-      stats,
+      buildStatistics,
       'Class_Blaster',
       query({ goals: [{ goal: 'singleTargetDamage', importance: 'medium' }] }),
     );
-    const attack = [...w.stat.keys()].filter((k) => k.startsWith('dmg.') && k !== 'dmg.07');
+    const attack = [...w.lineWorth.keys()].filter((k) => k.startsWith('dmg.') && k !== 'dmg.07');
     expect(attack.length).toBeGreaterThan(5);
     // every attack damage type together is worth what the goal gives damage: 1 x Medium, plus the baseline
-    expect(attack.reduce((n, k) => n + w.stat.get(k)!, 0)).toBeCloseTo(1 + BASELINE);
-    const sustain = weightsFor(gd, stats, 'Class_Blaster', query({ goals: [{ goal: 'sustain', importance: 'high' }] }));
-    expect(sustain.stat.get('dmg.07')!).toBeGreaterThan(w.stat.get('dmg.07')!);
+    expect(attack.reduce((n, k) => n + w.lineWorth.get(k)!, 0)).toBeCloseTo(1 + BASELINE);
+    const sustain = weightsFor(
+      gd,
+      buildStatistics,
+      'Class_Blaster',
+      query({ goals: [{ goal: 'sustain', importance: 'high' }] }),
+    );
+    expect(sustain.lineWorth.get('dmg.07')!).toBeGreaterThan(w.lineWorth.get('dmg.07')!);
   });
 
   it("uses every build's statistics for an archetype with too few builds", () => {
-    expect(groupFor(stats, 'Class_Warshade')).toBe(stats.groups['all']);
-    expect(groupFor(stats, 'Class_Blaster')).toBe(stats.groups['Class_Blaster']);
-    expect(needsFor(stats.needs, ['Class_Blaster']).get('mezprot.Knock')).toBeGreaterThan(0);
-    expect(needsFor(stats.needs, ['Class_Blaster']).has('mezprot.Knockup')).toBe(false);
+    expect(groupFor(buildStatistics, 'Class_Warshade')).toBe(buildStatistics.groups['all']);
+    expect(groupFor(buildStatistics, 'Class_Blaster')).toBe(buildStatistics.groups['Class_Blaster']);
+    expect(needsFor(buildStatistics.needs, ['Class_Blaster']).get('mezprot.Knock')).toBeGreaterThan(0);
+    expect(needsFor(buildStatistics.needs, ['Class_Blaster']).has('mezprot.Knockup')).toBe(false);
   });
 });
 
@@ -228,10 +233,10 @@ describe('finder: search', () => {
       const rules = new BuildRules(gd, build);
       const issues = issuesOf(rules);
       const found = [
-        ...findSwaps({ gd, stats, build, query: query({ tags: ALL_TAGS }), limit: 40 }).swaps,
+        ...findSwaps({ gd, buildStatistics, build, query: query({ tags: ALL_TAGS }), limit: 40 }).swaps,
         ...findSwaps({
           gd,
-          stats,
+          buildStatistics,
           build,
           query: query({ goals: [{ goal: 'endurance', importance: 'high' }], attuned: true }),
           limit: 40,
@@ -252,7 +257,9 @@ describe('finder: search', () => {
     const build = corruptor();
     const kinds = (tags: FinderQuery['tags']) =>
       new Set(
-        findSwaps({ gd, stats, build, query: query({ tags }), limit: 500 }).swaps.map((s) => setRarity(setOf(s))?.kind),
+        findSwaps({ gd, buildStatistics, build, query: query({ tags }), limit: 500 }).swaps.map(
+          (s) => setRarity(setOf(s))?.kind,
+        ),
       );
     expect([...kinds([])].sort()).toEqual(['rare', 'uncommon']);
     const all = kinds(ALL_TAGS);
@@ -266,8 +273,8 @@ describe('finder: search', () => {
 
   it('keeps to the wanted bonus and its depth', () => {
     const build = brute();
-    const run = (stat: string, depth: '2-3' | '4-6' | 'any') =>
-      findSwaps({ gd, stats, build, query: query({ main: { stat, depth } }), limit: 500 }).swaps;
+    const run = (lineKey: string, depth: '2-3' | '4-6' | 'any') =>
+      findSwaps({ gd, buildStatistics, build, query: query({ main: { lineKey, depth } }), limit: 500 }).swaps;
     const shallow = run('recov', '2-3');
     const deep = run('recov', '4-6');
     expect(shallow.length).toBeGreaterThan(0);
@@ -301,17 +308,17 @@ describe('finder: search', () => {
 
   it('keeps to the set categories asked for', () => {
     const q = query({ goals: [{ goal: 'resistance', importance: 'high' }], groups: ['Resist Damage'] });
-    const found = findSwaps({ gd, stats, build: brute(), query: q, limit: 500 }).swaps;
+    const found = findSwaps({ gd, buildStatistics, build: brute(), query: q, limit: 500 }).swaps;
     expect(found.length).toBeGreaterThan(0);
     for (const s of found) expect(setOf(s).grp).toBe('Resist Damage');
   });
 
   it('places crafted pieces at the highest level that works, or attuned ones when asked', () => {
     const build = corruptor();
-    for (const s of findSwaps({ gd, stats, build, query: query({}) }).swaps) {
+    for (const s of findSwaps({ gd, buildStatistics, build, query: query({}) }).swaps) {
       for (const p of s.pieces) expect(p.enh.ioLevel).toBe(Math.min(setOf(s).maxL - 1, 49 + 3));
     }
-    const attuned = findSwaps({ gd, stats, build, query: query({ attuned: true }) }).swaps;
+    const attuned = findSwaps({ gd, buildStatistics, build, query: query({ attuned: true }) }).swaps;
     expect(attuned.length).toBeGreaterThan(0);
     for (const s of attuned)
       for (const p of s.pieces) expect(gd.power(p.enh.boost).bup, gd.power(p.enh.boost).n).toBeTruthy();
@@ -321,7 +328,7 @@ describe('finder: search', () => {
     const build: Build = { ...truncateAbove(corruptor(), 34), endLevel: 34 };
     const rules = new BuildRules(gd, build);
     const issues = issuesOf(rules);
-    const found = findSwaps({ gd, stats, build, query: query({ tags: ALL_TAGS }), limit: 500 }).swaps;
+    const found = findSwaps({ gd, buildStatistics, build, query: query({ tags: ALL_TAGS }), limit: 500 }).swaps;
     expect(found.length).toBeGreaterThan(10);
     for (const [i, s] of found.entries()) {
       expect(setRarity(setOf(s))?.kind).not.toBe('veryRare');
@@ -344,10 +351,10 @@ describe('finder: search', () => {
     for (let i = 0; i < 40; i++) {
       const top = findSwaps({
         gd,
-        stats,
+        buildStatistics,
         build,
         kept,
-        query: query({ main: { stat: 'rech', depth: 'any' } }),
+        query: query({ main: { lineKey: 'rech', depth: 'any' } }),
         limit: 1,
       }).swaps[0];
       if (!top) break;
@@ -369,7 +376,7 @@ describe('finder: search', () => {
     const rules = new BuildRules(gd, build);
     const base = new FinderBase(gd, rules, build);
     const q = query({ goals: [{ goal: 'resistance', importance: 'critical' }] });
-    const scorer = new Scorer(base, weightsFor(gd, stats, base.at.n, q), new Map());
+    const scorer = new Scorer(base, weightsFor(gd, buildStatistics, base.at.n, q), new Map());
     const flames = rules.entries().find((e) => e.power.n === 'Brute_Defense.Fiery_Aura.Healing_Flames')!;
     expect(scorer.roleCount('heal')).toBe(1);
     const gutted: Slot[] = flames.slots.map((s) => ({
@@ -381,7 +388,9 @@ describe('finder: search', () => {
     expect(scored.crippled).toContainEqual(expect.objectContaining({ role: 'heal', aspect: 'recharge' }));
     expect(scored.score).toBeLessThan(0);
     // and no search result guts it without saying so
-    for (const s of findSwaps({ gd, stats, build, query: q, limit: 500 }).swaps.filter((x) => x.key === flames.key)) {
+    for (const s of findSwaps({ gd, buildStatistics, build, query: q, limit: 500 }).swaps.filter(
+      (x) => x.key === flames.key,
+    )) {
       const heal = scorer.score(
         flames,
         base.state(flames, flames.slots),
@@ -413,23 +422,23 @@ describe('finder: search', () => {
   it('says why it cannot search', () => {
     const build = corruptor();
     expect(queryProblem(query({ goals: [] }))).toMatch(/at least one/);
-    expect(findSwaps({ gd, stats, build, query: query({ goals: [] }) })).toEqual({
+    expect(findSwaps({ gd, buildStatistics, build, query: query({ goals: [] }) })).toEqual({
       swaps: [],
       considered: 0,
       stale: [],
       problem: 'Pick at least one priority.',
     });
-    expect(finderProblem(gd, build, stats)).toBeNull();
-    expect(finderProblem(gd, { ...build, dataVersion: 'i28p3' }, stats)).toMatch(/game version/);
+    expect(finderProblem(gd, build, buildStatistics)).toBeNull();
+    expect(finderProblem(gd, { ...build, dataVersion: 'i28p3' }, buildStatistics)).toMatch(/game version/);
     expect(finderProblem(gd, build, null)).toMatch(/game version/);
-    expect(finderProblem(loadData(undefined, 'thunderspy'), build, stats)).toMatch(/Homecoming builds only/);
+    expect(finderProblem(loadData(undefined, 'thunderspy'), build, buildStatistics)).toMatch(/Homecoming builds only/);
   });
 
   it('reports its progress power by power, and stays fast', async () => {
     const build = await dominator();
-    findSwaps({ gd, stats, build, query: query({}) }); // warm up
+    findSwaps({ gd, buildStatistics, build, query: query({}) }); // warm up
     const started = performance.now();
-    const run = searchSwaps({ gd, stats, build, query: query({ tags: ALL_TAGS }) });
+    const run = searchSwaps({ gd, buildStatistics, build, query: query({ tags: ALL_TAGS }) });
     const steps: number[] = [];
     let step = run.next();
     while (!step.done) {
@@ -488,10 +497,10 @@ describe('finder: review fixes', () => {
     const build = corruptor();
     const low: Build = { ...build, exemplar: 19 };
     const q = query({ tags: ALL_TAGS });
-    expect(findSwaps({ gd, stats, build: low, query: q, limit: 30 })).toEqual(
-      findSwaps({ gd, stats, build, query: q, limit: 30 }),
+    expect(findSwaps({ gd, buildStatistics, build: low, query: q, limit: 30 })).toEqual(
+      findSwaps({ gd, buildStatistics, build, query: q, limit: 30 }),
     );
-    const swap = findSwaps({ gd, stats, build, query: q, limit: 1 }).swaps[0]!;
+    const swap = findSwaps({ gd, buildStatistics, build, query: q, limit: 1 }).swaps[0]!;
     expect(buildDiff(gd, new BuildRules(gd, low), applySwap(low, swap))).toEqual(
       buildDiff(gd, new BuildRules(gd, build), applySwap(build, swap)),
     );
@@ -516,7 +525,7 @@ describe('finder: review fixes', () => {
     };
     const rules = new BuildRules(gd, build);
     const base = new FinderBase(gd, rules, build);
-    const scorer = new Scorer(base, weightsFor(gd, stats, base.at.n, query({})), new Map());
+    const scorer = new Scorer(base, weightsFor(gd, buildStatistics, base.at.n, query({})), new Map());
     const e = rules.entries().find((x) => x.key === 'pick:0')!;
     expect(base.totalsState.isOn(e)).toBe(true);
     const stripped = e.slots.map((x) => ({ level: x.level }));
@@ -529,7 +538,7 @@ describe('finder: review fixes', () => {
     const ownRules = new BuildRules(gd, own);
     const ownBase = new FinderBase(gd, ownRules, own);
     const weave = entryOf(ownRules, 'Pool.Fighting.Weave');
-    const bare = new Scorer(ownBase, weightsFor(gd, stats, ownBase.at.n, query({})), new Map()).score(
+    const bare = new Scorer(ownBase, weightsFor(gd, buildStatistics, ownBase.at.n, query({})), new Map()).score(
       weave,
       ownBase.state(weave, weave.slots),
       ownBase.state(
@@ -551,7 +560,7 @@ describe('finder: review fixes', () => {
     const set = gd.boostSets.find((x) => x.n === 'Miracle')!.id;
     const found = findSwaps({
       gd,
-      stats,
+      buildStatistics,
       build,
       query: query({ goals: [{ goal: 'sustain', importance: 'high' }] }),
       limit: 500,
@@ -567,7 +576,7 @@ describe('finder: review fixes', () => {
 describe('finder: kept swaps', () => {
   it('holds one swap per power and leaves the build alone', () => {
     const build = corruptor();
-    const found = findSwaps({ gd, stats, build, query: query({}), limit: 200 }).swaps;
+    const found = findSwaps({ gd, buildStatistics, build, query: query({}), limit: 200 }).swaps;
     const first = found[0]!;
     const other = found.find((s) => s.key !== first.key)!;
     const again = found.find((s) => s.key === first.key && s.set !== first.set)!;
@@ -588,17 +597,24 @@ describe('finder: kept swaps', () => {
   it('offers a power with a kept swap a replacement worked out from its own slots', () => {
     const build = corruptor();
     const rules = new BuildRules(gd, build);
-    const first = findSwaps({ gd, stats, build, query: query({}), limit: 1 }).swaps[0]!;
-    const next = findSwaps({ gd, stats, build, kept: [first], query: query({}), limit: 500 }).swaps;
+    const first = findSwaps({ gd, buildStatistics, build, query: query({}), limit: 1 }).swaps[0]!;
+    const next = findSwaps({ gd, buildStatistics, build, kept: [first], query: query({}), limit: 500 }).swaps;
     // the kept swap itself is not offered again, and a kept swap made for another build is ignored
     expect(next.some((s) => s.key === first.key && s.set === first.set && s.count === first.count)).toBe(false);
-    const other = findSwaps({ gd, stats, build, kept: [{ ...first, power: -1 }], query: query({}), limit: 1 });
+    const other = findSwaps({
+      gd,
+      buildStatistics,
+      build,
+      kept: [{ ...first, power: -1 }],
+      query: query({}),
+      limit: 1,
+    });
     expect(other.swaps[0]).toEqual(first);
     expect(other.stale).toEqual([first.key]);
     // so is one made before the player changed the power's slots
     const edited = findSwaps({
       gd,
-      stats,
+      buildStatistics,
       build,
       kept: [{ ...first, before: first.before.map(() => null) }],
       query: query({}),
@@ -614,7 +630,14 @@ describe('finder: kept swaps', () => {
     // with kept swaps in several powers, every offer is legal with all of them in
     const second = next.find((s) => s.key !== first.key)!;
     const both = [first, second];
-    const more = findSwaps({ gd, stats, build, kept: both, query: query({ tags: ALL_TAGS }), limit: 30 }).swaps;
+    const more = findSwaps({
+      gd,
+      buildStatistics,
+      build,
+      kept: both,
+      query: query({ tags: ALL_TAGS }),
+      limit: 30,
+    }).swaps;
     expect(more.length).toBeGreaterThan(0);
     for (const [i, s] of more.entries())
       if (i % 3 === 0) expectNoNewIssue(issues, rules.reslotted(applySwaps(build, keepSwap(both, s))));
@@ -669,18 +692,21 @@ describe('finder: gains and losses', () => {
       before: slotIds(flames.slots),
     });
     const d = buildDiff(gd, rules, after);
-    const t0 = computeTotals(gd, rules, build);
-    const t1 = computeTotals(gd, rules.reslotted(after), after);
+    const totalsBefore = computeTotals(gd, rules, build);
+    const totalsAfter = computeTotals(gd, rules.reslotted(after), after);
     const rows = [...d.gains, ...d.losses];
     for (const r of rows) expect(r.before).not.toBeCloseTo(r.after, 9);
     // a plain line is the totals' capped value on each side
     const plain = rows.filter((r) => /^(res|mezres|def|dmg)\./.test(r.key) || r.key === 'rech');
     expect(plain.length).toBeGreaterThan(0);
     for (const r of plain)
-      expect([r.before, r.after]).toEqual([t0.lines.get(r.key)?.capped ?? 0, t1.lines.get(r.key)?.capped ?? 0]);
+      expect([r.before, r.after]).toEqual([
+        totalsBefore.lines.get(r.key)?.capped ?? 0,
+        totalsAfter.lines.get(r.key)?.capped ?? 0,
+      ]);
     // max HP is the figure the totals panel shows, not the line's added hit points
-    expect(t1.hpMax).not.toBe(t0.hpMax);
-    expect(rows.find((r) => r.key === 'hp')).toMatchObject({ before: t0.hpMax, after: t1.hpMax });
+    expect(totalsAfter.hpMax).not.toBe(totalsBefore.hpMax);
+    expect(rows.find((r) => r.key === 'hp')).toMatchObject({ before: totalsBefore.hpMax, after: totalsAfter.hpMax });
     expect(d.powers).toHaveLength(1);
     expect(d.powers[0]!.key).toBe(flames.key);
     const own = [...d.powers[0]!.gains, ...d.powers[0]!.losses];

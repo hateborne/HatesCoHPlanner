@@ -22,22 +22,25 @@ const GAZE = ['A', 'B', 'C', 'E'].map((l) => gaze(l, 30));
 describe('slotted bonuses on the power info', () => {
   const strength = powerStrength(gd, at, blind, GAZE, LEVEL).post;
   const info = powerInfo(gd, at, blind, LEVEL, strength);
-  const stat = (label: string) => info.stats.find((r) => r.label === label)!;
+  const figure = (label: string) => info.figures.find((r) => r.label === label)!;
 
   it('puts each bonus on the row it changes', () => {
-    expect(stat('Recharge Time:').bonus).toBe(strength.get(gd.attribByName.get('RechargeTime')!));
-    expect(stat('Accuracy:').bonus).toBe(strength.get(gd.attribByName.get('Accuracy')!));
-    expect(stat('Endurance Cost:').bonus).toBe(strength.get(gd.attribByName.get('EnduranceDiscount')!));
-    expect(stat('Recharge Time:').bonus).toBeCloseTo(0.5874, 3);
-    expect(stat('Endurance Cost:').bonus).toBeCloseTo(0.1523, 3);
+    expect(figure('Recharge Time:').bonus).toBe(strength.get(gd.attribByName.get('RechargeTime')!));
+    expect(figure('Accuracy:').bonus).toBe(strength.get(gd.attribByName.get('Accuracy')!));
+    expect(figure('Endurance Cost:').bonus).toBe(strength.get(gd.attribByName.get('EnduranceDiscount')!));
+    expect(figure('Recharge Time:').bonus).toBeCloseTo(0.5874, 3);
+    expect(figure('Endurance Cost:').bonus).toBeCloseTo(0.1523, 3);
     // the bonus is the one behind the row's own numbers
-    expect(info.numbers.recharge.enh).toBeCloseTo(info.numbers.recharge.base / (1 + stat('Recharge Time:').bonus!), 9);
-    expect(info.numbers.accuracy.enh).toBeCloseTo(info.numbers.accuracy.base * (1 + stat('Accuracy:').bonus!), 9);
+    expect(info.numbers.recharge.enh).toBeCloseTo(
+      info.numbers.recharge.base / (1 + figure('Recharge Time:').bonus!),
+      9,
+    );
+    expect(info.numbers.accuracy.enh).toBeCloseTo(info.numbers.accuracy.base * (1 + figure('Accuracy:').bonus!), 9);
   });
 
   it('leaves the rows nothing slotted changes without one', () => {
-    expect(stat('Average Damage:').bonus).toBeUndefined(); // no damage enhancement in it
-    expect(stat('Activation Time:').bonus).toBeUndefined();
+    expect(figure('Average Damage:').bonus).toBeUndefined(); // no damage enhancement in it
+    expect(figure('Activation Time:').bonus).toBeUndefined();
     expect(info.target.every((r) => r.bonus === undefined)).toBe(true); // no range enhancement
   });
 
@@ -54,14 +57,14 @@ describe('slotted bonuses on the power info', () => {
     const all = new Map<number, number>();
     for (let i = 0; i < 20; i++) all.set(DAMAGE + i * 4, 0.95);
     const hit = powerInfo(gd, at, blind, LEVEL, all);
-    expect(hit.stats.find((r) => r.label === 'Average Damage:')!.bonus).toBeCloseTo(0.95, 9);
+    expect(hit.figures.find((r) => r.label === 'Average Damage:')!.bonus).toBeCloseTo(0.95, 9);
     expect(hit.effects.find((e) => segText(e.line).includes('psionic damage'))!.bonus).toBeCloseTo(0.95, 9);
   });
 
   it('has none for a power with nothing slotted, or shown unenhanced', () => {
     for (const enh of [powerStrength(gd, at, blind, [], LEVEL).post, null]) {
       const bare = powerInfo(gd, at, blind, LEVEL, enh);
-      expect([...bare.stats, ...bare.target].some((r) => r.bonus !== undefined)).toBe(false);
+      expect([...bare.figures, ...bare.target].some((r) => r.bonus !== undefined)).toBe(false);
       expect(bare.effects.some((e) => e.bonus !== undefined)).toBe(false);
     }
   });

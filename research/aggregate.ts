@@ -6,8 +6,8 @@
  * the mean of its builds' spending shares. Dividing by the stat's share of what the game offers
  * gives the lift: a stat builds chase harder than the game hands it out scores over 1.
  */
-import type { FinderGroup, FinderNeed, FinderSetUse, FinderStat } from '../src/data/finderStats.ts';
-import { median, type BuildFacts, type Offer, type StatMap } from './measure.ts';
+import type { FinderGroup, FinderNeed, FinderSetUse, FinderStatistic } from '../src/data/finderstatistics.ts';
+import { median, type BuildFacts, type Offer, type LineValues } from './measure.ts';
 
 // a group with fewer builds is reported but too thin to use on its own
 export const MIN_GROUP = 25;
@@ -31,10 +31,10 @@ function mean(values: number[]): number {
  * @param spend The build's spend by stat, in typical bonuses (BuildFacts.spend).
  * @return Each stat's share of the build's spend (sums to 1), or null for a build with no bonuses.
  */
-export function spendShares(spend: StatMap): StatMap | null {
+export function spendShares(spend: LineValues): LineValues | null {
   const all = Object.values(spend).reduce((a, v) => a + v, 0);
   if (!all) return null;
-  const out: StatMap = {};
+  const out: LineValues = {};
   for (const [key, v] of Object.entries(spend)) out[key] = v / all;
   return out;
 }
@@ -52,12 +52,12 @@ export function summarize(facts: BuildFacts[], offerOf: (atId: number) => Offer)
     for (const k of Object.keys(f.totals)) keys.add(k);
     for (const k of Object.keys(offerOf(f.atId).unit)) keys.add(k);
   }
-  const shares = facts.map((f) => spendShares(f.spend)).filter((s): s is StatMap => s !== null);
-  const stats: Record<string, FinderStat> = {};
+  const shares = facts.map((f) => spendShares(f.spend)).filter((s): s is LineValues => s !== null);
+  const lineStatistics: Record<string, FinderStatistic> = {};
   for (const key of [...keys].sort()) {
     const share = mean(shares.map((s) => s[key] ?? 0));
     const offered = mean(facts.map((f) => offerOf(f.atId).share[key] ?? 0));
-    stats[key] = {
+    lineStatistics[key] = {
       share: round(share),
       lift: round(offered ? share / offered : 0),
       unit: round(mean(facts.map((f) => offerOf(f.atId).unit[key] ?? 0))),
@@ -65,7 +65,7 @@ export function summarize(facts: BuildFacts[], offerOf: (atId: number) => Offer)
       bonus: round(median(facts.map((f) => f.fromBonus[key] ?? 0))),
     };
   }
-  return { n: facts.length, stats };
+  return { n: facts.length, stats: lineStatistics };
 }
 
 /**

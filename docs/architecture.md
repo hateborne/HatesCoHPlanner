@@ -21,8 +21,8 @@ src/
     henchmen.ts              the shape check of a version's real pets file (readHenchmenFile)
     info.ts                  the shape check of a version's power-info extras file (readInfoFile)
     types.ts                 shapes of the exported JSON
-    finderStats.ts           the set finder's build statistics (public/data/finder/): their shape,
-                             checkFinderStats, loadFinderStats
+    finderstatistics.ts      the set finder's build statistics (public/data/finder/): their shape,
+                             checkFinderStatistics, loadFinderStatistics
     recipes.ts               a version's recipes (public/data/recipes/<version>.json): their shape,
                              checkRecipes, loadRecipes
   engine/                    pure TypeScript build rules (no React, no DOM)
@@ -39,7 +39,7 @@ src/
     boost.ts                 the build's damage boosts, for the damage a power info shows
     placing.ts               where the enhancement picker's Place puts the pieces chosen
     petcards.ts              the totals' Pets and Minions rows and cards (petEntries, makesPets)
-    petstats.ts              a pet's stats for its pane: what lands on it (petStats, petPowerOn)
+    pettotals.ts             a pet's totals for its pane: what lands on it (petTotals, petPowerOn)
     finder/                  the set finder's engine (see "Set finder (engine)" below)
       query.ts               a search: goals and importance, set tags, wanted bonus and depth
       goals.ts               what each stat and power channel is worth to a search (weightsFor)
@@ -492,7 +492,7 @@ build's powers make at the totals' level and how many, with its card worked out 
 shown (`PetEntry.card`): its stats and its attacks and other powers through the power info, run as
 the pet (`powerInfo`'s `runAs`), with the build's upgrades applied (`docs/game-rules.md`, "Real
 pets"). Pets of one name, class and powers other than attacks share a row (Gang War's posse).
-`petstats.ts` works a pet's stats out as the totals work a character's (`attribLines`, `lineBook`
+`pettotals.ts` works a pet's stats out as the totals work a character's (`attribLines`, `lineBook`
 and `finishTotals` in `totals.ts`, against the pet class's base values and caps): its own powers,
 the other pets' and the creator's that reach it, and the build's pet aura IOs, each source named
 with its owner ("Maneuvers (yours)", "Maneuvers (Enforcers x2)"). A pet power counts when its
@@ -631,7 +631,7 @@ server, or a build made with `HCP_SET_FINDER=1`), so a deploy does not show it.
   opening tries again. Leaving the overview closes the pane (`App.tsx`), so it never comes back
   on its own.
 - **State** (`src/state/finder.ts`, not saved, never in a link): the statistics
-  (`loadFinderStats`, fetched once from the data folder and shape-checked), the search as the form
+  (`loadFinderStatistics`, fetched once from the data folder and shape-checked), the search as the form
   holds it, the last result, the kept swaps, and a share link to the build with them in. A search
   runs the engine's generator in slices of about 12 ms on timers, so the page keeps responding,
   and a newer search makes an older one give up; so does closing the pane. Keeping or letting go

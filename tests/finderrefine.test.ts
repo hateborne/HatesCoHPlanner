@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { FinderStats } from '../src/data/finderStats.ts';
+import type { FinderStatistics } from '../src/data/finderstatistics.ts';
 import { newBuild, type Build, type Slot } from '../src/engine/build.ts';
 import { FinderBase } from '../src/engine/finder/core.ts';
 import { damageTypesDealt } from '../src/engine/finder/dealt.ts';
 import { buildDiff, type DiffRow } from '../src/engine/finder/diff.ts';
 import { weightsFor } from '../src/engine/finder/goals.ts';
-import { replacedLines, shortPiece, statLabel, warningText } from '../src/engine/finder/labels.ts';
+import { replacedLines, shortPiece, lineLabel, warningText } from '../src/engine/finder/labels.ts';
 import { applySwap } from '../src/engine/finder/pending.ts';
 import { slottedNumbers } from '../src/engine/finder/powernumbers.ts';
 import { areaFactor, isDamageProc, procChance, procFigures } from '../src/engine/finder/procs.ts';
@@ -38,9 +38,9 @@ import { importMidsText } from '../src/io/mids.ts';
 import { loadData, loadMidsMapFile, pid, sid, withHenchmen } from './helpers/data.ts';
 
 const gd = loadData();
-const stats = JSON.parse(
+const buildStatistics = JSON.parse(
   readFileSync(join(process.cwd(), 'public', 'data', 'finder', 'stats.json'), 'utf-8'),
-) as FinderStats;
+) as FinderStatistics;
 const power = (name: string) => gd.power(pid(gd, name));
 const boost = (short: string) => pid(gd, `Boosts.${short}.${short}`);
 const query = (q: Partial<FinderQuery>): FinderQuery => ({
@@ -90,7 +90,7 @@ function tanker(resistance: number): Build {
 describe('finder: priorities', () => {
   it('names the damage resistance priority for what it counts', () => {
     expect(GOALS.find((g) => g.id === 'resistance')!.name).toBe('Damage Resistance');
-    const w = weightsFor(gd, stats, 'Class_Tanker', query({}));
+    const w = weightsFor(gd, buildStatistics, 'Class_Tanker', query({}));
     // only damage resistance is asked for: status and debuff resistance are not part of it
     expect([...w.asked.keys()].length).toBeGreaterThan(0);
     for (const key of w.asked.keys()) expect(key.startsWith('res.'), key).toBe(true);
@@ -130,13 +130,17 @@ describe('finder: priorities', () => {
     expect(chosenGoals(padded)).toEqual(plain.goals);
     expect(queryProblem(padded)).toBeNull();
     expect(queryProblem(query({ goals: [{ importance: 'high' }] }))).toMatch(/at least one/);
-    expect(weightsFor(gd, stats, 'Class_Dominator', padded)).toEqual(weightsFor(gd, stats, 'Class_Dominator', plain));
-    expect(findSwaps({ gd, stats, build, query: padded })).toEqual(findSwaps({ gd, stats, build, query: plain }));
+    expect(weightsFor(gd, buildStatistics, 'Class_Dominator', padded)).toEqual(
+      weightsFor(gd, buildStatistics, 'Class_Dominator', plain),
+    );
+    expect(findSwaps({ gd, buildStatistics, build, query: padded })).toEqual(
+      findSwaps({ gd, buildStatistics, build, query: plain }),
+    );
   });
 
   it('offers only swaps that are a gain in what the search names', async () => {
     const build = await dominator();
-    const found = findSwaps({ gd, stats, build, query: query({}), limit: 500 }).swaps;
+    const found = findSwaps({ gd, buildStatistics, build, query: query({}), limit: 500 }).swaps;
     expect(found.length).toBeGreaterThan(0);
     // a damage resistance search: every result raises some damage resistance
     for (const s of found)
@@ -148,7 +152,7 @@ describe('finder: priorities', () => {
     // for those lists them, the resistance search does not
     const other = findSwaps({
       gd,
-      stats,
+      buildStatistics,
       build,
       query: query({ goals: [{ goal: 'endurance', importance: 'high' }] }),
       limit: 500,
@@ -162,22 +166,22 @@ describe('finder: priorities', () => {
 
 describe('finder: labels of the gains and losses', () => {
   it('tells damage, status and debuff resistance apart', () => {
-    expect(statLabel(gd, 'res.02')).toBe('Fire (Dmg Res)');
-    expect(statLabel(gd, 'mezres.Held')).toBe('Hold (Status Res)');
-    expect(statLabel(gd, 'mezprot.Knock')).toBe('Knockback (Status Prot)');
+    expect(lineLabel(gd, 'res.02')).toBe('Fire (Dmg Res)');
+    expect(lineLabel(gd, 'mezres.Held')).toBe('Hold (Status Res)');
+    expect(lineLabel(gd, 'mezprot.Knock')).toBe('Knockback (Status Prot)');
     // a debuff resistance is named in words, never by the attribute's internal name
-    expect(statLabel(gd, 'resx.RechargeTime')).toBe('Recharge (Debuff Res)');
-    expect(statLabel(gd, 'resx.SpeedRunning')).toBe('Run Speed (Debuff Res)');
-    expect(statLabel(gd, 'resx.PerceptionRadius')).toBe('Perception (Debuff Res)');
-    expect(statLabel(gd, 'resx.JumpHeight')).toBe('Jump Height (Debuff Res)');
-    expect(statLabel(gd, 'resx.Endurance')).toBe('Endurance (Debuff Res)');
+    expect(lineLabel(gd, 'resx.RechargeTime')).toBe('Recharge (Debuff Res)');
+    expect(lineLabel(gd, 'resx.SpeedRunning')).toBe('Run Speed (Debuff Res)');
+    expect(lineLabel(gd, 'resx.PerceptionRadius')).toBe('Perception (Debuff Res)');
+    expect(lineLabel(gd, 'resx.JumpHeight')).toBe('Jump Height (Debuff Res)');
+    expect(lineLabel(gd, 'resx.Endurance')).toBe('Endurance (Debuff Res)');
     // every debuff resistance the statistics know reads as words
-    const keys = new Set(Object.values(stats.needs).flatMap((n) => Object.keys(n)));
-    for (const key of JSON.stringify(stats).match(/resx\.[A-Za-z0-9]+/g) ?? []) keys.add(key);
+    const keys = new Set(Object.values(buildStatistics.needs).flatMap((n) => Object.keys(n)));
+    for (const key of JSON.stringify(buildStatistics).match(/resx\.[A-Za-z0-9]+/g) ?? []) keys.add(key);
     const debuffs = [...keys].filter((k) => k.startsWith('resx.'));
     expect(debuffs.length).toBeGreaterThan(5);
     for (const key of debuffs)
-      expect(statLabel(gd, key), key).toMatch(/^[A-Z][A-Za-z]*( [A-Z][A-Za-z]*)* \(Debuff Res\)$/);
+      expect(lineLabel(gd, key), key).toMatch(/^[A-Z][A-Za-z]*( [A-Z][A-Za-z]*)* \(Debuff Res\)$/);
   });
 });
 
@@ -232,7 +236,11 @@ describe('finder: caps in the gains and losses', () => {
   it('warns when a stat falls out of its cap, and no longer when a gain goes past it', () => {
     const full = tanker(3);
     const base = new FinderBase(gd, new BuildRules(gd, full), full);
-    const scorer = new Scorer(base, weightsFor(gd, stats, base.at.n, query({})), needsFor(stats.needs, [base.at.n]));
+    const scorer = new Scorer(
+      base,
+      weightsFor(gd, buildStatistics, base.at.n, query({})),
+      needsFor(buildStatistics.needs, [base.at.n]),
+    );
     const cap = base.cap('res.02')!;
     const armors = base.totalsState.entries.filter((x) => x.slots.length === 3 && x.power.n.includes('Fiery_Aura'));
     expect(armors).toHaveLength(2);
@@ -245,7 +253,7 @@ describe('finder: caps in the gains and losses', () => {
       const scored = scorer.score(e, base.state(e, e.slots), base.state(e, bare));
       expect(base.value('res.02') + scored.lines.get('res.02')!).toBeLessThan(0.8);
       expect(scored.capLost).toContain('res.02');
-      expect(warningsOf(gd, scored, []).some((w) => w.kind === 'capLost' && w.stat === 'res.02')).toBe(true);
+      expect(warningsOf(gd, scored, []).some((w) => w.kind === 'capLost' && w.lineKey === 'res.02')).toBe(true);
     }
     // a gain that goes past the cap is no warning: the list shows it as "cap (actual)"
     const lone = tanker(2);
@@ -255,8 +263,8 @@ describe('finder: caps in the gains and losses', () => {
     const more = [...shield.slots, ...shield.slots].map((s): Slot => ({ ...s }));
     const gain = new Scorer(
       loneBase,
-      weightsFor(gd, stats, loneBase.at.n, query({})),
-      needsFor(stats.needs, [loneBase.at.n]),
+      weightsFor(gd, buildStatistics, loneBase.at.n, query({})),
+      needsFor(buildStatistics.needs, [loneBase.at.n]),
     ).score(shield, loneBase.state(shield, shield.slots), loneBase.state(shield, more));
     expect(loneBase.value('res.02') + gain.lines.get('res.02')!).toBeGreaterThan(cap);
     expect(warningsOf(gd, gain, [])).toEqual([]);
@@ -264,7 +272,7 @@ describe('finder: caps in the gains and losses', () => {
     const lost = { needs: [], crippled: [], wasted: [], capLost: ['res.02', 'def.03'] } as unknown as Scored;
     expect(warningsOf(gd, lost, []).map((w) => warningText(gd, w))).toEqual([
       'Fire (Dmg Res) drops below its cap.',
-      `${statLabel(gd, 'def.03')} drops below the 45% soft cap.`,
+      `${lineLabel(gd, 'def.03')} drops below the 45% soft cap.`,
     ]);
   });
 
@@ -354,7 +362,7 @@ describe('finder: damage types a build deals', () => {
     const rules = new BuildRules(gd, build);
     const found = findSwaps({
       gd,
-      stats,
+      buildStatistics,
       build,
       query: query({ goals: [{ goal: 'singleTargetDamage', importance: 'high' }] }),
       limit: 200,
@@ -589,7 +597,7 @@ describe('finder: powers to consider', () => {
     const rules = new BuildRules(gd, build);
     const all = findSwaps({
       gd,
-      stats,
+      buildStatistics,
       build,
       query: query({ goals: [{ goal: 'endurance', importance: 'high' }] }),
       limit: 500,
@@ -599,7 +607,7 @@ describe('finder: powers to consider', () => {
     const entry = rules.entries().find((e) => e.key === keys[1])!;
     const only = findSwaps({
       gd,
-      stats,
+      buildStatistics,
       build,
       query: query({
         goals: [{ goal: 'endurance', importance: 'high' }],
@@ -610,13 +618,13 @@ describe('finder: powers to consider', () => {
     expect(only.length).toBeGreaterThan(0);
     expect(new Set(only.map((s) => s.key))).toEqual(new Set([entry.key]));
     // the same key naming another power (another build's) matches nothing
-    expect(findSwaps({ gd, stats, build, query: query({ powers: [{ key: entry.key, power: -1 }] }) }).swaps).toEqual(
-      [],
-    );
+    expect(
+      findSwaps({ gd, buildStatistics, build, query: query({ powers: [{ key: entry.key, power: -1 }] }) }).swaps,
+    ).toEqual([]);
     // a list naming no power is every power, never an empty search
     const none = findSwaps({
       gd,
-      stats,
+      buildStatistics,
       build,
       query: query({ goals: [{ goal: 'endurance', importance: 'high' }], powers: [] }),
       limit: 500,
@@ -720,14 +728,16 @@ describe('finder: the knockback protection a build is held to', () => {
   it('is 8 wherever the statistics name knockback protection, and nothing where they do not', () => {
     expect(KNOCKBACK_NEED).toBe(8);
     // the statistics give these groups other amounts (a Blaster 3, Fiery Aura 7.5): all are held to 8
-    expect(stats.needs['Class_Blaster']!['mezprot.Knock']!.typical).not.toBe(8);
-    expect(needsFor(stats.needs, ['Class_Blaster']).get('mezprot.Knock')).toBe(8);
-    expect(needsFor(stats.needs, ['Class_Tanker', 'Tanker_Defense.Fiery_Aura']).get('mezprot.Knock')).toBe(8);
-    expect(needsFor(stats.needs, ['Class_Tanker', 'Tanker_Defense.Fiery_Aura']).has('mezprot.Knockup')).toBe(false);
+    expect(buildStatistics.needs['Class_Blaster']!['mezprot.Knock']!.typical).not.toBe(8);
+    expect(needsFor(buildStatistics.needs, ['Class_Blaster']).get('mezprot.Knock')).toBe(8);
+    expect(needsFor(buildStatistics.needs, ['Class_Tanker', 'Tanker_Defense.Fiery_Aura']).get('mezprot.Knock')).toBe(8);
+    expect(needsFor(buildStatistics.needs, ['Class_Tanker', 'Tanker_Defense.Fiery_Aura']).has('mezprot.Knockup')).toBe(
+      false,
+    );
     // a group the statistics name no knockback need for gets none
-    expect(needsFor(stats.needs, ['No_Such_Group']).has('mezprot.Knock')).toBe(false);
+    expect(needsFor(buildStatistics.needs, ['No_Such_Group']).has('mezprot.Knock')).toBe(false);
     expect(
-      warningText(gd, { kind: 'needDropped', stat: 'mezprot.Knock', before: 12, after: 4, typical: KNOCKBACK_NEED }),
+      warningText(gd, { kind: 'needDropped', lineKey: 'mezprot.Knock', before: 12, after: 4, typical: KNOCKBACK_NEED }),
     ).toBe('Knockback (Status Prot) falls from 12.0 to 4.00, below the 8.00 suggested for this build.');
   });
 });

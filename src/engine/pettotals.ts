@@ -62,7 +62,7 @@ export function petPowerDefault(gd: GameData, p: Power): boolean {
   const walk = (effects: Effect[] | undefined) => {
     for (const effect of effects ?? []) {
       for (const attribMod of effect.m ?? [])
-        if (movesStat(gd, p, attribMod)) lasts = Math.max(lasts, attribMod.dur ?? 0);
+        if (movesLine(gd, p, attribMod)) lasts = Math.max(lasts, attribMod.dur ?? 0);
       walk(effect.sub);
     }
   };
@@ -96,8 +96,8 @@ export interface FieldPet {
   ctx: EvalContext; // its requirement context as a caster
 }
 
-/** The pet whose stats are worked out: a FieldPet, with what tests of it as a target read. */
-export interface StatPet extends FieldPet {
+/** The pet whose totals are worked out: a FieldPet, with what tests of it as a target read. */
+export interface TotalsPet extends FieldPet {
   vd?: string; // its villain def (`<name> target.VillainName>`)
   group?: string; // its villain group (`group target>`)
 }
@@ -108,8 +108,8 @@ export interface OwnerPower {
   strength: Map<number, number>;
 }
 
-/** What a pet's stats are worked out from, besides the pet itself. */
-export interface PetStatsInput {
+/** What a pet's totals are worked out from, besides the pet itself. */
+export interface PetTotalsInput {
   gd: GameData;
   file: HenchmenFile;
   at: Archetype; // the creator's archetype
@@ -204,12 +204,12 @@ function reaches(p: Power, attribMod: AttribMod, from: ReadonlySet<string>): boo
 export function buffsPets(gd: GameData, p: Power): boolean {
   if (p.life) return false;
   const any = (effects: Effect[] | undefined): boolean =>
-    (effects ?? []).some((e) => (e.m ?? []).some((m) => movesStat(gd, p, m)) || any(e.sub));
+    (effects ?? []).some((e) => (e.m ?? []).some((m) => movesLine(gd, p, m)) || any(e.sub));
   return any(p.eff) || any(p.act);
 }
 
 /** @return Whether a mod of a pet's power moves a totals line of its caster, its owner and pets, or friends. */
-function movesStat(gd: GameData, p: Power, attribMod: AttribMod): boolean {
+function movesLine(gd: GameData, p: Power, attribMod: AttribMod): boolean {
   // either sign: a status protection only moves its line when its magnitude is negative
   return (
     (affectsSelf(p, attribMod) || reaches(p, attribMod, FROM_PET)) &&
@@ -240,7 +240,7 @@ export function classTables(gd: GameData, file: HenchmenFile, classKey: string):
  * @param pet The pet.
  * @return Its totals (no set bonuses).
  */
-export function petStats(input: PetStatsInput, pet: StatPet): Totals {
+export function petTotals(input: PetTotalsInput, pet: TotalsPet): Totals {
   const { gd, file, at, level, build, field, owner, ownerCtx, auras } = input;
   const book = lineBook();
   const vd = pet.vd?.toLowerCase();

@@ -289,7 +289,7 @@ Evaluator: `libs/UtilitiesLib/src/utils/eval.c` + `Common/entity/character_eval.
 - A pet's stats read the same requirement by who the caster is: only a pet's own power has its
   caster for its target. The creator's powers and another pet's do not, so the defense Grant Cover
   gives everyone but its caster reaches a Brute's Mu Striker (as Maneuvers' does) and a group for
-  the caster alone doesn't (`aimedAt` in `src/engine/petstats.ts`; the creator's context comes from
+  the caster alone doesn't (`aimedAt` in `src/engine/pettotals.ts`; the creator's context comes from
   the totals, where the target is the source, and must not carry that over). From the data's own
   requirement; Grant Cover on a pet is still to be checked in game.
 
@@ -492,7 +492,7 @@ Irradiated Ground 4.59 (one tick of 0.0825 at Class_Minion_Pets' 55.6599).
 A real pet is one the client's power info lists under its power rather than adding its damage: a
 pet with a power that isn't Auto (pet_IsAutoOnly fails: Mastermind henchmen, Phantom Army, a patron
 pool's summon). The totals list every kind of real pet the build's powers make at the totals'
-level; its pane shows its stats and powers (`src/engine/petcards.ts` and `petstats.ts`, from
+level; its pane shows its stats and powers (`src/engine/petcards.ts` and `pettotals.ts`, from
 `<server data>/henchmen/<version>.json`).
 The rules, from the OuroV2 source (MapServer `character_pet.c`, Common `character_base.c`) unless
 noted:

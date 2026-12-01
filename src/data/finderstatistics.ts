@@ -10,7 +10,7 @@
 export const FINDER_FOLDER = 'finder';
 
 /** How builds of one group treat one stat. */
-export interface FinderStat {
+export interface FinderStatistic {
   share: number; // mean share of a build's set-bonus spend that goes to this stat (0..1)
   lift: number; // share / the stat's share of what the game offers: over 1 is sought after
   unit: number; // the typical size of one set bonus in this stat, in the totals line's unit
@@ -21,7 +21,7 @@ export interface FinderStat {
 /** One group of builds: every build, or one archetype's. */
 export interface FinderGroup {
   n: number; // builds in the group
-  stats: Record<string, FinderStat>; // by totals line key ('def.03', 'rech', 'mezprot.Knock')
+  stats: Record<string, FinderStatistic>; // by totals line key ('def.03', 'rech', 'mezprot.Knock')
 }
 
 /** A stat most builds of a group raise with enhancements. */
@@ -38,7 +38,7 @@ export interface FinderSetUse {
 }
 
 /** The whole statistics file. */
-export interface FinderStats {
+export interface FinderStatistics {
   v: 1;
   dataVersion: string; // the game version the builds were read against
   builds: number; // builds counted
@@ -55,12 +55,12 @@ export interface FinderStats {
  * @param raw The parsed JSON.
  * @return The statistics, or null when it is not a statistics file this version of the app reads.
  */
-export function checkFinderStats(raw: unknown): FinderStats | null {
-  const s = raw as Partial<FinderStats> | null;
+export function checkFinderStatistics(raw: unknown): FinderStatistics | null {
+  const s = raw as Partial<FinderStatistics> | null;
   const isObject = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v);
   if (!s || s.v !== 1 || typeof s.dataVersion !== 'string' || typeof s.minGroup !== 'number') return null;
   if (!isObject(s.groups) || !isObject(s.groups?.['all']?.stats) || !isObject(s.needs)) return null;
-  return s as FinderStats;
+  return s as FinderStatistics;
 }
 
 /**
@@ -70,10 +70,10 @@ export function checkFinderStats(raw: unknown): FinderStats | null {
  * @return The statistics.
  * @raise Error when the file is missing or is not a statistics file.
  */
-export async function loadFinderStats(root: string): Promise<FinderStats> {
+export async function loadFinderStatistics(root: string): Promise<FinderStatistics> {
   const r = await fetch(`${root}${FINDER_FOLDER}/stats.json`, { cache: 'no-cache' });
   if (!r.ok) throw new Error(`the build statistics are missing (HTTP ${r.status})`);
-  const stats = checkFinderStats(await r.json());
-  if (!stats) throw new Error('the build statistics are not in a form this version reads');
-  return stats;
+  const buildStatistics = checkFinderStatistics(await r.json());
+  if (!buildStatistics) throw new Error('the build statistics are not in a form this version reads');
+  return buildStatistics;
 }

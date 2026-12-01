@@ -15,7 +15,7 @@ import {
   type BuildFacts,
   type Offer,
 } from '../research/measure.ts';
-import { statLabel, warningKind } from '../research/report.ts';
+import { lineLabel, warningKind } from '../research/report.ts';
 import { BuildRules } from '../src/engine/rules.ts';
 import { bonusLines, computeTotals } from '../src/engine/totals.ts';
 import { importMidsText } from '../src/io/mids.ts';
@@ -86,21 +86,22 @@ describe('what set bonuses add', () => {
   it('a bonus adds what computeTotals files under its set, line by line', async () => {
     const { build } = await importMidsText(gd, map, fixture('symphony-dark-dominator.txt'));
     const rules = new BuildRules(gd, build);
-    const t = computeTotals(gd, rules, build);
-    const ctx = bonusContext(rules, t.level);
+    const totals = computeTotals(gd, rules, build);
+    const ctx = bonusContext(rules, totals.level);
     const want = new Map<string, number>();
     const labels = new Set<string>();
-    for (const bn of t.bonuses) {
+    for (const bn of totals.bonuses) {
       if (bn.suppressed || bn.global) continue;
       labels.add(`${bn.set.dn} (${bn.slotted})`);
-      for (const l of bonusLines(gd, rules.at, bn, t.level, ctx)) want.set(l.key, (want.get(l.key) ?? 0) + l.value);
+      for (const l of bonusLines(gd, rules.at, bn, totals.level, ctx))
+        want.set(l.key, (want.get(l.key) ?? 0) + l.value);
     }
     expect(labels.size).toBeGreaterThan(5);
     const got = new Map<string, number>();
-    for (const l of t.lines.values()) {
-      if (l.key === 'def.base') continue;
-      const v = l.sources.filter((s) => labels.has(s.name)).reduce((a, s) => a + s.value, 0);
-      if (v) got.set(l.key, v);
+    for (const line of totals.lines.values()) {
+      if (line.key === 'def.base') continue;
+      const v = line.sources.filter((s) => labels.has(s.name)).reduce((a, s) => a + s.value, 0);
+      if (v) got.set(line.key, v);
     }
     expect([...want.keys()].sort()).toEqual([...got.keys()].sort());
     for (const [key, v] of want) expect(got.get(key)).toBeCloseTo(v, 9);
@@ -271,8 +272,8 @@ describe('the report', () => {
   });
 
   it('names stats the way the totals do', () => {
-    expect(statLabel(gd, 'res.00')).toBe('Smashing (Dmg Res)');
-    expect(statLabel(gd, 'mezprot.Knock')).toBe('Knockback (Status Prot)');
-    expect(statLabel(gd, 'rech')).toBe('Recharge');
+    expect(lineLabel(gd, 'res.00')).toBe('Smashing (Dmg Res)');
+    expect(lineLabel(gd, 'mezprot.Knock')).toBe('Knockback (Status Prot)');
+    expect(lineLabel(gd, 'rech')).toBe('Recharge');
   });
 });

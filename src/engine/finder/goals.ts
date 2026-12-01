@@ -9,7 +9,7 @@
  * given up (LOSS_WEIGHT), so a swap never looks cheap for what it takes away.
  */
 import { GameData } from '../../data/gamedata.ts';
-import type { FinderGroup, FinderStats } from '../../data/finderStats.ts';
+import type { FinderGroup, FinderStatistics } from '../../data/finderstatistics.ts';
 import { chosenGoals, IMPORTANCE, type FinderQuery, type GoalId } from './query.ts';
 import type { Aspect, Role } from './roles.ts';
 
@@ -48,7 +48,7 @@ export function familyOf(key: string): string {
 
 /** One goal: the stats and channels it is made of, each with its part (1 = counts in full). */
 interface GoalDefinition {
-  stats: Record<string, number>; // by stat key, or by family ('def', 'dmg') for every stat in it
+  lineWeights: Record<string, number>; // by stat key, or by family ('def', 'dmg') for every stat in it
   shares?: boolean; // weigh the family's stats by how the archetype's builds spend on them
   channels: Partial<Record<Channel, number>>; // the power channels it is made of, each with its part
 }
@@ -58,19 +58,19 @@ const each = (aspect: Aspect, part: number): Partial<Record<Channel, number>> =>
 
 // 'dmg' stands for the attack damage types only (see attackDamage); 'heal' for the healing bonus
 const GOAL_DEFINITIONS: Record<GoalId | 'utility', GoalDefinition> = {
-  defense: { stats: { def: 1 }, shares: true, channels: {} },
-  resistance: { stats: { res: 1 }, shares: true, channels: {} },
-  recharge: { stats: { rech: 1 }, channels: each('recharge', 0.25) },
+  defense: { lineWeights: { def: 1 }, shares: true, channels: {} },
+  resistance: { lineWeights: { res: 1 }, shares: true, channels: {} },
+  recharge: { lineWeights: { rech: 1 }, channels: each('recharge', 0.25) },
   singleTargetDamage: {
-    stats: { dmg: 1, acc: 0.5, tohit: 0.5, rech: 0.5 },
+    lineWeights: { dmg: 1, acc: 0.5, tohit: 0.5, rech: 0.5 },
     channels: { 'singleTarget.output': 1, 'singleTarget.accuracy': 0.5, 'singleTarget.recharge': 0.5 },
   },
   aoeDamage: {
-    stats: { dmg: 1, acc: 0.5, tohit: 0.5, rech: 0.5 },
+    lineWeights: { dmg: 1, acc: 0.5, tohit: 0.5, rech: 0.5 },
     channels: { 'aoe.output': 1, 'aoe.accuracy': 0.5, 'aoe.recharge': 0.5 },
   },
   balancedDamage: {
-    stats: { dmg: 1, acc: 0.5, tohit: 0.5, rech: 0.5 },
+    lineWeights: { dmg: 1, acc: 0.5, tohit: 0.5, rech: 0.5 },
     channels: {
       'singleTarget.output': 0.5,
       'singleTarget.accuracy': 0.25,
@@ -80,23 +80,23 @@ const GOAL_DEFINITIONS: Record<GoalId | 'utility', GoalDefinition> = {
       'aoe.recharge': 0.25,
     },
   },
-  sustain: { stats: { hp: 1, regen: 1, heal: 1, absorb: 1 }, channels: { 'heal.output': 1, 'heal.recharge': 1 } },
-  endurance: { stats: { recov: 1, endmax: 1, endrdx: 1, enduse: 1 }, channels: each('endurance', 1) },
-  accuracy: { stats: { acc: 1, tohit: 1 }, channels: each('accuracy', 0.5) },
+  sustain: { lineWeights: { hp: 1, regen: 1, heal: 1, absorb: 1 }, channels: { 'heal.output': 1, 'heal.recharge': 1 } },
+  endurance: { lineWeights: { recov: 1, endmax: 1, endrdx: 1, enduse: 1 }, channels: each('endurance', 1) },
+  accuracy: { lineWeights: { acc: 1, tohit: 1 }, channels: each('accuracy', 0.5) },
   control: {
-    stats: { rech: 0.25, acc: 0.25 },
+    lineWeights: { rech: 0.25, acc: 0.25 },
     channels: { 'control.output': 1, 'control.accuracy': 0.5, 'control.recharge': 0.5 },
   },
-  status: { stats: { mezres: 1, mezprot: 1, resx: 1 }, channels: {} },
-  movement: { stats: { run: 0.25, fly: 0.25, jumpspd: 0.25, jumph: 0.25 }, channels: {} },
+  status: { lineWeights: { mezres: 1, mezprot: 1, resx: 1 }, channels: {} },
+  movement: { lineWeights: { run: 0.25, fly: 0.25, jumpspd: 0.25, jumph: 0.25 }, channels: {} },
   // never offered: what the other powers' own slotting is for (a buff's strength, a debuff's)
-  utility: { stats: {}, channels: { 'other.output': 1 } },
+  utility: { lineWeights: {}, channels: { 'other.output': 1 } },
 };
 
 /** What a search's goals make each stat and channel worth. */
 export interface Weights {
-  stat: Map<string, number>; // stat key -> worth of one unit gained
-  statLoss: Map<string, number>; // stat key -> worth of one unit lost (never less than a gain's)
+  lineWorth: Map<string, number>; // stat key -> worth of one unit gained
+  lineLossWorth: Map<string, number>; // stat key -> worth of one unit lost (never less than a gain's)
   unit: Map<string, number>; // stat key -> the size of one typical bonus (stats without one are absent)
   channel: Map<Channel, number>; // channel -> worth of one unit gained
   channelLoss: Map<Channel, number>; // channel -> worth of one unit lost
@@ -111,13 +111,13 @@ export interface Weights {
  * The group of builds a character's weights come from: its archetype's, or every build's when the
  * archetype has too few (Kheldians, Arachnos).
  *
- * @param stats The build statistics.
+ * @param buildStatistics The build statistics.
  * @param classKey The archetype's internal name ('Class_Blaster').
  * @return The group.
  */
-export function groupFor(stats: FinderStats, classKey: string): FinderGroup {
-  const own = stats.groups[classKey];
-  return own && own.n >= stats.minGroup ? own : (stats.groups['all'] ?? { n: 0, stats: {} });
+export function groupFor(buildStatistics: FinderStatistics, classKey: string): FinderGroup {
+  const own = buildStatistics.groups[classKey];
+  return own && own.n >= buildStatistics.minGroup ? own : (buildStatistics.groups['all'] ?? { n: 0, stats: {} });
 }
 
 /**
@@ -168,14 +168,14 @@ function borrowedUnit(key: string, unit: Map<string, number>, baseToHit: number)
  *    by that part alone, so what the search did not name only orders the results.
  *
  * @param gd Game data.
- * @param stats The build statistics.
+ * @param buildStatistics The build statistics.
  * @param classKey The archetype's internal name.
  * @param q The search.
  * @return The weights.
  */
-export function weightsFor(gd: GameData, stats: FinderStats, classKey: string, q: FinderQuery): Weights {
-  const group = groupFor(stats, classKey);
-  const all = stats.groups['all']?.stats ?? {};
+export function weightsFor(gd: GameData, buildStatistics: FinderStatistics, classKey: string, q: FinderQuery): Weights {
+  const group = groupFor(buildStatistics, classKey);
+  const all = buildStatistics.groups['all']?.stats ?? {};
   const unit = new Map<string, number>();
   for (const key of new Set([...Object.keys(all), ...Object.keys(group.stats)])) {
     const u = group.stats[key]?.unit || all[key]?.unit;
@@ -189,25 +189,25 @@ export function weightsFor(gd: GameData, stats: FinderStats, classKey: string, q
   }
 
   // the name a goal knows each stat by, and how many stats share one bonus
-  const goalStat = (key: string): string | undefined => {
+  const weightKey = (key: string): string | undefined => {
     const family = familyOf(key);
     if (family === 'dmg') return damageKind(gd, key);
     return family === 'max' ? undefined : family === key ? key : family;
   };
   const inFamily = new Map<string, number>();
   for (const key of unit.keys()) {
-    const g = goalStat(key);
+    const g = weightKey(key);
     if (g) inFamily.set(g, (inFamily.get(g) ?? 0) + 1);
   }
   const spread = (name: string): number => (name === 'def' || name === 'res' ? 0.5 : 1 / (inFamily.get(name) ?? 1));
   const topShare = new Map<string, number>();
   for (const key of unit.keys()) {
-    const g = goalStat(key);
+    const g = weightKey(key);
     if (g) topShare.set(g, Math.max(topShare.get(g) ?? 0, group.stats[key]?.share ?? 0));
   }
   const part = (definition: GoalDefinition, key: string): number => {
-    const name = goalStat(key);
-    const p = name ? (definition.stats[name] ?? 0) : 0;
+    const name = weightKey(key);
+    const p = name ? (definition.lineWeights[name] ?? 0) : 0;
     if (!p) return 0;
     const top = topShare.get(name!) ?? 0;
     const byShare = definition.shares && top > 0 ? Math.max(SHARE_FLOOR, (group.stats[key]?.share ?? 0) / top) : 1;
@@ -219,21 +219,21 @@ export function weightsFor(gd: GameData, stats: FinderStats, classKey: string, q
     importance: IMPORTANCE[g.importance],
   }));
   const definitions = Object.values(GOAL_DEFINITIONS);
-  const stat = new Map<string, number>();
-  const statLoss = new Map<string, number>();
+  const lineWorth = new Map<string, number>();
+  const lineLossWorth = new Map<string, number>();
   const asked = new Map<string, number>();
   const askedChannel = new Map<Channel, number>();
   for (const key of unit.keys()) {
     const most = Math.max(0, ...definitions.map((d) => part(d, key)));
     let named = 0;
     for (const c of chosen) named += c.importance * part(c.definition, key);
-    if (q.main?.stat === key) named += MAIN_WEIGHT;
+    if (q.main?.lineKey === key) named += MAIN_WEIGHT;
     if (q.extra.includes(key)) named += EXTRA_WEIGHT;
     if (named) asked.set(key, named);
     const w = BASELINE * most + named;
     if (!w) continue;
-    stat.set(key, w);
-    statLoss.set(key, Math.max(w, LOSS_WEIGHT * most));
+    lineWorth.set(key, w);
+    lineLossWorth.set(key, Math.max(w, LOSS_WEIGHT * most));
   }
   const channel = new Map<Channel, number>();
   const channelLoss = new Map<Channel, number>();
@@ -267,5 +267,5 @@ export function weightsFor(gd: GameData, stats: FinderStats, classKey: string, q
   const channelUnit = Object.fromEntries(
     ROLES.flatMap((r) => ASPECTS.map((a) => [`${r}.${a}`, a === 'output' ? outUnit[r] : aspectUnit[a]])),
   ) as Record<Channel, number>;
-  return { stat, statLoss, unit, channel, channelLoss, channelUnit, asked, askedChannel };
+  return { lineWorth, lineLossWorth, unit, channel, channelLoss, channelUnit, asked, askedChannel };
 }

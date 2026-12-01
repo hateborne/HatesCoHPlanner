@@ -585,9 +585,9 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
     if (bp.bb && rel > 4) out.boosters = rel - 4;
     return out;
   };
-  // Mids' StatInclude, by entry key: applied once the build is put together (applyStats), since a
+  // Mids' StatInclude, by entry key: applied once the build is put together (applyIncluded), since a
   // power's default can depend on the rest of the build
-  const stats = new Map<string, boolean>();
+  const included = new Map<string, boolean>();
   const toSlots = (p: MbdPower, where: string): Slot[] =>
     p.SlotEntries.map((s) => ({ level: Math.max(0, s.Level - 1), enh: toEnh(s.Enhancement, where) }));
   /**
@@ -669,7 +669,7 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
       }
       used.add(index);
       build.picks[index] = { power: pid, level, slots: toSlots(p, name) };
-      if (typeof p.StatInclude === 'boolean') stats.set(`pick:${index}`, p.StatInclude);
+      if (typeof p.StatInclude === 'boolean') included.set(`pick:${index}`, p.StatInclude);
     } else {
       seen.add(pid);
       const j = ref ? ref.powers.findIndex((x, k) => k >= sched.length && x === pid) : -1;
@@ -684,7 +684,7 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
       build.granted[pid] = { slots: mergedSlots(p, refG, own?.slots ?? [], counted?.slots, name) };
       if (refG) {
         if (own?.on !== undefined) build.granted[pid]!.on = own.on; // the link's switch, as for picks
-      } else if (typeof p.StatInclude === 'boolean') stats.set(`grant:${pid}`, p.StatInclude);
+      } else if (typeof p.StatInclude === 'boolean') included.set(`grant:${pid}`, p.StatInclude);
     }
   });
   if (from) {
@@ -716,7 +716,7 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
       if (from.respecTo !== undefined) build.respecTo = from.respecTo;
     }
   }
-  applyStats(gd, build, stats);
+  applyIncluded(gd, build, included);
   return { build, warnings: warn };
 }
 
@@ -752,9 +752,9 @@ const sameSlots = (a: MbdPower, b: MbdPower): boolean =>
  *
  * @param gd Game data.
  * @param build The imported build (changed in place).
- * @param stats StatInclude by entry key ('pick:<index>' / 'grant:<powerId>').
+ * @param included StatInclude by entry key ('pick:<index>' / 'grant:<powerId>').
  */
-function applyStats(gd: GameData, build: Build, stats: Map<string, boolean>): void {
+function applyIncluded(gd: GameData, build: Build, included: Map<string, boolean>): void {
   const setOn = (key: string, on: boolean | undefined) => {
     const [kind, raw] = key.split(':');
     const n = Number(raw);
@@ -773,8 +773,8 @@ function applyStats(gd: GameData, build: Build, stats: Map<string, boolean>): vo
     for (const g of exclusiveGroups(counted)) {
       let kept = false;
       for (const e of g) {
-        if (!(stats.get(e.key) ?? defaults.get(e.key))) continue;
-        if (kept) stats.set(e.key, false);
+        if (!(included.get(e.key) ?? defaults.get(e.key))) continue;
+        if (kept) included.set(e.key, false);
         kept = true;
       }
     }
@@ -782,7 +782,7 @@ function applyStats(gd: GameData, build: Build, stats: Map<string, boolean>): vo
     // a build the rules can't read yet: per-power defaults below, and checkBuild decides later
   }
   const at = gd.core.archetypes.find((a) => a.id === build.at);
-  for (const [key, on] of stats) {
+  for (const [key, on] of included) {
     const pid = powerOf(key);
     // a pet upgrade keeps its default (on): Mids leaves clicks out of its stats, upgrades included,
     // and its switch says nothing about the pets
@@ -1259,7 +1259,7 @@ async function mxdzToMbd(
   for (let i = 0; i <= nPowers; i++) {
     let powerName = '';
     let level = -1;
-    let stat = false;
+    let included = false;
     let unknown = false;
     const si = qualified ? -2 : r.i32();
     const pname = qualified ? r.netString() : '';
@@ -1270,7 +1270,7 @@ async function mxdzToMbd(
       unknown = pid === undefined;
       if (pid !== undefined) knownPids.add(pid);
       level = r.i8() + 1;
-      stat = r.bool();
+      included = r.bool();
       if (hasProc) r.bool(); // ProcInclude
       r.i32(); // VariableValue
       if (hasInherent) r.i32(); // InherentSlotsUsed
@@ -1297,7 +1297,7 @@ async function mxdzToMbd(
     // as importMbd does: past the picks, an unknown power with no enhancements is one the game
     // grants that Mids names its own way (Afterburner) or the data lacks (Fast_Snipe), or one the
     // planner doesn't plan (Incarnate powers): nothing is lost, so it is left out without a warning
-    const entry: MbdPower = { PowerName: powerName, Level: level, StatInclude: stat, SlotEntries: slots };
+    const entry: MbdPower = { PowerName: powerName, Level: level, StatInclude: included, SlotEntries: slots };
     if (unknown)
       lost.push({
         entry,

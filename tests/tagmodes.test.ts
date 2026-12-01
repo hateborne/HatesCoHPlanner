@@ -18,13 +18,13 @@ function info(
   gd: GameData,
   classKey: string,
   power: string | Power,
-): { stats: Record<string, string>; lines: string[] } {
+): { figures: Record<string, string>; lines: string[] } {
   const at = gd.archetypeByName.get(classKey.toLowerCase());
   const p = typeof power === 'string' ? gd.powerByName.get(power.toLowerCase()) : power;
   if (!at || !p) throw new Error(`no ${classKey} or ${String(power)}`);
   const pi = powerInfo(gd, at, p, L50, null);
   return {
-    stats: Object.fromEntries(pi.stats.map((r) => [r.label, segText(r.value)])),
+    figures: Object.fromEntries(pi.figures.map((r) => [r.label, segText(r.value)])),
     lines: pi.effects.map((e) => [segText(e.line), ...e.notes.map(segText)].join(' / ')),
   };
 }
@@ -61,9 +61,9 @@ describe('tag modes on Homecoming', () => {
   const gd = loadData('i28p4');
 
   it('lists a Fiery Embrace group of chance 0 with its note, its damage left out of the total', () => {
-    const { stats, lines } = info(gd, 'Class_Tanker', 'Tanker_Melee.War_Mace.Clobber');
+    const { figures, lines } = info(gd, 'Class_Tanker', 'Tanker_Melee.War_Mace.Clobber');
     expect(lines).toContain('69.42 fire damage on target / Only using Fiery Embrace');
-    expect(stats['Average Damage:']).toBe('154.27'); // the smashing hit alone, as before
+    expect(figures['Average Damage:']).toBe('154.27'); // the smashing hit alone, as before
   });
 
   it("lists each Dual Pistols ammo's groups with its note", () => {
@@ -95,13 +95,13 @@ describe('tag modes on Homecoming', () => {
   });
 
   it("gives ASTeamCrit its note and a chance of 0 (the client's chance table has no entry for it)", () => {
-    const { stats, lines } = info(gd, 'Class_Stalker', 'Stalker_Melee.Brawling.Crushing_Uppercut');
+    const { figures, lines } = info(gd, 'Class_Stalker', 'Stalker_Melee.Brawling.Crushing_Uppercut');
     expect(lines).toContain(
       '0.00% chance for 176.85 smashing damage on target / Chance increases the more allies are nearby',
     );
     expect(lines.filter((l) => l.includes('allies'))).toHaveLength(1);
     // the total keeps the group's own 0.07: 3.18 x 55.6117 x (1 + 0.07)
-    expect(stats['Average Damage:']).toBe('189.22');
+    expect(figures['Average Damage:']).toBe('189.22');
   });
 
   it("reads only a line's own group's chance: a mode's parent group lends its sub-groups none", () => {

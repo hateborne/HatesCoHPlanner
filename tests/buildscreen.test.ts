@@ -154,19 +154,19 @@ describe('totals sections', () => {
     const LINK =
       'eJwdzMtOwkAAQNE71BmeIowUCgq0WCwVW-y6nX_T-Ds-EhUXJkYTF8b_MUaJojI5yV1eIQTSBe_egGKtRVT63mSlRbT1ucmHFpF61yI6L4ClESiBokKFGjXOCgfujERJGjRo0iTjxpRRZVq08FmQcWuqqCo-AQGLf9emjqrTocM-I0acFtvwm-_AW9jGaaPRvIa7sM5dlEuXLh4eIT95D6dHSMyF6aP6DBjYjc9LuAdf-RA1JCSyYi7NmNKYgOd0gppwYCVkPKVT5JRDK-ExnSFnxBxZD-kcOefYSrgyKazyE-APA8cpuQ';
     const build = await decodeShare(LINK);
-    const t = computeTotals(gd, new BuildRules(gd, build), build);
-    const g = t.setGroups.find((x) => x.set.dn === 'Decimation')!;
+    const totals = computeTotals(gd, new BuildRules(gd, build), build);
+    const g = totals.setGroups.find((x) => x.set.dn === 'Decimation')!;
     expect(g.counts).toEqual([6]);
-    const stat = (label: string) => g.stats.find((s) => s.label === label)?.value ?? NaN;
-    expect(stat('Energy (Res)')).toBeCloseTo(0.015, 6);
-    expect(stat('Negative Energy (Res)')).toBeCloseTo(0.015, 6);
-    expect(stat('Mez (Res)')).toBeCloseTo(0.1, 6); // 2.5% at (2) + 7.5% at (6)
-    expect(stat('Max HP')).toBeCloseTo(0.01125, 4);
+    const figure = (label: string) => g.figures.find((s) => s.label === label)?.value ?? NaN;
+    expect(figure('Energy (Res)')).toBeCloseTo(0.015, 6);
+    expect(figure('Negative Energy (Res)')).toBeCloseTo(0.015, 6);
+    expect(figure('Mez (Res)')).toBeCloseTo(0.1, 6); // 2.5% at (2) + 7.5% at (6)
+    expect(figure('Max HP')).toBeCloseTo(0.01125, 4);
   });
   it('reads perception bonuses as a share of the base radius', () => {
     const build = tanker(base);
-    const t = computeTotals(gd, new BuildRules(gd, build), build);
-    expect(t.perception).toBeCloseTo(500 * (1 + (t.lines.get('perc')?.value ?? 0)), 6);
-    expect(t.speeds.run).toBeGreaterThanOrEqual(1);
+    const totals = computeTotals(gd, new BuildRules(gd, build), build);
+    expect(totals.perception).toBeCloseTo(500 * (1 + (totals.lines.get('perc')?.value ?? 0)), 6);
+    expect(totals.speeds.run).toBeGreaterThanOrEqual(1);
   });
 });

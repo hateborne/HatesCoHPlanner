@@ -55,7 +55,7 @@ function info(build: Build, power: string, enh: Map<number, number> | null = new
     damageBoost(serverGd, rules, L50),
   );
   return {
-    rows: Object.fromEntries(pi.stats.map((r) => [r.label, segText(r.value)])),
+    rows: Object.fromEntries(pi.figures.map((r) => [r.label, segText(r.value)])),
     lines: pi.effects.map((e) => segText(e.line)),
     numbers: pi.numbers,
   };
@@ -209,7 +209,7 @@ describe('powerInfo with damage boosts', () => {
       const boosted = info(build, name);
       const bare = powerInfo(gd, at, gd.powerByName.get(name.toLowerCase())!, L50, new Map());
       expect(boosted.lines, name).toEqual(bare.effects.map((e) => segText(e.line)));
-      expect(boosted.rows, name).toEqual(Object.fromEntries(bare.stats.map((r) => [r.label, segText(r.value)])));
+      expect(boosted.rows, name).toEqual(Object.fromEntries(bare.figures.map((r) => [r.label, segText(r.value)])));
       expect(boosted.numbers.heal, name).toEqual(bare.numbers.heal);
     }
   });

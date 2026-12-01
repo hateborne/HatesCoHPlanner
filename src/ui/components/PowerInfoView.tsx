@@ -130,10 +130,10 @@ export function useInfoFiles(gd: GameData): readonly [unknown, unknown] {
 export function InfoBlocks({ info, bonus: wanted }: { info: PowerInfo; bonus?: boolean }) {
   const bonus =
     !!wanted &&
-    ([...info.stats, ...info.target].some((r) => r.bonus !== undefined) ||
+    ([...info.figures, ...info.target].some((r) => r.bonus !== undefined) ||
       info.effects.some((e) => e.bonus !== undefined));
   const blocks: ReactNode[] = [];
-  if (info.stats.length) blocks.push(<Rows key="s" rows={info.stats} bonus={bonus} />);
+  if (info.figures.length) blocks.push(<Rows key="s" rows={info.figures} bonus={bonus} />);
   if (info.target.length) blocks.push(<Rows key="t" rows={info.target} bonus={bonus} />);
   if (info.effects.length) {
     blocks.push(

@@ -9,7 +9,7 @@
  * judged at the build's last level, whatever exemplar level it is set to show (FinderBase).
  */
 import type { GameData } from '../../data/gamedata.ts';
-import type { FinderStats } from '../../data/finderStats.ts';
+import type { FinderStatistics } from '../../data/finderstatistics.ts';
 import { DEFAULT_SERVER } from '../../data/servers.ts';
 import type { BoostSet, Power } from '../../data/types.ts';
 import type { Build, Slot, SlottedEnh } from '../build.ts';
@@ -66,7 +66,7 @@ export interface FinderResult {
 /** A search's inputs. */
 export interface FinderInput {
   gd: GameData; // the build's game data
-  stats: FinderStats; // the build statistics
+  buildStatistics: FinderStatistics; // the build statistics
   build: Build; // the build as the planner holds it
   kept?: readonly Swap[]; // swaps kept so far: the search ranks against the build with them in
   query: FinderQuery; // what to look for
@@ -78,12 +78,12 @@ export interface FinderInput {
  *
  * @param gd The build's game data.
  * @param build The build.
- * @param stats The build statistics, or null when they did not load.
+ * @param buildStatistics The build statistics, or null when they did not load.
  * @return Null when it can, else a sentence for the player.
  */
-export function finderProblem(gd: GameData, build: Build, stats: FinderStats | null): string | null {
+export function finderProblem(gd: GameData, build: Build, buildStatistics: FinderStatistics | null): string | null {
   if (gd.server !== DEFAULT_SERVER) return 'The set finder covers Homecoming builds only for now.';
-  if (!stats || stats.dataVersion !== build.dataVersion)
+  if (!buildStatistics || buildStatistics.dataVersion !== build.dataVersion)
     return "The set finder has no build statistics for this build's game version yet.";
   return null;
 }
@@ -153,8 +153,8 @@ interface Found {
  *   screen can spread the work over frames, and returns the result.
  */
 export function* searchSwaps(input: FinderInput): Generator<number, FinderResult, void> {
-  const { gd, stats, build, query: q } = input;
-  const problem = finderProblem(gd, build, stats) ?? queryProblem(q);
+  const { gd, buildStatistics, build, query: q } = input;
+  const problem = finderProblem(gd, build, buildStatistics) ?? queryProblem(q);
   if (problem) return { swaps: [], considered: 0, stale: [], problem };
 
   const ownRules = new BuildRules(gd, build);
@@ -170,11 +170,11 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
   const pending = applySwaps(build, kept);
   const rules = kept.length ? ownRules.reslotted(pending) : ownRules;
   const base = new FinderBase(gd, rules, pending);
-  const weights = weightsFor(gd, stats, base.at.n, q);
+  const weights = weightsFor(gd, buildStatistics, base.at.n, q);
   const scorer = new Scorer(
     base,
     weights,
-    needsFor(stats.needs, [base.at.n, gd.powerset(build.primary).n, gd.powerset(build.secondary).n]),
+    needsFor(buildStatistics.needs, [base.at.n, gd.powerset(build.primary).n, gd.powerset(build.secondary).n]),
   );
   const originIndex = gd.core.origins.findIndex((o) => o.id === build.origin);
   const [lo, hi] = depthRange(q.main?.depth);
@@ -354,7 +354,7 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
       if (q.main) {
         // the wanted bonus must really arrive: the stat rises under its cap, through a bonus of the
         // asked depth that this swap newly earns and the rule of five still counts
-        if (!(base.cappedChange(q.main.stat, scored.lines.get(q.main.stat) ?? 0) > 1e-9)) continue;
+        if (!(base.cappedChange(q.main.lineKey, scored.lines.get(q.main.lineKey) ?? 0) > 1e-9)) continue;
         const earns = (o: MainOption) =>
           o.letter !== undefined ? chosen.some((c) => c.letter === o.letter) : have.size < o.min && count >= o.min;
         if (!mainsOf(set).some((o) => earns(o) && o.bonus.some((id) => (scored.counted.get(id) ?? 0) > 0))) continue;

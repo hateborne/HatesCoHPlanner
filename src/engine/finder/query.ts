@@ -69,7 +69,7 @@ export interface PowerPick {
 export interface FinderQuery {
   goals: GoalPick[]; // up to MAX_GOALS rows, each goal once; rows without a goal are not searched for (chosenGoals)
   tags: SetTag[]; // kinds of sets beyond uncommon and rare
-  main?: { stat: string; depth: Depth }; // a bonus every result must add (a totals line key: 'rech', 'def.03')
+  main?: { lineKey: string; depth: Depth }; // a bonus every result must add (a totals line key: 'rech', 'def.03')
   // up to MAX_EXTRA more bonuses the search names: they weigh in the ranking, and a gain in one is
   // a gain in what was asked for (Weights.asked)
   extra: string[];

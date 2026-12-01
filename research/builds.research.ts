@@ -6,7 +6,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'vitest';
-import type { FinderNeed, FinderStats } from '../src/data/finderStats.ts';
+import type { FinderNeed, FinderStatistics } from '../src/data/finderstatistics.ts';
 import { serverById } from '../src/data/servers.ts';
 import { checkBuild } from '../src/engine/validate.ts';
 import { ImportProblem } from '../src/io/importproblem.ts';
@@ -46,7 +46,7 @@ describe('build research', () => {
       return o;
     };
 
-    const run: Omit<Run, 'stats' | 'facts'> = {
+    const run: Omit<Run, 'buildStatistics' | 'facts'> = {
       generated: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
       mbd: items.filter((i) => i.kind === 'mbd').length,
       codes: items.filter((i) => i.kind === 'code').length,
@@ -132,8 +132,8 @@ describe('build research', () => {
     if (!facts.length) throw new Error('no builds could be counted: check what HCP_BUILD_CORPUS names');
 
     const classKeyOf = (id: number) => gd.archetype(id).n;
-    const groups: FinderStats['groups'] = { all: summarize(facts, offerOf) };
-    const needs: FinderStats['needs'] = {};
+    const groups: FinderStatistics['groups'] = { all: summarize(facts, offerOf) };
+    const needs: FinderStatistics['needs'] = {};
     const protection = (key: string) => key.startsWith('mezprot.');
     const keepNeeds = (name: string, n: Record<string, FinderNeed>) => {
       if (Object.keys(n).length) needs[name] = n;
@@ -145,7 +145,7 @@ describe('build research', () => {
     for (const [name, list] of groupBy(facts, (f) => [gd.powerset(f.primary).n, gd.powerset(f.secondary).n])) {
       if (list.length >= MIN_GROUP) keepNeeds(name, needsOf(list, protection));
     }
-    const stats: FinderStats = {
+    const buildStatistics: FinderStatistics = {
       v: 1,
       dataVersion: version,
       builds: facts.length,
@@ -158,10 +158,10 @@ describe('build research', () => {
 
     const statisticsDirectory = join(process.cwd(), 'public', 'data', 'finder');
     mkdirSync(statisticsDirectory, { recursive: true });
-    writeFileSync(join(statisticsDirectory, 'stats.json'), `${JSON.stringify(stats, null, 1)}\n`, 'utf-8');
+    writeFileSync(join(statisticsDirectory, 'stats.json'), `${JSON.stringify(buildStatistics, null, 1)}\n`, 'utf-8');
     writeFileSync(
       join(process.cwd(), 'pipeline', 'report-finder.md'),
-      reportText(gd, { ...run, facts, stats }),
+      reportText(gd, { ...run, facts, buildStatistics }),
       'utf-8',
     );
     console.log(`build research: ${facts.length} builds counted of ${items.length} read`);

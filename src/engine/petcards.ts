@@ -1,6 +1,6 @@
 /**
  * The Pets and Minions cards of the totals: each kind of real pet a build's powers make at a level
- * (Mastermind henchmen, Phantom Army, a patron pool's summon), with its stats (petstats.ts), its
+ * (Mastermind henchmen, Phantom Army, a patron pool's summon), with its totals (pettotals.ts), its
  * attacks and what its other powers do.
  *
  * What the game does, and the planner follows:
@@ -17,8 +17,8 @@
  *   mod in its power's order: Upgrade Equipment revokes an Enforcer's Maneuvers and grants it back.
  *   An upgrade switched off in the overview (they start on) applies to no pet. A grant that needs a
  *   meter of the pet's (a Grave Knight's rage) is shown with its condition.
- * - A pet's stats count what lands on it: its own powers, the other pets' and the creator's that
- *   reach it, and the build's pet aura IOs (petstats.ts). The pets that cast on the others are those
+ * - A pet's totals count what lands on it: its own powers, the other pets' and the creator's that
+ *   reach it, and the build's pet aura IOs (pettotals.ts). The pets that cast on the others are those
  *   the build keeps out for sure: not a temporary one (Gang War's posse), a maybe or one made from a
  *   fallen henchman.
  */
@@ -26,7 +26,7 @@ import type { GameData } from '../data/gamedata.ts';
 import type { Archetype, Effect, HenchmenFile, AttribMod, PetKind, PetMake, Power } from '../data/types.ts';
 import type { Build } from './build.ts';
 import { powerStrength } from './enhance.ts';
-import { petStats, type FieldPet, type OwnerPower, type PetStatsInput } from './petstats.ts';
+import { petTotals, type FieldPet, type OwnerPower, type PetTotalsInput } from './pettotals.ts';
 import { powerInfo, prettyDuration, type BaseAndEnhanced, type InfoEffect, type RunAs } from './powerinfo.ts';
 import { aimedAt, nobody, withModes, withOwner, withProps } from './context.ts';
 import { evalRequires, type EvalContext } from './requires.ts';
@@ -79,7 +79,7 @@ export interface PetCard {
   level: number; // 0-based level it runs at
   run: RunAs; // the class its powers run with, for their power info
   strength: Map<number, number>; // its summon's enhancement strength by attribute (every pet power has it)
-  stats: Totals; // its stats, as the totals pane reads a character's
+  totals: Totals; // its totals, as the totals pane reads a character's
   attacks: PetAttack[];
   powers: PetPowerLines[];
 }
@@ -214,7 +214,7 @@ function petCtxOf(
 ): EvalContext {
   const isClass = (name: string) => name.startsWith('arch') || name.startsWith('rank') || name === 'class';
   const pet = nobody((name) => (isClass(name) ? classKey : name === 'level' ? level + 1 : 0));
-  // until a card aims it (petStats: at the pet itself, or at another), its powers land on a foe
+  // until a card aims it (petTotals: at the pet itself, or at another), its powers land on a foe
   const run = withModes(aimedAt(pet, { type: 'critter', isSource: false }), (name) => {
     const n = name.toLowerCase();
     return modes.has(n) || (n.startsWith('k') && modes.has(n.slice(1)));
@@ -303,8 +303,8 @@ export function petEntries(
   const rows = new Map<string, { entry: PetEntry; variants: Variant[] }>();
   // what every card's stats read, worked out when the first card is: the build's pets, the
   // creator's running powers and its pet aura IOs
-  let input: PetStatsInput | null = null;
-  const inputOf = (): PetStatsInput =>
+  let input: PetTotalsInput | null = null;
+  const inputOf = (): PetTotalsInput =>
     (input ??= {
       gd,
       file,
@@ -603,7 +603,7 @@ function upgradedPowers(
 }
 
 /**
- * One pet's card: its stats (petstats.ts) and, through the power info run as the pet, its attacks
+ * One pet's card: its stats (pettotals.ts) and, through the power info run as the pet, its attacks
  * and what its other powers do.
  *
  * @param gd Game data.
@@ -620,13 +620,13 @@ function card(
   at: Archetype,
   v: Variant,
   level: number,
-  input: PetStatsInput,
+  input: PetTotalsInput,
 ): PetCard {
   const classKey = classOf(at, v);
   const run: RunAs = { classKey, creator: at.n };
   const name = v.kind.dn || v.e.power.dn;
   const own = [...v.powers.powers.values()];
-  const stats = petStats(input, {
+  const totals = petTotals(input, {
     key: v.key,
     name,
     classKey,
@@ -688,7 +688,7 @@ function card(
     level,
     run,
     strength: v.strength,
-    stats,
+    totals,
     attacks,
     powers: others,
   };

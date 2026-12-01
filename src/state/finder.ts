@@ -5,7 +5,7 @@
  * rest, and the build the planner holds only changes when the player applies the kept swaps.
  */
 import { create } from 'zustand';
-import { loadFinderStats, type FinderStats } from '../data/finderStats.ts';
+import { loadFinderStatistics, type FinderStatistics } from '../data/finderstatistics.ts';
 import { loadRecipes, type RecipeData } from '../data/recipes.ts';
 import { dataRoot, DEFAULT_SERVER, serverById } from '../data/servers.ts';
 import type { Build } from '../engine/build.ts';
@@ -24,7 +24,7 @@ const SLICE_MS = 12;
 
 /** The set finder's store. */
 export interface FinderStore {
-  stats: FinderStats | null; // the build statistics, once downloaded
+  buildStatistics: FinderStatistics | null; // the build statistics, once downloaded
   loading: boolean; // the statistics are on their way
   problem: string | null; // why the finder can't work on this build, in plain words
   query: FinderQuery; // the search as the form holds it
@@ -221,10 +221,10 @@ export const useFinder = create<FinderStore>((set, get) => {
    */
   const rank = (query: FinderQuery): void => {
     const { gd, build } = useStore.getState();
-    const { stats, kept } = get();
-    if (!gd || !build || !stats) return;
+    const { buildStatistics, kept } = get();
+    if (!gd || !build || !buildStatistics) return;
     const run = ++searchRun;
-    const steps = searchSwaps({ gd, stats, build, kept, query });
+    const steps = searchSwaps({ gd, buildStatistics, build, kept, query });
     running = query;
     set({ progress: 0, note: null });
     const slice = (): void => {
@@ -278,7 +278,7 @@ export const useFinder = create<FinderStore>((set, get) => {
   };
 
   return {
-    stats: null,
+    buildStatistics: null,
     loading: false,
     problem: null,
     query: EMPTY_QUERY,
@@ -305,7 +305,7 @@ export const useFinder = create<FinderStore>((set, get) => {
     prepare() {
       const { gd, build, server } = useStore.getState();
       if (!gd || !build) return;
-      const known = get().stats;
+      const known = get().buildStatistics;
       if (known) {
         set({ problem: finderProblem(gd, build, known) });
         return;
@@ -318,10 +318,14 @@ export const useFinder = create<FinderStore>((set, get) => {
         return;
       }
       set({ loading: true, problem: null });
-      loadFinderStats(dataRoot(s, import.meta.env.BASE_URL))
-        .then((stats) => {
+      loadFinderStatistics(dataRoot(s, import.meta.env.BASE_URL))
+        .then((buildStatistics) => {
           const now = useStore.getState();
-          set({ stats, loading: false, problem: now.gd && now.build ? finderProblem(now.gd, now.build, stats) : null });
+          set({
+            buildStatistics,
+            loading: false,
+            problem: now.gd && now.build ? finderProblem(now.gd, now.build, buildStatistics) : null,
+          });
         })
         .catch((e: unknown) => {
           console.warn('set finder: statistics did not load', e);

@@ -13,7 +13,7 @@ import { isPieceGlobal } from '../src/engine/setbonus.ts';
 import { bonusLines, computeTotals } from '../src/engine/totals.ts';
 
 /** A stat line's value by its totals key ('def.03', 'rech', 'mezprot.Knock'). */
-export type StatMap = Record<string, number>;
+export type LineValues = Record<string, number>;
 
 /** One set in one power of a build. */
 export interface SetUse {
@@ -29,11 +29,11 @@ export interface BuildFacts {
   picks: number; // powers picked
   slots: number; // enhancement slots in the build
   filled: number; // slots holding an enhancement
-  totals: StatMap; // the build's totals, after caps
-  fromBonus: StatMap; // what its set bonuses add (2 or more pieces; rule-of-5 copies left out)
-  spend: StatMap; // the same bonuses counted in typical bonuses (bonusSpend), by stat
-  fromGlobal: StatMap; // what its unique pieces' own globals add
-  fromIo: StatMap; // everything its enhancements add: bonuses, globals and pieces' own effects
+  totals: LineValues; // the build's totals, after caps
+  fromBonus: LineValues; // what its set bonuses add (2 or more pieces; rule-of-5 copies left out)
+  spend: LineValues; // the same bonuses counted in typical bonuses (bonusSpend), by stat
+  fromGlobal: LineValues; // what its unique pieces' own globals add
+  fromIo: LineValues; // everything its enhancements add: bonuses, globals and pieces' own effects
   sets: SetUse[]; // every set in every power, single pieces included
   globals: number[]; // boost ids of the pieces whose global the build earns
   procs: number[]; // boost ids of slotted pieces with a chance effect
@@ -53,7 +53,7 @@ function isProc(boost: Power): boolean {
 }
 
 /** @return a + b, key by key. */
-function addInto(into: StatMap, key: string, value: number): void {
+function addInto(into: LineValues, key: string, value: number): void {
   if (value) into[key] = (into[key] ?? 0) + value;
 }
 
@@ -79,25 +79,25 @@ export function bonusContext(rules: BuildRules, level: number): EvalContext {
  */
 export function measure(gd: GameData, build: Build, offer: Offer): BuildFacts {
   const rules = new BuildRules(gd, build);
-  const t = computeTotals(gd, rules, build, undefined, 'travel');
-  const ctx = bonusContext(rules, t.level);
-  const entries = rules.entries().filter((e) => e.level <= t.level);
+  const computed = computeTotals(gd, rules, build, undefined, 'travel');
+  const ctx = bonusContext(rules, computed.level);
+  const entries = rules.entries().filter((e) => e.level <= computed.level);
 
-  const totals: StatMap = {};
-  for (const l of t.lines.values()) if (l.key !== 'def.base') totals[l.key] = l.capped;
+  const totals: LineValues = {};
+  for (const line of computed.lines.values()) if (line.key !== 'def.base') totals[line.key] = line.capped;
 
   // names computeTotals files an enhancement's contributions under: "Set (pieces)" for a set
   // bonus, the piece's own name for its global and for what the piece itself does
   const ioNames = new Set<string>();
-  const fromBonus: StatMap = {};
-  const fromGlobal: StatMap = {};
-  const spend: StatMap = {};
+  const fromBonus: LineValues = {};
+  const fromGlobal: LineValues = {};
+  const spend: LineValues = {};
   const globals = new Set<number>();
-  for (const bn of t.bonuses) {
+  for (const bn of computed.bonuses) {
     if (bn.suppressed) continue;
     ioNames.add(bn.global ? (bn.piece ?? bn.power).dn : `${bn.set.dn} (${bn.slotted})`);
     if (bn.global && bn.piece) globals.add(bn.piece.id);
-    const lines = bonusLines(gd, rules.at, bn, t.level, ctx);
+    const lines = bonusLines(gd, rules.at, bn, computed.level, ctx);
     for (const l of lines) addInto(bn.global ? fromGlobal : fromBonus, l.key, l.value);
     if (!bn.global) for (const [key, v] of Object.entries(bonusSpend(lines, offer.unit))) addInto(spend, key, v);
   }
@@ -136,10 +136,10 @@ export function measure(gd: GameData, build: Build, offer: Offer): BuildFacts {
     for (const [set, letters] of bySet) sets.push({ set, pieces: letters.size });
   }
 
-  const fromIo: StatMap = {};
-  for (const l of t.lines.values()) {
-    if (l.key === 'def.base') continue;
-    for (const s of l.sources) if (ioNames.has(s.name)) addInto(fromIo, l.key, s.value);
+  const fromIo: LineValues = {};
+  for (const line of computed.lines.values()) {
+    if (line.key === 'def.base') continue;
+    for (const s of line.sources) if (ioNames.has(s.name)) addInto(fromIo, line.key, s.value);
   }
 
   return {
@@ -157,7 +157,7 @@ export function measure(gd: GameData, build: Build, offer: Offer): BuildFacts {
     sets,
     globals: [...globals].sort((x, y) => x - y),
     procs: [...procs].sort((x, y) => x - y),
-    over5: t.bonusesOver5,
+    over5: computed.bonusesOver5,
     kinds,
     attuned,
     crafted,
@@ -187,8 +187,8 @@ export function signature(build: Build): string {
 
 /** What the game's set bonuses offer one archetype, stat by stat. */
 export interface Offer {
-  unit: StatMap; // the typical (median) size of one bonus in each stat
-  share: StatMap; // each stat's share of everything offered, counted in typical bonuses (sums to 1)
+  unit: LineValues; // the typical (median) size of one bonus in each stat
+  share: LineValues; // each stat's share of everything offered, counted in typical bonuses (sums to 1)
 }
 
 /** @return The middle value of a list (0 for an empty one). */
@@ -222,11 +222,11 @@ export function family(key: string): string {
  * @param unit The typical size of one bonus in each stat.
  * @return The spend by stat key; stats with no typical size are left out.
  */
-export function bonusSpend(lines: { key: string; value: number }[], unit: StatMap): StatMap {
+export function bonusSpend(lines: { key: string; value: number }[], unit: LineValues): LineValues {
   const counted = lines.filter((l) => unit[l.key] && l.value > 0);
   const inFamily = new Map<string, number>();
   for (const l of counted) inFamily.set(family(l.key), (inFamily.get(family(l.key)) ?? 0) + 1);
-  const out: StatMap = {};
+  const out: LineValues = {};
   for (const l of counted) out[l.key] = l.value / unit[l.key]! / inFamily.get(family(l.key))! / inFamily.size;
   return out;
 }
@@ -295,9 +295,9 @@ export function offerFor(gd: GameData, at: Archetype, level = 49): Offer {
   const sizes = new Map<string, number[]>();
   for (const lines of offered)
     for (const l of lines) if (l.value > 0) sizes.set(l.key, [...(sizes.get(l.key) ?? []), l.value]);
-  const unit: StatMap = {};
+  const unit: LineValues = {};
   for (const [key, list] of sizes) unit[key] = median(list);
-  const share: StatMap = {};
+  const share: LineValues = {};
   let all = 0;
   for (const lines of offered) {
     for (const [key, v] of Object.entries(bonusSpend(lines, unit))) {
