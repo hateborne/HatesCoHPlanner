@@ -71,11 +71,11 @@ describe('one piece of a set earns no set bonus', () => {
       [GLOBAL, 1, true],
       [GLOBAL, 1, true],
     ]);
-    const t = computeTotals(gd, rules, build);
+    const totals = computeTotals(gd, rules, build);
     // no set bonus at all: the set is not listed
-    expect(t.setGroups.find((g) => g.set.n === 'Luck_of_the_Gambler')).toBeUndefined();
+    expect(totals.setGroups.find((g) => g.set.n === 'Luck_of_the_Gambler')).toBeUndefined();
     // the piece's own effect still counts, under the piece's name: 2 x 7.5%
-    const recharge = t.lines.get('rech')!;
+    const recharge = totals.lines.get('rech')!;
     expect(recharge.value).toBeCloseTo(0.15, 6);
     const piece = 'Luck of the Gambler: Defense/Increased Global Recharge Speed';
     expect(recharge.sources.map((s) => s.name)).toEqual([piece, piece]);
@@ -140,9 +140,9 @@ describe('one piece of a set earns no set bonus', () => {
             ).toEqual(bon.map(() => boost));
             globalSets.add(set.n);
             const build = withPiece(power, boost);
-            const t = computeTotals(vd, new BuildRules(vd, build), build);
+            const totals = computeTotals(vd, new BuildRules(vd, build), build);
             expect(
-              t.setGroups.find((g) => g.set.id === set.id),
+              totals.setGroups.find((g) => g.set.id === set.id),
               `${vd.power(boost).n} alone`,
             ).toBeUndefined();
           }
@@ -166,8 +166,8 @@ describe('one piece of a set earns no set bonus', () => {
     put(build, 5, 'Pool.Leadership.Defense', 'F');
     put(build, 6, 'Pool.Flight.Combat_Flight', 'C');
     const rules = new BuildRules(gd, build);
-    const t = computeTotals(gd, rules, build);
-    const g = t.setGroups.find((x) => x.set.n === 'Luck_of_the_Gambler')!;
+    const totals = computeTotals(gd, rules, build);
+    const g = totals.setGroups.find((x) => x.set.n === 'Luck_of_the_Gambler')!;
     expect(g.counts).toEqual([3]);
     // the (2) and (3) bonuses of the one 3-piece power; the globals add no stat to the set
     const twoThree = earnedBonuses(gd, rules.entries()).filter((x) => x.set.n === 'Luck_of_the_Gambler' && !x.global);
@@ -175,10 +175,10 @@ describe('one piece of a set earns no set bonus', () => {
       'Set_Bonus.Set_Bonus.Improved_Regeneration_4',
       'Set_Bonus.Set_Bonus.Increased_Health_2',
     ]);
-    expect(g.stats.map((s) => s.label)).not.toContain('Recharge');
+    expect(g.figures.map((s) => s.label)).not.toContain('Recharge');
     // three globals (Combat Jumping, Weave, Maneuvers): 3 x 7.5%
-    expect(t.lines.get('rech')?.value).toBeCloseTo(0.225, 6);
-    expect(t.lines.get('regen')?.sources.map((s) => s.name)).toContain('Luck of the Gambler (3)');
+    expect(totals.lines.get('rech')?.value).toBeCloseTo(0.225, 6);
+    expect(totals.lines.get('regen')?.sources.map((s) => s.name)).toContain('Luck of the Gambler (3)');
   });
 });
 
@@ -205,17 +205,20 @@ describe('chance globals and list order', () => {
       level: P[4]!,
       slots: [{ level: P[4]!, enh: { boost: ga, ioLevel: 49 } }],
     };
-    const t = computeTotals(gd, new BuildRules(gd, build), build);
+    const totals = computeTotals(gd, new BuildRules(gd, build), build);
     // each global rolls its own 20% every 10 s for 100% resistance lasting 10.25 s: no standing value
-    const tp = t.lines.get('mezres.Teleport');
-    expect(tp?.value).toBe(0);
-    expect(tp?.sources).toEqual([]);
-    expect(tp?.chances?.map((c) => [c.name, Number(c.chance.toFixed(6)), c.value, c.duration])).toEqual([
+    const teleport = totals.lines.get('mezres.Teleport');
+    expect(teleport?.value).toBe(0);
+    expect(teleport?.sources).toEqual([]);
+    expect(teleport?.chances?.map((c) => [c.name, Number(c.chance.toFixed(6)), c.value, c.duration])).toEqual([
       ["Gladiator's Armor: Teleportation Protection, +Def(All)", 0.2, 1, 10.25],
       ['Shield Wall: Teleportation Protection, +Res(All)', 0.2, 1, 10.25],
     ]);
     // Shield Wall's standing +5% resistance to all damage still counts in full
-    expect(t.lines.get('res.00')?.sources.find((s) => s.name.startsWith('Shield Wall'))?.value).toBeCloseTo(0.05, 6);
+    expect(totals.lines.get('res.00')?.sources.find((s) => s.name.startsWith('Shield Wall'))?.value).toBeCloseTo(
+      0.05,
+      6,
+    );
   });
 
   it('lists every source, set and set bonus alphabetically', () => {
@@ -224,19 +227,19 @@ describe('chance globals and list order', () => {
     shieldWall(build, 4, 'Pool.Fighting.Weave', 'ABCDEF');
     put(build, 5, 'Pool.Leadership.Defense', 'ABF'); // Maneuvers' internal name
     shieldWall(build, 6, 'Pool.Fighting.Tough', 'AB');
-    const t = computeTotals(gd, new BuildRules(gd, build), build);
+    const totals = computeTotals(gd, new BuildRules(gd, build), build);
     const sorted = (xs: string[]) =>
       [...xs].sort((x, y) => x.localeCompare(y, 'en', { sensitivity: 'base', numeric: true }));
-    expect(t.setGroups.map((g) => g.set.dn)).toEqual(['Luck of the Gambler', 'Shield Wall']);
-    for (const g of t.setGroups)
+    expect(totals.setGroups.map((g) => g.set.dn)).toEqual(['Luck of the Gambler', 'Shield Wall']);
+    for (const g of totals.setGroups)
       expect(
-        g.stats.map((s) => s.label),
+        g.figures.map((s) => s.label),
         g.set.dn,
-      ).toEqual(sorted(g.stats.map((s) => s.label)));
+      ).toEqual(sorted(g.figures.map((s) => s.label)));
     let multi = 0;
-    for (const l of t.lines.values()) {
-      const names = l.sources.map((s) => s.name);
-      expect(names, l.key).toEqual(sorted(names));
+    for (const line of totals.lines.values()) {
+      const names = line.sources.map((s) => s.name);
+      expect(names, line.key).toEqual(sorted(names));
       if (new Set(names).size > 1) multi++;
     }
     expect(multi).toBeGreaterThan(0); // some line really mixes sources

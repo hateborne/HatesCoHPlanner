@@ -171,7 +171,7 @@ export function mainOptions(
   gd: GameData,
   set: BoostSet,
   vecs: BonusVecs,
-  main: { stat: string; depth: Depth },
+  main: { lineKey: string; depth: Depth },
 ): MainOption[] {
   const [lo, hi] = depthRange(main.depth);
   const out: MainOption[] = [];
@@ -180,7 +180,7 @@ export function mainOptions(
     const global = isPieceGlobal(b);
     const bonus = b.auto.filter((id) => {
       const power = gd.powerById.get(id);
-      return !!power && vecs.of(power, global).some((l) => l.key === main.stat && l.value > 0);
+      return !!power && vecs.of(power, global).some((l) => l.key === main.lineKey && l.value > 0);
     });
     if (!bonus.length) continue;
     if (!global) {

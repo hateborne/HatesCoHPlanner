@@ -50,7 +50,7 @@ const DEBUFF: Record<string, string> = {
  * @param key The totals line key.
  * @return "Smashing (Dmg Res)", "Ranged (Def)", "Knockback (Status Prot)", "Run Speed (Debuff Res)", "Recharge".
  */
-export function statLabel(gd: GameData, key: string): string {
+export function lineLabel(gd: GameData, key: string): string {
   const [family, rest = ''] = key.split('.');
   const named = (list: { dn: string }[]) => (list[Number(rest)]?.dn ?? rest).replace(/_/g, ' ');
   switch (family) {
@@ -85,7 +85,7 @@ const PLAIN = new Set(['hp', 'endmax', 'absorb', 'stealth', 'enduse', 'perc']);
  * @param signed Whether to put a plus sign on a gain.
  * @return "7.5%", "+30.1", "-4.00".
  */
-export function statAmount(key: string, value: number, signed = false): string {
+export function lineAmount(key: string, value: number, signed = false): string {
   const plain = PLAIN.has(key) || familyOf(key) === 'mezprot';
   const v = plain ? value : value * 100;
   const text = Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2);
@@ -122,7 +122,7 @@ const ASPECT_NAME: Record<Exclude<Aspect, 'output'>, string> = {
 export function warningText(gd: GameData, w: Warning): string {
   switch (w.kind) {
     case 'needDropped':
-      return `${statLabel(gd, w.stat)} falls from ${statAmount(w.stat, w.before)} to ${statAmount(w.stat, w.after)}, below the ${statAmount(w.stat, w.typical)} suggested for this build.`;
+      return `${lineLabel(gd, w.lineKey)} falls from ${lineAmount(w.lineKey, w.before)} to ${lineAmount(w.lineKey, w.after)}, below the ${lineAmount(w.lineKey, w.typical)} suggested for this build.`;
     case 'crippled': {
       const what = w.aspect === 'output' ? ROLE_OUTPUT[w.role] : ASPECT_NAME[w.aspect];
       const only = w.only ? ` It is the build's only ${ROLE_NAME[w.role]}.` : '';
@@ -135,9 +135,9 @@ export function warningText(gd: GameData, w: Warning): string {
     case 'overFive':
       return `The build already counts ${gd.powerById.get(w.bonus)?.dn ?? 'this bonus'} five times, so this copy adds nothing.`;
     case 'capLost':
-      return familyOf(w.stat) === 'def'
-        ? `${statLabel(gd, w.stat)} drops below the 45% soft cap.`
-        : `${statLabel(gd, w.stat)} drops below its cap.`;
+      return familyOf(w.lineKey) === 'def'
+        ? `${lineLabel(gd, w.lineKey)} drops below the 45% soft cap.`
+        : `${lineLabel(gd, w.lineKey)} drops below its cap.`;
   }
 }
 

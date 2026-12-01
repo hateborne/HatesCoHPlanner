@@ -242,7 +242,7 @@ under that name) is counted without it, at its full level.
 
 What it writes (both committed through a pull request, never edited by hand):
 
-- `public/data/finder/stats.json` (`FinderStats`, `src/data/finderStats.ts`): per archetype, how
+- `public/data/finder/stats.json` (`FinderStatistics`, `src/data/finderstatistics.ts`): per archetype, how
   builds spread their set bonuses over the stats, against what the game offers (share and lift);
   the status protection builds add with enhancements, per archetype and power set; how often each
   set and each unique piece is used. Keyed by internal names. No link or saved build reads it.

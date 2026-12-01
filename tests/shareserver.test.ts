@@ -7,7 +7,7 @@
  */
 import { readdirSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FINDER_FOLDER } from '../src/data/finderStats.ts';
+import { FINDER_FOLDER } from '../src/data/finderstatistics.ts';
 import { HENCHMEN_FOLDER, INFO_FOLDER, PETS_FOLDER } from '../src/data/gamedata.ts';
 import { RECIPES_FOLDER } from '../src/data/recipes.ts';
 import { DEFAULT_SERVER, serverById, SERVERS, versionServer } from '../src/data/servers.ts';

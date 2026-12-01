@@ -11,7 +11,7 @@ import { serverById } from '../src/data/servers.ts';
 import { readHenchmenFile } from '../src/data/henchmen.ts';
 import { newBuild, type Build } from '../src/engine/build.ts';
 import { makesPets, petCards, petEntries, type PetCard } from '../src/engine/petcards.ts';
-import { buffsPets } from '../src/engine/petstats.ts';
+import { buffsPets } from '../src/engine/pettotals.ts';
 import { setPetOn } from '../src/engine/actions.ts';
 import { evalRequires } from '../src/engine/requires.ts';
 import { powerInfo, segText } from '../src/engine/powerinfo.ts';
@@ -67,18 +67,18 @@ const pickOf = (build: Build, power: string) => build.picks.find((p) => p?.power
 const minionHp = () => GameData.attribAt(gd.henchmen!.classes['Class_Henchman_Minion']!.max!, 'HitPoints', 49);
 /** @return A card's defense line of a type ("Melee"). */
 const defenseLine = (c: PetCard, label: string) =>
-  [...c.stats.lines.values()].find((l) => l.key.startsWith('def.') && l.label === label);
+  [...c.totals.lines.values()].find((l) => l.key.startsWith('def.') && l.label === label);
 /** @return The damage types a card has resistance to, in the totals' order, leaving one source out. */
 const resistanceTypes = (c: PetCard, without = '') =>
-  [...c.stats.lines.values()]
+  [...c.totals.lines.values()]
     .filter((l) => /^res\.\d+$/.test(l.key) && l.sources.some((x) => x.name !== without && x.value !== 0))
     .sort((a, b) => a.key.localeCompare(b.key))
     .map((l) => l.label);
 /** @return Every source of a card's stats with a name. */
 const sourcesNamed = (c: PetCard, name: string) =>
-  [...c.stats.lines.values()].flatMap((l) => l.sources.filter((s) => s.name === name));
+  [...c.totals.lines.values()].flatMap((l) => l.sources.filter((s) => s.name === name));
 /** @return The names of every source of a card's stats line. */
-const sourceNames = (c: PetCard, key: string) => (c.stats.lines.get(key)?.sources ?? []).map((s) => s.name);
+const sourceNames = (c: PetCard, key: string) => (c.totals.lines.get(key)?.sources ?? []).map((s) => s.name);
 
 describe('which pets a build makes', () => {
   it('spawns as many as the combat level allows (Battle Drones: 1, 2 from level 6, 3 from 18)', () => {
@@ -114,7 +114,7 @@ describe('which pets a build makes', () => {
       for (const n of names) {
         const c = card(cs, n);
         expect(c, `${primary}: ${n}`).toBeDefined();
-        expect(c.stats.hpMax, n).toBeGreaterThan(500);
+        expect(c.totals.hpMax, n).toBeGreaterThan(500);
         expect(
           c.attacks.some((a) => a.damage.base > 0),
           n,
@@ -126,8 +126,8 @@ describe('which pets a build makes', () => {
   it("runs a henchman at its creator's level, on its class's tables", () => {
     const drone = card(cards(mastermind('Robotics')), 'Battle Drone');
     expect(drone.level).toBe(49);
-    expect(drone.stats.hpMax).toBeCloseTo(minionHp(), 3);
-    expect(drone.stats.hpMax).toBeCloseTo(578.28, 2);
+    expect(drone.totals.hpMax).toBeCloseTo(minionHp(), 3);
+    expect(drone.totals.hpMax).toBeCloseTo(578.28, 2);
     // Laser Burst: 0.334 x Ranged_Damage, ticking every 0.25 s over 0.51 s (three ticks)
     const tbl = -gd.classTable('Class_Henchman_Minion', 'Ranged_Damage', 49);
     expect(attack(drone, 'Laser Burst')!.damage.base).toBeCloseTo(3 * 0.334 * tbl, 2);
@@ -389,13 +389,13 @@ describe('what the wiki check found (Homecoming i28p4)', () => {
   });
 
   it("counts the max hit points a pet's own powers give or take", () => {
-    const zombies = (skip: string[] = []) => card(cards(mastermind('Necromancy', skip)), 'Zombie').stats.hpMax;
+    const zombies = (skip: string[] = []) => card(cards(mastermind('Necromancy', skip)), 'Zombie').totals.hpMax;
     const base = minionHp();
     expect(
       zombies(['Mastermind_Summon.Necromancy.Enchant_Undead', 'Mastermind_Summon.Necromancy.Dark_Empowerment']),
     ).toBeCloseTo(base, 2);
     expect(zombies()).toBeGreaterThan(base); // Dark Empowerment's extra hit points
-    expect(card(cards(mastermind('Thugs')), 'Posse').stats.hpMax).toBeLessThan(base); // the posse's -MaxHP
+    expect(card(cards(mastermind('Thugs')), 'Posse').totals.hpMax).toBeLessThan(base); // the posse's -MaxHP
   });
 
   it("shows a grant that needs a meter, with its condition (a Grave Knight's Disembowel)", () => {
@@ -494,11 +494,11 @@ function withPick(build: Build, power: string, on?: boolean): Build {
 describe("what lands on a pet (the pet pane's stats)", () => {
   it("reads its base values and caps from its class, as a character's from its archetype", () => {
     const drone = card(cards(mastermind('Robotics')), 'Battle Drone');
-    expect(drone.stats.regenerationPerSecond).toBeGreaterThan(0);
-    expect(drone.stats.speeds.run).toBeGreaterThan(0);
-    expect(drone.stats.enduranceMax).toBe(100);
+    expect(drone.totals.regenerationPerSecond).toBeGreaterThan(0);
+    expect(drone.totals.speeds.run).toBeGreaterThan(0);
+    expect(drone.totals.enduranceMax).toBe(100);
     // a resistance line is capped by its class (ResistanceMax)
-    const cap = drone.stats.lines.get('res.01')!.cap!;
+    const cap = drone.totals.lines.get('res.01')!.cap!;
     expect(cap).toBeCloseTo(
       GameData.attribAt(gd.henchmen!.classes['Class_Henchman_Minion']!.resMax!, 'DamageType01', 49),
       6,
@@ -564,9 +564,9 @@ describe("what lands on a pet (the pet pane's stats)", () => {
 
   it("holds regeneration at the class minimum (the Maintenance Drone can't regenerate)", () => {
     const drone = card(cards(mastermind('Robotics')), 'Maintenance Drone');
-    expect(drone.stats.lines.get('regen')!.value).toBeLessThan(-1000); // its -999999 sentinel
-    expect(drone.stats.regenerationPerSecond).toBe(0);
-    expect(drone.stats.regenerationPerSecondRaw).toBeLessThan(0); // shown as no loss, not as a cap passed
+    expect(drone.totals.lines.get('regen')!.value).toBeLessThan(-1000); // its -999999 sentinel
+    expect(drone.totals.regenerationPerSecond).toBe(0);
+    expect(drone.totals.regenerationPerSecondRaw).toBeLessThan(0); // shown as no loss, not as a cap passed
   });
 
   it('counts every earned copy of a set bonus that reaches pets (Decimation in two attacks)', () => {
@@ -584,8 +584,8 @@ describe("what lands on a pet (the pet pane's stats)", () => {
     expect(named.length).toBeGreaterThan(0);
     // each line it reaches has two copies, one per power that earns it
     const perLine = new Map<number, number>();
-    for (const l of card(cards(build), 'Battle Drone').stats.lines.values()) {
-      const n = l.sources.filter((x) => x.name === 'Decimation (2)').length;
+    for (const line of card(cards(build), 'Battle Drone').totals.lines.values()) {
+      const n = line.sources.filter((x) => x.name === 'Decimation (2)').length;
       if (n) perLine.set(n, (perLine.get(n) ?? 0) + 1);
     }
     expect([...perLine.keys()]).toEqual([2]);
@@ -628,7 +628,7 @@ describe("a buff its data gives to the others, not its caster (Grant Cover's def
         (n, i) => (build.picks[i] = { power: pid(data, n), level: S[i]!, slots: [{ level: S[i]! }], on: true }),
       );
       const striker = petCards(data, new BuildRules(data, build), build, 49).find((c) => c.name === 'Mu Striker')!;
-      const melee = [...striker.stats.lines.values()].find((l) => l.key.startsWith('def.') && l.label === 'Melee');
+      const melee = [...striker.totals.lines.values()].find((l) => l.key.startsWith('def.') && l.label === 'Melee');
       const from = (name: string) => melee?.sources.find((s) => s.name === name)?.value ?? 0;
       expect(from('Maneuvers (yours)')).toBeGreaterThan(0);
       expect(from('Grant Cover (yours)')).toBeGreaterThan(0);
@@ -664,7 +664,7 @@ describe('Thunderspy', () => {
     const cs = petCards(thunderspyGd, new BuildRules(thunderspyGd, build), build, 49);
     const drone = cs.find((c) => c.name === 'Battle Drone')!;
     expect(drone.sources[0]!.count).toBe(3);
-    expect(drone.stats.hpMax).toBeGreaterThan(500);
+    expect(drone.totals.hpMax).toBeGreaterThan(500);
     expect(drone.attacks.some((a) => a.damage.base > 0)).toBe(true);
     expect(cs.map((c) => c.name)).toEqual(expect.arrayContaining(['Protector Bot', 'Assault Bot']));
   });
@@ -710,14 +710,14 @@ describe("a pet power's detailed info", () => {
       const trap = cs.find((c) => c.attacks.some((a) => a.name === 'Self Destruct'))!;
       expect(trap).toBeDefined();
       const boom = trap.attacks.find((a) => a.name === 'Self Destruct')!;
-      const rows = powerInfo(data, at, boom.power, trap.level, trap.strength, trap.run).stats.map(
+      const rows = powerInfo(data, at, boom.power, trap.level, trap.strength, trap.run).figures.map(
         (r) => `${r.label} ${segText(r.value)}`,
       );
       expect(rows.some((r) => r.startsWith('Average Damage:'))).toBe(true);
       expect(rows.some((r) => r.startsWith('Damage Per Cast Cycle:'))).toBe(false);
       // and nothing any of the card's powers shows reads as no number at all
       for (const pw of [...trap.attacks.map((a) => a.power), ...trap.powers.map((x) => x.power)]) {
-        const all = powerInfo(data, at, pw, trap.level, trap.strength, trap.run).stats.map(
+        const all = powerInfo(data, at, pw, trap.level, trap.strength, trap.run).figures.map(
           (r) => `${r.label} ${segText(r.value)}`,
         );
         expect(all.filter((r) => /NaN|Infinity/.test(r))).toEqual([]);
@@ -729,7 +729,7 @@ describe("a pet power's detailed info", () => {
     const build = mastermind('Robotics');
     const drone = card(cards(build), 'Battle Drone');
     const shot = drone.attacks.find((a) => a.damage.base > 0)!;
-    const rows = powerInfo(gd, gd.archetype(build.at), shot.power, drone.level, drone.strength, drone.run).stats.map(
+    const rows = powerInfo(gd, gd.archetype(build.at), shot.power, drone.level, drone.strength, drone.run).figures.map(
       (r) => `${r.label} ${segText(r.value)}`,
     );
     const cycle = rows.find((r) => r.startsWith('Damage Per Cast Cycle:'));

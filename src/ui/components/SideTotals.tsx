@@ -98,7 +98,7 @@ export function SideTotals({ skin }: { skin: Skin }) {
             {/* phones: a little larger text than the desktop pane; its spacing keeps it readable */}
             <div style={{ zoom }}>
               <TitleText style={{ fontSize: 20 }}>AT LEVEL {totals.level + 1}</TitleText>
-              <TotalsPanel gd={gd} t={totals} width={(pane.w - 50) / zoom} pets={pets} />
+              <TotalsPanel gd={gd} totals={totals} width={(pane.w - 50) / zoom} pets={pets} />
             </div>
           </div>
         </div>

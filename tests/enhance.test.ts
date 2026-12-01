@@ -117,8 +117,8 @@ describe('set bonuses and totals', () => {
     const global = bon.filter((x) => x.power.n === 'Set_Bonus.Global_Bonus.Luck_of_the_Gambler');
     expect(global).toHaveLength(4);
     expect(global.every((x) => !x.suppressed)).toBe(true);
-    const t = computeTotals(gd, rules, build);
-    expect(t.lines.get('rech')?.value).toBeCloseTo(0.3, 3); // 4 x 7.5%
+    const totals = computeTotals(gd, rules, build);
+    expect(totals.lines.get('rech')?.value).toBeCloseTo(0.3, 3); // 4 x 7.5%
   });
 
   it('computes typed defense from toggles', () => {
@@ -126,13 +126,13 @@ describe('set bonuses and totals', () => {
     build.picks[0] = { power: pid(gd, 'Blaster_Ranged.Fire_Blast.Flares'), level: 0, slots: [] };
     build.picks[1] = { power: pid(gd, 'Blaster_Support.Fire_Manipulation.Ring_of_Fire'), level: 0, slots: [] };
     build.picks[3] = { power: pid(gd, 'Pool.Leaping.Combat_Jumping'), level: 3, slots: [] };
-    const t = computeTotals(gd, new BuildRules(gd, build), build);
+    const totals = computeTotals(gd, new BuildRules(gd, build), build);
     // Combat Jumping: 0.25 x Melee_Buff_Def (0.07 for Blasters at 50) = 1.75%
-    expect(t.lines.get('def.00')?.value).toBeCloseTo(0.0175, 4);
-    expect(t.hpBase).toBeCloseTo(1204.76, 1);
+    expect(totals.lines.get('def.00')?.value).toBeCloseTo(0.0175, 4);
+    expect(totals.hpBase).toBeCloseTo(1204.76, 1);
     // Health (+40% regen) and Stamina (+25% recovery) are auto-granted
-    expect(t.lines.get('regen')?.value).toBeCloseTo(0.4, 3);
-    expect(t.lines.get('recov')?.value).toBeCloseTo(0.25, 3);
+    expect(totals.lines.get('regen')?.value).toBeCloseTo(0.4, 3);
+    expect(totals.lines.get('recov')?.value).toBeCloseTo(0.25, 3);
   });
 });
 

@@ -44,7 +44,7 @@ export interface Crippled {
 
 /** A need a change moves. */
 export interface NeedMove {
-  stat: string; // the stat's totals line key
+  lineKey: string; // the stat's totals line key
   before: number; // what the build holds
   after: number; // what it would hold
   typical: number; // what builds like it typically hold
@@ -159,7 +159,7 @@ export class Scorer {
       const cap = base.cap(key);
       if (cap !== undefined && base.value(key) >= cap - 1e-9 && base.value(key) + change < cap - 1e-9)
         capLost.push(key);
-      const w = (real < 0 ? weights.statLoss : weights.stat).get(key);
+      const w = (real < 0 ? weights.lineLossWorth : weights.lineWorth).get(key);
       const unit = weights.unit.get(key);
       if (w && unit) score += (w * real) / unit;
       if (unit) asked += ((weights.asked.get(key) ?? 0) * real) / unit;
@@ -205,14 +205,14 @@ export class Scorer {
     }
 
     const needs: NeedMove[] = [];
-    for (const [stat, typical] of this.needs) {
-      const moved = lines.get(stat);
+    for (const [lineKey, typical] of this.needs) {
+      const moved = lines.get(lineKey);
       if (!moved || typical <= 0) continue;
-      const before = base.value(stat);
+      const before = base.value(lineKey);
       const after = before + moved;
       const held = (v: number) => Math.min(Math.max(v, 0), typical);
       score += (NEED_WEIGHT * (held(after) - held(before))) / typical;
-      if (after < before && after < typical) needs.push({ stat, before, after, typical });
+      if (after < before && after < typical) needs.push({ lineKey, before, after, typical });
     }
     return { score, asked, lines, wasted, counted, capLost, crippled, needs };
   }
@@ -233,8 +233,8 @@ export function needsFor(
 ): Map<string, number> {
   const out = new Map<string, number>();
   for (const name of names) {
-    for (const [stat, need] of Object.entries(needs[name] ?? {}))
-      out.set(stat, Math.max(out.get(stat) ?? 0, need.typical));
+    for (const [lineKey, need] of Object.entries(needs[name] ?? {}))
+      out.set(lineKey, Math.max(out.get(lineKey) ?? 0, need.typical));
   }
   if (out.has('mezprot.Knock')) {
     out.set('mezprot.Knock', KNOCKBACK_NEED);

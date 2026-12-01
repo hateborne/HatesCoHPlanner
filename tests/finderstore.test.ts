@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { checkFinderStats } from '../src/data/finderStats.ts';
+import { checkFinderStatistics } from '../src/data/finderstatistics.ts';
 import type { Build } from '../src/engine/build.ts';
 import { applySwaps, slotIds } from '../src/engine/finder/pending.ts';
 import type * as Search from '../src/engine/finder/search.ts';
@@ -38,7 +38,7 @@ vi.mock('../src/engine/finder/search.ts', async (importOriginal) => {
 });
 
 const gd = loadData();
-const statsText = readFileSync(join(process.cwd(), 'public', 'data', 'finder', 'stats.json'), 'utf-8');
+const statisticsText = readFileSync(join(process.cwd(), 'public', 'data', 'finder', 'stats.json'), 'utf-8');
 const recipesText = readFileSync(
   join(process.cwd(), 'public', 'data', 'recipes', `${gd.core.manifest.dataVersion}.json`),
   'utf-8',
@@ -86,7 +86,7 @@ beforeEach(async () => {
       return noRecipes
         ? { ok: false, status: 404, json: async () => null }
         : { ok: true, status: 200, json: async () => JSON.parse(recipesText) as unknown };
-    return { ok: true, status: 200, json: async () => JSON.parse(statsText) as unknown };
+    return { ok: true, status: 200, json: async () => JSON.parse(statisticsText) as unknown };
   });
   told = [];
   useStore.setState({
@@ -99,7 +99,7 @@ beforeEach(async () => {
   });
   useFinder.getState().stop();
   useFinder.setState({
-    stats: null,
+    buildStatistics: null,
     loading: false,
     problem: null,
     query: { goals: [], tags: [], extra: [] },
@@ -134,7 +134,7 @@ afterEach(() => {
 /** Prepare the finder and run one search for recharge. */
 async function searched(): Promise<void> {
   useFinder.getState().prepare();
-  await until(() => !!useFinder.getState().stats);
+  await until(() => !!useFinder.getState().buildStatistics);
   useFinder
     .getState()
     .setQuery({ goals: [{ goal: 'recharge', importance: 'high' }], tags: ['pvp', 'purple', 'archetype', 'seasonal'] });
@@ -146,7 +146,7 @@ describe('finder store', () => {
   it('downloads the statistics once, from the data folder', async () => {
     useFinder.getState().prepare();
     expect(useFinder.getState().loading).toBe(true);
-    await until(() => !!useFinder.getState().stats);
+    await until(() => !!useFinder.getState().buildStatistics);
     expect(fetched).toEqual([`${import.meta.env.BASE_URL}data/finder/stats.json`]);
     expect(useFinder.getState()).toMatchObject({ loading: false, problem: null });
     useFinder.getState().prepare();
@@ -171,18 +171,24 @@ describe('finder store', () => {
   });
 
   it('reads only a statistics file of the shape it knows', () => {
-    expect(checkFinderStats(JSON.parse(statsText))).not.toBeNull();
-    expect(checkFinderStats(null)).toBeNull();
+    expect(checkFinderStatistics(JSON.parse(statisticsText))).not.toBeNull();
+    expect(checkFinderStatistics(null)).toBeNull();
     expect(
-      checkFinderStats({ v: 2, dataVersion: 'i28p4', minGroup: 25, groups: { all: { n: 1, stats: {} } }, needs: {} }),
+      checkFinderStatistics({
+        v: 2,
+        dataVersion: 'i28p4',
+        minGroup: 25,
+        groups: { all: { n: 1, stats: {} } },
+        needs: {},
+      }),
     ).toBeNull();
-    expect(checkFinderStats({ v: 1, dataVersion: 'i28p4', minGroup: 25, groups: {}, needs: {} })).toBeNull();
-    expect(checkFinderStats('<html>')).toBeNull();
+    expect(checkFinderStatistics({ v: 1, dataVersion: 'i28p4', minGroup: 25, groups: {}, needs: {} })).toBeNull();
+    expect(checkFinderStatistics('<html>')).toBeNull();
   });
 
   it('searches in slices and reports its progress', async () => {
     useFinder.getState().prepare();
-    await until(() => !!useFinder.getState().stats);
+    await until(() => !!useFinder.getState().buildStatistics);
     useFinder.getState().setQuery({ goals: [{ goal: 'defense', importance: 'critical' }] });
     const seen: number[] = [];
     const stop = useFinder.subscribe((s) => {

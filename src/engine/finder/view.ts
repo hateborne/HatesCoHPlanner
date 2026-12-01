@@ -3,25 +3,25 @@
  * build's powers take, and the results grouped by set. Pure: data in, lists out.
  */
 import type { GameData } from '../../data/gamedata.ts';
-import type { FinderStats } from '../../data/finderStats.ts';
+import type { FinderStatistics } from '../../data/finderstatistics.ts';
 import type { BuildEntry } from '../rules.ts';
 import { setsOfPower } from './eligible.ts';
 import { familyOf, groupFor } from './goals.ts';
-import { statLabel } from './labels.ts';
+import { lineLabel } from './labels.ts';
 import type { FinderQuery, PowerPick } from './query.ts';
 import type { RankedSwap } from './search.ts';
 
 /** A bonus a search can ask for. */
-export interface StatChoice {
+export interface LineChoice {
   key: string; // the totals line key the search carries ('rech', 'def.03')
   label: string; // its name in the list
   same?: string[]; // the other keys one bonus raises with it: a search that carries one of them means this choice
 }
 
 /** Bonuses of one kind, as the search form lists them. */
-export interface StatSection {
+export interface LineSection {
   title: string; // "Defense", "Resistance", ...
-  stats: StatChoice[]; // in the totals' order
+  choices: LineChoice[]; // in the totals' order
 }
 
 // stats one set bonus raises together, listed once under one key: every attack damage type, the
@@ -67,18 +67,18 @@ const SECTIONS = ['Offense', 'Defense', 'Resistance', 'Health and endurance', 'S
  * finds its choice here (fitQuery).
  *
  * @param gd Game data (type names).
- * @param stats The build statistics.
+ * @param buildStatistics The build statistics.
  * @param classKey The archetype's internal name.
  * @return The sections that have a stat, in the form's order.
  */
-export function bonusChoices(gd: GameData, stats: FinderStats, classKey: string): StatSection[] {
-  const group = groupFor(stats, classKey);
-  const all = stats.groups['all']?.stats ?? {};
+export function bonusChoices(gd: GameData, buildStatistics: FinderStatistics, classKey: string): LineSection[] {
+  const group = groupFor(buildStatistics, classKey);
+  const all = buildStatistics.groups['all']?.stats ?? {};
   const keys = [...new Set([...Object.keys(all), ...Object.keys(group.stats)])]
     .filter((k) => (group.stats[k]?.unit || all[k]?.unit || 0) > 0)
     .sort();
-  const bySection = new Map<string, StatChoice[]>();
-  const listed = new Map<string, StatChoice>();
+  const bySection = new Map<string, LineChoice[]>();
+  const listed = new Map<string, LineChoice>();
   /** The kind of bonus a key is listed as one of, if its family is listed once. */
   const togetherOf = (key: string) => {
     const family = familyOf(key);
@@ -96,18 +96,18 @@ export function bonusChoices(gd: GameData, stats: FinderStats, classKey: string)
     if (together && listed.has(family)) continue;
     const section = SECTION_OF[healing ? 'heal' : family];
     if (!section) continue;
-    const choice: StatChoice = { key, label: together ? together.label : healing ? 'Healing' : statLabel(gd, key) };
+    const choice: LineChoice = { key, label: together ? together.label : healing ? 'Healing' : lineLabel(gd, key) };
     if (together) listed.set(family, choice);
     bySection.set(section, [...(bySection.get(section) ?? []), choice]);
   }
   // every other key of a listed family that some archetype's list could name it by (a bonus gives it there)
-  for (const g of Object.values(stats.groups)) {
+  for (const g of Object.values(buildStatistics.groups)) {
     for (const key of Object.keys(g.stats)) {
       const choice = (g.stats[key]?.unit ?? 0) > 0 && togetherOf(key) ? listed.get(familyOf(key)) : undefined;
       if (choice && choice.key !== key && !choice.same?.includes(key)) (choice.same ??= []).push(key);
     }
   }
-  return SECTIONS.filter((title) => bySection.has(title)).map((title) => ({ title, stats: bySection.get(title)! }));
+  return SECTIONS.filter((title) => bySection.has(title)).map((title) => ({ title, choices: bySection.get(title)! }));
 }
 
 /**
@@ -137,7 +137,7 @@ export function setGroupsOf(gd: GameData, entries: readonly BuildEntry[]): strin
  * The form is kept while the pane is closed, and another build may be opened meanwhile: a wanted
  * bonus, an additional bonus or a set type the new build's lists lack would still filter the
  * search while its box shows "any". A bonus this build's list names by another key of the same
- * kind (StatChoice.same) is carried over to that key, not dropped. The powers a search is kept to
+ * kind (LineChoice.same) is carried over to that key, not dropped. The powers a search is kept to
  * are cut down to those the build still has in the same place.
  *
  * @param q The search.
@@ -149,18 +149,19 @@ export function setGroupsOf(gd: GameData, entries: readonly BuildEntry[]): strin
  */
 export function fitQuery(
   q: FinderQuery,
-  sections: readonly StatSection[],
+  sections: readonly LineSection[],
   groups: readonly string[],
   powers?: readonly PowerPick[],
 ): FinderQuery {
-  const choices = sections.flatMap((s) => s.stats);
+  const choices = sections.flatMap((s) => s.choices);
   // the key this build's list has for a bonus: its own first, then one it is the same as
   const keyOf = new Map<string, string>();
   for (const c of choices) for (const k of c.same ?? []) keyOf.set(k, c.key);
   for (const c of choices) keyOf.set(c.key, c.key);
-  const stat = q.main ? keyOf.get(q.main.stat) : undefined;
-  const main = !q.main || stat === undefined ? undefined : stat === q.main.stat ? q.main : { ...q.main, stat };
-  const extra = [...new Set(q.extra.flatMap((k) => keyOf.get(k) ?? []))].filter((k) => k !== main?.stat);
+  const lineKey = q.main ? keyOf.get(q.main.lineKey) : undefined;
+  const main =
+    !q.main || lineKey === undefined ? undefined : lineKey === q.main.lineKey ? q.main : { ...q.main, lineKey };
+  const extra = [...new Set(q.extra.flatMap((k) => keyOf.get(k) ?? []))].filter((k) => k !== main?.lineKey);
   const kept = q.groups?.filter((g) => groups.includes(g));
   const fitGroups = kept?.length ? kept : undefined;
   const sameExtra = extra.length === q.extra.length && extra.every((k, i) => k === q.extra[i]);

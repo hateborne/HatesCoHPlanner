@@ -4,7 +4,7 @@ import type { GameData } from '../../data/gamedata.ts';
 import type { Archetype, Power } from '../../data/types.ts';
 import type { Build } from '../../engine/build.ts';
 import { makesPets, petEntries, type PetCard, type PetEntry, type PetSource } from '../../engine/petcards.ts';
-import { buffsPets, petPowerOn } from '../../engine/petstats.ts';
+import { buffsPets, petPowerOn } from '../../engine/pettotals.ts';
 import { INFO_LABEL_COLOR, powerInfo, prettyDuration, type InfoEffect } from '../../engine/powerinfo.ts';
 import type { BuildRules } from '../../engine/rules.ts';
 import { useTipLevel } from '../../state/store.ts';
@@ -258,7 +258,7 @@ function PetPane({
           <div style={{ zoom }}>
             <TotalsPanel
               gd={gd}
-              t={card.stats}
+              totals={card.totals}
               width={(inner.width - 12) / zoom}
               nonZero
               memory={PANE_SECTIONS}

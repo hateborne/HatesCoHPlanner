@@ -381,9 +381,11 @@ describe('Thunderspy set bonuses', () => {
     };
     const r = new BuildRules(thunderspyGd, build);
     expect(r.issues()).toEqual([]);
-    const t = computeTotals(thunderspyGd, r, build);
-    expect(t.lines.get('dmg.00')?.value ?? 0).toBeGreaterThan(0);
-    expect(t.setGroups.find((g) => g.set.n === 'Defiant_Barrage')?.stats.map((s) => s.label)).toContain('Damage');
+    const totals = computeTotals(thunderspyGd, r, build);
+    expect(totals.lines.get('dmg.00')?.value ?? 0).toBeGreaterThan(0);
+    expect(totals.setGroups.find((g) => g.set.n === 'Defiant_Barrage')?.figures.map((s) => s.label)).toContain(
+      'Damage',
+    );
   });
 });
 

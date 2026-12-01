@@ -222,11 +222,11 @@ Bare `sets`: `string[]` 10, `Powerset[]` 5, `BoostSet[]` 2, others 12.
 | Damage, recharge, endurance, accuracy, defense, resistance, strength | the full words | the same | section 2 |
 | To-hit | `toHit` | "to-hit" | `tohit` (5) |
 | Totals of a build (`Totals`) | `totals` | "totals" | `t` (37). Bare `totals` is the build's; another kind says whose: a pet's is `petTotals`, the set finder's sums per role are `roleSums` |
-| One line of the totals (`StatLine`) and its key (`'rech'`, `'def.03'`) | `line`, `lineKey` | "totals line" | `stat` for it: `StatLine` becomes `TotalsLine`, `stat: string` `lineKey`, `StatChoice` `LineChoice`, `StatSection` `LineSection`, `statLabel` `lineLabel`. The key strings themselves (`'rech'`, `'acc'`, `'def.03'`, `'tohit'`) are stored (section 8) and keep their spelling |
+| One line of the totals (`StatLine`) and its key (`'rech'`, `'def.03'`) | `line`, `lineKey` | "totals line" | `stat` for it: `StatLine` becomes `TotalsLine`, `stat: string` `lineKey`, `StatChoice` `LineChoice`, `StatSection` `LineSection` (its list is `choices`), `statLabel` `lineLabel`. A helper that gives a key's line is `lineOf`; the set finder's worth of one unit of a line is `lineWorth`, `lineLossWorth`. The key strings themselves (`'rech'`, `'acc'`, `'def.03'`, `'tohit'`) are stored (section 8) and keep their spelling |
 | A pet's own totals (`petStats`, `StatPet`, `PetStatsInput`) | `totals` | "the pet's totals" | `stats` for it: `petStats` becomes `petTotals`, `PetStatsInput` `PetTotalsInput`, `StatPet` `TotalsPet` |
-| A labelled number shown to the player: the power info's top block (`PowerInfo.stats`), one summed number of a boost set's bonuses (`SetBonusStat`) | `figure` | "figure" | `stats` for them: `PowerInfo.stats` becomes `figures`, `SetBonusStat` `BoostSetBonusFigure`, `SetBonusGroup.stats` `figures` |
+| A labelled number shown to the player: the power info's top block (`PowerInfo.stats`), one summed number of a boost set's bonuses (`SetBonusStat`) | `figure` | "figure" | `stats` for them: `PowerInfo.stats` becomes `figures`, `SetBonusStat` `BoostSetBonusFigure`, `SetBonusGroup.stats` `figures`. A figure's unit is `'%'`, `'magnitude'` (was `'mag'`) or `'ft'` |
 | The set finder's weights of a goal, by line key (`GoalDefinition.stats`) | `lineWeights` | "weights" | `stats` for it |
-| The build statistics the research gathers (`FinderStats`) | `statistics` | "build statistics" | `stats` for it: `FinderStats` becomes `FinderStatistics`, `loadFinderStats` `loadFinderStatistics`; the published `stats.json` is stored |
+| The build statistics the research gathers (`FinderStatistics`; one line's record in them is a `FinderStatistic`) | `buildStatistics` | "build statistics" | `stats` for it: `FinderStats` became `FinderStatistics`, `loadFinderStats` `loadFinderStatistics`. Never bare `statistics`, a Python standard module (rule 9). The published `stats.json` and its own key `stats` are stored |
 | A count | `count` | "count", "number of" | `n` for a count (81), `nSets`, `nPowers`, `nSlots` |
 | A value | `value` | "value" | `v` (71 as a number), `val` |
 
@@ -317,7 +317,7 @@ and "as today" mark a word that is already the only one, and its examples stay.
 | A slot's ring (`SlotRing`), and a pick's | `ring` | "ring" | single-spelled (69) |
 | The round level marker (`LevelOrb`) | `orb` | "orb" | single-spelled |
 | One item of a list or a table (`ShopRow`, `DiffRow`, `InfoRow`, `PetRow`) | `row` | "row" | single-spelled (103) |
-| One line of text or of figures (`StatLine`, `SetBonusLine`, the power info's lines) | `line` | "line" | single-spelled (284); a totals line stays a `line` though the screen lists it in rows. By their own words' rows `StatLine` becomes `TotalsLine` and `SetBonusLine` `BoostSetBonusLine` |
+| One line of text or of figures (`TotalsLine`, `SetBonusLine`, the power info's lines) | `line` | "line" | single-spelled (284); a totals line stays a `line` though the screen lists it in rows, and a line of text keeps `line` and `lines` beside it: a typed list says whose (`attribModLines`). By their own words' rows `StatLine` became `TotalsLine` and `SetBonusLine` becomes `BoostSetBonusLine` |
 | The line above a group of rows on screen | `heading` | "heading" | `head` for it (`PowerHead` becomes `PowerHeading`, `groupHead` `groupHeading`, `HEAD_PX` `HEADING_PX`) and `header` for it (`poolHeader` becomes `poolHeading`) |
 | The start of a file or a text | `header` | "header" | `head` for it (`mbdHead` becomes `mbdHeader`, `mxdHead` `mxdHeader`); bare `head` goes everywhere but git's own `HEAD` |
 | The box that follows the pointer (a long press on a phone) | `tooltip` | "tooltip" | `tip` (27 names, 67 declarations): `PickTip` becomes `PickTooltip`, `SlotTip` `SlotTooltip`, `EnhTip` `EnhTooltip`, `PhoneTip` `PhoneTooltip`, `TipMode` `TooltipMode`, the hover state's `tip`, `ringTip`, `setTip` become `tooltip`, `ringTooltip`, `boostSetTooltip` |
@@ -350,11 +350,11 @@ never meet, and the code has both today:
 - A file name uses the glossary's words. A file whose name holds a word this glossary changes is
   renamed once, in the pull request of that word's family; the rest had their case fixed first.
 - Renamed with their families (the list so far; each family's pull request names its own):
-  `bonusVec.ts` (short forms: `bonusvector.ts`), `finderPick.ts` (pick and choose),
-  `finderStats.ts` (`finderstatistics.ts`), `petstats.ts` (`pettotals.ts`), `setbonus.ts`
+  `bonusVec.ts` (short forms: `bonusvector.ts`), `finderPick.ts` (pick and choose), `setbonus.ts`
   (`boostsetbonus.ts`), `requires.ts` (`requirement.ts`), `PickTip.tsx`, `PowerTip.tsx`,
   `PhoneTip.tsx` (`...Tooltip.tsx`). `buildtxt.ts` keeps its name. Done with the alignment's
-  family: `OriginAlign.tsx` is `OriginAlignment.tsx`.
+  family: `OriginAlign.tsx` is `OriginAlignment.tsx`; with the totals' family: `finderStats.ts` is
+  `finderstatistics.ts` and `petstats.ts` is `pettotals.ts`.
 - Rule 9 does not reach file names: `escape.ts` stays, though JavaScript has
   an old global function `escape`.
 
@@ -391,8 +391,8 @@ whose, as `menuOpen`, `finderOpen` and `popupOpen` do already (`notesOpen`, `set
 (`power_id`, `min_level`, `bin_path`, `json_text`), never bare (bare `id` 2 times, the others
 0). Standard modules' names count under rule 9: the 26 declarations of ours that carry one
 are renamed with their families (`enum` 9, `warnings` 9, `chunk` 3, `cmd` 2, `sched`, `io` and
-`string` 1 each). `statistics` is a standard module's name too: the word is used in the TypeScript
-only.
+`string` 1 each). `statistics` is a standard module's name too: no name of ours is the bare word (the
+build statistics are `buildStatistics`).
 
 **File names** (not under rule 9): `escape.ts` is the one whose name is a global function's.
 `export.py`, `info.py`, `context.ts` and `search.ts` share a word with a keyword of the other

@@ -89,7 +89,7 @@ describe('the lines the client lists for requirements', () => {
       gd.powerByName.get('stalker_melee.electrical_melee.lightning_clap')!,
       49,
       null,
-    ).stats;
+    ).figures;
     expect(segText(s[0]!.value)).toBe('331.45'); // the hidden lines carry a note, so they don't count
   });
 });
@@ -124,7 +124,7 @@ describe("each client's notes read the requirements its check reads", () => {
     };
     const p = { ...base, act: undefined, eff: [{ req: r('kMeter source> 0 >'), sub: [{ m: [fire] }] }] };
     const pi = powerInfo(gd, gd.archetypeByName.get('class_blaster')!, p, 49, null);
-    const avg = pi.stats.find((s) => s.label === 'Average Damage:');
+    const avg = pi.figures.find((s) => s.label === 'Average Damage:');
     return {
       lines: pi.effects.map((e) => [segText(e.line), ...e.notes.map(segText)].join(' / ')),
       damage: avg ? segText(avg.value) : null,
@@ -149,7 +149,7 @@ describe('Thunderspy\'s "Applies to" note (the owner\'s screenshots, Thunderspy,
   const thunderspyGd = loadData('ts9-6', 'thunderspy');
   const show = (gd: typeof thunderspyGd, classKey: string, name: string) => {
     const pi = powerInfo(gd, gd.archetypeByName.get(classKey)!, gd.powerByName.get(name)!, 49, null);
-    const avg = pi.stats.find((s) => s.label === 'Average Damage:');
+    const avg = pi.figures.find((s) => s.label === 'Average Damage:');
     return {
       lines: pi.effects.map((e) => [segText(e.line), ...e.notes.map(segText)].join(' / ')),
       damage: avg ? segText(avg.value) : null,

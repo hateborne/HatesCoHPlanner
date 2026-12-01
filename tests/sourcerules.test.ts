@@ -44,7 +44,7 @@ function put(build: Build, i: number, power: string, pieces: SlottedEnh[] = [], 
 }
 /** A set piece or IO by its short name ("Crafted_Luck_of_the_Gambler_A"), at level 50 when it has levels. */
 const io = (short: string): SlottedEnh => ({ boost: pid(gd, `Boosts.${short}.${short}`), ioLevel: 49 });
-const totals = (build: Build) => computeTotals(gd, new BuildRules(gd, build), build);
+const totalsOf = (build: Build) => computeTotals(gd, new BuildRules(gd, build), build);
 // out of combat: a travel power's speed stops for a moment after each attack (src/engine/combat.ts)
 const moving = (build: Build) => computeTotals(gd, new BuildRules(gd, build), build, 49, /*outOfCombat=*/ true);
 const pieceIssues = (build: Build) => new BuildRules(gd, build).issues().filter((x) => x.slot !== undefined);
@@ -89,20 +89,20 @@ describe('current values are the class base x (1 + mods), capped (character_attr
     put(build, 1, 'Scrapper_Defense.Regeneration.Fast_Healing');
     put(build, 11, 'Scrapper_Defense.Regeneration.Integration');
     put(build, 14, 'Scrapper_Defense.Regeneration.Instant_Healing', [], /*on=*/ true);
-    const t = totals(build);
+    const totals = totalsOf(build);
     // Instant Healing 6 + 2, Integration 1 + 0.5, Fast Healing 0.75, Health 0.4
-    expect(t.lines.get('regen')!.value).toBeCloseTo(10.65, 6);
+    expect(totals.lines.get('regen')!.value).toBeCloseTo(10.65, 6);
     // 0.25 x 11.65 = 2.9125 (of 7.5): / 0.6 x 1338.62 / 100 = 64.98 HP/s. Comparing 1 + 10.65 with
     // 7.5 instead held it at 750%: 41.83 HP/s.
-    expect(t.regenerationPerSecond).toBeCloseTo(64.979, 3);
-    expect(t.regenerationPerSecondRaw).toBeCloseTo(t.regenerationPerSecond, 9);
+    expect(totals.regenerationPerSecond).toBeCloseTo(64.979, 3);
+    expect(totals.regenerationPerSecondRaw).toBeCloseTo(totals.regenerationPerSecond, 9);
   });
 
   it('gives a fresh level-50 Blaster 7.03 HP/s and 2.08 end/s (Health +40%, Stamina +25%)', () => {
-    const t = totals(blaster());
-    expect(t.hpMax).toBeCloseTo(1204.76, 2);
-    expect(t.regenerationPerSecond).toBeCloseTo(((0.25 * 1.4) / 0.6) * 12.0476, 4); // 7.0278
-    expect(t.recoveryPerSecond).toBeCloseTo(1.25 / 0.6, 4); // 2.0833
+    const totals = totalsOf(blaster());
+    expect(totals.hpMax).toBeCloseTo(1204.76, 2);
+    expect(totals.regenerationPerSecond).toBeCloseTo(((0.25 * 1.4) / 0.6) * 12.0476, 4); // 7.0278
+    expect(totals.recoveryPerSecond).toBeCloseTo(1.25 / 0.6, 4); // 2.0833
   });
 });
 
@@ -384,10 +384,10 @@ describe('rules pinned from the data', () => {
   it("charges a toggle's endurance per second, less its End Reduction", () => {
     const build = blaster();
     put(build, 3, 'Pool.Leaping.Combat_Jumping');
-    expect(totals(build).enduranceUsePerSecond).toBeCloseTo(0.0325 / 0.5, 6); // 0.065
+    expect(totalsOf(build).enduranceUsePerSecond).toBeCloseTo(0.0325 / 0.5, 6); // 0.065
     // a level-50 End Reduction IO: +42.38% (under ED): 0.065 / 1.4238 = 0.04565
     put(build, 3, 'Pool.Leaping.Combat_Jumping', [io('Crafted_Endurance_Discount')]);
-    expect(totals(build).enduranceUsePerSecond).toBeCloseTo(0.065 / 1.42384, 4);
+    expect(totalsOf(build).enduranceUsePerSecond).toBeCloseTo(0.065 / 1.42384, 4);
   });
 
   it('makes superior archetype origin pieces 1.25 x the regular ones', () => {

@@ -4,9 +4,9 @@
  * and no build names.
  */
 import type { GameData } from '../src/data/gamedata.ts';
-import type { FinderGroup, FinderStats } from '../src/data/finderStats.ts';
+import type { FinderGroup, FinderStatistics } from '../src/data/finderstatistics.ts';
 import { setRarity } from '../src/engine/enhance.ts';
-import { statLabel } from '../src/engine/finder/labels.ts';
+import { lineLabel } from '../src/engine/finder/labels.ts';
 import { MIN_GROUP } from './aggregate.ts';
 import type { CorpusSkips } from './corpus.ts';
 import { family, type BuildFacts } from './measure.ts';
@@ -35,7 +35,7 @@ export interface Run {
   tags: Tally; // builds per file-name tag
   midsDb: Tally; // builds per Mids database year
   facts: BuildFacts[]; // the builds counted
-  stats: FinderStats; // what was written to stats.json
+  buildStatistics: FinderStatistics; // what was written to stats.json
 }
 
 /**
@@ -67,7 +67,7 @@ const FAMILY: Record<string, string> = {
   max: 'Cap raises',
 };
 
-export { statLabel };
+export { lineLabel };
 
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 const formatNumber = (v: number) => (Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2));
@@ -118,12 +118,12 @@ function familyRows(g: FinderGroup): { family: string; share: number; offered: n
  */
 export function reportText(gd: GameData, run: Run): string {
   const out: string[] = [];
-  const all = run.stats.groups.all!;
+  const all = run.buildStatistics.groups.all!;
   const atDn = (n: string) => gd.archetypeByName.get(n.toLowerCase())?.dn ?? n;
-  const familyName = (f: string) => FAMILY[f] ?? statLabel(gd, f);
+  const familyName = (f: string) => FAMILY[f] ?? lineLabel(gd, f);
   const failed = [...run.failures.values()].reduce((a, v) => a + v, 0);
 
-  out.push(`# Build research report -- data ${run.stats.dataVersion}\n`);
+  out.push(`# Build research report -- data ${run.buildStatistics.dataVersion}\n`);
   out.push(
     `Generated ${run.generated} (UTC) by \`npm run research\`. Aggregates only; the builds themselves stay on the machine that ran it.\n`,
   );
@@ -161,7 +161,7 @@ export function reportText(gd: GameData, run: Run): string {
 
   out.push('## Import check\n');
   out.push(
-    `Every build was imported against ${run.stats.dataVersion} with the planner's own Mids importer. ${run.imported - run.warned} of ${run.imported} imported with no warning.\n`,
+    `Every build was imported against ${run.buildStatistics.dataVersion} with the planner's own Mids importer. ${run.imported - run.warned} of ${run.imported} imported with no warning.\n`,
   );
   out.push('### Builds that could not be imported\n');
   out.push(table(['Reason', 'Builds'], tallyRows(run.failures, 40)));
@@ -182,7 +182,7 @@ export function reportText(gd: GameData, run: Run): string {
   out.push(
     table(
       ['Archetype', 'Builds', 'Note'],
-      Object.entries(run.stats.groups)
+      Object.entries(run.buildStatistics.groups)
         .filter(([k]) => k !== 'all')
         .sort((a, b) => b[1].n - a[1].n)
         .map(([k, g]) => [atDn(k), g.n, g.n < MIN_GROUP ? `under ${MIN_GROUP}: uses the all-archetype values` : '']),
@@ -215,7 +215,7 @@ export function reportText(gd: GameData, run: Run): string {
           .filter(([k, s]) => family(k) === typedFamily && (s.share > 0 || s.total > 0))
           .sort((a, b) => b[1].share - a[1].share)
           .map(([k, s]) => [
-            statLabel(gd, k),
+            lineLabel(gd, k),
             pct(s.share),
             s.lift.toFixed(2),
             pct(s.unit),
@@ -233,7 +233,7 @@ export function reportText(gd: GameData, run: Run): string {
         .filter(([k, s]) => !['def', 'res', 'dmg'].includes(family(k)) && s.share > 0)
         .sort((a, b) => b[1].share - a[1].share)
         .map(([k, s]) => [
-          statLabel(gd, k),
+          lineLabel(gd, k),
           pct(s.share),
           s.lift.toFixed(2),
           amount(k, s.unit),
@@ -248,7 +248,7 @@ export function reportText(gd: GameData, run: Run): string {
   out.push(
     table(
       ['Archetype', 'Builds', 'Top families'],
-      Object.entries(run.stats.groups)
+      Object.entries(run.buildStatistics.groups)
         .filter(([k]) => k !== 'all')
         .sort((a, b) => b[1].n - a[1].n)
         .map(([k, g]) => [
@@ -275,18 +275,18 @@ export function reportText(gd: GameData, run: Run): string {
   out.push(
     table(
       ['Group', 'Kind', 'Stat', 'Builds adding it', 'Typical amount'],
-      Object.entries(run.stats.needs)
+      Object.entries(run.buildStatistics.needs)
         .flatMap(([g, needs]) => Object.entries(needs).map(([k, n]) => ({ g, k, n })))
         .filter((r) => r.n.share >= 0.5)
         .sort((a, b) => kind(a.g).localeCompare(kind(b.g), 'en') || b.n.share - a.n.share)
-        .map((r) => [groupDn(r.g), kind(r.g), statLabel(gd, r.k), pct(r.n.share), amount(r.k, r.n.typical)]),
+        .map((r) => [groupDn(r.g), kind(r.g), lineLabel(gd, r.k), pct(r.n.share), amount(r.k, r.n.typical)]),
     ),
   );
 
   out.push('## Sets\n');
   const setOf = (n: string) => gd.boostSets.find((s) => s.n === n)!;
   const tier = (n: string) => setRarity(setOf(n))?.name ?? '?';
-  const sets = Object.entries(run.stats.sets).sort((a, b) => b[1].builds - a[1].builds);
+  const sets = Object.entries(run.buildStatistics.sets).sort((a, b) => b[1].builds - a[1].builds);
   out.push('The 40 sets most often slotted for a bonus (2 or more pieces in one power).\n');
   out.push(
     table(
@@ -313,7 +313,7 @@ export function reportText(gd: GameData, run: Run): string {
   out.push(
     table(
       ['Piece', 'Builds'],
-      Object.entries(run.stats.pieces)
+      Object.entries(run.buildStatistics.pieces)
         .sort((a, b) => b[1] - a[1])
         .slice(0, 30)
         .map(([n, v]) => [gd.powerByName.get(n.toLowerCase())?.dn ?? n, pct(v)]),

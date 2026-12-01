@@ -5,7 +5,7 @@ import type { Build } from '../../engine/build.ts';
 import { setLevelRange, setRarity } from '../../engine/enhance.ts';
 import { damageTypesDealt } from '../../engine/finder/dealt.ts';
 import { buildDiff, type BuildDiff, type DiffRow } from '../../engine/finder/diff.ts';
-import { replacedLines, statAmount, statLabel, warningText } from '../../engine/finder/labels.ts';
+import { replacedLines, lineAmount, lineLabel, warningText } from '../../engine/finder/labels.ts';
 import { applySwaps, type Swap } from '../../engine/finder/pending.ts';
 import {
   GOALS,
@@ -26,7 +26,7 @@ import {
   pickablePowers,
   setGroupsOf,
   sortSwaps,
-  type StatSection,
+  type LineSection,
 } from '../../engine/finder/view.ts';
 import { BuildRules } from '../../engine/rules.ts';
 import { readShopping } from '../../io/shopping.ts';
@@ -113,7 +113,7 @@ function figure(key: string, v: number, power: boolean): string {
   if (key === 'jumph') return `${(v * 4).toFixed(2)} ft`;
   if (key === 'hp' || key === 'endmax') return v.toFixed(1);
   if (key === 'perc' || key === 'stealth') return `${v.toFixed(0)} ft`;
-  return statAmount(key, v);
+  return lineAmount(key, v);
 }
 
 /** A piece of a row's value: a figure or what joins two, and whether it is a figure at its cap. */
@@ -213,7 +213,7 @@ function DiffRows({ gd, rows, gain, power }: { gd: GameData; rows: DiffRow[]; ga
     <div key={r.key} title={power && r.key.startsWith('proc:') ? PROC_TITLE : undefined}>
       <TotalsRow
         // a line of a family ("def.03") is named by the totals with its type alone
-        label={power ? r.label : (PANE_LABEL[r.key] ?? (r.key.includes('.') ? statLabel(gd, r.key) : r.label))}
+        label={power ? r.label : (PANE_LABEL[r.key] ?? (r.key.includes('.') ? lineLabel(gd, r.key) : r.label))}
         value={<RowValue r={r} power={power} />}
         tone={gain ? 1 : -1}
         noMark
@@ -491,7 +491,7 @@ function SearchForm({
   phone,
 }: {
   skin: Skin;
-  sections: StatSection[];
+  sections: LineSection[];
   groups: string[];
   phone: boolean;
 }) {
@@ -519,16 +519,16 @@ function SearchForm({
   /** Set, change or clear priority `i`, or its importance; a goal another row holds moves here. */
   const setGoal = (i: number, patch: { goal?: GoalId | null; importance?: Importance }) =>
     setQuery({ goals: setGoalAt(query.goals, i, patch) });
-  const setExtra = (i: number, stat: string) => {
+  const setExtra = (i: number, lineKey: string) => {
     const extra = query.extra.slice();
-    if (!stat) extra.splice(i, 1);
-    else extra[i] = stat;
-    setQuery({ extra: [...new Set(extra)].filter((k) => k !== query.main?.stat) });
+    if (!lineKey) extra.splice(i, 1);
+    else extra[i] = lineKey;
+    setQuery({ extra: [...new Set(extra)].filter((k) => k !== query.main?.lineKey) });
   };
-  const statOptions = (taken: (string | undefined)[]) =>
+  const lineOptions = (taken: (string | undefined)[]) =>
     sections.map((section) => (
       <optgroup key={section.title} label={section.title} style={option}>
-        {section.stats.map((c) => (
+        {section.choices.map((c) => (
           <option key={c.key} value={c.key} disabled={taken.includes(c.key)} style={option}>
             {c.label}
           </option>
@@ -619,10 +619,10 @@ function SearchForm({
         <select
           data-testid="finder:main"
           aria-label="Set bonus wanted"
-          value={query.main?.stat ?? ''}
+          value={query.main?.lineKey ?? ''}
           onChange={(e) =>
             setQuery({
-              main: e.target.value ? { stat: e.target.value, depth: query.main?.depth ?? 'any' } : undefined,
+              main: e.target.value ? { lineKey: e.target.value, depth: query.main?.depth ?? 'any' } : undefined,
               extra: query.extra.filter((k) => k !== e.target.value),
             })
           }
@@ -631,14 +631,16 @@ function SearchForm({
           <option value="" style={option}>
             Any bonus
           </option>
-          {statOptions([])}
+          {lineOptions([])}
         </select>
         <select
           data-testid="finder:depth"
           aria-label="How many pieces the bonus may take"
           value={query.main?.depth ?? 'any'}
           disabled={!query.main}
-          onChange={(e) => query.main && setQuery({ main: { stat: query.main.stat, depth: e.target.value as Depth } })}
+          onChange={(e) =>
+            query.main && setQuery({ main: { lineKey: query.main.lineKey, depth: e.target.value as Depth } })
+          }
           style={{ ...select, flex: 2, opacity: query.main ? 1 : 0.45 }}
         >
           {DEPTHS.map((d) => (
@@ -662,7 +664,7 @@ function SearchForm({
             <option value="" style={option}>
               {i === 0 ? 'No other bonus' : 'Add another bonus'}
             </option>
-            {statOptions([query.main?.stat, ...query.extra.filter((_, k) => k !== i)])}
+            {lineOptions([query.main?.lineKey, ...query.extra.filter((_, k) => k !== i)])}
           </select>
         </div>
       ))}
@@ -1119,7 +1121,7 @@ function Detail({
 
 /** The Search button: off while a search runs, the form is incomplete or the finder can't work here. */
 function SearchButton({ width, onSearch }: { width: number | string; onSearch: () => void }) {
-  const ready = useFinder((s) => !!s.stats && !s.problem && !queryProblem(s.query) && s.progress === null);
+  const ready = useFinder((s) => !!s.buildStatistics && !s.problem && !queryProblem(s.query) && s.progress === null);
   return (
     <button
       data-testid="finder:search"
@@ -1245,7 +1247,7 @@ export default function SetFinder({ skin }: { skin: Skin }) {
     prepare,
     search,
     stop,
-    stats,
+    buildStatistics,
     busy,
     kept,
     link,
@@ -1264,7 +1266,7 @@ export default function SetFinder({ skin }: { skin: Skin }) {
       prepare: s.prepare,
       search: s.search,
       stop: s.stop,
-      stats: s.stats,
+      buildStatistics: s.buildStatistics,
       busy: s.progress !== null,
       kept: s.kept,
       link: s.link,
@@ -1310,8 +1312,8 @@ export default function SetFinder({ skin }: { skin: Skin }) {
   useEffect(() => stop, [stop]);
   const rules = useMemo(() => (gd && build ? new BuildRules(gd, build) : null), [gd, build]);
   const sections = useMemo(
-    () => (gd && build && stats ? bonusChoices(gd, stats, gd.archetype(build.at).n) : []),
-    [gd, build, stats],
+    () => (gd && build && buildStatistics ? bonusChoices(gd, buildStatistics, gd.archetype(build.at).n) : []),
+    [gd, build, buildStatistics],
   );
   const groups = useMemo(() => (gd && rules ? setGroupsOf(gd, rules.entries()) : []), [gd, rules]);
   const pickable = useMemo(

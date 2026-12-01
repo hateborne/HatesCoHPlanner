@@ -13,13 +13,13 @@ import type { Scored } from './score.ts';
 /** One thing a swap costs. */
 export type Warning =
   // a stat builds like this nearly all hold
-  | { kind: 'needDropped'; stat: string; before: number; after: number; typical: number }
+  | { kind: 'needDropped'; lineKey: string; before: number; after: number; typical: number }
   | { kind: 'crippled'; role: Role; aspect: Aspect; lost: number; only: boolean } // lost: share of the multiplier gone
   | { kind: 'globalLost'; boost: number } // a displaced piece with an effect of its own
   // a displaced proc the planner has no numbers for (a damage proc shows in the gains and losses)
   | { kind: 'procLost'; boost: number }
   | { kind: 'overFive'; bonus: number } // a bonus power the build already has five of
-  | { kind: 'capLost'; stat: string }; // a stat at its cap (defense: the soft cap) that falls under it
+  | { kind: 'capLost'; lineKey: string }; // a stat at its cap (defense: the soft cap) that falls under it
 
 /**
  * The warnings of a scored swap.
@@ -41,6 +41,6 @@ export function warningsOf(gd: GameData, scored: Scored, displaced: readonly Slo
     if (boost && kind === 'proc' && !isDamageProc(gd, boost)) out.push({ kind: 'procLost', boost: boost.id });
   }
   for (const id of new Set(scored.wasted.map((w) => w.power.id))) out.push({ kind: 'overFive', bonus: id });
-  for (const stat of scored.capLost) out.push({ kind: 'capLost', stat });
+  for (const lineKey of scored.capLost) out.push({ kind: 'capLost', lineKey });
   return out;
 }

@@ -20,7 +20,7 @@ describe('powerInfo: Controller Crushing Field at level 8', () => {
   });
 
   it('base stats', () => {
-    expect(rows(info.stats)).toEqual({
+    expect(rows(info.figures)).toEqual({
       'Average Damage:': '3.87',
       'Damage Per Activation Time:': '2.91',
       'Damage Per Cast Cycle:': '0.42',
@@ -58,7 +58,7 @@ describe('powerInfo: Controller Crushing Field at level 8', () => {
   it('keeps the client colors', () => {
     const damage = info.effects[0]!.line;
     expect(damage.some((s) => s.color === '#ff4b4b' && s.text.includes('1.29'))).toBe(true);
-    expect(info.stats[0]!.value[0]!.color).toBe('#ff4b4b');
+    expect(info.figures[0]!.value[0]!.color).toBe('#ff4b4b');
   });
 
   it('shows base values only when unenhanced (null)', () => {
@@ -75,7 +75,7 @@ describe('powerInfo: enhanced values', () => {
       [IMMOB, 0.5],
     ]);
     const info = powerInfo(gd, at, power, 7, enh);
-    const s = rows(info.stats);
+    const s = rows(info.figures);
     expect(s['Average Damage:']).toBe('7.55 (3.87)');
     expect(s['Recharge Time:']).toBe('5.33s (8.00s)');
     expect(s['Damage Per Activation Time:']).toBe('5.68 (2.91)');
@@ -114,7 +114,7 @@ describe("powerInfo: the client's line order", () => {
 describe("powerInfo: damage by the client's chance rule (getTotalDamage)", () => {
   /** @return A power's damage stats at level 50, unenhanced. */
   const damage = (classKey: string, name: string) => {
-    const s = rows(powerInfo(gd, gd.archetypeByName.get(classKey)!, gd.powerByName.get(name)!, 49, null).stats);
+    const s = rows(powerInfo(gd, gd.archetypeByName.get(classKey)!, gd.powerByName.get(name)!, 49, null).figures);
     return [s['Average Damage:'], s['Damage Per Activation Time:'], s['Damage Per Cast Cycle:']];
   };
 
@@ -185,7 +185,7 @@ describe("powerInfo: the owner's second round of checks (Homecoming, level 50, N
     i.effects.map((e) => [segText(e.line), ...e.notes.map(segText)].join(' / '));
 
   it("counts Liquid Nitrogen's Containment damage: the client's note needs one exact run of tokens", () => {
-    const s = rows(info('class_controller', 'controller_control.arsenal_control.liquid_nitrogen').stats);
+    const s = rows(info('class_controller', 'controller_control.arsenal_control.liquid_nitrogen').figures);
     expect([s['Average Damage:'], s['Damage Per Activation Time:']]).toEqual(['423.02', '211.51']);
   });
 
@@ -212,7 +212,7 @@ describe("powerInfo: the owner's second round of checks (Homecoming, level 50, N
 
   it("lists a Corruptor's Scourge hit as a second bare line", () => {
     const i = info('class_corruptor', 'corruptor_ranged.dark_blast.dark_blast');
-    expect(rows(i.stats)['Average Damage:']).toBe('83.42');
+    expect(rows(i.figures)['Average Damage:']).toBe('83.42');
     expect(lines(i)).toEqual([
       '41.71 negative energy damage on target',
       '41.71 negative energy damage on target',

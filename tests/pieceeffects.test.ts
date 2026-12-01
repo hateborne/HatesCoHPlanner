@@ -39,11 +39,11 @@ function put(build: Build, i: number, power: string, pieces: SlottedEnh[], on?: 
 function inHealth(build: Build, pieces: SlottedEnh[]): void {
   build.granted[pid(gd, 'Inherent.Fitness.Health')] = { slots: pieces.map((enh) => ({ level: 0, enh })) };
 }
-const totals = (build: Build, serverGd: GameData = gd) =>
+const totalsOf = (build: Build, serverGd: GameData = gd) =>
   computeTotals(serverGd, new BuildRules(serverGd, build), build);
 /** @return The named sources of a totals line. */
 const from = (build: Build, key: string, name: string) =>
-  totals(build)
+  totalsOf(build)
     .lines.get(key)
     ?.sources.filter((s) => s.name === name) ?? [];
 
@@ -74,7 +74,7 @@ describe("a slotted piece's own effects count in the totals", () => {
     const build = blaster();
     put(build, 3, 'Pool.Leaping.Combat_Jumping', [io('Attuned_Kismet_E')]);
     put(build, 4, 'Pool.Flight.Combat_Flight', [io('Attuned_Kismet_E')]);
-    expect(totals(build).lines.get('tohit')?.value).toBeCloseTo(0.06, 6);
+    expect(totalsOf(build).lines.get('tohit')?.value).toBeCloseTo(0.06, 6);
   });
 
   it('keeps working when exemplared below the piece: the test is at the real level', () => {
@@ -98,9 +98,9 @@ describe("a slotted piece's own effects count in the totals", () => {
   it("Luck of the Gambler's Null help-text carrier adds nothing on its own: 7.5% recharge, once", () => {
     const build = blaster();
     put(build, 3, 'Pool.Leaping.Combat_Jumping', [io('Crafted_Luck_of_the_Gambler_F')]);
-    const t = totals(build);
-    expect(t.lines.get('rech')?.value).toBeCloseTo(0.075, 6);
-    expect([...t.lines.keys()].filter((k) => k.includes('Null'))).toEqual([]);
+    const totals = totalsOf(build);
+    expect(totals.lines.get('rech')?.value).toBeCloseTo(0.075, 6);
+    expect([...totals.lines.keys()].filter((k) => k.includes('Null'))).toEqual([]);
   });
 });
 
@@ -140,12 +140,12 @@ for (const { id } of loadVersionIndex().versions) {
           on: true,
         };
         for (const out of [true, false]) {
-          const t = computeTotals(serverGd, new BuildRules(serverGd, build), build, 49, out);
+          const totals = computeTotals(serverGd, new BuildRules(serverGd, build), build, 49, out);
           expect(
-            [...t.lines.keys()].filter((k) => k.includes('Null')),
+            [...totals.lines.keys()].filter((k) => k.includes('Null')),
             boost.n,
           ).toEqual([]);
-          if ([...t.lines.values()].some((l) => l.sources.some((s) => s.name === boost.dn)))
+          if ([...totals.lines.values()].some((l) => l.sources.some((s) => s.name === boost.dn)))
             (out ? added : inCombat).add(family(boost.n));
         }
       }

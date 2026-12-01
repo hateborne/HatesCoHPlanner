@@ -23,7 +23,7 @@ export interface Seg {
   italic?: boolean;
 }
 
-/** One "Label: value" line of the stats or target tables. */
+/** One "Label: value" line of the figures or the target table. */
 export interface InfoRow {
   label: string;
   value: Seg[];
@@ -43,7 +43,7 @@ export interface BaseAndEnhanced {
   enh: number; // equal to base when the power is shown unenhanced
 }
 
-/** The numbers behind a power's stats rows, for code that compares two slottings of it. */
+/** The numbers behind a power's figures, for code that compares two slottings of it. */
 export interface PowerNumbers {
   damage: BaseAndEnhanced; // average damage per activation (the "Average Damage" row)
   damageBoosted: number; // the same with the build's damage boosts (equal to damage.enh without any)
@@ -57,10 +57,10 @@ export interface PowerNumbers {
 /** The full detailed-info content of one power. */
 export interface PowerInfo {
   title: Seg[];
-  stats: InfoRow[];
+  figures: InfoRow[];
   target: InfoRow[];
   effects: InfoEffect[];
-  numbers: PowerNumbers; // what the stats rows are written from
+  numbers: PowerNumbers; // what the figures are written from
 }
 
 /** Color of the row labels (the client's #aaaaaa). */
@@ -1339,7 +1339,7 @@ export function powerInfo(
   const bonusOf = (strength: number, enhV: number, baseV: number): number | undefined =>
     showBoth && strength && enhV !== baseV ? strength : undefined;
 
-  const stats: InfoRow[] = [];
+  const figures: InfoRow[] = [];
   const row = (label: string, markup: string, bonus?: number): InfoRow =>
     bonus === undefined ? { label, value: parseMarkup(markup) } : { label, value: parseMarkup(markup), bonus };
   /** "enh (base)" when they differ and enhanced values are shown, else the base. */
@@ -1353,7 +1353,7 @@ export function powerInfo(
   const damageShown = boost ? damageBoosted : damageTotal;
   if (damageBase) {
     // its bonus is read back from the damage: parts of it (a pet's) may take no enhancement
-    stats.push(
+    figures.push(
       row(
         TEXT.totalDamage,
         `<color #ff4b4b>${pair(damageShown, damageBase, f2)}`,
@@ -1363,18 +1363,18 @@ export function powerInfo(
   }
   const timed = power.type !== 'Auto';
   if (timed && damageBase && cast) {
-    stats.push(row(TEXT.damagePerAct, `<color #ff4b4b>${pair(damageShown / cast, damageBase / cast, f2)}`));
+    figures.push(row(TEXT.damagePerAct, `<color #ff4b4b>${pair(damageShown / cast, damageBase / cast, f2)}`));
   }
   // a power with neither a cast time nor a recharge has no cycle to divide by (a pet's Self
   // Destruct): the row is left out, as the one above is for a power with no cast time
   if (timed && damageBase && cast + baseRecharge > 0 && cast + enhancedRecharge > 0) {
     const dpc = damageBase / (cast + baseRecharge);
     const dpcEnh = damageShown / (cast + enhancedRecharge);
-    stats.push(row(TEXT.damagePerCast, `<color #ff4b4b>${pair(dpcEnh, dpc, f2)}`));
+    figures.push(row(TEXT.damagePerCast, `<color #ff4b4b>${pair(dpcEnh, dpc, f2)}`));
   }
   if (timed) {
-    stats.push(row(TEXT.activationTime, `<color #ffffff>${prettyDuration(cast)}`));
-    stats.push(
+    figures.push(row(TEXT.activationTime, `<color #ffffff>${prettyDuration(cast)}`));
+    figures.push(
       row(
         TEXT.rechargeTime,
         `<color #ffffff>${pair(enhancedRecharge, baseRecharge, prettyDuration)}`,
@@ -1384,7 +1384,7 @@ export function powerInfo(
     if (baseEndurance) {
       if (power.type === 'Toggle') {
         const ap = power.ap || 1;
-        stats.push(
+        figures.push(
           row(
             TEXT.enduranceCost,
             `<color #45bdff>${pair(enhancedEndurance / ap, baseEndurance / ap, f2, '/s')}`,
@@ -1392,7 +1392,7 @@ export function powerInfo(
           ),
         );
       } else {
-        stats.push(
+        figures.push(
           row(
             TEXT.enduranceCost,
             `<color #45bdff>${pair(enhancedEndurance, baseEndurance, f2)}`,
@@ -1403,7 +1403,7 @@ export function powerInfo(
     }
   }
   if (baseAccuracy)
-    stats.push(
+    figures.push(
       row(
         TEXT.accuracy,
         `<color #ffed61>${pair(enhancedAccuracy, baseAccuracy, f2, 'X')}`,
@@ -1411,7 +1411,7 @@ export function powerInfo(
       ),
     );
   if (baseInt)
-    stats.push(
+    figures.push(
       row(
         TEXT.interruptTime,
         `<color #ffffff>${pair(enhInt, baseInt, prettyDuration)}`,
@@ -1420,7 +1420,7 @@ export function powerInfo(
     );
   const ref = gd.setOfPower.get(power.id);
   const av = ref?.set.av[ref.index] ?? 0;
-  if (av > 0) stats.push(row(TEXT.availableLevel, `<color #ffffff>${av + 1}`));
+  if (av > 0) figures.push(row(TEXT.availableLevel, `<color #ffffff>${av + 1}`));
 
   // ---- target info (power_AddTargetInfo) ----
   const target: InfoRow[] = [];
@@ -1779,5 +1779,5 @@ export function powerInfo(
       .replace('{level}', String(level + 1))
       .replace('{className}', at.dn),
   );
-  return { title, stats, target, effects, numbers };
+  return { title, figures, target, effects, numbers };
 }

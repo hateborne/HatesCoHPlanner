@@ -35,9 +35,9 @@ function put(build: Build, i: number, power: string, enh: string[] = []): void {
   build.picks[i] = { power: pid(gd, power), level: P[i]!, slots };
 }
 
-const totals = (build: Build) => computeTotals(gd, new BuildRules(gd, build), build);
+const totalsOf = (build: Build) => computeTotals(gd, new BuildRules(gd, build), build);
 const sourcesOf = (build: Build, key: string) =>
-  totals(build)
+  totalsOf(build)
     .lines.get(key)
     ?.sources.map((s) => s.name) ?? [];
 
@@ -49,7 +49,7 @@ describe('only what lands on the character', () => {
     put(both, 3, 'Pool.Flight.Fly');
     put(both, 4, 'Pool.Flight.Group_Fly');
     expect(sourcesOf(both, 'fly')).not.toContain('Group Fly');
-    expect(totals(both).speeds.fly).toBeCloseTo(totals(fly).speeds.fly, 9);
+    expect(totalsOf(both).speeds.fly).toBeCloseTo(totalsOf(fly).speeds.fly, 9);
   });
 
   it("leaves out Reaction Time's slow on foes and the burst it gives when switched off", () => {
@@ -64,7 +64,7 @@ describe('toggle endurance use', () => {
     const build = makeBuild('class_tanker', 'Tanker_Melee.Super_Strength', 'Tanker_Defense.Invulnerability');
     const ug = (l: string) => `Boosts.Crafted_Unbreakable_Guard_${l}.Crafted_Unbreakable_Guard_${l}`;
     put(build, 0, 'Tanker_Defense.Invulnerability.Temp_Invulnerability', ['A', 'B', 'C', 'D', 'E'].map(ug));
-    const t = totals(build);
+    const totals = totalsOf(build);
     const power = gd.power(pid(gd, 'Tanker_Defense.Invulnerability.Temp_Invulnerability'));
     const slotted =
       powerStrength(
@@ -74,9 +74,9 @@ describe('toggle endurance use', () => {
         build.picks[0]!.slots.map((s) => s.enh),
         49,
       ).post.get(gd.attribByName.get('EnduranceDiscount')!) ?? 0;
-    const global = t.lines.get('endrdx')?.value ?? 0;
+    const global = totals.lines.get('endrdx')?.value ?? 0;
     expect(global).toBeGreaterThan(0); // Unbreakable Guard's (5) bonus
     expect(slotted).toBeGreaterThan(0);
-    expect(t.enduranceUsePerSecond).toBeCloseTo(power.end! / power.ap! / (1 + global + slotted), 9);
+    expect(totals.enduranceUsePerSecond).toBeCloseTo(power.end! / power.ap! / (1 + global + slotted), 9);
   });
 });

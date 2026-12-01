@@ -51,7 +51,7 @@ import { changeOrigin, ORIGIN_PANE_H, OriginAlignmentPanel } from '../components
 import { DescriptionTooltip, EnhTip, SlotTip, usePointer, useShiftHint } from '../components/PowerTip.tsx';
 import { LockFlash } from '../components/LockFlash.tsx';
 import { PetPaneLayer, usePetCards } from '../components/PetCard.tsx';
-import { petPowerDefault } from '../../engine/petstats.ts';
+import { petPowerDefault } from '../../engine/pettotals.ts';
 import { AdvancedInfo } from '../components/PowerInfoView.tsx';
 import { useStage } from '../components/Stage.tsx';
 import { COMBAT_ROW, CombatSwitch, TotalsPanel } from '../components/TotalsPanel.tsx';
@@ -1253,7 +1253,7 @@ export function Overview({ skin }: { skin: Skin }) {
             >
               {/* a little larger text than the desktop panel; its spacing keeps it readable */}
               <div style={{ zoom: TOTALS_ZOOM }}>
-                <TotalsPanel gd={gd} t={totals} width={(P.w - 50) / TOTALS_ZOOM} pets={pets} />
+                <TotalsPanel gd={gd} totals={totals} width={(P.w - 50) / TOTALS_ZOOM} pets={pets} />
               </div>
             </GameScroll>
           </>
@@ -1327,7 +1327,7 @@ export function Overview({ skin }: { skin: Skin }) {
         height={H - 30 - notesH - COMBAT_ROW}
         barX={1503 + 464}
       >
-        <TotalsPanel gd={gd} t={totals} width={420} pets={pets} />
+        <TotalsPanel gd={gd} totals={totals} width={420} pets={pets} />
       </GameScroll>
       <OverviewTips gd={gd} skin={skin} build={build} rules={rules} end={end} />
       <PetPaneLayer gd={gd} skin={skin} entries={pets} build={build} onSwitch={switchPet} />

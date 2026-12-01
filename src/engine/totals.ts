@@ -31,7 +31,7 @@ export interface ChanceSource {
   duration?: number; // seconds it lasts once it lands
 }
 
-export interface StatLine {
+export interface TotalsLine {
   key: string; // e.g. 'def.Smashing', 'res.Fire', 'rech'
   label: string;
   value: number; // raw sum (fractions: 0.45 = 45%)
@@ -42,22 +42,22 @@ export interface StatLine {
 }
 
 /** One aggregated stat of a set's bonuses ("Energy (Res)" 1.5%, "Max HP" 1.13%, "Knockback (Prot)" 4). */
-export interface SetBonusStat {
+export interface BoostSetBonusFigure {
   label: string;
-  value: number; // fraction for '%', magnitude for 'mag', feet for 'ft'
-  unit: '%' | 'mag' | 'ft';
+  value: number; // fraction for '%', a plain magnitude for 'magnitude', feet for 'ft'
+  unit: '%' | 'magnitude' | 'ft';
 }
 
 /** Every bonus one set gives the build, summed over the powers it is slotted in. */
 export interface SetBonusGroup {
   set: BoostSet;
   counts: number[]; // pieces slotted per power that earns a set bonus (2+), largest first: Decimation (6) (3) (2)
-  stats: SetBonusStat[];
+  figures: BoostSetBonusFigure[];
 }
 
 export interface Totals {
   level: number;
-  lines: Map<string, StatLine>;
+  lines: Map<string, TotalsLine>;
   hpMax: number;
   hpBase: number;
   regenerationPerSecond: number;
@@ -375,7 +375,7 @@ function attribModLines(
 
 /**
  * The totals lines a mod adds to when it lands, its magnitude read from some class's table: the
- * character's own (attribModLines), or a pet's or its creator's (a pet's stats, petstats.ts).
+ * character's own (attribModLines), or a pet's or its creator's (a pet's stats, pettotals.ts).
  *
  * @param gd Game data.
  * @param attribMod The mod.
@@ -710,29 +710,29 @@ export function lineCap(tables: ClassTables, key: string, level: number): number
 
 /** Totals lines being summed: each made on first use, every contribution kept as a source. */
 export interface LineBook {
-  lines: Map<string, StatLine>;
-  line: (key: string, label: string) => StatLine; // the line, made on first use
+  lines: Map<string, TotalsLine>;
+  lineOf: (key: string, label: string) => TotalsLine; // the line, made on first use
   add: (key: string, label: string, v: number, source: string) => void; // a nonzero contribution and its source
 }
 
 /** @return An empty LineBook. */
 export function lineBook(): LineBook {
-  const lines = new Map<string, StatLine>();
-  const line = (key: string, label: string): StatLine => {
-    let l = lines.get(key);
-    if (!l) {
-      l = { key, label, value: 0, capped: 0, sources: [] };
-      lines.set(key, l);
+  const lines = new Map<string, TotalsLine>();
+  const lineOf = (key: string, label: string): TotalsLine => {
+    let line = lines.get(key);
+    if (!line) {
+      line = { key, label, value: 0, capped: 0, sources: [] };
+      lines.set(key, line);
     }
-    return l;
+    return line;
   };
   const add = (key: string, label: string, v: number, source: string) => {
     if (!v) return;
-    const l = line(key, label);
-    l.value += v;
-    l.sources.push({ name: source, value: v });
+    const line = lineOf(key, label);
+    line.value += v;
+    line.sources.push({ name: source, value: v });
   };
-  return { lines, line, add };
+  return { lines, lineOf, add };
 }
 
 /**
@@ -754,7 +754,7 @@ export function computeTotals(
   outOfCombat: CombatState = false,
 ): Totals {
   const at: Archetype = rules.at;
-  const { lines, line, add } = lineBook();
+  const { lines, lineOf, add } = lineBook();
 
   const damageName = (i: number) => damageNameOf(gd, i);
   const defenseName = (i: number) => defenseNameOf(gd, i);
@@ -779,7 +779,7 @@ export function computeTotals(
             ? 'mezprot'
             : undefined;
       if (!key || !MEZ[name]) continue;
-      (line(`${key}.${name}`, MEZ[name]).chances ??= []).push({
+      (lineOf(`${key}.${name}`, MEZ[name]).chances ??= []).push({
         name: sourceName,
         chance,
         value: Math.abs(magnitude),
@@ -812,14 +812,14 @@ export function computeTotals(
   // is no set bonus: it adds no piece count or stat to its set's group.
   const hpBase0 = GameData.attribAt(at.max, 'HitPoints', level);
   const bonuses = earnedBonuses(gd, entries, level);
-  type Group = { set: BoostSet; counts: Map<string, number>; stats: Map<string, SetBonusStat> };
+  type Group = { set: BoostSet; counts: Map<string, number>; figures: Map<string, BoostSetBonusFigure> };
   const groups = new Map<number, Group>();
   const groupOf = (set: BoostSet): Group => {
     let g = groups.get(set.id);
-    if (!g) groups.set(set.id, (g = { set, counts: new Map(), stats: new Map() }));
+    if (!g) groups.set(set.id, (g = { set, counts: new Map(), figures: new Map() }));
     return g;
   };
-  const bonusStats = (p: Power, attribMod: AttribMod): SetBonusStat[] =>
+  const bonusFigures = (p: Power, attribMod: AttribMod): BoostSetBonusFigure[] =>
     describeBonusAttribMod(gd, at, p, attribMod, level, hpBase0, damageName, defenseName);
   let bonusesOver5 = 0;
   for (const bn of bonuses) {
@@ -834,10 +834,10 @@ export function computeTotals(
     const take = (attribMod: AttribMod) => {
       apply(bn.power, attribMod, null, label);
       if (!g) return;
-      for (const figure of bonusStats(bn.power, attribMod)) {
-        const current = g.stats.get(figure.label);
+      for (const figure of bonusFigures(bn.power, attribMod)) {
+        const current = g.figures.get(figure.label);
         if (current) current.value += figure.value;
-        else g.stats.set(figure.label, { ...figure });
+        else g.figures.set(figure.label, { ...figure });
       }
     };
     walkBonusAttribMods(bn, ctx, take);
@@ -852,11 +852,11 @@ export function computeTotals(
   }
   // every list in alphabetical order, so a source is easy to find: the sets, each set's bonuses
   const setGroups: SetBonusGroup[] = [...groups.values()]
-    .filter((g) => g.stats.size > 0)
+    .filter((g) => g.figures.size > 0)
     .map((g) => ({
       set: g.set,
       counts: [...g.counts.values()].sort((a, b) => b - a),
-      stats: [...g.stats.values()].sort((a, b) => byName(a.label, b.label)),
+      figures: [...g.figures.values()].sort((a, b) => byName(a.label, b.label)),
     }))
     .sort((a, b) => byName(a.set.dn, b.set.dn));
 
@@ -872,7 +872,7 @@ export function computeTotals(
   }
 
   return {
-    ...finishTotals(gd, at, level, { lines, line, add }),
+    ...finishTotals(gd, at, level, { lines, lineOf, add }),
     setGroups,
     bonusesOver5,
     enduranceUsePerSecond: enduranceUse,
@@ -895,31 +895,31 @@ export type FinishedTotals = Omit<Totals, 'setGroups' | 'bonusesOver5' | 'endura
  * @return The finished totals.
  */
 export function finishTotals(gd: GameData, tables: ClassTables, level: number, book: LineBook): FinishedTotals {
-  const { lines, line } = book;
+  const { lines, lineOf } = book;
   const defenseName = (i: number) => defenseNameOf(gd, i);
   // Fold the "all types" defense into each typed defense, apply caps.
   const allDefense = lines.get('def.base');
   for (let i = 0; i < gd.core.attribNames.Defense.length; i++) {
-    const l = line(`def.${String(i).padStart(2, '0')}`, defenseName(i));
+    const line = lineOf(`def.${String(i).padStart(2, '0')}`, defenseName(i));
     if (allDefense) {
-      l.value += allDefense.value;
-      l.sources.push(...allDefense.sources);
+      line.value += allDefense.value;
+      line.sources.push(...allDefense.sources);
     }
   }
   const hpBase = GameData.attribAt(tables.max, 'HitPoints', level);
   const hpCap = GameData.attribAt(tables.maxMax, 'HitPoints', level);
-  for (const l of lines.values()) {
-    l.sources.sort((a, b) => byName(a.name, b.name)); // stable: one name's entries keep their order
-    l.chances?.sort((a, b) => byName(a.name, b.name));
-    l.capped = l.value;
-    const cap = lineCap(tables, l.key, level);
+  for (const line of lines.values()) {
+    line.sources.sort((a, b) => byName(a.name, b.name)); // stable: one name's entries keep their order
+    line.chances?.sort((a, b) => byName(a.name, b.name));
+    line.capped = line.value;
+    const cap = lineCap(tables, line.key, level);
     if (cap !== undefined) {
-      l.cap = cap;
-      l.capped = Math.min(l.value, cap);
+      line.cap = cap;
+      line.capped = Math.min(line.value, cap);
     }
   }
   const hpMax = Math.min(hpBase + (lines.get('hp')?.value ?? 0), hpCap);
-  const hpLine = line('hp', 'Max HP');
+  const hpLine = lineOf('hp', 'Max HP');
   hpLine.cap = hpCap;
   hpLine.capped = hpMax;
   // a class's maximum endurance (every archetype's is 100) and what its powers add
@@ -984,12 +984,12 @@ function describeBonusAttribMod(
   hpBase: number,
   damageName: (i: number) => string,
   defenseName: (i: number) => string,
-): SetBonusStat[] {
+): BoostSetBonusFigure[] {
   if (!affectsSelf(p, attribMod) || (attribMod.t !== 'Magnitude' && attribMod.t !== 'Duration')) return [];
   const magnitude =
     attribMod.t === 'Duration' ? (attribMod.mag ?? 1) : gd.table(at, attribMod.tbl, level) * attribMod.sc;
   const names = attribMod.a.map((a) => gd.attribName.get(a) ?? '');
-  const out: SetBonusStat[] = [];
+  const out: BoostSetBonusFigure[] = [];
   const pct = (label: string, v = magnitude) => out.push({ label, value: v, unit: '%' });
   const mez = names.filter((n) => MEZ_NAMES.includes(n));
   const damageTypes = names.filter((n) => /^DamageType\d+$/.test(n));
@@ -1008,9 +1008,9 @@ function describeBonusAttribMod(
       break;
     case 'Current':
       for (const n of defenseTypes) pct(`${defenseLabel(n)} (Def)`);
-      if (magnitude < 0 && mez.length >= 5) out.push({ label: 'Mez (Prot)', value: -magnitude, unit: 'mag' });
+      if (magnitude < 0 && mez.length >= 5) out.push({ label: 'Mez (Prot)', value: -magnitude, unit: 'magnitude' });
       else if (magnitude < 0)
-        for (const n of mez) out.push({ label: `${MEZ[n]} (Prot)`, value: -magnitude, unit: 'mag' });
+        for (const n of mez) out.push({ label: `${MEZ[n]} (Prot)`, value: -magnitude, unit: 'magnitude' });
       for (const n of other) {
         if (n === 'Defense') pct('All (Def)');
         else if (n === 'StealthRadius') out.push({ label: 'Stealth', value: magnitude, unit: 'ft' });

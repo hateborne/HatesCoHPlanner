@@ -50,11 +50,11 @@ function makeBuild(serverGd: GameData, classKey: string, primary: string, second
 
 /** @return What one source gives a totals line, in a combat state (summed over its groups). */
 function from(serverGd: GameData, build: Build, key: string, name: string, outOfCombat?: CombatState): number {
-  const t =
+  const totals =
     outOfCombat === undefined
       ? computeTotals(serverGd, new BuildRules(serverGd, build), build)
       : computeTotals(serverGd, new BuildRules(serverGd, build), build, 49, outOfCombat);
-  const sum = (t.lines.get(key)?.sources ?? []).filter((s) => s.name === name).reduce((a, s) => a + s.value, 0);
+  const sum = (totals.lines.get(key)?.sources ?? []).filter((s) => s.name === name).reduce((a, s) => a + s.value, 0);
   return Math.round(sum * 1e4) / 1e4;
 }
 
@@ -207,7 +207,7 @@ describe('what reads the totals', () => {
       const genin = petEntries(hc, new BuildRules(hc, build), build, 49, out)
         .find((e) => e.name === 'Genin')!
         .card();
-      return (genin.stats.lines.get('stealth')?.sources ?? []).reduce((a, x) => a + x.value, 0);
+      return (genin.totals.lines.get('stealth')?.sources ?? []).reduce((a, x) => a + x.value, 0);
     };
     expect(stealth(false)).toBe(0);
     expect(stealth(true)).toBeGreaterThan(0);

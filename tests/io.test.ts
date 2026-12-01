@@ -385,7 +385,7 @@ describe('Mids interop', () => {
     const picked = build.picks.filter(Boolean).length;
     expect(picked).toBeGreaterThanOrEqual(22);
     expect(warnings.length).toBeLessThan(6);
-    const t = computeTotals(gd, new BuildRules(gd, build), build);
-    expect(t.lines.get('res.02')?.capped ?? 0).toBeGreaterThan(0.5); // Fiery Aura fire resistance
+    const totals = computeTotals(gd, new BuildRules(gd, build), build);
+    expect(totals.lines.get('res.02')?.capped ?? 0).toBeGreaterThan(0.5); // Fiery Aura fire resistance
   });
 });

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { setPetOn } from '../src/engine/actions.ts';
 import { newBuild, type Build } from '../src/engine/build.ts';
-import { petPowerDefault, petPowerOn } from '../src/engine/petstats.ts';
+import { petPowerDefault, petPowerOn } from '../src/engine/pettotals.ts';
 import { BuildRules } from '../src/engine/rules.ts';
 import { defaultsOf, isPetUpgrade } from '../src/engine/totals.ts';
 import { checkBuild } from '../src/engine/validate.ts';

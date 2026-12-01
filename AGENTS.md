@@ -185,7 +185,7 @@ src/data/       game data loading, versions.ts, servers.ts (SERVERS), types.ts
 src/engine/     pure build rules: rules.ts (BuildRules), totals.ts, enhance.ts, setbonus.ts,
                 requires.ts (RPN), context.ts (its contexts), validate.ts (checkBuild), schedule.ts,
                 actions.ts, migrate.ts,
-                petcards.ts and petstats.ts (the totals' Pets and Minions rows and pet pane);
+                petcards.ts and pettotals.ts (the totals' Pets and Minions rows and pet pane);
                 finder/ (the set finder's engine: ranked swaps of sets into existing slots)
 src/io/         share.ts (#b= links), mids.ts, midspatches.ts, buildtxt.ts, importproblem.ts,
                 library.ts (IndexedDB), binary.ts, limits.ts (IMPORT_LIMITS), filename.ts,

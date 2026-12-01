@@ -6,7 +6,7 @@
 import type { GameData } from '../../data/gamedata.ts';
 import type { Build, Slot } from '../build.ts';
 import type { BuildRules } from '../rules.ts';
-import { computeTotals, type StatLine, type Totals } from '../totals.ts';
+import { computeTotals, type TotalsLine, type Totals } from '../totals.ts';
 import { DEFENSE_SOFT_CAP } from './core.ts';
 import { damageTypesDealt } from './dealt.ts';
 import { damageKind } from './goals.ts';
@@ -50,18 +50,22 @@ export interface BuildDiff {
 // (`raw`: the same figure before its cap)
 const DERIVED: Record<
   string,
-  { label: string; of: (t: Totals) => number; raw?: (t: Totals) => number; lowerIsBetter?: boolean }
+  { label: string; of: (totals: Totals) => number; raw?: (totals: Totals) => number; lowerIsBetter?: boolean }
 > = {
-  hp: { label: 'Max HP', of: (t) => t.hpMax, raw: (t) => t.hpRaw },
-  endmax: { label: 'Max End', of: (t) => t.enduranceMax },
-  regen: { label: 'Regeneration', of: (t) => t.regenerationPerSecond, raw: (t) => t.regenerationPerSecondRaw },
-  recov: { label: 'Recovery', of: (t) => t.recoveryPerSecond, raw: (t) => t.recoveryPerSecondRaw },
-  enduse: { label: 'Endurance use', of: (t) => t.enduranceUsePerSecond, lowerIsBetter: true },
-  run: { label: 'Running Speed', of: (t) => t.speeds.run },
-  fly: { label: 'Flying Speed', of: (t) => t.speeds.fly },
-  jumpspd: { label: 'Jumping Speed', of: (t) => t.speeds.jump },
-  jumph: { label: 'Max Jump Height', of: (t) => t.speeds.jumpHeight },
-  perc: { label: 'Perception', of: (t) => t.perception },
+  hp: { label: 'Max HP', of: (totals) => totals.hpMax, raw: (totals) => totals.hpRaw },
+  endmax: { label: 'Max End', of: (totals) => totals.enduranceMax },
+  regen: {
+    label: 'Regeneration',
+    of: (totals) => totals.regenerationPerSecond,
+    raw: (totals) => totals.regenerationPerSecondRaw,
+  },
+  recov: { label: 'Recovery', of: (totals) => totals.recoveryPerSecond, raw: (totals) => totals.recoveryPerSecondRaw },
+  enduse: { label: 'Endurance use', of: (totals) => totals.enduranceUsePerSecond, lowerIsBetter: true },
+  run: { label: 'Running Speed', of: (totals) => totals.speeds.run },
+  fly: { label: 'Flying Speed', of: (totals) => totals.speeds.fly },
+  jumpspd: { label: 'Jumping Speed', of: (totals) => totals.speeds.jump },
+  jumph: { label: 'Max Jump Height', of: (totals) => totals.speeds.jumpHeight },
+  perc: { label: 'Perception', of: (totals) => totals.perception },
 };
 
 // smallest change worth a row
@@ -81,8 +85,8 @@ function isGain(r: DiffRow): boolean | undefined {
 }
 
 /** @return A totals line's value when it is past the line's cap, else undefined. */
-function pastCap(l: StatLine | undefined): number | undefined {
-  return l && l.cap !== undefined && l.value > l.cap + EPSILON ? l.value : undefined;
+function pastCap(line: TotalsLine | undefined): number | undefined {
+  return line && line.cap !== undefined && line.value > line.cap + EPSILON ? line.value : undefined;
 }
 
 /** @return Rows split into gains and losses, unchanged rows dropped. */
@@ -140,36 +144,42 @@ export function buildDiff(
   const afterRules = rules.reslotted(after);
   const level = rules.lastLevel();
   // as the search reads them: in combat, travel speed and stealth counted (FinderBase)
-  const t0 = computeTotals(gd, rules, rules.build, level, 'travel');
-  const t1 = computeTotals(gd, afterRules, after, level, 'travel');
+  const totalsBefore = computeTotals(gd, rules, rules.build, level, 'travel');
+  const totalsAfter = computeTotals(gd, afterRules, after, level, 'travel');
 
   const rows: DiffRow[] = [];
-  for (const key of new Set([...t0.lines.keys(), ...t1.lines.keys()])) {
+  for (const key of new Set([...totalsBefore.lines.keys(), ...totalsAfter.lines.keys()])) {
     if (key === 'def.base' || key.startsWith('max.')) continue;
     const derived = DERIVED[key];
-    const l0 = t0.lines.get(key);
-    const l1 = t1.lines.get(key);
-    const label = derived?.label ?? l1?.label ?? l0?.label ?? key;
-    const of = derived ? derived.of : (t: Totals) => t.lines.get(key)?.capped ?? 0;
-    const r: DiffRow = { key, label, before: of(t0), after: of(t1), lowerIsBetter: !!derived?.lowerIsBetter };
+    const lineBefore = totalsBefore.lines.get(key);
+    const lineAfter = totalsAfter.lines.get(key);
+    const label = derived?.label ?? lineAfter?.label ?? lineBefore?.label ?? key;
+    const of = derived ? derived.of : (totals: Totals) => totals.lines.get(key)?.capped ?? 0;
+    const r: DiffRow = {
+      key,
+      label,
+      before: of(totalsBefore),
+      after: of(totalsAfter),
+      lowerIsBetter: !!derived?.lowerIsBetter,
+    };
     const raw = derived?.raw;
     if (raw) {
-      const past = (t: Totals) => (raw(t) > derived.of(t) + OVER ? raw(t) : undefined);
-      r.rawBefore = past(t0);
-      r.rawAfter = past(t1);
+      const past = (totals: Totals) => (raw(totals) > derived.of(totals) + OVER ? raw(totals) : undefined);
+      r.rawBefore = past(totalsBefore);
+      r.rawAfter = past(totalsAfter);
       // max HP has a cap of its own to stand at; regeneration and recovery only show when past theirs
-      const hpCap = key === 'hp' ? l1?.cap : undefined;
-      r.atCap = r.rawAfter !== undefined || (hpCap !== undefined && raw(t1) >= hpCap - OVER);
-      r.wasAtCap = r.rawBefore !== undefined || (hpCap !== undefined && raw(t0) >= hpCap - OVER);
+      const hpCap = key === 'hp' ? lineAfter?.cap : undefined;
+      r.atCap = r.rawAfter !== undefined || (hpCap !== undefined && raw(totalsAfter) >= hpCap - OVER);
+      r.wasAtCap = r.rawBefore !== undefined || (hpCap !== undefined && raw(totalsBefore) >= hpCap - OVER);
     } else if (!derived) {
-      r.rawBefore = pastCap(l0);
-      r.rawAfter = pastCap(l1);
-      const isAtCap = (l: StatLine | undefined) =>
+      r.rawBefore = pastCap(lineBefore);
+      r.rawAfter = pastCap(lineAfter);
+      const isAtCap = (line: TotalsLine | undefined) =>
         key.startsWith('def.')
-          ? (l?.value ?? 0) >= DEFENSE_SOFT_CAP - EPSILON
-          : !!l && l.cap !== undefined && l.value >= l.cap - EPSILON;
-      r.atCap = isAtCap(l1);
-      r.wasAtCap = isAtCap(l0);
+          ? (line?.value ?? 0) >= DEFENSE_SOFT_CAP - EPSILON
+          : !!line && line.cap !== undefined && line.value >= line.cap - EPSILON;
+      r.atCap = isAtCap(lineAfter);
+      r.wasAtCap = isAtCap(lineBefore);
       if (key.startsWith('def.')) r.softCap = true;
     }
     if (dealt && key.startsWith('dmg.') && damageKind(gd, key) === 'dmg' && !dealt.has(Number(key.slice(4))))
@@ -178,8 +188,8 @@ export function buildDiff(
   }
 
   const before = new Map(rules.entries().map((e) => [e.key, e]));
-  const recharge0 = t0.lines.get('rech')?.capped ?? 0;
-  const recharge1 = t1.lines.get('rech')?.capped ?? 0;
+  const recharge0 = totalsBefore.lines.get('rech')?.capped ?? 0;
+  const recharge1 = totalsAfter.lines.get('rech')?.capped ?? 0;
   const holdsProc = (slots: readonly Slot[]) =>
     slots.some((s) => {
       // an enhancement the data doesn't know holds no proc, nor does a slot placed past the level worked out
@@ -194,8 +204,8 @@ export function buildDiff(
     // a click's procs fire more or less often when the build's recharge moves, though its own slots stay
     if (!changed && !(Math.abs(recharge1 - recharge0) > EPSILON && e.power.type === 'Click' && holdsProc(e.slots)))
       continue;
-    const a = slottedNumbers(gd, rules.at, e.power, was.slots, t0.level, recharge0);
-    const b = slottedNumbers(gd, rules.at, e.power, e.slots, t1.level, recharge1);
+    const a = slottedNumbers(gd, rules.at, e.power, was.slots, totalsBefore.level, recharge0);
+    const b = slottedNumbers(gd, rules.at, e.power, e.slots, totalsAfter.level, recharge1);
     const own: DiffRow[] = [];
     const row = (key: string, label: string, x: number, y: number, lowerIsBetter = false) =>
       own.push({ key, label, before: x, after: y, lowerIsBetter });
@@ -221,8 +231,8 @@ export function buildDiff(
       }
       return by;
     };
-    const procs0 = sum(was.slots, t0.level, a);
-    const procs1 = sum(e.slots, t1.level, b);
+    const procs0 = sum(was.slots, totalsBefore.level, a);
+    const procs1 = sum(e.slots, totalsAfter.level, b);
     for (const key of new Set([...procs0.keys(), ...procs1.keys()])) {
       const x = procs0.get(key);
       const y = procs1.get(key);
