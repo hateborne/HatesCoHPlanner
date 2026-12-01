@@ -21,8 +21,8 @@ export default defineConfig({
   // a whole build (24 powers, 67 slots, ~100 enhancements) is walked screen by screen
   timeout: 10 * 60_000,
   expect: { timeout: 10_000 },
-  // the runner has four cores to itself; at home two leave the machine usable
-  workers: CHECK ? 4 : 2,
+  // four at a time, on the runner's four cores and at home alike (the owner's ruling, December 1, 2026)
+  workers: 4,
   reporter: [['list']],
   use: {
     baseURL: URL,
