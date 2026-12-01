@@ -10,7 +10,7 @@ import { pressKeys } from '../press.ts';
 import { SKINS } from '../skin/skin.ts';
 import { play } from '../sound.ts';
 import { MenuFrame, SetTitle } from './Chrome.tsx';
-import { SELECT } from './OriginAlign.tsx';
+import { SELECT } from './OriginAlignment.tsx';
 import { useStage } from './Stage.tsx';
 import { POPUP_LAYER } from '../floating.ts';
 
