@@ -3,7 +3,7 @@
  * count in the totals while the power holding it runs and the piece works at the level
  * (character_AccrueBoosts bBonusAttributes; character_ApplyPower attaches the non-boost templates).
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { GameData } from '../src/data/gamedata.ts';
 import type { Power } from '../src/data/types.ts';
 import { newBuild, type Build, type SlottedEnh } from '../src/engine/build.ts';
@@ -11,6 +11,8 @@ import { boostAttribMods } from '../src/engine/enhance.ts';
 import { BuildRules } from '../src/engine/rules.ts';
 import { computeTotals } from '../src/engine/totals.ts';
 import { loadData, loadVersionIndex, pid, sid } from './helpers/data.ts';
+
+vi.setConfig({ testTimeout: 30_000 }); // one test per published version tries every piece with a self effect: ~3 s
 
 const gd = loadData();
 const P = gd.core.schedule.power;
