@@ -37,7 +37,20 @@ src/
     schedule.ts              pick / slot / pool / epic level schedules
     enhance.ts               enhancement values, ED, origin and set validity, set rarity, help text
     boostsetbonus.ts, totals.ts  set bonuses (rule of 5) and the totals panel
-    powerinfo.ts             detailed power numbers (base vs enhanced)
+    powerinfo.ts             detailed power numbers (base vs enhanced): powerInfo, which runs the parts
+    powerinfo/               its parts, one job each (the client's uiPowerInfo.c)
+      types.ts               the result types (Seg, InfoRow, InfoEffect, PowerNumbers, PowerInfo, RunAs)
+      markup.ts              the client's markup (parseMarkup), number and duration formats, strings
+      tagmodes.ts            an effect group's tag mode (tagMode)
+      attribs.ts             attribute offsets and aspects; power, target and attribute names
+      templates.ts           templates (one mod on one attribute) and their helpers: ticks,
+                             markAllTypes, requirementNotes, attribValueMarkup
+      run.ts                 InfoRun: what one call works out first and every part reads (makeInfoRun)
+      damage.ts              the template walk and the damage totals, with pets and executed powers
+      figures.ts             the figures and the numbers behind them (powerFigures)
+      rows.ts                a row, and a value with and without its enhancements
+      targetinfo.ts          the target table (targetRows)
+      effectlines.ts         the effect sentences, the pseudo-pets' first (effectLines, petLines)
     boost.ts                 the build's damage boosts, for the damage a power info shows
     placing.ts               where the enhancement picker's Place puts the pieces chosen
     petcards.ts              the totals' Pets and Minions rows and cards (petEntries, makesPets)
