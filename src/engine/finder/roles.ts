@@ -4,7 +4,8 @@
  * what a power would lose or gain from other enhancements in its slots.
  */
 import type { GameData } from '../../data/gamedata.ts';
-import type { Effect, AttribMod, Power } from '../../data/types.ts';
+import type { AttribMod, Power } from '../../data/types.ts';
+import { affectedBy, affectsSelf, eachAttribMod } from '../effects.ts';
 import { ORIGIN_COUNT } from '../enhance.ts';
 
 /**
@@ -66,15 +67,9 @@ const AREAS = new Set(['Sphere', 'Cone', 'Location', 'Chain']);
 
 /** @return The first mod of a power's effects (sub effects included) that passes a test. */
 function findAttribMod(power: Power, test: (attribMod: AttribMod) => boolean): AttribMod | undefined {
-  // the first passing mod in the effects, own mods before sub-effects' ones
-  const walk = (effects: Effect[] | undefined): AttribMod | undefined => {
-    for (const effect of effects ?? []) {
-      const hit = (effect.m ?? []).find(test) ?? walk(effect.sub);
-      if (hit) return hit;
-    }
-    return undefined;
-  };
-  return walk(power.eff) ?? walk(power.act);
+  // the first passing mod in the effects, own mods before sub-effects' ones (eachAttribMod's order)
+  for (const effects of [power.eff, power.act]) for (const m of eachAttribMod(effects)) if (test(m)) return m;
+  return undefined;
 }
 
 /** @return The names of the enhancement types a power accepts ("Damage_Boost", "Accuracy_Boost"). */
@@ -99,10 +94,7 @@ export function isSelfHeal(gd: GameData, power: Power): boolean {
   if (power.type !== 'Click') return false;
   const heal = gd.attribByName.get('DamageType07');
   if (heal === undefined) return false;
-  // whether the mod lands on the caster (directly, or on an affected target the power can aim at itself)
-  const onCaster = (attribMod: AttribMod) =>
-    attribMod.tg === 'Caster' || (attribMod.tg === 'Affected' && (power.ea ?? [power.tgt]).includes('Caster'));
-  return !!findAttribMod(power, (m) => m.asp === 'Absolute' && m.a.includes(heal) && onCaster(m));
+  return !!findAttribMod(power, (m) => m.asp === 'Absolute' && m.a.includes(heal) && affectsSelf(power, m));
 }
 
 /**
@@ -155,7 +147,7 @@ export function rolesOf(gd: GameData, power: Power): PowerRoles {
   }
   return {
     roles,
-    onSelf: (power.ea ?? [power.tgt]).includes('Caster'),
+    onSelf: affectedBy(power).includes('Caster'),
     accuracy: types.has('Accuracy_Boost'),
     // a toggle or auto power recharges once and then stays on: its recharge is not worth a slot
     recharge: power.type === 'Click' && types.has('Recharge_Boost') && (power.rech ?? 0) > 0,

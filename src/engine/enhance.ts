@@ -4,9 +4,11 @@
  * character_mods.c (boost magnitude) and character_attribs.c (AggregateStrength / ED).
  */
 import type { GameData } from '../data/gamedata.ts';
+import { clamp } from '../data/numbers.ts';
 import { serverById } from '../data/servers.ts';
 import type { Archetype, BoostSet, DimReturnSet, AttribMod, Power } from '../data/types.ts';
 import type { SlottedEnh } from './build.ts';
+import { eachAttribMod } from './effects.ts';
 
 export const ORIGIN_COUNT = 5;
 
@@ -217,6 +219,19 @@ export function levelsAbove(gd: GameData): number {
   return serverById(gd.serverId)?.enhLevelsAbove ?? gd.core.boostEffect.above.length - 1;
 }
 
+/**
+ * The highest level (0-based) in a crafted piece's level range that a build at its last level can
+ * use: as far above the character as an IO still works (levelsAbove), kept within the range.
+ *
+ * @param gd Game data.
+ * @param range The piece's level range (enhLevelRange).
+ * @param last The build's last level (0-based).
+ * @return The level, not yet brought to one the piece is made at (madeLevel).
+ */
+export function highestIoLevel(gd: GameData, range: readonly [number, number], last: number): number {
+  return clamp(last + levelsAbove(gd), range[0], range[1]);
+}
+
 /** Default enhancement level for a newly placed enhancement (0-based). */
 export function defaultLevel(gd: GameData, boost: Power): number | undefined {
   if (boost.bup) return undefined; // attuned: scales with the character
@@ -238,7 +253,7 @@ export function defaultLevel(gd: GameData, boost: Power): number | undefined {
  */
 export function effectiveness(gd: GameData, boost: Power, enh: SlottedEnh, charLevel: number): number {
   const be = gd.core.boostEffect;
-  const boosters = Math.max(0, Math.min(be.boosters.length - 1, enh.boosters ?? 0));
+  const boosters = clamp(enh.boosters ?? 0, 0, be.boosters.length - 1);
   if (boost.bie) {
     // power_MinBoostUseLevel / power_MaxBoostUseLevel
     const [minSlot, maxSlot] = boost.slot ?? [-3, 49];
@@ -404,6 +419,12 @@ const BOOST_LINES: { attrib: string; type1: string; type2?: string; label1: stri
   },
 ];
 
+/** One line of enhancement strength as the game lists it ("Damage", "Recharge Time"). */
+export interface StrengthLine {
+  label: string; // the line's label
+  value: number; // its strength (0.95 = +95%)
+}
+
 /**
  * An enhancement's values as the game lists them: one labelled line per attribute group
  * ("Damage", "Recharge Time", ...), instead of one per internal attribute (DamageType00 ... 09).
@@ -421,7 +442,7 @@ export function enhLines(
   power: Power,
   enh: SlottedEnh,
   charLevel: number,
-): { label: string; value: number }[] {
+): StrengthLine[] {
   const byAttrib = new Map<number, number>();
   for (const c of enhValues(gd, at, power, enh, charLevel))
     byAttrib.set(c.attrib, (byAttrib.get(c.attrib) ?? 0) + c.value);
@@ -437,11 +458,7 @@ export function enhLines(
  * @param byAttrib Strength per attribute offset (0.95 = +95%).
  * @return Lines in the game's order, each label once.
  */
-export function strengthLines(
-  gd: GameData,
-  power: Power,
-  byAttrib: Map<number, number>,
-): { label: string; value: number }[] {
+export function strengthLines(gd: GameData, power: Power, byAttrib: Map<number, number>): StrengthLine[] {
   // getEffectiveString: a line shows only when the power accepts one of its types, named by the
   // type the power accepts (both names when it accepts both)
   const allowed = new Set(
@@ -452,7 +469,7 @@ export function strengthLines(
     const attribName = gd.attribName.get(attrib) ?? '';
     byName.set(attribName, (byName.get(attribName) ?? 0) + value); // the engine adds every mod on an attribute
   }
-  const out: { label: string; value: number }[] = [];
+  const out: StrengthLine[] = [];
   // adds a line once per label
   const add = (label: string, value: number) => {
     if (!out.some((o) => o.label === label)) out.push({ label, value });
@@ -483,11 +500,11 @@ export function isLegacyDuplicate(gd: GameData, boost: Power): boolean {
   const inner = boost.n.split('.')[1] ?? '';
   if (/^Crafted_[A-Za-z_]+_\d+$/.test(inner) && !gd.boostSetOf.has(boost.id)) return true;
   if (inner.endsWith('_Cone')) {
-    const twin = gd.powerByName.get(boost.n.replace(/_Cone/g, '_Range').toLowerCase());
+    const twin = gd.powerNamed(boost.n.replace(/_Cone/g, '_Range'));
     return !!twin && twin.dn === boost.dn;
   }
   if (inner.endsWith('_Drain_Endurance')) {
-    const twin = gd.powerByName.get(boost.n.replace(/_Drain_Endurance/g, '_Recovery').toLowerCase());
+    const twin = gd.powerNamed(boost.n.replace(/_Drain_Endurance/g, '_Recovery'));
     return (
       !!twin && twin.dn === boost.dn && JSON.stringify(boostAttribMods(twin)) === JSON.stringify(boostAttribMods(boost))
     );
@@ -687,15 +704,8 @@ export function boostHelpText(gd: GameData, at: Archetype, enh: SlottedEnh, char
   // effects that exist only to carry a global unique's number for this text (Steadfast
   // Protection's 3% defense, Gift of the Ancients' 7.5% run speed), in order.
   const values = named(boostAttribMods(boost));
-  const all: AttribMod[] = [];
-  // collects every effect's mods, sub-effects included
-  const walk = (effects: Power['eff']) => {
-    for (const effect of effects ?? []) {
-      all.push(...(effect.m ?? []));
-      walk(effect.sub);
-    }
-  };
-  walk(boost.eff);
+  // every effect's mods, sub-effects included
+  const all: AttribMod[] = [...eachAttribMod(boost.eff)];
   // a mod that only carries a number for the help text (every attribute is "Null")
   const isNull = (attribMod: AttribMod) => attribMod.a.every((a) => gd.attribName.get(a) === 'Null');
   const others = named(all.filter((m) => !isNull(m)));

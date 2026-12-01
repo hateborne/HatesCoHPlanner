@@ -5,6 +5,8 @@
  * silently dropped.
  */
 import type { GameData } from '../data/gamedata.ts';
+import { isRec } from '../data/guards.ts';
+import { clamp } from '../data/numbers.ts';
 import {
   dataRoot,
   DEFAULT_SERVER,
@@ -16,7 +18,7 @@ import {
 } from '../data/servers.ts';
 import { stripHidden, toAlignment, type Build, type Slot, type SlottedEnh } from '../engine/build.ts';
 import { boostFamily, enhLevelRange, shortName } from '../engine/enhance.ts';
-import { BuildRules, isArchetypeInherent } from '../engine/rules.ts';
+import { BuildRules, isArchetypeInherent, parseEntryKey } from '../engine/rules.ts';
 import { defaultOn, defaultsOf, exclusiveGroups, isPetUpgrade } from '../engine/totals.ts';
 import { checkBuild } from '../engine/validate.ts';
 import {
@@ -247,9 +249,9 @@ class Translator {
    */
   power(name: string, legacy = false): number | undefined {
     const named = legacy ? undefined : this.names.get(name.toLowerCase());
-    if (named !== undefined) return named ? this.gd.powerByName.get(named.toLowerCase())?.id : undefined;
+    if (named !== undefined) return named ? this.gd.powerNamed(named)?.id : undefined;
     const n = this.renames.get(name.toLowerCase()) ?? swapEpic(name, EPIC_TO_GAME) ?? name;
-    return this.gd.powerByName.get(n.toLowerCase())?.id;
+    return this.gd.powerNamed(n)?.id;
   }
 
   /**
@@ -294,8 +296,7 @@ class Translator {
       if (dual) return dual.id;
     }
     const prefix = grade === 'TrainingO' ? 'Generic' : originName;
-    return this.gd.powerByName.get(`boosts.${prefix}_${midsEntry.normal}.${prefix}_${midsEntry.normal}`.toLowerCase())
-      ?.id;
+    return this.gd.powerNamed(`boosts.${prefix}_${midsEntry.normal}.${prefix}_${midsEntry.normal}`)?.id;
   }
 
   /**
@@ -344,7 +345,7 @@ class Translator {
     const boostShortName = shortName(this.gd.power(boostId));
     const prefixed = /^(Superior_Attuned|Superior|Attuned)_(.+)$/.exec(boostShortName);
     if (prefixed) {
-      const crafted = this.gd.powerByName.get(`boosts.Crafted_${prefixed[2]}.Crafted_${prefixed[2]}`.toLowerCase());
+      const crafted = this.gd.powerNamed(`boosts.Crafted_${prefixed[2]}.Crafted_${prefixed[2]}`);
       const m = crafted && this.midsFor(crafted.id);
       if (crafted && m) {
         const ioLevel = enhLevelRange(this.gd, crafted)?.[1] ?? 49;
@@ -361,9 +362,7 @@ class Translator {
       }
     }
     if (boostShortName.startsWith('Synthetic_')) {
-      const real = this.gd.powerByName.get(
-        `boosts.${boostShortName.slice(10)}.${boostShortName.slice(10)}`.toLowerCase(),
-      );
+      const real = this.gd.powerNamed(`boosts.${boostShortName.slice(10)}.${boostShortName.slice(10)}`);
       const m = real && this.midsFor(real.id);
       if (m)
         return {
@@ -443,12 +442,12 @@ export interface Mbd {
  * @return The power set's id, or undefined when the game has no such set.
  */
 function setIdFor(gd: GameData, t: Translator, name: string): number | undefined {
-  const direct = gd.setByName.get(name.toLowerCase());
+  const direct = gd.powerSetNamed(name);
   if (direct) return direct.id;
   // a renamed set: find a renamed power under it
   for (const [from, to] of t.renames) {
     if (from.startsWith(`${name.toLowerCase()}.`)) {
-      const s = gd.setOfPower.get(gd.powerByName.get(to.toLowerCase())?.id ?? -1);
+      const s = gd.setOfPower.get(gd.powerNamed(to)?.id ?? -1);
       if (s) return s.powerSet.id;
     }
   }
@@ -535,7 +534,7 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
     throw new ImportProblem("it isn't a Mids build file the planner can read (it looks damaged)", READABLE);
   const t = new Translator(gd, map);
   const warn: string[] = [];
-  const at = gd.archetypeByName.get(m.Class.toLowerCase());
+  const at = gd.atNamed(m.Class);
   if (!at)
     throw new ImportProblem(
       `its archetype (${readable(m.Class.replace(/^Class_/i, ''))}) isn't one the planner has`,
@@ -577,7 +576,7 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
   // the game's power id for a name in the file, or undefined when the game lacks it
   const powerOf = (name: string): number | undefined => {
     if (!reading.gameNames) return t.power(name, legacy);
-    const found = gd.powerByName.get(name.toLowerCase());
+    const found = gd.powerNamed(name);
     return found && !/^boosts\./i.test(found.n) ? found.id : undefined;
   };
   // the linked build, when it is this build (same archetype and power sets), and what the planner
@@ -611,7 +610,7 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
     if (boost === undefined && e.Enhancement) boost = t.boostByDisplay.get(norm(e.Enhancement));
     // a set the Mids database the map was built from doesn't have at all: Mids normally names an
     // IO set piece by the game's own boost name, so look that up in the game data itself
-    if (boost === undefined && e.Uid) boost = gd.powerByName.get(`boosts.${e.Uid}.${e.Uid}`.toLowerCase())?.id;
+    if (boost === undefined && e.Uid) boost = gd.powerNamed(`boosts.${e.Uid}.${e.Uid}`)?.id;
     if (boost === undefined) {
       warn.push(
         `${where}: an enhancement (${readable(e.Uid ?? e.Enhancement ?? '?')}) isn't in the planner's game data, so its slot is empty`,
@@ -620,7 +619,7 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
     }
     const out: SlottedEnh = { boost };
     const boostPower = gd.power(boost);
-    if (boostPower.bie && !boostPower.bup) out.ioLevel = Math.max(0, Math.min(52, e.IoLevel ?? 49));
+    if (boostPower.bie && !boostPower.bup) out.ioLevel = clamp(e.IoLevel ?? 49, 0, 52);
     const rel = RELATIVE.indexOf(e.RelativeLevel ?? 'Even');
     if (!boostPower.bie && rel > 0 && rel !== 4) out.rel = rel - 4;
     if (boostPower.bb && rel > 4) out.boosters = rel - 4;
@@ -802,15 +801,13 @@ const sameSlots = (a: MbdPower, b: MbdPower): boolean =>
 function applyIncluded(gd: GameData, build: Build, included: Map<string, boolean>): void {
   // sets (or clears, with undefined) the on/off switch of the pick or granted power an entry key names
   const setOn = (key: string, on: boolean | undefined) => {
-    const [kind, raw] = key.split(':');
-    const keyNumber = Number(raw);
+    const { kind, keyNumber } = parseEntryKey(key);
     if (kind === 'pick' && build.picks[keyNumber]) build.picks[keyNumber]!.on = on;
     if (kind === 'grant' && build.granted[keyNumber]) build.granted[keyNumber]!.on = on;
   };
   // the power id an entry key names (a pick's power, or the granted power's own id)
   const powerOf = (key: string) => {
-    const [kind, raw] = key.split(':');
-    const keyNumber = Number(raw);
+    const { kind, keyNumber } = parseEntryKey(key);
     return kind === 'pick' ? build.picks[keyNumber]?.power : keyNumber;
   };
   let defaults = new Map<string, boolean>();
@@ -1237,7 +1234,7 @@ function planNames(
     const id = powerSetName ? setIdFor(gd, t, powerSetName) : undefined;
     if (id !== undefined) ids.add(id);
   }
-  const inherent = gd.archetypeByName.get(classKey.toLowerCase())?.cats.inherent;
+  const inherent = gd.atNamed(classKey)?.cats.inherent;
   for (const id of (inherent && gd.core.categories[inherent]) || []) ids.add(id);
   // a power name for matching: whitespace made single, trimmed, lower case
   const key = (x: string) => x.replace(/\s+/g, ' ').trim().toLowerCase();
@@ -1530,9 +1527,6 @@ const DAMAGED_CODE = () =>
 // counts no real Mids build comes near
 const LIMITS = IMPORT_LIMITS.mids;
 
-// a plain object: not null, not an array
-const isObj = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === 'object' && !Array.isArray(value);
 // a field that is a string when it is there (a missing or null one is fine)
 const optionalString = (value: unknown) => value === undefined || value === null || typeof value === 'string';
 // a field that is a finite number when it is there (a missing or null one is fine)
@@ -1541,11 +1535,11 @@ const optionalNumber = (value: unknown) =>
 
 /** @return Whether a Mids slot entry has the shape importMbd reads. */
 function isMbdSlot(s: unknown): boolean {
-  if (!isObj(s) || typeof s.Level !== 'number' || !Number.isFinite(s.Level)) return false;
+  if (!isRec(s) || typeof s.Level !== 'number' || !Number.isFinite(s.Level)) return false;
   const e = s.Enhancement;
   if (e === undefined || e === null) return true;
   return (
-    isObj(e) &&
+    isRec(e) &&
     optionalString(e.Uid) &&
     optionalString(e.Enhancement) &&
     optionalString(e.Grade) &&
@@ -1564,7 +1558,7 @@ function isMbdSlot(s: unknown): boolean {
  */
 function isMbd(j: unknown): j is Mbd {
   if (
-    !isObj(j) ||
+    !isRec(j) ||
     typeof j.Class !== 'string' ||
     !optionalString(j.Origin) ||
     !optionalString(j.Alignment) ||
@@ -1574,7 +1568,7 @@ function isMbd(j: unknown): j is Mbd {
   if (
     j.BuiltWith !== undefined &&
     j.BuiltWith !== null &&
-    !(isObj(j.BuiltWith) && optionalString(j.BuiltWith.Database) && optionalString(j.BuiltWith.GameVersion))
+    !(isRec(j.BuiltWith) && optionalString(j.BuiltWith.Database) && optionalString(j.BuiltWith.GameVersion))
   )
     return false;
   if (
@@ -1586,7 +1580,7 @@ function isMbd(j: unknown): j is Mbd {
   if (!Array.isArray(entries) || entries.length > LIMITS.powers) return false;
   return entries.every(
     (p) =>
-      isObj(p) &&
+      isRec(p) &&
       optionalString(p.PowerName) &&
       optionalNumber(p.Level) &&
       (p.StatInclude === undefined || p.StatInclude === null || typeof p.StatInclude === 'boolean') &&

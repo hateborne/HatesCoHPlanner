@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import type { GameData } from '../../data/gamedata.ts';
+import { clamp } from '../../data/numbers.ts';
 import type { BoostSet, Power } from '../../data/types.ts';
 import type { SlottedEnh } from '../../engine/build.ts';
 import { capLevel } from '../../engine/actions.ts';
@@ -358,7 +359,7 @@ export function EnhancementPicker({
     const ioLevel = range
       ? atCap
         ? range[1]
-        : madeLevel(gd, boost, Math.max(range[0], Math.min(range[1], want ?? range[1])))
+        : madeLevel(gd, boost, clamp(want ?? range[1], range[0], range[1]))
       : defaultLevel(gd, boost);
     return {
       boost: boost.id,
@@ -439,9 +440,7 @@ export function EnhancementPicker({
     setChosenEnhs(
       chosenEnhs.map((enh) => {
         const r = rangeOf(gd.power(enh.boost));
-        return r
-          ? { ...enh, ioLevel: madeLevel(gd, gd.power(enh.boost), Math.max(r[0], Math.min(r[1], enhLevel))) }
-          : enh;
+        return r ? { ...enh, ioLevel: madeLevel(gd, gd.power(enh.boost), clamp(enhLevel, r[0], r[1])) } : enh;
       }),
     );
   const relChosen = chosenEnhs.find((p) => !gd.power(p.boost).bie);
@@ -474,8 +473,7 @@ export function EnhancementPicker({
   const commitLevel = () => {
     if (levelDraft === null || !levelRange) return;
     const enhLevel = Math.round(Number(levelDraft)) - 1;
-    if (levelDraft.trim() !== '' && Number.isFinite(enhLevel))
-      setLevel(Math.max(levelRange[0], Math.min(levelRange[1], enhLevel)));
+    if (levelDraft.trim() !== '' && Number.isFinite(enhLevel)) setLevel(clamp(enhLevel, levelRange[0], levelRange[1]));
     setLevelDraft(null);
   };
   useEscape(onClose);

@@ -4,16 +4,10 @@
  * version's own files, so the planner takes it only when every part the power info reads has the
  * right type: anything else leaves the extras out rather than breaking a tooltip.
  */
+import { isRec, isString, type Rec } from './guards.ts';
 import { isEffects } from './pets.ts';
 import type { InfoFile, InfoNode } from './types.ts';
 
-/** A parsed JSON object whose fields are still unchecked. */
-type Rec = Record<string, unknown>;
-
-// a plain object: not null, not an array
-const isRec = (value: unknown): value is Rec => typeof value === 'object' && value !== null && !Array.isArray(value);
-// a string
-const isString = (value: unknown): value is string => typeof value === 'string';
 // a record whose values are all strings
 const isStringMap = (value: unknown): value is Record<string, string> =>
   isRec(value) && Object.values(value).every(isString);

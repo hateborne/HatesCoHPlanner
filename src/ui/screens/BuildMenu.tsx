@@ -13,7 +13,7 @@ import {
 import { importTarget, madeOnLabel, type GameVersion } from '../../data/versions.ts';
 import { ALIGNMENTS, cleanName, hasWork, toAlignment, type Build } from '../../engine/build.ts';
 import { fitToPatch } from '../../engine/migrate.ts';
-import type { Issue } from '../../engine/rules.ts';
+import { parseEntryKey, type Issue } from '../../engine/rules.ts';
 import { finishBuildTxt, isBuildTxt, readBuildTxt } from '../../io/buildtxt.ts';
 import { describeImportFailure, noBuildSave, readBuildFile, unknownServer } from '../../io/importproblem.ts';
 import { deleteBuild, listBuilds, saveBuild, savedName, saveFirstText, type SavedBuild } from '../../io/library.ts';
@@ -47,8 +47,8 @@ const MIDS_BEST_EFFORT =
 
 /** @return An issue as a line for the patch-move dialog ("Knockout Blow: Available at level 24"). */
 function issueLine(gd: GameData, build: Build, i: Issue): string {
-  const [kind, raw] = i.key.split(':');
-  const powerId = kind === 'pick' ? build.picks[Number(raw)]?.power : kind === 'grant' ? Number(raw) : undefined;
+  const { kind, keyNumber } = parseEntryKey(i.key);
+  const powerId = kind === 'pick' ? build.picks[keyNumber]?.power : kind === 'grant' ? keyNumber : undefined;
   return powerId !== undefined && gd.powerById.has(powerId) ? `${gd.power(powerId).dn}: ${i.message}` : i.message;
 }
 

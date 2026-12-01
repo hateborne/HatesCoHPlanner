@@ -115,3 +115,22 @@ export function withOwner(ctx: EvalContext, ownerProp: (name: string) => string 
 export function inCombatState(ctx: EvalContext, gd: GameData, state: CombatState): EvalContext {
   return { ...ctx, ...combatHooks(gd.serverId, gd.core.manifest.dataVersion, state, travelAttribs(gd.attribByName)) };
 }
+
+/**
+ * A context's mode test (EvalContext.inMode) for a set of modes: a name is on when it, or it without
+ * the data's `k` prefix, is among them, in any case.
+ *
+ * @param modes The modes that are on, in lower case.
+ * @return The test.
+ */
+export function inModeOf(modes: ReadonlySet<string>): (name: string) => boolean {
+  return (name) => {
+    const lowerName = name.toLowerCase();
+    return modes.has(lowerName) || (lowerName.startsWith('k') && modes.has(lowerName.slice(1)));
+  };
+}
+
+/** @return Whether a requirement property reads the class (archetype, rank or class). */
+export function isClassProp(name: string): boolean {
+  return name.startsWith('arch') || name.startsWith('rank') || name === 'class';
+}

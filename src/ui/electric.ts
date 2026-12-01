@@ -2,6 +2,7 @@
  * The electric flash's timing (electric_initEx / electric_drawAll, uiFx.c), kept apart from the
  * component for tests.
  */
+import { clamp } from '../data/numbers.ts';
 
 export const TICK_MS = 1000 / 30; // TIMESTEP = 30 x elapsed seconds (gfx.c)
 const MAX_STEP = 30; // gfx.c caps TIMESTEP at 30
@@ -19,7 +20,7 @@ export const SLOT_FLASH_TICKS = 45;
  *   capped as gfx.c caps it.
  */
 export function tickStep(fromMs: number, toMs: number): number {
-  return Math.min(MAX_STEP, Math.max(0, (toMs - fromMs) / TICK_MS));
+  return clamp((toMs - fromMs) / TICK_MS, 0, MAX_STEP);
 }
 
 /** @return Whether a flash `age` ticks old is over (electric_drawAll drops it once totalDuration > duration). */

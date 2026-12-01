@@ -1,4 +1,5 @@
 /** Builds saved in this browser (IndexedDB), with save / list / delete. */
+import { isRec } from '../data/guards.ts';
 import type { Build } from '../engine/build.ts';
 
 /** A build as the browser's saved builds keep it: the build with the facts the saved list shows. */
@@ -70,7 +71,7 @@ export async function listBuilds(): Promise<SavedBuild[]> {
  */
 export function canonicalJson(value: unknown): string {
   return JSON.stringify(value, (_k, x: unknown) =>
-    x && typeof x === 'object' && !Array.isArray(x)
+    isRec(x)
       ? Object.fromEntries(
           Object.entries(x as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
         )

@@ -50,6 +50,17 @@ export interface BuildEntry {
   inherent?: boolean; // a piece of the archetype's inherent: always on (isArchetypeInherent)
 }
 
+/**
+ * Take an entry key ('pick:<index>' / 'grant:<powerId>', as entries() makes them) apart.
+ *
+ * @param key The entry key.
+ * @return Its kind (the text before the colon) and the number after it (NaN when there is none).
+ */
+export function parseEntryKey(key: string): { kind: string | undefined; keyNumber: number } {
+  const [kind, raw] = key.split(':');
+  return { kind, keyNumber: Number(raw) };
+}
+
 /** A rule a build breaks, shown in red with its reason. */
 export interface Issue {
   key: string; // entry key or 'build'
@@ -299,7 +310,7 @@ export class BuildRules {
   ownedSets(owned: Set<number>): Set<number> {
     const sets = new Set<number>([this.build.primary, this.build.secondary]);
     for (const fullName of INHERENT_SETS) {
-      const powerSet = this.gd.setByName.get(fullName.toLowerCase());
+      const powerSet = this.gd.powerSetNamed(fullName);
       if (powerSet) sets.add(powerSet.id);
     }
     for (const pid of owned) {
@@ -545,7 +556,7 @@ export class BuildRules {
     for (const pid of this.granted().keys()) {
       const power = this.gd.power(pid);
       if (!isExclusiveToggle(power)) continue;
-      const owner = (power.br ?? []).map((t) => this.gd.powerByName.get(t.toLowerCase())).find((x) => !!x);
+      const owner = (power.br ?? []).map((t) => this.gd.powerNamed(t)).find((x) => !!x);
       if (!owner) continue;
       const key = `${owner.id}:${power.gm!.join(',')}`;
       const g = by.get(key) ?? { owner: owner.id, members: [] };
@@ -959,9 +970,7 @@ export class BuildRules {
       )
     )
       return 'Needs level 50';
-    const classNames = boost.slr
-      .filter((t) => /^Class_/i.test(t))
-      .map((t) => gd.archetypeByName.get(t.toLowerCase())?.dn ?? t);
+    const classNames = boost.slr.filter((t) => /^Class_/i.test(t)).map((t) => gd.atNamed(t)?.dn ?? t);
     return classNames.length ? `Only for ${classNames.join(' or ')}` : 'Not slottable by this character';
   }
 }
@@ -997,12 +1006,12 @@ function characterContext(
   const alignmentName = toAlignment(who.alignment).toLowerCase();
   const self: EvalContext = {
     ownsPower: (name) => {
-      const power = gd.powerByName.get(name.toLowerCase());
+      const power = gd.powerNamed(name);
       return !!power && owned.has(power.id);
     },
     hasBadge: (name) => PLANNED_BADGES.has(name.toLowerCase()),
     ownsSet: (name) => {
-      const powerSet = gd.setByName.get(name.toLowerCase());
+      const powerSet = gd.powerSetNamed(name);
       return !!powerSet && ownedSets.has(powerSet.id);
     },
     ownedPowerCount: (name) => {
@@ -1072,7 +1081,7 @@ export function setFitsWith(
   const owned = new Set([powerSet.id]);
   if (other) owned.add(other.id);
   for (const fullName of INHERENT_SETS) {
-    const inherent = gd.setByName.get(fullName.toLowerCase());
+    const inherent = gd.powerSetNamed(fullName);
     if (inherent) owned.add(inherent.id);
   }
   // a new character: level 1, no powers bought yet

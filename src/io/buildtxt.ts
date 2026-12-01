@@ -20,6 +20,7 @@
  * build out when its slots can't have come from leveling. Alignment isn't in the file either.
  */
 import type { GameData } from '../data/gamedata.ts';
+import { clamp } from '../data/numbers.ts';
 import { DEFAULT_SERVER } from '../data/servers.ts';
 import type { Power } from '../data/types.ts';
 import { slotsFor } from '../engine/actions.ts';
@@ -190,7 +191,7 @@ export function readBuildTxt(gd: GameData, text: string): BuildTxtImport {
   const buildTxt = parseBuildTxt(text);
   const warn = buildTxt.skipped.map((l) => `A line couldn't be read and was skipped: "${l}"`);
   const newer = 'It may come from a newer patch than the planner has.';
-  const at = gd.archetypeByName.get(buildTxt.classKey.toLowerCase());
+  const at = gd.atNamed(buildTxt.classKey);
   if (!at)
     throw new ImportProblem(
       `its archetype (${readable(buildTxt.classKey.replace(/^Class_/i, ''))}) isn't one the planner has`,
@@ -199,7 +200,7 @@ export function readBuildTxt(gd: GameData, text: string): BuildTxtImport {
   const originData = gd.core.origins.find((o) => o.n.toLowerCase() === buildTxt.originName.toLowerCase());
   if (!originData)
     throw new ImportProblem(`its origin (${readable(buildTxt.originName)}) isn't one the planner has`, newer);
-  const found = buildTxt.powers.map((p) => ({ p, power: gd.powerByName.get(p.name.toLowerCase()) }));
+  const found = buildTxt.powers.map((p) => ({ p, power: gd.powerNamed(p.name) }));
   // the primary and secondary: the AT's own sets in those categories (a VEAT's branches are others)
   const mainSet = (category: string) =>
     found
@@ -209,7 +210,7 @@ export function readBuildTxt(gd: GameData, text: string): BuildTxtImport {
   const secondary = mainSet(at.cats.sec);
   if (!primary || !secondary)
     throw new ImportProblem("the planner can't find its primary or secondary power set", newer);
-  const level = Math.min(49, Math.max(0, buildTxt.level - 1));
+  const level = clamp(buildTxt.level - 1, 0, 49);
   const sched = gd.core.schedule.power;
   const build: Build = {
     v: 1,
@@ -235,7 +236,7 @@ export function readBuildTxt(gd: GameData, text: string): BuildTxtImport {
    * @return The slotted enhancement, or undefined when the game data has no such enhancement.
    */
   const toEnh = (s: BuildTxtEnhancement, where: string): SlottedEnh | undefined => {
-    const boostPower = gd.powerByName.get(`boosts.${s.name}.${s.name}`.toLowerCase());
+    const boostPower = gd.powerNamed(`boosts.${s.name}.${s.name}`);
     if (!boostPower || boostPower.type !== 'Boost') {
       warn.push(
         `${where}: an enhancement (${readable(s.name)}) isn't in the planner's game data, so its slot is empty`,

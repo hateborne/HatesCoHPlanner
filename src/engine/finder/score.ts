@@ -12,6 +12,7 @@
  * 4. Needs: stats nearly every build of the archetype or power set holds (knockback protection).
  *    Falling under the typical amount is marked down; climbing toward it is marked up.
  */
+import { clamp } from '../../data/numbers.ts';
 import { powerInfo } from '../powerinfo.ts';
 import type { BuildEntry } from '../rules.ts';
 import type { Vec } from './bonusvector.ts';
@@ -226,7 +227,7 @@ export class Scorer {
       const before = base.value(lineKey);
       const after = before + moved;
       // a value kept between 0 and the typical amount
-      const held = (value: number) => Math.min(Math.max(value, 0), typical);
+      const held = (value: number) => clamp(value, 0, typical);
       score += (NEED_WEIGHT * (held(after) - held(before))) / typical;
       if (after < before && after < typical) needs.push({ lineKey, before, after, typical });
     }

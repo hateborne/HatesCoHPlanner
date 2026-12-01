@@ -5,6 +5,7 @@
  * builds: aggregates only. Everything is keyed by the game's internal names (the names
  * pipeline/ids.json keys its ids on), so the file reads the same against any game version.
  */
+import { isRec } from './guards.ts';
 
 /** Folder beside a server's version folders holding the build statistics (finder/stats.json). */
 export const FINDER_FOLDER = 'finder';
@@ -57,10 +58,8 @@ export interface FinderStatistics {
  */
 export function checkFinderStatistics(raw: unknown): FinderStatistics | null {
   const s = raw as Partial<FinderStatistics> | null;
-  // a plain object: not null, not an array
-  const isObject = (value: unknown) => !!value && typeof value === 'object' && !Array.isArray(value);
   if (!s || s.v !== 1 || typeof s.dataVersion !== 'string' || typeof s.minGroup !== 'number') return null;
-  if (!isObject(s.groups) || !isObject(s.groups?.['all']?.stats) || !isObject(s.needs)) return null;
+  if (!isRec(s.groups) || !isRec(s.groups?.['all']?.stats) || !isRec(s.needs)) return null;
   return s as FinderStatistics;
 }
 

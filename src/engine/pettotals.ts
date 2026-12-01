@@ -21,8 +21,17 @@ import type { GameData } from '../data/gamedata.ts';
 import type { Archetype, Effect, HenchmenFile, AttribMod, Power } from '../data/types.ts';
 import type { Build } from './build.ts';
 import { aimedAt } from './context.ts';
+import { affectedBy, eachAttribMod } from './effects.ts';
 import { evalRequirement, type EvalContext } from './requirement.ts';
-import { affectsSelf, attribLines, finishTotals, lineBook, type ClassTables, type Totals } from './totals.ts';
+import {
+  affectsSelf,
+  attribLines,
+  finishTotals,
+  lineBook,
+  type ClassTables,
+  type ToggleCost,
+  type Totals,
+} from './totals.ts';
 
 // mod targets that reach the caster's (or the affected's) owner and every pet it has: a pet is among them
 const OWNER_AND_PETS = new Set(['CastersOwnerAndAllPets', 'AffectedsOwnerAndAllPets', 'FocusOwnerAndAllPets']);
@@ -60,15 +69,9 @@ export function petPowerDefault(gd: GameData, power: Power): boolean {
   if (power.type !== 'Click') return false;
   let lasts = 0;
   // the longest duration among the mods that move a line
-  const walk = (effects: Effect[] | undefined) => {
-    for (const effect of effects ?? []) {
-      for (const attribMod of effect.m ?? [])
-        if (movesLine(gd, power, attribMod)) lasts = Math.max(lasts, attribMod.dur ?? 0);
-      walk(effect.sub);
-    }
-  };
-  walk(power.eff);
-  walk(power.act);
+  for (const effects of [power.eff, power.act])
+    for (const attribMod of eachAttribMod(effects))
+      if (movesLine(gd, power, attribMod)) lasts = Math.max(lasts, attribMod.dur ?? 0);
   return lasts > 0 && lasts >= (power.rech ?? 0);
 }
 
@@ -193,7 +196,7 @@ function placeOf(power: Power, attribMod: AttribMod): number {
  */
 function reaches(power: Power, attribMod: AttribMod, from: ReadonlySet<string>): boolean {
   if (OWNER_AND_PETS.has(attribMod.tg)) return true;
-  return attribMod.tg === 'Affected' && (power.ea ?? [power.tgt]).some((t) => from.has(t));
+  return attribMod.tg === 'Affected' && affectedBy(power).some((t) => from.has(t));
 }
 
 /**
@@ -207,9 +210,9 @@ function reaches(power: Power, attribMod: AttribMod, from: ReadonlySet<string>):
 export function buffsPets(gd: GameData, power: Power): boolean {
   if (power.life) return false;
   // whether any mod in the groups, sub-groups included, moves a line
-  const any = (effects: Effect[] | undefined): boolean =>
-    (effects ?? []).some((e) => (e.m ?? []).some((m) => movesLine(gd, power, m)) || any(e.sub));
-  return any(power.eff) || any(power.act);
+  for (const effects of [power.eff, power.act])
+    for (const m of eachAttribMod(effects)) if (movesLine(gd, power, m)) return true;
+  return false;
 }
 
 /** @return Whether a mod of a pet's power moves a totals line of its caster, its owner and pets, or friends. */
@@ -233,7 +236,7 @@ export function classTables(gd: GameData, file: HenchmenFile, classKey: string):
       strMax: c.strMax ?? {},
       resMax: c.resMax ?? {},
     };
-  return gd.archetypeByName.get(classKey.toLowerCase()) ?? NO_TABLES;
+  return gd.atNamed(classKey) ?? NO_TABLES;
 }
 
 /**
@@ -253,6 +256,7 @@ export function petTotals(input: PetTotalsInput, pet: TotalsPet): Totals {
   // target: for another pet's or the creator's, a group "not for the caster" (the defense Grant
   // Cover gives the others) reaches the pet and one "for the caster only" doesn't. Said here for
   // every caster, as the creator's context comes from the totals, where the target is the source.
+  // unlike isClassProp (context.ts), a name starting with `rank` is not the class here; kept as it was
   const isClass = (propName: string) => propName.startsWith('arch') || propName === 'class';
   /**
    * A caster's context aimed at the pet.
@@ -302,7 +306,7 @@ export function petTotals(input: PetTotalsInput, pet: TotalsPet): Totals {
 
   // its own powers: what lands on itself
   let enduranceUse = 0;
-  const toggles: { name: string; perSecond: number; slotted: number }[] = [];
+  const toggles: ToggleCost[] = [];
   for (const power of pet.powers) {
     if (power.life || !petPowerOn(gd, build, power)) continue;
     const self = atPet(pet.ctx, /*own=*/ true);

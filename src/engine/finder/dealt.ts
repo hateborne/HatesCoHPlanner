@@ -3,6 +3,7 @@
  */
 import type { GameData } from '../../data/gamedata.ts';
 import type { Effect, Power } from '../../data/types.ts';
+import { eachAttribMod, executedPower } from '../effects.ts';
 import type { BuildRules } from '../rules.ts';
 
 // how deep pets, executed powers and redirects are followed (a pet's power that runs another)
@@ -46,23 +47,19 @@ export function damageTypesDealt(gd: GameData, rules: BuildRules): Set<number> |
   /** @return How many pets these groups make (their EntCreate mods). */
   const walk = (effects: Effect[] | undefined, depth: number): number => {
     let made = 0;
-    for (const effect of effects ?? []) {
-      for (const attribMod of effect.m ?? []) {
-        if (attribMod.a.includes(create)) made++;
-        if (attribMod.asp === 'Absolute' && attribMod.tg !== 'Caster')
-          for (const attrib of attribMod.a)
-            if (attrib >= first && attrib < hp && attrib !== heal) out.add((attrib - first) / 4);
-        for (const id of attribMod.pw ?? []) {
-          const power = gd.powerById.get(id);
-          if (power) walkPower(power.n, power, depth + 1);
-        }
-        for (const fullName of attribMod.pwn ?? []) {
-          const p =
-            gd.pets?.powers[fullName] ?? gd.powerByName.get(fullName.toLowerCase()) ?? gd.henchmen?.powers[fullName];
-          if (p) walkPower(fullName, p, depth + 1);
-        }
+    for (const attribMod of eachAttribMod(effects)) {
+      if (attribMod.a.includes(create)) made++;
+      if (attribMod.asp === 'Absolute' && attribMod.tg !== 'Caster')
+        for (const attrib of attribMod.a)
+          if (attrib >= first && attrib < hp && attrib !== heal) out.add((attrib - first) / 4);
+      for (const id of attribMod.pw ?? []) {
+        const power = gd.powerById.get(id);
+        if (power) walkPower(power.n, power, depth + 1);
       }
-      made += walk(effect.sub, depth);
+      for (const fullName of attribMod.pwn ?? []) {
+        const p = executedPower(gd, fullName);
+        if (p) walkPower(fullName, p, depth + 1);
+      }
     }
     return made;
   };

@@ -416,3 +416,8 @@ export function infoRequirement(
   }
   return (stack[0] ?? 0) !== 0;
 }
+
+/** @return Whether a requirement names the target's villain def (`<name> target.VillainName>`). */
+export function namesVillain(tokens: readonly string[] | undefined): boolean {
+  return (tokens ?? []).some((t) => t.toLowerCase() === 'target.villainname>');
+}
