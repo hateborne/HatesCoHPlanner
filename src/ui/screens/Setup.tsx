@@ -20,7 +20,7 @@ import { BulbSpark } from '../components/AdvancedRespec.tsx';
 import { CheckBar } from '../components/CheckBar.tsx';
 import { DescriptionBox, InfoButton, MenuFrame, NextButton, SetTitle, TitleBar } from '../components/Chrome.tsx';
 import { GameScroll } from '../components/GameScroll.tsx';
-import { OriginAlignPane, originSounds, SELECT } from '../components/OriginAlign.tsx';
+import { OriginAlignmentPanel, originSounds, SELECT } from '../components/OriginAlignment.tsx';
 import { icon, SKINS } from '../skin/skin.ts';
 import { setMusicSkin } from '../sound.ts';
 
@@ -38,7 +38,7 @@ const FRAME_TOP = 58; // the outer frame; the name field sits fully above it
 // a second click this soon after one that switched Advanced Respec is the same double-click, not a switch back
 const DOUBLE_CLICK_MS = 500;
 
-// an archetype click also plays N_Archetype_<class> (origin sounds live with OriginAlignPane)
+// an archetype click also plays N_Archetype_<class> (origin sounds live with OriginAlignmentPanel)
 const atSounds = (at: Archetype) => [...SELECT, `n_archetype_${at.n}`];
 
 /** How the build is made: leveling up one level at a time, or a respec (every power, then every slot). */
@@ -572,7 +572,7 @@ export function Setup() {
       {COLUMNS.map((c) => (
         <MenuFrame key={c.x} x={c.x} y={TOP} w={c.w} h={H} skin={skin} />
       ))}
-      <OriginAlignPane
+      <OriginAlignmentPanel
         skin={skin}
         x={cOrigin.x}
         y={TOP}

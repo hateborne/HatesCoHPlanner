@@ -47,7 +47,7 @@ import {
   phoneTopRowY,
 } from '../components/Phone.tsx';
 import { PhoneTipLayer } from '../components/PhoneTip.tsx';
-import { changeOrigin, ORIGIN_PANE_H, OriginAlignPane } from '../components/OriginAlign.tsx';
+import { changeOrigin, ORIGIN_PANE_H, OriginAlignmentPanel } from '../components/OriginAlignment.tsx';
 import { DescriptionTooltip, EnhTip, SlotTip, usePointer, useShiftHint } from '../components/PowerTip.tsx';
 import { LockFlash } from '../components/LockFlash.tsx';
 import { PetPaneLayer, usePetCards } from '../components/PetCard.tsx';
@@ -1158,7 +1158,7 @@ export function Overview({ skin }: { skin: Skin }) {
             >
               <div className="abs" style={{ left: 0, top: 0, width: PW, height: PH, zoom: POP }}>
                 <MenuFrame x={0} y={0} w={PW} h={PH} skin={skin} style={{ background: skin.panel }} />
-                <OriginAlignPane
+                <OriginAlignmentPanel
                   skin={skin}
                   x={0}
                   y={0}

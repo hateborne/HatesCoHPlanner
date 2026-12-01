@@ -198,7 +198,7 @@ Bare `sets`: `string[]` 10, `Powerset[]` 5, `BoostSet[]` 2, others 12.
 | An archetype (`Archetype`) | `at` | "archetype" | `a` (24), `archetype` as a variable (21). Its id is `atId` (the stored `Build.at` holds an id and keeps its spelling); a test's own helper that finds one by its name is `atNamed` |
 | A class by its internal name (`Class_Blaster`; pets have classes that are no archetype) | `classKey` | "class" | `cls` (35 / 6), and `atName`, or an `at` or `archetype` typed string: an archetype's internal name is a `classKey` wherever it is held. It holds the class's full name (section 7), used as a key. The pets files' stored `cls` keeps its spelling |
 | An origin: its id, and its data (`Origin`) | `originId`, `originData` | "origin" | `o` (27), and bare `origin` as a variable (18), which is the browser's `window.origin`; the stored `Build.origin` keeps its spelling. Its name is `originName`, its place in the data's list `originIndex` (`oi` goes) |
-| An alignment | `alignment` | the same | `a` (6), and `align` for it (`setupAlign`, `onAlign`). `align` stays for a text's alignment (`GameText`'s `align`), the browser's word |
+| An alignment | `alignment` | the same | `a` (6), and `align` for it (`setupAlign`, `onAlign`, `OriginAlignPane`). `align` stays for a text's alignment (`GameText`'s `align`), the browser's word |
 | A level, 0-based as the data has it | `level` | "level" (shown as level + 1) | `lvl`, `lv`, `lev` |
 | A power (`Power`) | `power` | "power" | `p` (97), `pw`, `m` (9), `b` (46) |
 | A power chosen at a level (`Build.picks`) | `pick` (noun only); the type is `BuildPick` | "pick" | `p` (72); the type's name `Pick`, which is TypeScript's own `Pick<T, K>` |
@@ -307,7 +307,7 @@ and "as today" mark a word that is already the only one, and its examples stay.
 | One whole thing the planner shows: setup, a level-up step, the overview, loading, an error | `screen` in compounds (`LoadingScreen`, `screens/`); its id is `screenId` | "screen" | the store's type `View` becomes `ScreenId` and its field `view` becomes `screenId`; never bare `screen` or `Screen`, which the browser owns |
 | What a scroll area shows of its content, in the client's word (`doScrollBarEx`'s view height) | `view` | "the part shown" | as today (2); the word is free for it once the store's `view` is `screenId` |
 | The desktop layout and the phone layout | `desktop`, `phone` | the same | single-spelled |
-| A framed region of a screen | `panel` | "panel" | `pane` (22 names, 29 declarations): `PetPane` becomes `PetPanel`, `FinderPane` `FinderPanel`, `OriginAlignPane` `OriginAlignPanel`, `usePetPane` `usePetPanel`, `PANE_W` `PANEL_W`; the stored key `hcp.petpane.sections` keeps its spelling. The skin's colour for a panel (`skin.panel`) becomes `panelColor` |
+| A framed region of a screen | `panel` | "panel" | `pane` (22 names, 29 declarations): `PetPane` becomes `PetPanel`, `FinderPane` `FinderPanel`, `usePetPane` `usePetPanel`, `PANE_W` `PANEL_W` (`OriginAlignPane` took its whole final name, `OriginAlignmentPanel`, with the alignment's family); the stored key `hcp.petpane.sections` keeps its spelling. The skin's colour for a panel (`skin.panel`) becomes `panelColor` |
 | A power's bar in a list, as the game draws it (`CheckBar`) | `bar` | "bar" | `bar` (29); `TitleBar`, `MenuBar`, `BottomBar` are bars of the screen and keep the word; a scroll bar is `scrollBar` |
 | A drawn border made of texture parts (`MenuFrame`, `SetFrame`, `FlatFrame`) | `frame` | "frame" | `frame` also counts an animation's steps (3, `BURST_FRAMES`): those become `tick`, as `TICK_MS` and `SLOT_FLASH_TICKS` have it; never bare `frames` (2), which the browser owns: the plural says whose (`menuFrames`). `SetFrame` frames a power set's bars and becomes `PowerSetFrame` |
 | A bordered rectangle with content (`SwitchBox`, `CheckBox`, `DescBox`, `PatchNotesBox`) | `box` | "box" | `box` holding only numbers (about 8) becomes `rect`; `DescBox` becomes `DescriptionBox` |
@@ -353,7 +353,8 @@ never meet, and the code has both today:
   `bonusVec.ts` (short forms: `bonusvector.ts`), `finderPick.ts` (pick and choose),
   `finderStats.ts` (`finderstatistics.ts`), `petstats.ts` (`pettotals.ts`), `setbonus.ts`
   (`boostsetbonus.ts`), `requires.ts` (`requirement.ts`), `PickTip.tsx`, `PowerTip.tsx`,
-  `PhoneTip.tsx` (`...Tooltip.tsx`). `buildtxt.ts` keeps its name.
+  `PhoneTip.tsx` (`...Tooltip.tsx`). `buildtxt.ts` keeps its name. Done with the alignment's
+  family: `OriginAlign.tsx` is `OriginAlignment.tsx`.
 - Rule 9 does not reach file names: `escape.ts` stays, though JavaScript has
   an old global function `escape`.
 

@@ -12,7 +12,7 @@ import { MenuFrame } from './Chrome.tsx';
 import { FINDER_NAME } from './FinderIcon.tsx';
 import { GameText } from './GameText.tsx';
 import { PHONE_MENU_BUTTON, phoneGeom, phoneMenuButton } from './Phone.tsx';
-import { changeOrigin, ORIGIN_PANE_H, OriginAlignPane } from './OriginAlign.tsx';
+import { changeOrigin, ORIGIN_PANE_H, OriginAlignmentPanel } from './OriginAlignment.tsx';
 import { ServerLogo } from './Servers.tsx';
 import { useStage } from './Stage.tsx';
 import { SupportDialog } from './SupportDialog.tsx';
@@ -420,7 +420,7 @@ function PhoneMenu({ skin }: { skin: Skin }) {
   y += ROW_H + PANE.pad;
   if (overview && build) {
     rows.push(
-      <OriginAlignPane
+      <OriginAlignmentPanel
         key="oa"
         skin={skin}
         x={0}

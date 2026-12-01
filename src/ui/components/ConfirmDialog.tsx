@@ -8,7 +8,7 @@ import { CheckBar } from './CheckBar.tsx';
 import { MenuFrame, SetTitle } from './Chrome.tsx';
 import { TitleText } from './GameText.tsx';
 import { GameScroll } from './GameScroll.tsx';
-import { SELECT } from './OriginAlign.tsx';
+import { SELECT } from './OriginAlignment.tsx';
 import { useStage } from './Stage.tsx';
 import { POPUP_LAYER } from '../floating.ts';
 

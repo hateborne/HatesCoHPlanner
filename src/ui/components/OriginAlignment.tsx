@@ -27,7 +27,7 @@ export const ORIGIN_PANE_H = 420 + 2 * ROW + 50;
  *   ORIGIN_PANE_H * k tall).
  * @param props.onDescription Called with an origin's help text while it is hovered (null on leave).
  */
-export function OriginAlignPane(props: {
+export function OriginAlignmentPanel(props: {
   skin: Skin;
   x: number;
   y: number;
