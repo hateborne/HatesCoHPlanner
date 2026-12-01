@@ -129,15 +129,15 @@ async function visit(
   });
   vi.spyOn(console, 'error').mockImplementation(() => undefined); // failed loads log their details
   vi.resetModules();
-  const mod = await import('../src/state/store.ts');
-  const { useStore } = mod;
+  const storeModule = await import('../src/state/store.ts');
+  const { useStore } = storeModule;
   const done = useStore.getState().load();
   await vi.waitFor(
     () => expect(useStore.getState().serverAsk !== null || useStore.getState().view !== 'loading').toBe(true),
     LOADED,
   );
   const fire = (type: string) => handlers.get(type)?.forEach((f) => f());
-  return { ...mod, loc, history, local, session, net, done, fire };
+  return { ...storeModule, loc, history, local, session, net, done, fire };
 }
 
 /** The return question after a long break, answered with a server tile: New Build, the build still remembered. */

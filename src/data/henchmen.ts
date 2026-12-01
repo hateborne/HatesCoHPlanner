@@ -119,10 +119,10 @@ export function readHenchmenFile(raw: unknown): HenchmenFile | null {
   if (!Array.isArray(tables) || !tables.every(isFiniteNumbers)) return null;
   if (!optional(collective, (c) => isRec(c) && Object.values(c).every(isFiniteNumbers))) return null;
   const isIndex = (i: unknown) => Number.isInteger(i) && (i as number) >= 0 && (i as number) < tables.length;
-  const isAttrTable = (r: unknown) => isRec(r) && Object.values(r).every(isFiniteNumberOrNumbers);
+  const isAttribTable = (r: unknown) => isRec(r) && Object.values(r).every(isFiniteNumberOrNumbers);
   const isClass = (c: unknown): c is PetClass =>
     isRec(c) &&
-    CLASS_TABLES.every((k) => optional(c[k], isAttrTable)) &&
+    CLASS_TABLES.every((k) => optional(c[k], isAttribTable)) &&
     isRec(c.mod) &&
     Object.values(c.mod).every(isIndex);
   if (!isRec(classes) || !Object.values(classes).every(isClass)) return null;

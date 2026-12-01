@@ -167,10 +167,10 @@ export function ElectricFlash({
     const glowCanvas2d = glowRef.current?.getContext('2d');
     const sparkCanvas2d = sparkRef.current?.getContext('2d');
     if (!glowCanvas2d || !sparkCanvas2d) return;
-    const sparks = SPARK_TEXTURES.map((t) => texture(ui(t, skin)));
+    const sparkTextures = SPARK_TEXTURES.map((t) => texture(ui(t, skin)));
     const glowL = texture(ui(GLOW_L_TEXTURE, skin));
     const glowR = texture(ui(GLOW_R_TEXTURE, skin));
-    const fx = initSparks();
+    const sparks = initSparks();
     let last = performance.now();
     const start = flashStart(born, last, duration);
     let age = start?.age ?? 0; // ef->totalDuration
@@ -209,14 +209,14 @@ export function ElectricFlash({
       const glowW = GLOW_W * GLOW_SCALE * SCALE * AVG * k;
       const glowH = GLOW_H * GLOW_SCALE * SCALE * AVG * k;
       glow ??= glowImage(glowL, glowR);
-      fx.forEach((f, i) => {
+      sparks.forEach((f, i) => {
         if (f.total > 0 && f.total > f.timer) {
           // color 0xffffff00 | (int)(255 sin(pi (T - t) / T))
           const a = Math.trunc(255 * Math.sin((Math.PI * (f.total - f.timer)) / f.total)) / 255;
           glowCanvas2d.globalAlpha = a;
           if (glow) glowCanvas2d.drawImage(glow, -glowW, -glowH / 2, 2 * glowW, glowH);
           sparkCanvas2d.globalAlpha = a;
-          if (ready(sparks[i]!)) drawRotated(sparkCanvas2d, sparks[i]!, sparkW, sparkW, f.angle);
+          if (ready(sparkTextures[i]!)) drawRotated(sparkCanvas2d, sparkTextures[i]!, sparkW, sparkW, f.angle);
           f.timer += step;
           if (f.timer > f.total) {
             f.timer = 0;
@@ -238,8 +238,8 @@ export function ElectricFlash({
         sparkCanvas2d.globalAlpha = 1;
         for (let n = 0; n < BURST_SPARKS; n++) {
           const r = rand(10) * 0.1;
-          if (r > 0 && ready(sparks[0]!))
-            drawRotated(sparkCanvas2d, sparks[0]!, SPARK_PX * r * SX * k, SPARK_PX * r * SY * k, randAngle());
+          if (r > 0 && ready(sparkTextures[0]!))
+            drawRotated(sparkCanvas2d, sparkTextures[0]!, SPARK_PX * r * SX * k, SPARK_PX * r * SY * k, randAngle());
         }
         burst--;
       }

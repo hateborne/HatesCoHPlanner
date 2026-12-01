@@ -373,12 +373,12 @@ describe('rules pinned from the data', () => {
 
   it('keeps the archetype limits at 50', () => {
     const at = (n: string) => gd.archetypeByName.get(n)!;
-    expect(GameData.attrAt(at('class_blaster').maxMax, 'HitPoints', 49)).toBeCloseTo(1847.3, 1);
-    expect(GameData.attrAt(at('class_blaster').resMax, 'DamageType00', 49)).toBeCloseTo(0.75, 6);
-    expect(GameData.attrAt(at('class_tanker').resMax, 'DamageType00', 49)).toBeCloseTo(0.9, 6);
-    expect(GameData.attrAt(at('class_brute').resMax, 'DamageType00', 49)).toBeCloseTo(0.9, 6);
-    expect(GameData.attrAt(at('class_scrapper').max, 'Regeneration', 49)).toBeCloseTo(7.5, 6);
-    expect(GameData.attrAt(at('class_blaster').maxMax, 'SpeedRunning', 49)).toBeCloseTo(8.398, 6);
+    expect(GameData.attribAt(at('class_blaster').maxMax, 'HitPoints', 49)).toBeCloseTo(1847.3, 1);
+    expect(GameData.attribAt(at('class_blaster').resMax, 'DamageType00', 49)).toBeCloseTo(0.75, 6);
+    expect(GameData.attribAt(at('class_tanker').resMax, 'DamageType00', 49)).toBeCloseTo(0.9, 6);
+    expect(GameData.attribAt(at('class_brute').resMax, 'DamageType00', 49)).toBeCloseTo(0.9, 6);
+    expect(GameData.attribAt(at('class_scrapper').max, 'Regeneration', 49)).toBeCloseTo(7.5, 6);
+    expect(GameData.attribAt(at('class_blaster').maxMax, 'SpeedRunning', 49)).toBeCloseTo(8.398, 6);
   });
 
   it("charges a toggle's endurance per second, less its End Reduction", () => {

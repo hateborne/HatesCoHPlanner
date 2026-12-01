@@ -10,7 +10,7 @@
  * tags), grouped into rows and effect sentences.
  */
 import type { GameData } from '../data/gamedata.ts';
-import type { Archetype, Effect, InfoNode, Mod, PetCreation, PetPower, Power } from '../data/types.ts';
+import type { Archetype, Effect, InfoNode, AttribMod, PetCreation, PetPower, Power } from '../data/types.ts';
 import { serverById } from '../data/servers.ts';
 import type { DamageBoost } from './boost.ts';
 import { aimedAt, nobody, withModes, withOwner } from './context.ts';
@@ -237,14 +237,16 @@ interface TagMode {
  * chance is looked up the same way, apart, so a mode with no chance entry (ASTeamCrit) reads 0.
  * Thunderspy's client (`ownTag`) reads the group's own first tag only and knows no ASTeamCrit.
  *
- * @param e The group.
+ * @param effect The group.
  * @param parents Its parent groups, nearest first.
  * @param ownTag The server's client reads the group's own first tag only (`tagModes`).
  * @return The mode, or null when the group has none.
  */
-function tagMode(e: Effect, parents: readonly Effect[], ownTag: boolean): TagMode | null {
-  if (!e.tag?.length) return null;
-  const firsts = (ownTag ? [e] : [e, ...parents]).flatMap((g) => (g.tag?.length ? [g.tag[0]!.toLowerCase()] : []));
+function tagMode(effect: Effect, parents: readonly Effect[], ownTag: boolean): TagMode | null {
+  if (!effect.tag?.length) return null;
+  const firsts = (ownTag ? [effect] : [effect, ...parents]).flatMap((g) =>
+    g.tag?.length ? [g.tag[0]!.toLowerCase()] : [],
+  );
   const notes = ownTag ? NOTES_OWN_TAG : NOTES_ALL;
   let note: string | undefined;
   let tag = '';
@@ -341,7 +343,7 @@ const DEFENSE_NAMES = [
   'psionic',
 ];
 
-const ATTR_NAMES: Record<string, string> = {
+const ATTRIB_NAMES: Record<string, string> = {
   Rage: 'rage',
   ToHit: 'to hit',
   HitPoints: 'hit points',
@@ -385,7 +387,7 @@ const ATTR_NAMES: Record<string, string> = {
 
 // ---- attribute offsets -------------------------------------------------------------------------
 
-const ATTR_FALLBACK: Record<string, number> = {
+const ATTRIB_FALLBACK: Record<string, number> = {
   HitPoints: 80,
   Defense: 184,
   DefenseType00: 104,
@@ -419,7 +421,7 @@ interface Offsets {
 
 function offsets(gd: GameData): Offsets {
   const o: Offsets = {};
-  for (const [k, v] of Object.entries(ATTR_FALLBACK)) o[k] = gd.attribByName.get(k) ?? v;
+  for (const [k, v] of Object.entries(ATTRIB_FALLBACK)) o[k] = gd.attribByName.get(k) ?? v;
   return o;
 }
 
@@ -439,21 +441,21 @@ const ASPECT: Record<string, AType> = {
  * Magnitude and duration of a mod (modGetMagnitudeAndDuration), enhancement not applied.
  *
  * @param table The mod's table value for the class running it, at the level shown.
- * @param m The mod.
+ * @param attribMod The mod.
  * @return Its magnitude and duration.
  */
-function magnitudeAndDuration(table: number, m: Mod): { magnitude: number; duration: number } {
-  const value = table * m.sc;
-  switch (m.t) {
+function magnitudeAndDuration(table: number, attribMod: AttribMod): { magnitude: number; duration: number } {
+  const value = table * attribMod.sc;
+  switch (attribMod.t) {
     case 'Duration':
-      return { magnitude: m.mag ?? 1, duration: value };
+      return { magnitude: attribMod.mag ?? 1, duration: value };
     case 'Magnitude':
-      return { magnitude: value, duration: m.dur ?? 0 };
+      return { magnitude: value, duration: attribMod.dur ?? 0 };
     // the mod's own magnitude, as for Duration: the pipeline leaves it out when it is 1 (the
     // Singularity's Gravitational Pull reads "1.00 magnitude repel" in game)
     case 'Constant':
     case 'Expression':
-      return { magnitude: m.mag ?? 1, duration: m.dur ?? 0 };
+      return { magnitude: attribMod.mag ?? 1, duration: attribMod.dur ?? 0 };
     default:
       return { magnitude: 0, duration: 0 };
   }
@@ -489,7 +491,7 @@ interface AllGroup {
 }
 
 /** @return The key of a mod's "all" group: its target, kind and aspect. */
-const allKey = (m: Mod, k: AllKind) => `${m.tg}|${k.name}|${m.asp}`;
+const allKey = (attribMod: AttribMod, k: AllKind) => `${attribMod.tg}|${k.name}|${attribMod.asp}`;
 
 /**
  * The client's markAllTypes: which target, kind and aspect of a power hold "all damage" / "all
@@ -508,22 +510,22 @@ const allKey = (m: Mod, k: AllKind) => `${m.tg}|${k.name}|${m.asp}`;
  */
 function markAllTypes(tmpls: readonly Tmpl[], O: Offsets): Map<string, AllGroup> {
   const out = new Map<string, AllGroup>();
-  const targets = new Set(tmpls.map((t) => t.m.tg));
-  const aspects = new Set(tmpls.map((t) => t.m.asp));
+  const targets = new Set(tmpls.map((t) => t.attribMod.tg));
+  const aspects = new Set(tmpls.map((t) => t.attribMod.asp));
   for (const tg of targets) {
     for (const kind of ALL_KINDS) {
       for (const asp of aspects) {
         let value = 0;
         let mask = 0;
         let sets = 0;
-        let passed: Mod | null = null;
+        let passed: AttribMod | null = null;
         for (const t of tmpls) {
-          if (t.m.tg !== tg || t.m === passed) continue;
-          if (t.m.asp === asp && kind.has(t.attrib, O)) {
-            const v = (t.m.mag ?? 1) + t.m.sc;
+          if (t.attribMod.tg !== tg || t.attribMod === passed) continue;
+          if (t.attribMod.asp === asp && kind.has(t.attrib, O)) {
+            const v = (t.attribMod.mag ?? 1) + t.attribMod.sc;
             if (!value) value = v;
             else if (value !== v) {
-              passed = t.m;
+              passed = t.attribMod;
               continue;
             }
             mask |= 1 << kind.bit(t.attrib, O);
@@ -542,7 +544,7 @@ function markAllTypes(tmpls: readonly Tmpl[], O: Offsets): Map<string, AllGroup>
 
 /** One mod applied to one attribute, with the chance/requirements of its effect group. */
 interface Tmpl {
-  m: Mod;
+  attribMod: AttribMod;
   attrib: number;
   chance: number; // 0..1, its own group's chance (the client reads no parent's), the tick chance apart
   shown: number; // 0..1, the group chance its line reads: `chance`, or its group's tag mode's chance
@@ -644,7 +646,7 @@ function requiresNotes(reqs: readonly string[][], assumeDefaults: boolean, frien
 function attribValueMarkup(
   O: Offsets,
   eType: AType,
-  m: Mod,
+  attribMod: AttribMod,
   offset: number,
   magnitudeIn: number,
   boosted: number,
@@ -653,8 +655,8 @@ function attribValueMarkup(
   seen?: (enhV: number, baseV: number) => void,
 ): string {
   let fMagnitude = magnitudeIn;
-  const allowStrength = !m.fl?.includes('IgnoreStrength');
-  let both = showBoth && !!boosted && allowStrength && m.t === 'Magnitude';
+  const allowStrength = !attribMod.fl?.includes('IgnoreStrength');
+  let both = showBoth && !!boosted && allowStrength && attribMod.t === 'Magnitude';
   if (offset === O['RechargeTime']) both = false;
   const isDamage = offset >= 0 && offset < (O['HitPoints'] ?? 80);
   const isDefense = offset >= (O['DefenseType00'] ?? 104) && offset <= (O['Defense'] ?? 184);
@@ -691,7 +693,7 @@ function attribValueMarkup(
     }
   } else if (offset >= (O['PerceptionRadius'] ?? 228)) {
     if (both) return `<color #ffffff>${two(sf2, fMagnitude * 100 * b1, fMagnitude * 100, '%')}<color #aaaaaa> `;
-    return `<color #ffffff>${sf2(fMagnitude * 100 * (showBoth && !!boosted && allowStrength && m.t === 'Magnitude' ? b1 : 1))}%<color #aaaaaa> `;
+    return `<color #ffffff>${sf2(fMagnitude * 100 * (showBoth && !!boosted && allowStrength && attribMod.t === 'Magnitude' ? b1 : 1))}%<color #aaaaaa> `;
   } else {
     s = '<color #ffffff>';
   }
@@ -746,7 +748,7 @@ export interface RunAs {
   creator: string; // the class of the character that made it (`source.owner>` requirements)
   // effect lines of the power itself to leave out, by mod and attribute (a pet card shows the pet's
   // own resistance and defense in its rows); none: every line
-  omit?: (m: Mod, attrib: number) => boolean;
+  omit?: (attribMod: AttribMod, attrib: number) => boolean;
   // leave out the flag notes ("Ignores buffs and enhancements", "Unresistable"): nearly every
   // effect of a pet's own powers has them, and a card has no room for them
   noFlagNotes?: boolean;
@@ -826,7 +828,7 @@ export function powerInfo(
    * @param offset The attribute's offset.
    * @return The name (a typed defense's with " defense"), or null for one the planner can't name.
    */
-  const attrName = (offset: number): string | null => {
+  const attribNameAt = (offset: number): string | null => {
     const client = gd.info?.attr[String(offset)];
     if (client) return client;
     if (offset >= 0 && offset < 80) {
@@ -843,12 +845,10 @@ export function powerInfo(
     }
     const raw = gd.attribName.get(offset);
     if (!raw) return null;
-    const known = ATTR_NAMES[raw];
+    const known = ATTRIB_NAMES[raw];
     if (known) return known;
     return raw.replace(/([a-z])([A-Z0-9])/g, '$1 $2').toLowerCase();
   };
-
-  const eff = (off: number | undefined) => strengthAt(off);
 
   // ---- damage totals (getTotalDamage) ----
   /**
@@ -868,7 +868,7 @@ export function powerInfo(
    * A group with a tag mode (tagMode) shows the mode's chance on its own lines in place of its own;
    * the damage total keeps the group's own chance.
    *
-   * @param effs The groups.
+   * @param effects The groups.
    * @param reqs The parent groups' requirements.
    * @param out Where the templates go.
    * @param ec The requirement context of the class running the power.
@@ -878,7 +878,7 @@ export function powerInfo(
    * @param notes The groups' own notes from the info file, laid out as the groups.
    */
   const templates = (
-    effs: Effect[] | undefined,
+    effects: Effect[] | undefined,
     reqs: string[][],
     out: Tmpl[],
     ec: EvalContext = ctx,
@@ -889,16 +889,16 @@ export function powerInfo(
   ): void => {
     const cls = String(ec.prop('archetype'));
     const owner = ec.ownerProp ? String(ec.ownerProp('archetype')) : null;
-    for (const [gi, e] of (effs ?? []).entries()) {
+    for (const [gi, effect] of (effects ?? []).entries()) {
       // a PvP-only group only comes from the info file, for a client that lists it (Thunderspy's)
-      if (e.fl?.includes('PVPOnly') && !pvpListed) continue;
+      if (effect.fl?.includes('PVPOnly') && !pvpListed) continue;
       const node = notes?.[gi] ?? null;
       // a hidden group is walked too: the client's markAllTypes counts it, and a pet's damage does
-      const hide = hidden || !!e.fl?.includes('HideFromInfo') || !!e.ppm;
-      const chance = e.ch ?? 1;
+      const hide = hidden || !!effect.fl?.includes('HideFromInfo') || !!effect.ppm;
+      const chance = effect.ch ?? 1;
       // the requirements its line and damage read: Homecoming's client reads every group above too
       // (its check and its notes walk the parents), Thunderspy's the group's own only
-      const own = e.req && e.req.length ? [e.req] : [];
+      const own = effect.req && effect.req.length ? [effect.req] : [];
       const rq = ownGroupRequires ? own : [...reqs, ...own];
       // the client's own cut-down check (infoRequires), not the game's evaluator: it lists the
       // Combo Level and "Only if hidden" groups, and leaves out another archetype's. On Homecoming a
@@ -906,14 +906,14 @@ export function powerInfo(
       const met = rq.every((r) => infoRequires(r, cls, owner));
       if (!met && !ownGroupRequires) continue;
       // the client's template list: a group's sub-groups first, then its own mods
-      if (e.sub?.length) templates(e.sub, rq, out, ec, pet, hide, [e, ...parents], node?.s);
+      if (effect.sub?.length) templates(effect.sub, rq, out, ec, pet, hide, [effect, ...parents], node?.s);
       if (!met) continue;
-      const mode = tagMode(e, parents, ownTagModes);
-      for (const [mi, m] of (e.m ?? []).entries()) {
-        if (m.t === 'SkillMagnitude') continue;
-        const tc = m.tc ?? 1;
+      const mode = tagMode(effect, parents, ownTagModes);
+      for (const [mi, attribMod] of (effect.m ?? []).entries()) {
+        if (attribMod.t === 'SkillMagnitude') continue;
+        const tc = attribMod.tc ?? 1;
         const base = {
-          m,
+          attribMod,
           chance,
           shown: mode ? mode.chance : chance,
           mode: mode?.note ?? null,
@@ -922,12 +922,12 @@ export function powerInfo(
           info: node?.m?.[mi] ?? null,
           hide,
           counted: pet || !hide,
-          delay: m.del ?? e.del ?? 0,
+          delay: attribMod.del ?? effect.del ?? 0,
           reqs: rq,
-          tags: e.tag ?? [],
+          tags: effect.tag ?? [],
           evalOk: true,
         };
-        for (const a of m.a) out.push({ ...base, attrib: a });
+        for (const attrib of attribMod.a) out.push({ ...base, attrib });
       }
     }
   };
@@ -936,14 +936,14 @@ export function powerInfo(
    * own: Thunderspy's PvP-only groups) and their own notes.
    *
    * @param name The power's full name.
-   * @param eff Its groups in the version's own files.
+   * @param effects Its groups in the version's own files.
    * @param act Its activation groups there.
    * @return The groups, the activation groups and the notes laid out as each.
    */
-  const groupsOf = (name: string, eff: Effect[] | undefined, act: Effect[] | undefined) => {
+  const groupsOf = (name: string, effects: Effect[] | undefined, act: Effect[] | undefined) => {
     const g = gd.info?.groups?.[name];
     const n = gd.info?.notes[name];
-    return { eff: g ? g.eff : eff, act: g ? g.act : act, ne: n?.e, na: n?.a };
+    return { eff: g ? g.eff : effects, act: g ? g.act : act, ne: n?.e, na: n?.a };
   };
   /** @return A pseudo-pet's power's templates, walked with the pet's requirement context. */
   const petTemplates = (name: string, pp: PetPower, ec: EvalContext): Tmpl[] => {
@@ -967,7 +967,8 @@ export function powerInfo(
     table: (tbl: string) => number;
     ec: EvalContext;
     pet: boolean;
-    mods: boolean; // it takes the character's damage strength: the character, or a pet that copies its creator's mods
+    // it takes the character's damage strength: the character, or a pet that copies its creator's mods
+    takesStrength: boolean;
   }
 
   /**
@@ -991,8 +992,8 @@ export function powerInfo(
     if (switched && !raised) return 0;
     const chance = duration ? t.tick : raised ? t.shown : t.chance;
     if (!duration) return chance;
-    const ticks = tickCount(duration, t.m.per);
-    if (!t.m.fl?.includes('CancelOnMiss')) return ticks * chance;
+    const ticks = tickCount(duration, t.attribMod.per);
+    if (!t.attribMod.fl?.includes('CancelOnMiss')) return ticks * chance;
     let avg = 0;
     let k = 1;
     for (; k < ticks; k++) avg += Math.pow(chance, k) * (1 - chance) * k;
@@ -1052,17 +1053,17 @@ export function powerInfo(
    * The multiplier a damage template takes with the build's damage strength: 1 + its enhancement
    * strength + the character's strength for its damage type, held between 0 and the archetype's
    * cap. A template that ignores strength takes none of the character's, nor does a pet's unless
-   * the pet copies its creator's mods (`Runner.mods`); such a pet is held under the creator's cap
+   * the pet copies its creator's mods (`Runner.takesStrength`); such a pet is held under the creator's cap
    * (its own class's isn't in the data).
    *
    * @param t The template.
-   * @param mods Its power's runner takes the character's damage strength (`Runner.mods`).
+   * @param takesStrength Its power's runner takes the character's damage strength (`Runner.takesStrength`).
    * @param enhancedStrength Its enhancement strength (0 for a power run without its enhancements).
    * @return The multiplier.
    */
-  const strengthWith = (t: Tmpl, mods: boolean, enhancedStrength: number): number => {
-    if (t.m.fl?.includes('IgnoreStrength')) return 1;
-    if (!boost || !mods) return 1 + enhancedStrength;
+  const strengthWith = (t: Tmpl, takesStrength: boolean, enhancedStrength: number): number => {
+    if (t.attribMod.fl?.includes('IgnoreStrength')) return 1;
+    if (!boost || !takesStrength) return 1 + enhancedStrength;
     const cap = boost.cap.get(t.attrib) ?? Infinity;
     return Math.max(0, Math.min(1 + enhancedStrength + (boost.strength.get(t.attrib) ?? 0), cap));
   };
@@ -1091,17 +1092,17 @@ export function powerInfo(
     let boosted = 0;
     let bare = 0;
     for (const t of tmpls) {
-      if (!t.counted || t.attrib < 0 || t.attrib >= hp || ASPECT[t.m.asp] !== 'Abs') continue;
+      if (!t.counted || t.attrib < 0 || t.attrib >= hp || ASPECT[t.attribMod.asp] !== 'Abs') continue;
       if (requiresNotes(t.reqs, true).length) continue;
       if (!modesHold(t)) continue;
-      const { magnitude, duration } = magnitudeAndDuration(table(t.m.tbl), t.m);
+      const { magnitude, duration } = magnitudeAndDuration(table(t.attribMod.tbl), t.attribMod);
       if (!(magnitude < 0)) continue;
-      const enhancedStrength = t.m.fl?.includes('IgnoreStrength') ? 0 : eff(t.attrib);
+      const enhancedStrength = t.attribMod.fl?.includes('IgnoreStrength') ? 0 : strengthAt(t.attrib);
       const n = expectedHits(t, duration);
       base += -magnitude * n;
       total += -magnitude * n * (1 + enhancedStrength);
-      boosted += -magnitude * n * strengthWith(t, run.mods, enhancedStrength);
-      bare += -magnitude * n * strengthWith(t, run.mods, 0);
+      boosted += -magnitude * n * strengthWith(t, run.takesStrength, enhancedStrength);
+      bare += -magnitude * n * strengthWith(t, run.takesStrength, 0);
     }
     const pets = petDamage(source, run, depth, execDepth);
     const exec = execDamage(source, run, depth, execDepth);
@@ -1114,10 +1115,11 @@ export function powerInfo(
   };
 
   /** @return Every mod of these groups (and the groups in them) that executes a power, once per such attribute. */
-  const executeMods = (effs: Effect[] | undefined, out: Mod[] = []): Mod[] => {
-    for (const e of effs ?? []) {
-      for (const m of e.m ?? []) for (const a of m.a) if (a === EXECUTE) out.push(m);
-      executeMods(e.sub, out);
+  const executeAttribMods = (effects: Effect[] | undefined, out: AttribMod[] = []): AttribMod[] => {
+    for (const effect of effects ?? []) {
+      for (const attribMod of effect.m ?? [])
+        for (const attrib of attribMod.a) if (attrib === EXECUTE) out.push(attribMod);
+      executeAttribMods(effect.sub, out);
     }
     return out;
   };
@@ -1147,20 +1149,24 @@ export function powerInfo(
     let boosted = 0;
     let bare = 0;
     if (execDepth >= MAX_EXECUTE_DEPTH) return { base, total, boosted, bare };
-    const pvpOnly = (gd.pets?.exec?.[source.n] ?? []).map((x): Pick<Mod, 'pwn' | 'fl'> => ({
+    const pvpOnly = (gd.pets?.exec?.[source.n] ?? []).map((x): Pick<AttribMod, 'pwn' | 'fl'> => ({
       pwn: x.p,
       fl: x.boosts ? ['CopyBoosts'] : [],
     }));
-    const mods: Pick<Mod, 'pw' | 'pwn' | 'fl'>[] = [...executeMods(source.eff), ...executeMods(source.act), ...pvpOnly];
-    for (const m of mods) {
+    const attribMods: Pick<AttribMod, 'pw' | 'pwn' | 'fl'>[] = [
+      ...executeAttribMods(source.eff),
+      ...executeAttribMods(source.act),
+      ...pvpOnly,
+    ];
+    for (const attribMod of attribMods) {
       // the character's powers name what they execute by id; a pet's (from the pets file) by name
       const named =
-        m.pwn?.map((n) => ({
+        attribMod.pwn?.map((n) => ({
           n,
           pp: gd.pets?.powers[n] ?? gd.powerByName.get(n.toLowerCase()) ?? gd.henchmen?.powers[n],
         })) ?? [];
       const byId =
-        m.pw?.map((id) => {
+        attribMod.pw?.map((id) => {
           const pp = gd.powerById.get(id);
           return { n: pp?.n ?? '', pp };
         }) ?? [];
@@ -1172,8 +1178,8 @@ export function powerInfo(
         templates(g.act, [], tmpls, run.ec, run.pet);
         const r = totalDamage({ n, eff: pp.eff, act: pp.act }, tmpls, run, depth, execDepth + 1);
         base += r.base;
-        total += m.fl?.includes('CopyBoosts') ? r.total : r.base;
-        boosted += m.fl?.includes('CopyBoosts') ? r.boosted : r.bare;
+        total += attribMod.fl?.includes('CopyBoosts') ? r.total : r.base;
+        boosted += attribMod.fl?.includes('CopyBoosts') ? r.boosted : r.bare;
         bare += r.bare;
       }
     }
@@ -1191,22 +1197,22 @@ export function powerInfo(
    * @param c The creation.
    * @return True when it does.
    */
-  const copiesMods = (source: { eff?: Effect[]; act?: Effect[] }, c: PetCreation): boolean => {
+  const copiesAttribMods = (source: { eff?: Effect[]; act?: Effect[] }, c: PetCreation): boolean => {
     if (c.mods) return true;
-    const found: Mod[] = [];
-    const walk = (effs: Effect[] | undefined): void => {
-      for (const e of effs ?? []) {
-        for (const m of e.m ?? []) {
-          const fl = m.fl ?? [];
+    const found: AttribMod[] = [];
+    const walk = (effects: Effect[] | undefined): void => {
+      for (const effect of effects ?? []) {
+        for (const attribMod of effect.m ?? []) {
+          const fl = attribMod.fl ?? [];
           if (
-            m.a.includes(ENT_CREATE) &&
-            (m.dur ?? 0) === (c.dur ?? 0) &&
+            attribMod.a.includes(ENT_CREATE) &&
+            (attribMod.dur ?? 0) === (c.dur ?? 0) &&
             fl.includes('CopyBoosts') === !!c.boosts &&
             fl.includes('PseudoPet') === !!c.pseudo
           )
-            found.push(m);
+            found.push(attribMod);
         }
-        walk(e.sub);
+        walk(effect.sub);
       }
     };
     walk(source.eff);
@@ -1231,7 +1237,7 @@ export function powerInfo(
    * 6. What its powers execute runs as the pet too (execDamage).
    * 7. The boosted damage (the planner's own): a pet whose EntCreate mod has CopyCreatorMods gets a
    *    copy of its creator's strength mods when it is made (character_CreatePet, character_pet.c),
-   *    so it takes the build's damage strength when its creator does (copiesMods).
+   *    so it takes the build's damage strength when its creator does (copiesAttribMods).
    *
    * @param source The creating power: its full name and its effect groups.
    * @param by The class running the creating power.
@@ -1263,7 +1269,7 @@ export function powerInfo(
         table: (tbl) => gd.classTable(petCls, tbl, level),
         ec: contextFor(petCls, cls),
         pet: true,
-        mods: by.mods && copiesMods(source, c),
+        takesStrength: by.takesStrength && copiesAttribMods(source, c),
       };
       for (const [pn, pp] of powers) {
         if (!pp) continue;
@@ -1285,36 +1291,36 @@ export function powerInfo(
     return { base, total, boosted, bare };
   };
 
-  const own: Runner = { cls: runCls, table: ownTable, ec: ctx, pet: false, mods: true };
+  const own: Runner = { cls: runCls, table: ownTable, ec: ctx, pet: false, takesStrength: true };
   const { base: damageBase, total: damageTotal, boosted: damageBoosted } = totalDamage(power, all, own, 0, 0);
 
   // ---- base stats (power_AddBaseStats) ----
-  const rechargeStrength = eff(O['RechargeTime']);
+  const rechargeStrength = strengthAt(O['RechargeTime']);
   const enhancedRecharge = power.rech !== undefined ? (power.rech ?? 0) / (1 + rechargeStrength) : 0;
   const baseRecharge = power.rech ?? 0;
   const baseEndurance = power.end ?? 0;
-  const enhancedEndurance = baseEndurance / (1 + eff(O['EnduranceDiscount']));
+  const enhancedEndurance = baseEndurance / (1 + strengthAt(O['EnduranceDiscount']));
   const baseAccuracy = power.acc ?? 1;
-  const enhancedAccuracy = baseAccuracy * (1 + eff(O['Accuracy']));
+  const enhancedAccuracy = baseAccuracy * (1 + strengthAt(O['Accuracy']));
   const baseInt = power.intr ?? 0;
-  const enhInt = baseInt / (1 + eff(O['InterruptTime']));
+  const enhInt = baseInt / (1 + strengthAt(O['InterruptTime']));
   const cast = power.cast ?? 0;
 
   // the heal it gives its caster (the "heal ... on self" sentences), counted as getTotalDamage
   // counts damage: effects that need a condition left out, chances and ticks by expectedHits
   const HEAL = gd.attribByName.get('DamageType07') ?? 28;
-  const healsCaster = (m: Mod) =>
-    m.tg === 'Caster' || (m.tg === 'Affected' && (power.ea ?? [power.tgt]).includes('Caster'));
+  const healsCaster = (attribMod: AttribMod) =>
+    attribMod.tg === 'Caster' || (attribMod.tg === 'Affected' && (power.ea ?? [power.tgt]).includes('Caster'));
   let healBase = 0;
   let healEnh = 0;
   for (const t of all) {
-    if (!t.counted || t.attrib !== HEAL || ASPECT[t.m.asp] !== 'Abs' || !healsCaster(t.m)) continue;
+    if (!t.counted || t.attrib !== HEAL || ASPECT[t.attribMod.asp] !== 'Abs' || !healsCaster(t.attribMod)) continue;
     if (requiresNotes(t.reqs, true).length) continue;
-    const { magnitude, duration } = magnitudeAndDuration(own.table(t.m.tbl), t.m);
+    const { magnitude, duration } = magnitudeAndDuration(own.table(t.attribMod.tbl), t.attribMod);
     if (!(magnitude > 0)) continue;
     const n = expectedHits(t, duration);
     healBase += magnitude * n;
-    healEnh += magnitude * n * (1 + (t.m.fl?.includes('IgnoreStrength') ? 0 : eff(t.attrib)));
+    healEnh += magnitude * n * (1 + (t.attribMod.fl?.includes('IgnoreStrength') ? 0 : strengthAt(t.attrib)));
   }
   const numbers: PowerNumbers = {
     damage: { base: damageBase, enh: damageTotal },
@@ -1381,7 +1387,7 @@ export function powerInfo(
           row(
             TEXT.enduranceCost,
             `<color #45bdff>${pair(enhancedEndurance / ap, baseEndurance / ap, f2, '/s')}`,
-            bonusOf(eff(O['EnduranceDiscount']), enhancedEndurance, baseEndurance),
+            bonusOf(strengthAt(O['EnduranceDiscount']), enhancedEndurance, baseEndurance),
           ),
         );
       } else {
@@ -1389,7 +1395,7 @@ export function powerInfo(
           row(
             TEXT.enduranceCost,
             `<color #45bdff>${pair(enhancedEndurance, baseEndurance, f2)}`,
-            bonusOf(eff(O['EnduranceDiscount']), enhancedEndurance, baseEndurance),
+            bonusOf(strengthAt(O['EnduranceDiscount']), enhancedEndurance, baseEndurance),
           ),
         );
       }
@@ -1400,7 +1406,7 @@ export function powerInfo(
       row(
         TEXT.accuracy,
         `<color #ffed61>${pair(enhancedAccuracy, baseAccuracy, f2, 'X')}`,
-        bonusOf(eff(O['Accuracy']), enhancedAccuracy, baseAccuracy),
+        bonusOf(strengthAt(O['Accuracy']), enhancedAccuracy, baseAccuracy),
       ),
     );
   if (baseInt)
@@ -1408,7 +1414,7 @@ export function powerInfo(
       row(
         TEXT.interruptTime,
         `<color #ffffff>${pair(enhInt, baseInt, prettyDuration)}`,
-        bonusOf(eff(O['InterruptTime']), enhInt, baseInt),
+        bonusOf(strengthAt(O['InterruptTime']), enhInt, baseInt),
       ),
     );
   const ref = gd.setOfPower.get(power.id);
@@ -1420,12 +1426,12 @@ export function powerInfo(
   target.push(row(TEXT.powerType, `<color #ffffff>${POWER_TYPE[power.type] ?? 'Unknown'}`));
   target.push(row(TEXT.targetType, `<color #ffffff>${TARGET_TYPE[power.tgt] ?? 'Unknown'}`));
   if (power.rng) {
-    const enhancedRange = power.rng * (1 + eff(O['Range']));
+    const enhancedRange = power.rng * (1 + strengthAt(O['Range']));
     target.push(
       row(
         TEXT.powerRange,
         `<color #ffffff>${pair(enhancedRange, power.rng, f2, ' ft.')}`,
-        bonusOf(eff(O['Range']), enhancedRange, power.rng),
+        bonusOf(strengthAt(O['Range']), enhancedRange, power.rng),
       ),
     );
   }
@@ -1445,7 +1451,7 @@ export function powerInfo(
   }
   if (power.atk && power.atk.length) {
     const names = power.atk.map((o) => {
-      return attrName(o) ?? String(o);
+      return attribNameAt(o) ?? String(o);
     });
     target.push(row(TEXT.attackTypes, `<color #ffffff>${names.join(', ')}`));
   }
@@ -1487,7 +1493,7 @@ export function powerInfo(
    * @param pet The pet's lifetime (its EntCreate mod's Duration) when the power is a pet's.
    * @param depth How many pets deep the power runs.
    * @param out Where the sentences go.
-   * @param mods Its runner takes the character's damage strength: with the build's boosts, its
+   * @param takesStrength Its runner takes the character's damage strength: with the build's boosts, its
    *   damage lines read the boosted value in place of the enhanced one (strengthWith).
    */
   const effectLines = (
@@ -1501,21 +1507,21 @@ export function powerInfo(
     pet: { duration: number } | null,
     depth: number,
     out: InfoEffect[],
-    mods: boolean,
+    takesStrength: boolean,
   ): void => {
-    petLines(name, cls, both, depth, out, mods);
+    petLines(name, cls, both, depth, out, takesStrength);
     const groups = markAllTypes(tmpls, O);
     // the power's own notes came from the info file (none until it arrives, or where its groups differ)
     const noted = !!gd.info?.notes[name];
     for (const t of tmpls) {
-      const m = t.m;
+      const attribMod = t.attribMod;
       const offset = t.attrib;
-      const eType = ASPECT[m.asp];
+      const eType = ASPECT[attribMod.asp];
       if (!eType) continue;
       if (t.hide) continue;
       if (!t.chance && t.tags.length && !t.mode) continue; // the client skips only a tagged group of chance 0
-      if (pet && m.tg === 'Caster') continue; // the client doesn't list what a pet does to itself
-      if (!pet && depth === 0 && runAs?.omit?.(m, offset)) continue;
+      if (pet && attribMod.tg === 'Caster') continue; // the client doesn't list what a pet does to itself
+      if (!pet && depth === 0 && runAs?.omit?.(attribMod, offset)) continue;
 
       if (
         offset === 481 ||
@@ -1524,13 +1530,13 @@ export function powerInfo(
         offset === (gd.attribByName.get('GrantBoostedPower') ?? 486)
       ) {
         // a pet's grant is named; one the version's own data lacks has its name in the pets file
-        const pn = m.pwn?.[0];
+        const pn = attribMod.pwn?.[0];
         // the client lists a grant only when the granted power shows in the inventory (info file)
-        const granted = m.pw?.[0] !== undefined ? gd.powerById.get(m.pw[0])?.n : pn;
+        const granted = attribMod.pw?.[0] !== undefined ? gd.powerById.get(attribMod.pw[0])?.n : pn;
         if (granted && hiddenGrants.has(granted.toLowerCase())) continue;
         const dn =
-          m.pw?.[0] !== undefined
-            ? gd.powerById.get(m.pw[0])?.dn
+          attribMod.pw?.[0] !== undefined
+            ? gd.powerById.get(attribMod.pw[0])?.dn
             : pn !== undefined
               ? (gd.powerByName.get(pn.toLowerCase())?.dn ?? gd.pets?.names?.[pn] ?? gd.henchmen?.powers[pn]?.dn)
               : undefined;
@@ -1543,9 +1549,9 @@ export function powerInfo(
         continue;
       }
 
-      const attr = attrName(offset);
+      const attribName = attribNameAt(offset);
       if (
-        !attr ||
+        !attribName ||
         (offset >= (O['Translucency'] ?? 468) && offset !== O['DropToggles']) ||
         offset === O['MovementControl'] ||
         offset === O['MovementFriction'] ||
@@ -1555,12 +1561,16 @@ export function powerInfo(
       )
         continue;
 
-      const { magnitude: fMagnitude, duration: fDuration } = magnitudeAndDuration(table(m.tbl), m);
-      if (m.fl?.includes('HideZero') && fMagnitude === 0) continue;
+      const { magnitude: fMagnitude, duration: fDuration } = magnitudeAndDuration(table(attribMod.tbl), attribMod);
+      if (attribMod.fl?.includes('HideZero') && fMagnitude === 0) continue;
       // damage dealt only (a negative magnitude): a heal is a damage type too, and takes no damage boost
       const damageLine = isDamageOff(offset) && eType === 'Abs' && fMagnitude < 0;
-      const boosted = !both ? 0 : damageLine ? strengthWith(t, mods, eff(offset)) - 1 : eff(offset);
-      const cancelOnMiss = !!m.fl?.includes('CancelOnMiss');
+      const boosted = !both
+        ? 0
+        : damageLine
+          ? strengthWith(t, takesStrength, strengthAt(offset)) - 1
+          : strengthAt(offset);
+      const cancelOnMiss = !!attribMod.fl?.includes('CancelOnMiss');
       const fChance = t.shown * 100;
       const fTick = t.tick * 100;
 
@@ -1569,13 +1579,13 @@ export function powerInfo(
       let pchChance2 = '';
       // the live client's rule: the group's chance when the template's own Duration field is 0 (a
       // duration from a table doesn't count), else the tick chance
-      if (off100(fChance) && !m.dur) pchChance = chanceText(fChance);
+      if (off100(fChance) && !attribMod.dur) pchChance = chanceText(fChance);
       else if (off100(fTick) && !cancelOnMiss) pchChance = chanceText(fTick);
       // "all damage" / "all defense" (markAllTypes): a group's first type reads "all", the rest of
       // its kind for the same target and aspect are left out
       let allKind: AllKind['name'] | null = null;
       const kind = ALL_KINDS.find((k) => k.has(offset, O));
-      const group = kind && groups.get(allKey(m, kind));
+      const group = kind && groups.get(allKey(attribMod, kind));
       if (kind && group && group.flag > 1) {
         if (++group.shown >= kind.count && --group.sets > 0) {
           group.flag = 1;
@@ -1592,7 +1602,7 @@ export function powerInfo(
       if (isDamageOff(offset) && eType === 'Abs') {
         if (pet && pet.duration && ap)
           iTicks = Math.floor(Math.fround(Math.fround(pet.duration) / Math.fround(ap))) + 1;
-        else if (fDuration) iTicks = tickCount(fDuration, m.per);
+        else if (fDuration) iTicks = tickCount(fDuration, attribMod.per);
         if (iTicks > 1) {
           pchTicks = TEXT.ticksOf.replace('{ticks}', String(iTicks));
           if (off100(fTick) && cancelOnMiss) pchChance2 = chanceText(fTick);
@@ -1600,7 +1610,7 @@ export function powerInfo(
       }
       // how long it is shown to last: a pet's effect lasts its lifetime unless it suppresses itself
       let shownDuration = fDuration;
-      if (pet && pet.duration && !(Array.isArray(m.sup) && m.sup.length)) {
+      if (pet && pet.duration && !(Array.isArray(attribMod.sup) && attribMod.sup.length)) {
         if (iTicks > 1) shownDuration = pet.duration;
         else
           shownDuration = fDuration
@@ -1611,30 +1621,30 @@ export function powerInfo(
       // typed name
       let pchType: string;
       if (isDamageOff(offset)) {
-        if (eType === 'Str') pchType = `strength to ${allKind ? 'all damage' : attr}`;
-        else if (eType === 'Cur') pchType = allKind ? 'all damage' : attr;
-        else if (eType === 'Res') pchType = `resistance to ${allKind ? 'all damage' : attr}`;
-        else if (eType === 'Abs') pchType = offset === 28 ? 'heal' : attr;
-        else pchType = attr;
+        if (eType === 'Str') pchType = `strength to ${allKind ? 'all damage' : attribName}`;
+        else if (eType === 'Cur') pchType = allKind ? 'all damage' : attribName;
+        else if (eType === 'Res') pchType = `resistance to ${allKind ? 'all damage' : attribName}`;
+        else if (eType === 'Abs') pchType = offset === 28 ? 'heal' : attribName;
+        else pchType = attribName;
       } else if (offset >= (O['DefenseType00'] ?? 104) && offset < (O['Defense'] ?? 184)) {
-        const defenseLabel = allKind ? 'all defense' : attr;
+        const defenseLabel = allKind ? 'all defense' : attribName;
         // both live clients word a Current defense as a Strength one (GenericStr; Homecoming
         // 0x1404e37e0, Thunderspy 0x1404da680): "+9.75% strength to ranged defense", as in game
-        pchType = eType === 'Str' || eType === 'Cur' ? `strength to ${defenseLabel}` : attr;
+        pchType = eType === 'Str' || eType === 'Cur' ? `strength to ${defenseLabel}` : attribName;
       } else if (isStatus(offset)) {
-        if (eType === 'Cur') pchType = fMagnitude < 0 ? `${attr} protection` : `magnitude ${attr}`;
-        else if (eType === 'Str') pchType = `strength to ${attr}`;
-        else if (eType === 'Res') pchType = `resistance to ${attr}`;
-        else pchType = attr;
-      } else if (eType === 'Res') pchType = `resistance to ${attr}`;
-      else if (eType === 'Max') pchType = `max ${attr}`;
-      else if (eType === 'Str') pchType = `strength to ${attr}`;
-      else pchType = attr;
+        if (eType === 'Cur') pchType = fMagnitude < 0 ? `${attribName} protection` : `magnitude ${attribName}`;
+        else if (eType === 'Str') pchType = `strength to ${attribName}`;
+        else if (eType === 'Res') pchType = `resistance to ${attribName}`;
+        else pchType = attribName;
+      } else if (eType === 'Res') pchType = `resistance to ${attribName}`;
+      else if (eType === 'Max') pchType = `max ${attribName}`;
+      else if (eType === 'Str') pchType = `strength to ${attribName}`;
+      else pchType = attribName;
 
       // special magnitude strings (expressions)
       let pchMagnitude: string | null = null;
-      if (m.mx && m.mx.length) {
-        const joined = m.mx.join('');
+      if (attribMod.mx && attribMod.mx.length) {
+        const joined = attribMod.mx.join('');
         if (joined.toLowerCase() === '60kHitPointssource>-0100minmax60/0.2*'.toLowerCase())
           pchMagnitude = '.3 per Health Percentage Point below 60% ';
         else if (joined.toLowerCase() === '75kHitPointssource>-0100minmax60/0.5*'.toLowerCase())
@@ -1644,9 +1654,19 @@ export function powerInfo(
 
       // whether the line prints an enhanced value apart from its base
       let moved = false;
-      const value = attribValueMarkup(O, eType, m, offset, fMagnitude, boosted, both, pchMagnitude, (enhV, baseV) => {
-        if (enhV !== baseV) moved = true;
-      });
+      const value = attribValueMarkup(
+        O,
+        eType,
+        attribMod,
+        offset,
+        fMagnitude,
+        boosted,
+        both,
+        pchMagnitude,
+        (enhV, baseV) => {
+          if (enhV !== baseV) moved = true;
+        },
+      );
 
       let pchTail = '';
       if (iTicks > 1) {
@@ -1660,12 +1680,12 @@ export function powerInfo(
           if (boosted) moved = true;
         } else pchTail = TEXT.forDuration.replace('{duration}', prettyDuration(shownDuration));
       }
-      const pchTarget = m.tg === 'Caster' ? TEXT.onSelf : TEXT.onTarget;
+      const pchTarget = attribMod.tg === 'Caster' ? TEXT.onSelf : TEXT.onTarget;
       const pchDelay = t.delay ? TEXT.afterDelay.replace('{seconds}', prettyDuration(t.delay)) : '';
 
       const line = parseMarkup(pchChance + pchTicks + pchChance2 + value + pchType + pchTail + pchTarget + pchDelay);
       // the power's own enhancements behind the value: a damage line's `boosted` counts the build's boosts too
-      const own = damageLine ? eff(offset) : boosted;
+      const own = damageLine ? strengthAt(offset) : boosted;
       // the sentence starts in the default (white) color unless the markup says otherwise
       const notes: Seg[][] = [];
       const note = (text: string) => notes.push([{ text, color: NOTE_COLOR, italic: true }]);
@@ -1675,9 +1695,10 @@ export function powerInfo(
       for (const n of requiresNotes(t.reqs, false, friendNotes)) note(n);
       if (t.info) notes.push(parseMarkup(t.info, NOTE_COLOR).map((g) => ({ ...g, italic: true })));
       const flagNotes = !runAs?.noFlagNotes;
-      if (flagNotes && m.fl?.includes('IgnoreStrength'))
+      if (flagNotes && attribMod.fl?.includes('IgnoreStrength'))
         note(gd.info?.text.IgnoresBuffsAndEnhancements ?? TEXT.ignoresBuffs);
-      if (flagNotes && m.fl?.includes('IgnoreResistance')) note(gd.info?.text.Unresistable ?? TEXT.unresistable);
+      if (flagNotes && attribMod.fl?.includes('IgnoreResistance'))
+        note(gd.info?.text.Unresistable ?? TEXT.unresistable);
       out.push(moved && own ? { line, notes, bonus: own } : { line, notes });
     }
   };
@@ -1697,7 +1718,7 @@ export function powerInfo(
    * @param both The creating power shows enhanced values.
    * @param depth How many pets deep it runs.
    * @param out Where the sentences go.
-   * @param mods The creating power's runner takes the character's damage strength.
+   * @param takesStrength The creating power's runner takes the character's damage strength.
    */
   const petLines = (
     name: string,
@@ -1705,7 +1726,7 @@ export function powerInfo(
     both: boolean,
     depth: number,
     out: InfoEffect[],
-    mods: boolean,
+    takesStrength: boolean,
   ): void => {
     if (depth >= MAX_PET_DEPTH) return;
     const source = name === power.n ? power : (petPower(name) ?? {});
@@ -1731,13 +1752,25 @@ export function powerInfo(
           { duration: c.dur ?? 0 },
           depth + 1,
           out,
-          mods && copiesMods(source, c),
+          takesStrength && copiesAttribMods(source, c),
         );
       });
     }
   };
 
-  effectLines(power.n, all, power.type, power.ap ?? 0, ownTable, runCls, showBoth, null, 0, effects, /*mods=*/ true);
+  effectLines(
+    power.n,
+    all,
+    power.type,
+    power.ap ?? 0,
+    ownTable,
+    runCls,
+    showBoth,
+    null,
+    0,
+    effects,
+    /*takesStrength=*/ true,
+  );
 
   const title = parseMarkup(
     TEXT.title

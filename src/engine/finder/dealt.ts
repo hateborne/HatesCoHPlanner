@@ -44,23 +44,24 @@ export function damageTypesDealt(gd: GameData, rules: BuildRules): Set<number> |
   const seen = new Set<string>();
   let unread = false; // a power makes a pet whose powers are not at hand
   /** @return How many pets these groups make (their EntCreate mods). */
-  const walk = (effs: Effect[] | undefined, depth: number): number => {
+  const walk = (effects: Effect[] | undefined, depth: number): number => {
     let made = 0;
-    for (const e of effs ?? []) {
-      for (const m of e.m ?? []) {
-        if (m.a.includes(create)) made++;
-        if (m.asp === 'Absolute' && m.tg !== 'Caster')
-          for (const a of m.a) if (a >= first && a < hp && a !== heal) out.add((a - first) / 4);
-        for (const id of m.pw ?? []) {
+    for (const effect of effects ?? []) {
+      for (const attribMod of effect.m ?? []) {
+        if (attribMod.a.includes(create)) made++;
+        if (attribMod.asp === 'Absolute' && attribMod.tg !== 'Caster')
+          for (const attrib of attribMod.a)
+            if (attrib >= first && attrib < hp && attrib !== heal) out.add((attrib - first) / 4);
+        for (const id of attribMod.pw ?? []) {
           const p = gd.powerById.get(id);
           if (p) power(p.n, p, depth + 1);
         }
-        for (const n of m.pwn ?? []) {
+        for (const n of attribMod.pwn ?? []) {
           const p = gd.pets?.powers[n] ?? gd.powerByName.get(n.toLowerCase()) ?? gd.henchmen?.powers[n];
           if (p) power(n, p, depth + 1);
         }
       }
-      made += walk(e.sub, depth);
+      made += walk(effect.sub, depth);
     }
     return made;
   };

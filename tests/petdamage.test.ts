@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GameData, loadGameData, PETS_FOLDER } from '../src/data/gamedata.ts';
 import { serverById } from '../src/data/servers.ts';
-import type { Effect, Mod, PetsFile, Power } from '../src/data/types.ts';
+import type { Effect, AttribMod, PetsFile, Power } from '../src/data/types.ts';
 import { powerInfo, segText } from '../src/engine/powerinfo.ts';
 import { evalRequires, type EvalContext } from '../src/engine/requires.ts';
 import { dataDirectory, loadData, loadVersionIndex } from './helpers/data.ts';
@@ -241,10 +241,10 @@ describe("pseudo-pet effect lines (the client's power_AddPetEffects)", () => {
       gd,
       (f) => {
         const pp = f.powers[FIERY]!;
-        const eff = pp.eff!.map((e, i) =>
-          i ? e : { ...e, fl: ['HideFromInfo'], m: e.m!.map((m) => ({ ...m, tc: 0.5 })) },
+        const effects = pp.eff!.map((effect, i) =>
+          i ? effect : { ...effect, fl: ['HideFromInfo'], m: effect.m!.map((m) => ({ ...m, tc: 0.5 })) },
         );
-        return { ...f, powers: { ...f.powers, [FIERY]: { ...pp, eff } } };
+        return { ...f, powers: { ...f.powers, [FIERY]: { ...pp, eff: effects } } };
       },
       () => {
         expect(stats(gd, 'Class_Brute', BURN, null)['Average Damage:']).toBe('130.13');
@@ -273,11 +273,14 @@ describe("ExecutePower (the client's getTotalDamage counts what a power executes
       )?.value ?? [],
     );
   /** @return A copy of a power's groups with each executing mod changed (null drops it). */
-  const mapExec = (effs: Effect[] | undefined, f: (m: Mod) => Mod | null): Effect[] | undefined =>
-    effs?.map((e) => ({
-      ...e,
-      m: e.m?.flatMap((m) => (m.a.includes(EXEC) ? (f(m) ?? []) : [m])),
-      sub: mapExec(e.sub, f),
+  const mapExec = (
+    effects: Effect[] | undefined,
+    f: (attribMod: AttribMod) => AttribMod | null,
+  ): Effect[] | undefined =>
+    effects?.map((effect) => ({
+      ...effect,
+      m: effect.m?.flatMap((m) => (m.a.includes(EXEC) ? (f(m) ?? []) : [m])),
+      sub: mapExec(effect.sub, f),
     }));
   const HAYMAKER = gd.powerByName.get('brute_melee.super_strength.haymaker')!;
   const SMASH = gd.powerByName.get('redirects.super_strength.smash')!;
@@ -298,7 +301,10 @@ describe("ExecutePower (the client's getTotalDamage counts what a power executes
   });
 
   it('counts its base damage only without CopyBoosts', () => {
-    const noCopy = (m: Mod): Mod => ({ ...m, fl: m.fl?.filter((f) => f !== 'CopyBoosts') });
+    const noCopy = (attribMod: AttribMod): AttribMod => ({
+      ...attribMod,
+      fl: attribMod.fl?.filter((f) => f !== 'CopyBoosts'),
+    });
     const p = { ...HAYMAKER, eff: mapExec(HAYMAKER.eff, noCopy), act: mapExec(HAYMAKER.act, noCopy) };
     const own = avg(
       'Class_Brute',
@@ -363,7 +369,7 @@ describe("ExecutePower (the client's getTotalDamage counts what a power executes
         const chain = Object.fromEntries(
           [1, 2, 3, 4, 5].map((i) => [`T.Chain.E${i}`, { type: 'Click', eff: step(i) }]),
         );
-        const first = (m: Mod): Mod => ({ ...m, pwn: ['T.Chain.E1'] });
+        const first = (attribMod: AttribMod): AttribMod => ({ ...attribMod, pwn: ['T.Chain.E1'] });
         return {
           ...f,
           powers: {

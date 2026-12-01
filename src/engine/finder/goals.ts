@@ -182,7 +182,7 @@ export function weightsFor(gd: GameData, stats: FinderStats, atName: string, q: 
     if (u) unit.set(key, u);
   }
   const at = gd.archetypeByName.get(atName.toLowerCase());
-  const baseToHit = at ? GameData.attrAt(at.base, 'ToHit', 49, 0.75) : 0.75;
+  const baseToHit = at ? GameData.attribAt(at.base, 'ToHit', 49, 0.75) : 0.75;
   for (const key of ['tohit', 'enduse', 'absorb']) {
     const u = unit.has(key) ? undefined : borrowedUnit(key, unit, baseToHit);
     if (u) unit.set(key, u);

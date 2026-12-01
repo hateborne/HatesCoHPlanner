@@ -3,7 +3,7 @@ import { newBuild, type Build } from '../src/engine/build.ts';
 import {
   applyED,
   boostHelpText,
-  boostMods,
+  boostAttribMods,
   canSlot,
   edCurves,
   enhKind,
@@ -182,8 +182,8 @@ describe('legacy duplicate enhancements', () => {
     // ten are exact copies; Helmet (Range) differs (twice the range) and is hidden anyway
     const differ = cones.filter(
       (c) =>
-        JSON.stringify(boostMods(c)) !==
-        JSON.stringify(boostMods(gd3.powerByName.get(c.n.replace(/_Cone/g, '_Range').toLowerCase())!)),
+        JSON.stringify(boostAttribMods(c)) !==
+        JSON.stringify(boostAttribMods(gd3.powerByName.get(c.n.replace(/_Cone/g, '_Range').toLowerCase())!)),
     );
     expect(differ.map((c) => c.n)).toEqual(['Boosts.Mutation_Magic_Cone.Mutation_Magic_Cone']);
   });
@@ -204,13 +204,13 @@ describe('review fixes: enhancement values and text', () => {
   };
   it('counts the recharge half of a "Recharge/Chance for X" proc piece, but not the proc itself', () => {
     const av = byName(/^Boosts\.Attuned_Avalanche_F\./);
-    expect(boostMods(av).flatMap((m) => m.a.map((a) => g.attribName.get(a)))).toContain('RechargeTime');
+    expect(boostAttribMods(av).flatMap((m) => m.a.map((a) => g.attribName.get(a)))).toContain('RechargeTime');
     const rechargeOnly = { ...allTypes, ba: [g.core.attribNames.Boost.findIndex((b) => b.n === 'Recharge_Boost') + 5] };
     expect(enhLines(g, at, rechargeOnly, { boost: av.id }, 49).map((l) => l.label)).toEqual(['Recharge Time']);
     expect(boostHelpText(g, at, { boost: av.id }, 49)).not.toContain('?');
     // Basilisk's Gaze F's proc (-Recharge on its target) is not an enhancement value
     const basilisksGaze = byName(/^Boosts\.Attuned_Basilisks_Gaze_F\./);
-    expect(boostMods(basilisksGaze).every((m) => m.tg === 'Caster')).toBe(true);
+    expect(boostAttribMods(basilisksGaze).every((m) => m.tg === 'Caster')).toBe(true);
   });
   it('lists only the lines the power accepts (getEffectiveString)', () => {
     const wail = byName(/\.FRT_Psychic_Wail$/);
@@ -231,13 +231,14 @@ describe('review fixes: enhancement values and text', () => {
   it('adds two mods on the same attribute instead of keeping the larger', () => {
     const dup = g.boosts.find((b) => {
       const seen = new Set<number>();
-      return boostMods(b).some((m) => m.a.some((a) => (seen.has(a) ? true : (seen.add(a), false))));
+      return boostAttribMods(b).some((m) => m.a.some((a) => (seen.has(a) ? true : (seen.add(a), false))));
     });
     expect(dup).toBeDefined();
     const lines = enhLines(g, at, allTypes, { boost: dup!.id }, 49);
     const contrib = new Map<string, number>();
-    for (const m of boostMods(dup!))
-      for (const a of m.a) contrib.set(g.attribName.get(a)!, (contrib.get(g.attribName.get(a)!) ?? 0) + 1);
+    for (const attribMod of boostAttribMods(dup!))
+      for (const attrib of attribMod.a)
+        contrib.set(g.attribName.get(attrib)!, (contrib.get(g.attribName.get(attrib)!) ?? 0) + 1);
     expect([...contrib.values()].some((n) => n > 1)).toBe(true);
     expect(lines.length).toBeGreaterThan(0);
   });

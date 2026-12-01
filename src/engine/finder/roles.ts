@@ -4,7 +4,7 @@
  * what a power would lose or gain from other enhancements in its slots.
  */
 import type { GameData } from '../../data/gamedata.ts';
-import type { Effect, Mod, Power } from '../../data/types.ts';
+import type { Effect, AttribMod, Power } from '../../data/types.ts';
 import { ORIGIN_COUNT } from '../enhance.ts';
 
 /**
@@ -65,10 +65,10 @@ const ATTRIB_OF_BOOST: Record<string, string> = {
 const AREAS = new Set(['Sphere', 'Cone', 'Location', 'Chain']);
 
 /** @return The first mod of a power's effects (sub effects included) that passes a test. */
-function findMod(p: Power, test: (m: Mod) => boolean): Mod | undefined {
-  const walk = (effs: Effect[] | undefined): Mod | undefined => {
-    for (const e of effs ?? []) {
-      const hit = (e.m ?? []).find(test) ?? walk(e.sub);
+function findAttribMod(p: Power, test: (attribMod: AttribMod) => boolean): AttribMod | undefined {
+  const walk = (effects: Effect[] | undefined): AttribMod | undefined => {
+    for (const effect of effects ?? []) {
+      const hit = (effect.m ?? []).find(test) ?? walk(effect.sub);
       if (hit) return hit;
     }
     return undefined;
@@ -98,8 +98,9 @@ export function isSelfHeal(gd: GameData, p: Power): boolean {
   if (p.type !== 'Click') return false;
   const heal = gd.attribByName.get('DamageType07');
   if (heal === undefined) return false;
-  const onCaster = (m: Mod) => m.tg === 'Caster' || (m.tg === 'Affected' && (p.ea ?? [p.tgt]).includes('Caster'));
-  return !!findMod(p, (m) => m.asp === 'Absolute' && m.a.includes(heal) && onCaster(m));
+  const onCaster = (attribMod: AttribMod) =>
+    attribMod.tg === 'Caster' || (attribMod.tg === 'Affected' && (p.ea ?? [p.tgt]).includes('Caster'));
+  return !!findAttribMod(p, (m) => m.asp === 'Absolute' && m.a.includes(heal) && onCaster(m));
 }
 
 /**
@@ -119,32 +120,33 @@ export function isSelfHeal(gd: GameData, p: Power): boolean {
  */
 export function rolesOf(gd: GameData, p: Power): PowerRoles {
   const types = boostTypes(gd, p);
-  const attr = (name: string) => gd.attribByName.get(name);
+  const attribOf = (name: string) => gd.attribByName.get(name);
   const roles: PowerRole[] = [];
 
   if (types.has('Damage_Boost')) {
-    const heal = attr('DamageType07');
-    const first = attr('DamageType00') ?? 0;
-    const hp = attr('HitPoints') ?? 80;
+    const heal = attribOf('DamageType07');
+    const first = attribOf('DamageType00') ?? 0;
+    const hp = attribOf('HitPoints') ?? 80;
     // the damage types sit before HitPoints in the attribute list
-    const dealt = findMod(
+    const dealt = findAttribMod(
       p,
       (m) => m.asp === 'Absolute' && m.tg !== 'Caster' && m.a.some((a) => a >= first && a < hp && a !== heal),
     );
     const output = dealt ? dealt.a.filter((a) => a >= first && a < hp && a !== heal).slice(0, 1) : [first];
     roles.push({ role: AREAS.has(p.area ?? '') || (p.maxT ?? 1) > 1 ? 'aoe' : 'singleTarget', output });
   }
-  if (types.has('Heal_Boost') && isSelfHeal(gd, p)) roles.push({ role: 'heal', output: [attr('DamageType07') ?? 28] });
+  if (types.has('Heal_Boost') && isSelfHeal(gd, p))
+    roles.push({ role: 'heal', output: [attribOf('DamageType07') ?? 28] });
   const mez = Object.entries(MEZ_OF_BOOST)
     .filter(([type]) => types.has(type))
-    .map(([, name]) => attr(name))
+    .map(([, name]) => attribOf(name))
     .filter((a): a is number => a !== undefined);
   if (mez.length) roles.push({ role: 'control', output: mez });
   if (!roles.length) {
     const output = new Set<number>();
     for (const [type, name] of Object.entries(ATTRIB_OF_BOOST)) {
-      const a = types.has(type) ? attr(name) : undefined;
-      if (a !== undefined) output.add(a);
+      const attrib = types.has(type) ? attribOf(name) : undefined;
+      if (attrib !== undefined) output.add(attrib);
     }
     roles.push({ role: 'other', output: [...output] });
   }

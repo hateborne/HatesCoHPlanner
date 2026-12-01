@@ -969,8 +969,8 @@ function breakString(s: string): string {
  */
 async function brotli() {
   try {
-    const mod = await import('brotli-wasm');
-    return await mod.default;
+    const brotliModule = await import('brotli-wasm');
+    return await brotliModule.default;
   } catch (e) {
     console.error("the Mids code reader didn't load", e);
     throw new ImportProblem(

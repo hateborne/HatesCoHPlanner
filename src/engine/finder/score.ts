@@ -171,20 +171,20 @@ export class Scorer {
     // over the attributes an aspect is made of: the mean change in strength, and the largest share
     // of a multiplier lost (a debuff toggle slotted for one of the three things it takes is gutted
     // when that one goes)
-    const change = (attrs: number[]): { gain: number; lost: number } => {
-      if (!attrs.length) return { gain: 0, lost: 0 };
+    const change = (attribs: number[]): { gain: number; lost: number } => {
+      if (!attribs.length) return { gain: 0, lost: 0 };
       let gain = 0;
       let lost = 0;
-      for (const a of attrs) {
-        const s0 = from.strength.get(a) ?? 0;
-        const s1 = to.strength.get(a) ?? 0;
+      for (const attrib of attribs) {
+        const s0 = from.strength.get(attrib) ?? 0;
+        const s1 = to.strength.get(attrib) ?? 0;
         gain += s1 - s0;
         lost = Math.max(lost, 1 - (1 + s1) / (1 + s0));
       }
-      return { gain: gain / attrs.length, lost };
+      return { gain: gain / attribs.length, lost };
     };
-    const count = (role: Role, aspect: Aspect, attrs: number[], guard: boolean) => {
-      const { gain, lost } = change(attrs);
+    const count = (role: Role, aspect: Aspect, attribs: number[], guard: boolean) => {
+      const { gain, lost } = change(attribs);
       if (!gain) return;
       const channel: Channel = `${role}.${aspect}`;
       const w = (gain < 0 ? weights.channelLoss : weights.channel).get(channel) ?? 0;

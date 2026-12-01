@@ -5,7 +5,7 @@
  */
 import type { GameData } from '../data/gamedata.ts';
 import { serverById } from '../data/servers.ts';
-import type { Archetype, BoostSet, DimReturnSet, Mod, Power } from '../data/types.ts';
+import type { Archetype, BoostSet, DimReturnSet, AttribMod, Power } from '../data/types.ts';
 import type { SlottedEnh } from './build.ts';
 
 export const ORIGIN_COUNT = 5;
@@ -54,17 +54,17 @@ export function shortName(p: Power): string {
  * (uiCombineSpec.c ClientCalcBoosts), so in a PPM group only the mods flagged Boost count -- the
  * proc's own effect (Basilisk's Gaze's -Recharge on its target) is not flagged and stays out.
  */
-export function boostMods(boost: Power): Mod[] {
-  const out: Mod[] = [];
-  const walk = (effs: Power['eff'], inProc: boolean) => {
-    for (const e of effs ?? []) {
-      if (e.ch !== undefined && e.ch < 1) continue;
-      const proc = inProc || !!e.ppm;
-      for (const m of e.m ?? []) {
-        const flagged = m.fl?.includes('Boost');
-        if (m.asp === 'Strength' && (proc ? flagged === true : (flagged ?? true))) out.push(m);
+export function boostAttribMods(boost: Power): AttribMod[] {
+  const out: AttribMod[] = [];
+  const walk = (effects: Power['eff'], inProc: boolean) => {
+    for (const effect of effects ?? []) {
+      if (effect.ch !== undefined && effect.ch < 1) continue;
+      const proc = inProc || !!effect.ppm;
+      for (const attribMod of effect.m ?? []) {
+        const flagged = attribMod.fl?.includes('Boost');
+        if (attribMod.asp === 'Strength' && (proc ? flagged === true : (flagged ?? true))) out.push(attribMod);
       }
-      walk(e.sub, proc);
+      walk(effect.sub, proc);
     }
   };
   walk(boost.eff, false);
@@ -285,9 +285,9 @@ export function enhLevelLabel(gd: GameData, boost: Power, e: SlottedEnh, charLev
   if (boost.bup || boost.bhl) return undefined;
   const level = boostLevel(boost, e, charLevel) + 1;
   const boosters = boost.bb ? (e.boosters ?? 0) : 0;
-  const eff = effectiveness(gd, boost, e, charLevel);
+  const factor = effectiveness(gd, boost, e, charLevel);
   const tone: EnhLevelTone =
-    eff === 0 ? 'unusable' : boost.bie ? 'paragon' : eff < 1 ? 'below' : eff > 1 ? 'above' : 'even';
+    factor === 0 ? 'unusable' : boost.bie ? 'paragon' : factor < 1 ? 'below' : factor > 1 ? 'above' : 'even';
   return { text: boosters > 0 ? `${level}+${boosters}` : String(level), top: !!boost.bie, tone };
 }
 
@@ -316,16 +316,16 @@ export function enhValues(
 ): EnhContribution[] {
   const boost = gd.powerById.get(e.boost);
   if (!boost) return [];
-  const eff = effectiveness(gd, boost, e, charLevel);
-  if (eff <= 0) return [];
+  const factor = effectiveness(gd, boost, e, charLevel);
+  if (factor <= 0) return [];
   const lvl = boostLevel(boost, e, charLevel);
   const pba = power.ba ?? [];
   const out: EnhContribution[] = [];
-  for (const m of boostMods(boost)) {
-    if (m.bma && !pba.includes(m.bma)) continue;
-    const v = gd.table(at, m.tbl, lvl) * m.sc * eff;
-    const ignoreED = m.fl?.includes('BoostIgnoreDiminishing') ?? false;
-    for (const a of m.a) out.push({ attrib: a, value: v, ignoreED });
+  for (const attribMod of boostAttribMods(boost)) {
+    if (attribMod.bma && !pba.includes(attribMod.bma)) continue;
+    const v = gd.table(at, attribMod.tbl, lvl) * attribMod.sc * factor;
+    const ignoreED = attribMod.fl?.includes('BoostIgnoreDiminishing') ?? false;
+    for (const attrib of attribMod.a) out.push({ attrib, value: v, ignoreED });
   }
   return out;
 }
@@ -436,8 +436,8 @@ export function strengthLines(
     (power.ba ?? []).filter((v) => v >= ORIGIN_COUNT).map((v) => gd.core.attribNames.Boost[v - ORIGIN_COUNT]?.n),
   );
   const byName = new Map<string, number>();
-  for (const [a, v] of byAttrib) {
-    const n = gd.attribName.get(a) ?? '';
+  for (const [attrib, v] of byAttrib) {
+    const n = gd.attribName.get(attrib) ?? '';
     byName.set(n, (byName.get(n) ?? 0) + v); // the engine adds every mod on an attribute
   }
   const out: { label: string; value: number }[] = [];
@@ -475,7 +475,7 @@ export function isLegacyDuplicate(gd: GameData, b: Power): boolean {
   }
   if (inner.endsWith('_Drain_Endurance')) {
     const twin = gd.powerByName.get(b.n.replace(/_Drain_Endurance/g, '_Recovery').toLowerCase());
-    return !!twin && twin.dn === b.dn && JSON.stringify(boostMods(twin)) === JSON.stringify(boostMods(b));
+    return !!twin && twin.dn === b.dn && JSON.stringify(boostAttribMods(twin)) === JSON.stringify(boostAttribMods(b));
   }
   return false;
 }
@@ -547,7 +547,7 @@ export function edCurves(dims: DimReturnSet[], power: Power): (attrib: number) =
     if (!d.boost.some((b) => pba.includes(b))) continue;
     for (const s of d.sets) {
       const c = makeCurve(s.ret);
-      for (const a of s.a) byAttrib.set(a, c);
+      for (const attrib of s.a) byAttrib.set(attrib, c);
     }
   }
   if (defaultSet) {
@@ -557,10 +557,10 @@ export function edCurves(dims: DimReturnSet[], power: Power): (attrib: number) =
         fallback = c;
         continue;
       }
-      for (const a of s.a) if (!byAttrib.has(a)) byAttrib.set(a, c);
+      for (const attrib of s.a) if (!byAttrib.has(attrib)) byAttrib.set(attrib, c);
     }
   }
-  return (a) => byAttrib.get(a) ?? fallback;
+  return (attrib) => byAttrib.get(attrib) ?? fallback;
 }
 
 /** Enhancement strength of one power after ED: attribute offset -> bonus (0.95 = +95%). */
@@ -598,8 +598,8 @@ export function powerStrength(
   }
   const curve = edCurves(gd.core.dimReturns, power);
   const post = new Map<number, number>();
-  for (const a of new Set([...raw.keys(), ...noED.keys()])) {
-    post.set(a, applyED(raw.get(a) ?? 0, curve(a)) + (noED.get(a) ?? 0));
+  for (const attrib of new Set([...raw.keys(), ...noED.keys()])) {
+    post.set(attrib, applyED(raw.get(attrib) ?? 0, curve(attrib)) + (noED.get(attrib) ?? 0));
   }
   return { pre, post };
 }
@@ -649,26 +649,27 @@ const HELP_GROUPS: Record<string, string[]> = {
 export function boostHelpText(gd: GameData, at: Archetype, e: SlottedEnh, charLevel: number): string {
   const boost = gd.powerById.get(e.boost);
   if (!boost) return '';
-  const eff = Math.max(0, effectiveness(gd, boost, e, charLevel)) || 1;
+  const factor = Math.max(0, effectiveness(gd, boost, e, charLevel)) || 1;
   const lvl = boostLevel(boost, e, charLevel);
-  const value = (m: Mod) => (m.tbl ? gd.table(at, m.tbl, lvl) * m.sc * eff : m.sc);
-  const named = (mods: Mod[]) =>
-    mods.flatMap((m) => m.a.map((a) => ({ name: (gd.attribName.get(a) ?? '').toLowerCase(), v: value(m) })));
+  const value = (attribMod: AttribMod) =>
+    attribMod.tbl ? gd.table(at, attribMod.tbl, lvl) * attribMod.sc * factor : attribMod.sc;
+  const named = (attribMods: AttribMod[]) =>
+    attribMods.flatMap((m) => m.a.map((a) => ({ name: (gd.attribName.get(a) ?? '').toLowerCase(), v: value(m) })));
   // The game looks the placeholder up by template name among all of the piece's effects
   // (commonLangUtil.c formatHandlerP, basepower_GetAttribByName). The data keeps no template
   // names, so: the piece's enhancement values first, then its other effects, then the "Null"
   // effects that exist only to carry a global unique's number for this text (Steadfast
   // Protection's 3% defense, Gift of the Ancients' 7.5% run speed), in order.
-  const values = named(boostMods(boost));
-  const all: Mod[] = [];
-  const walk = (effs: Power['eff']) => {
-    for (const x of effs ?? []) {
-      all.push(...(x.m ?? []));
-      walk(x.sub);
+  const values = named(boostAttribMods(boost));
+  const all: AttribMod[] = [];
+  const walk = (effects: Power['eff']) => {
+    for (const effect of effects ?? []) {
+      all.push(...(effect.m ?? []));
+      walk(effect.sub);
     }
   };
   walk(boost.eff);
-  const isNull = (m: Mod) => m.a.every((a) => gd.attribName.get(a) === 'Null');
+  const isNull = (attribMod: AttribMod) => attribMod.a.every((a) => gd.attribName.get(a) === 'Null');
   const others = named(all.filter((m) => !isNull(m)));
   const holders = all.filter(isNull);
   let nextHolder = 0;
