@@ -483,7 +483,8 @@ Its effect lines (the pet pass, then power_AddEffects for each pet power):
 
 The pipeline writes each version's pets to `<server data>/pets/<version>.json`, beside the version
 folders (Exporter.build_pets, `python -m pipeline.pets` for a version already published); the
-engine parts are `petDamage` and `petLines` in `src/engine/powerinfo.ts`. Level 50 Brute: Burn
+engine parts are `petDamage` and `petLines` in `src/engine/powerinfo/` (`damage.ts`,
+`effectlines.ts`). Level 50 Brute: Burn
 130.13 (12 ticks of 0.14 plus the 1.44 front hit at Melee_Damage 41.7087; its lines show 13 ticks),
 Irradiated Ground 4.59 (one tick of 0.0825 at Class_Minion_Pets' 55.6599).
 
@@ -598,7 +599,7 @@ Ranged_Damage of Class_Henchman_Minion.
 The live clients' power info (power_AddEffects, with getChanceModString and getChanceModValue:
 Homecoming i28p4 0x1404de5c0 and 0x1404de9f0, i28p3 the same; Thunderspy 0x1404d1f90 and
 0x1404d2720) treats some tagged effect groups apart, for the character's own powers and pets alike
-(`tagMode` in `src/engine/powerinfo.ts`):
+(`tagMode` in `src/engine/powerinfo/tagmodes.ts`):
 
 - Only a group with tags has a mode. Its first tag picks one by substring, in any case, in the
   client's order: Lethal, LethalKB10/25/50/70, HailofBulletsKnockdown, HailofBulletsEndKnockback
@@ -731,7 +732,7 @@ Shield and Quantum Shield list the effects under their "not in Nova form" parent
 ## Power info wording
 
 From the live clients' power_AddEffects and power_AddTargetInfo (Homecoming i28p4 0x1404e37e0 and
-0x1404e26f0, Thunderspy 9.6 0x1404da680; decompiled), in `src/engine/powerinfo.ts`:
+0x1404e26f0, Thunderspy 9.6 0x1404da680; decompiled), in `src/engine/powerinfo/`:
 
 - A typed defense of aspect Current reads like a Strength one: "+9.75% strength to ranged defense"
   (Homecoming's Hail of Bullets, in game). Both clients do it.
@@ -741,7 +742,7 @@ From the live clients' power_AddEffects and power_AddTargetInfo (Homecoming i28p
   (Homecoming, in game for the first).
 - "All damage" and "all defense" (markAllTypes in the source; Homecoming 0x1404e1540 and
   Thunderspy 0x1404d6af0, which walk each effect's attribute list; `markAllTypes` in
-  `src/engine/powerinfo.ts`). For each target, kind and aspect the client walks all the power's
+  `src/engine/powerinfo/templates.ts`). For each target, kind and aspect the client walks all the power's
   effects in order, hidden ones included: a damage type (offsets 0..79) or defense type (the 20
   typed defenses) of that aspect must carry the same Magnitude + Scale as the group's
   first, else the rest of that effect is passed over; each adds its type's bit, and whenever the mask
