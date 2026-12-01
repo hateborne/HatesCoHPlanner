@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { GameData } from '../src/data/gamedata.ts';
-import type { Archetype, Powerset } from '../src/data/types.ts';
+import type { Archetype, PowerSet } from '../src/data/types.ts';
 import { newBuild, type Build } from '../src/engine/build.ts';
 import {
   BuildRules,
@@ -72,31 +72,33 @@ const ordered = (g: (typeof SHIELD_PAIRS)[number], melee: string): [string, stri
  *
  * @param data The game version's data.
  * @param at The archetype.
- * @param pri The primary.
- * @param sec The secondary.
+ * @param primary The primary.
+ * @param secondary The secondary.
  * @return True when no first pick leaves the second without a power.
  */
-function wizardStarts(data: GameData, at: Archetype, pri: Powerset, sec: Powerset): boolean {
+function wizardStarts(data: GameData, at: Archetype, primary: PowerSet, secondary: PowerSet): boolean {
   const build = newBuild({
     dataVersion: data.core.manifest.dataVersion,
     at: at.id,
     origin: data.core.origins[0]!.id,
     alignment: 'Hero',
-    primary: pri.id,
-    secondary: sec.id,
+    primary: primary.id,
+    secondary: secondary.id,
     pickCount: data.core.schedule.power.length,
   });
-  const r0 = new BuildRules(data, build);
+  const rulesAtStart = new BuildRules(data, build);
   // level 1's picks: only powers available at level 1 can be taken
-  const firsts = pri.p.filter((p, i) => pri.av[i] === 0 && r0.powerOption(p, 0).state === 'available');
+  const firsts = primary.p.filter(
+    (p, i) => primary.av[i] === 0 && rulesAtStart.powerOption(p, 0).state === 'available',
+  );
   return (
     firsts.length > 0 &&
     firsts.every((first) => {
-      const r = new BuildRules(data, {
+      const rules = new BuildRules(data, {
         ...build,
         picks: build.picks.map((x, i) => (i === 0 ? { power: first, level: 0, slots: [{ level: 0 }] } : x)),
       });
-      return sec.p.some((p, i) => sec.av[i] === 0 && r.powerOption(p, 1).state === 'available');
+      return secondary.p.some((p, i) => secondary.av[i] === 0 && rules.powerOption(p, 1).state === 'available');
     })
   );
 }
@@ -113,8 +115,11 @@ describe('setsGoTogether', () => {
     "%s: Shield Defense can't go with the bladed and spiked melee sets",
     (_, g) => {
       for (const melee of g.melee) {
-        const [pri, sec] = ordered(g, melee);
-        expect(setsGoTogether(gd, atNamed(g.classKey), set(pri), set(sec)), `${pri} + ${sec}`).toBe(false);
+        const [primaryName, secondaryName] = ordered(g, melee);
+        expect(
+          setsGoTogether(gd, atNamed(g.classKey), set(primaryName), set(secondaryName)),
+          `${primaryName} + ${secondaryName}`,
+        ).toBe(false);
         // both ways: the creator greys either set once the other is chosen
         expect(setFitsWith(gd, atNamed(g.classKey), set(melee), set(g.shield)), `${melee} with ${g.shield}`).toBe(
           false,
@@ -131,10 +136,10 @@ describe('setsGoTogether', () => {
     ['Class_Brute', 'Brute_Melee.Super_Strength', 'Brute_Defense.Shield_Defense'],
     ['Class_Scrapper', 'Scrapper_Melee.Broad_Sword', 'Scrapper_Defense.Shield_Defense'],
     ['Class_Stalker', 'Stalker_Melee.Broad_Sword', 'Stalker_Defense.Shield_Defense'],
-  ])('%s: %s goes with %s', (classKey, pri, sec) => {
-    expect(setsGoTogether(gd, atNamed(classKey), set(pri), set(sec))).toBe(true);
-    expect(setFitsWith(gd, atNamed(classKey), set(pri), set(sec))).toBe(true);
-    expect(setFitsWith(gd, atNamed(classKey), set(sec), set(pri))).toBe(true);
+  ])('%s: %s goes with %s', (classKey, primaryName, secondaryName) => {
+    expect(setsGoTogether(gd, atNamed(classKey), set(primaryName), set(secondaryName))).toBe(true);
+    expect(setFitsWith(gd, atNamed(classKey), set(primaryName), set(secondaryName))).toBe(true);
+    expect(setFitsWith(gd, atNamed(classKey), set(secondaryName), set(primaryName))).toBe(true);
   });
 
   it.each(Object.keys(OTHER_PAIRS))('%s: forbids no other pair New Build offers', (v) => {
@@ -145,9 +150,9 @@ describe('setsGoTogether', () => {
     ].sort();
     const got: string[] = [];
     for (const at of data.core.archetypes) {
-      for (const p of startingSets(data, at.cats.pri, at)) {
-        for (const s of startingSets(data, at.cats.sec, at))
-          if (!setsGoTogether(data, at, p, s)) got.push(`${p.n} + ${s.n}`);
+      for (const primary of startingSets(data, at.cats.pri, at)) {
+        for (const secondary of startingSets(data, at.cats.sec, at))
+          if (!setsGoTogether(data, at, primary, secondary)) got.push(`${primary.n} + ${secondary.n}`);
       }
     }
     expect(got.sort()).toEqual(want);
@@ -164,10 +169,11 @@ describe('setsGoTogether', () => {
       const only = SWEEP[v]?.map((n) => n.toLowerCase());
       const bad: string[] = [];
       for (const at of data.core.archetypes.filter((a) => !only || only.includes(a.n.toLowerCase()))) {
-        for (const p of startingSets(data, at.cats.pri, at)) {
-          for (const s of startingSets(data, at.cats.sec, at)) {
-            const fits = setsGoTogether(data, at, p, s);
-            if (fits !== wizardStarts(data, at, p, s)) bad.push(`${p.n} + ${s.n}: setsGoTogether says ${fits}`);
+        for (const primary of startingSets(data, at.cats.pri, at)) {
+          for (const secondary of startingSets(data, at.cats.sec, at)) {
+            const fits = setsGoTogether(data, at, primary, secondary);
+            if (fits !== wizardStarts(data, at, primary, secondary))
+              bad.push(`${primary.n} + ${secondary.n}: setsGoTogether says ${fits}`);
           }
         }
       }
@@ -179,50 +185,57 @@ describe('setsGoTogether', () => {
 
 describe("New Build's greyed sets (startingLocks)", () => {
   const at = atNamed('Class_Tanker');
-  const pris = startingSets(gd, at.cats.pri, at);
-  const secs = startingSets(gd, at.cats.sec, at);
+  const primaries = startingSets(gd, at.cats.pri, at);
+  const secondaries = startingSets(gd, at.cats.sec, at);
   const shield = set('Tanker_Defense.Shield_Defense');
   const blades = set('Tanker_Melee.Dual_Blades');
   const tanker = SHIELD_PAIRS.find((g) => g.classKey === 'Class_Tanker')!;
   const names = (locks: Map<number, string>) => [...locks.keys()].map((id) => gd.powerset(id).n).sort();
 
   it('greys nothing until a set is chosen', () => {
-    expect(startingLocks(gd, at, pris, secs).size).toBe(0);
+    expect(startingLocks(gd, at, primaries, secondaries).size).toBe(0);
   });
 
   it('greys the secondaries that clash with the chosen primary, saying why', () => {
-    const locks = startingLocks(gd, at, pris, secs, shield);
+    const locks = startingLocks(gd, at, primaries, secondaries, shield);
     expect(names(locks)).toEqual([...tanker.melee].sort());
     expect(locks.get(blades.id)).toBe("Can't be taken with Shield Defense");
   });
 
   it('greys the primaries that clash with the chosen secondary', () => {
-    const locks = startingLocks(gd, at, pris, secs, undefined, blades);
+    const locks = startingLocks(gd, at, primaries, secondaries, undefined, blades);
     expect(names(locks)).toEqual(['Tanker_Defense.Shield_Defense']);
     expect(locks.get(shield.id)).toBe("Can't be taken with Dual Blades");
   });
 
   it('a chosen pair that clashes greys the secondary only (it counts as none chosen)', () => {
-    const locks = startingLocks(gd, at, pris, secs, shield, blades);
+    const locks = startingLocks(gd, at, primaries, secondaries, shield, blades);
     expect(names(locks)).toEqual([...tanker.melee].sort());
     expect(locks.has(shield.id)).toBe(false);
   });
 
   it('greys nothing for a pair that goes together', () => {
     expect(
-      startingLocks(gd, at, pris, secs, set('Tanker_Defense.Invulnerability'), set('Tanker_Melee.Super_Strength')).size,
+      startingLocks(
+        gd,
+        at,
+        primaries,
+        secondaries,
+        set('Tanker_Defense.Invulnerability'),
+        set('Tanker_Melee.Super_Strength'),
+      ).size,
     ).toBe(0);
   });
 
   it('a chosen primary greyed by a one-way clash greys no secondary (it counts as none chosen)', () => {
     // no Homecoming pair clashes one way only: Dual Blades with Super Strength's powers, which don't
     // forbid Shield Defense, while Shield Defense's forbid Dual Blades
-    const ss = set('Tanker_Melee.Super_Strength');
-    const oneWay: Powerset = { ...blades, p: ss.p, av: ss.av };
-    const offered = secs.map((s) => (s.id === blades.id ? oneWay : s));
+    const superStrength = set('Tanker_Melee.Super_Strength');
+    const oneWay: PowerSet = { ...blades, p: superStrength.p, av: superStrength.av };
+    const offered = secondaries.map((s) => (s.id === blades.id ? oneWay : s));
     expect(setFitsWith(gd, at, shield, oneWay)).toBe(false);
     expect(setFitsWith(gd, at, oneWay, shield)).toBe(true);
-    const locks = startingLocks(gd, at, pris, offered, shield, oneWay);
+    const locks = startingLocks(gd, at, primaries, offered, shield, oneWay);
     expect(names(locks)).toEqual(['Tanker_Defense.Shield_Defense']);
     expect(locks.get(shield.id)).toBe("Can't be taken with Dual Blades");
     expect(pairProblem(gd, at, shield, oneWay)).toBe("Shield Defense can't be taken with Dual Blades");
@@ -232,10 +245,10 @@ describe("New Build's greyed sets (startingLocks)", () => {
 describe('New Build reads requirements as the level-up screens do', () => {
   const at = atNamed('Class_Tanker');
   const shield = set('Tanker_Defense.Shield_Defense');
-  const ss = set('Tanker_Melee.Super_Strength');
-  const originIdOf = (n: string) => gd.core.origins.find((o) => o.n === n)!.id;
+  const superStrength = set('Tanker_Melee.Super_Strength');
+  const originIdOf = (originName: string) => gd.core.origins.find((o) => o.n === originName)!.id;
   /** @return Whether the level-up wizard's first pick could take a power of `sec` (BuildRules.newSetBlock). */
-  const wizard = (sec: Powerset, originId: number) =>
+  const wizard = (secondary: PowerSet, originId: number) =>
     new BuildRules(
       gd,
       newBuild({
@@ -244,10 +257,10 @@ describe('New Build reads requirements as the level-up screens do', () => {
         origin: originId,
         alignment: 'Hero',
         primary: shield.id,
-        secondary: sec.id,
+        secondary: secondary.id,
         pickCount: gd.core.schedule.power.length,
       }),
-    ).newSetBlock(sec, 0) === null;
+    ).newSetBlock(secondary, 0) === null;
 
   it.each([
     ['$archtype (as the data writes it)', ['$archtype', '@Class_Tanker', '=='], 'Science', true],
@@ -255,7 +268,7 @@ describe('New Build reads requirements as the level-up screens do', () => {
     ['the origin chosen', ['$origin', '@Magic', '=='], 'Magic', true],
     ['another origin', ['$origin', '@Magic', '=='], 'Science', false],
   ] as const)('a SetBuyRequires on %s', (_, sbr, originName, want) => {
-    const gated: Powerset = { ...ss, sbr: [...sbr] };
+    const gated: PowerSet = { ...superStrength, sbr: [...sbr] };
     expect(setFitsWith(gd, at, gated, shield, { origin: originIdOf(originName), alignment: 'Hero' })).toBe(want);
     expect(wizard(gated, originIdOf(originName))).toBe(want);
   });
@@ -287,7 +300,7 @@ describe('pairProblem', () => {
     // may hide a set through its powers' BuyRequires
     const at = atNamed('Class_Tanker');
     const shield = set('Tanker_Defense.Shield_Defense');
-    const staff: Powerset = { ...set('Tanker_Melee.Super_Strength'), sbr: ['accesslevel', 'char>', '0', '>'] };
+    const staff: PowerSet = { ...set('Tanker_Melee.Super_Strength'), sbr: ['accesslevel', 'char>', '0', '>'] };
     expect(setFitsWith(gd, at, staff)).toBe(false);
     expect(setsGoTogether(gd, at, shield, staff)).toBe(false);
     expect(pairProblem(gd, at, shield, staff)).toBeNull();
@@ -315,11 +328,11 @@ describe('the warning such a build opens with (warnInvalidPair)', () => {
   const opening = (build: () => Build, body: () => void) => () => {
     vi.useFakeTimers();
     try {
-      useStore.setState({ gd, confirm: null, build: build() });
+      useStore.setState({ gd, confirmDialog: null, build: build() });
       body();
     } finally {
       vi.useRealTimers();
-      useStore.setState({ confirm: null, build: undefined });
+      useStore.setState({ confirmDialog: null, build: undefined });
     }
   };
 
@@ -331,19 +344,19 @@ describe('the warning such a build opens with (warnInvalidPair)', () => {
         expect(buildPairProblem(gd, old)).toBe("Dual Blades can't be taken with Shield Defense");
         warnInvalidPair();
         vi.advanceTimersByTime(0);
-        const c = useStore.getState().confirm!;
+        const c = useStore.getState().confirmDialog!;
         expect(c.title).toBe(PAIR_WARNING_TITLE);
         expect(
           c.text.startsWith("Dual Blades can't be taken with Shield Defense. The game won't start a character"),
         ).toBe(true);
         useStore.getState().closeConfirm(true); // OK and Escape both close through closeConfirm
-        expect(useStore.getState().confirm).toBe(c);
+        expect(useStore.getState().confirmDialog).toBe(c);
         vi.advanceTimersByTime(4999);
         useStore.getState().closeConfirm(false);
-        expect(useStore.getState().confirm).toBe(c);
+        expect(useStore.getState().confirmDialog).toBe(c);
         vi.advanceTimersByTime(1);
         useStore.getState().closeConfirm(true);
-        expect(useStore.getState().confirm).toBeNull();
+        expect(useStore.getState().confirmDialog).toBeNull();
       },
     ),
   );
@@ -356,9 +369,9 @@ describe('the warning such a build opens with (warnInvalidPair)', () => {
         warnInvalidPair();
         void useStore.getState().tell({ title: 'Imported, with gaps', text: 'Some of it could not be brought over.' });
         vi.advanceTimersByTime(0);
-        expect(useStore.getState().confirm?.title).toBe('Imported, with gaps');
+        expect(useStore.getState().confirmDialog?.title).toBe('Imported, with gaps');
         useStore.getState().closeConfirm(true);
-        expect(useStore.getState().confirm?.title).toBe(PAIR_WARNING_TITLE);
+        expect(useStore.getState().confirmDialog?.title).toBe(PAIR_WARNING_TITLE);
       },
     ),
   );
@@ -374,10 +387,10 @@ describe('the warning such a build opens with (warnInvalidPair)', () => {
         useStore.setState({ build: { ...old } });
         warnInvalidPair(); // a second open after the first already shows
         vi.advanceTimersByTime(5000);
-        expect(useStore.getState().confirm?.title).toBe(PAIR_WARNING_TITLE);
+        expect(useStore.getState().confirmDialog?.title).toBe(PAIR_WARNING_TITLE);
         useStore.getState().closeConfirm(true);
         vi.advanceTimersByTime(0);
-        expect(useStore.getState().confirm).toBeNull();
+        expect(useStore.getState().confirmDialog).toBeNull();
       },
     ),
   );
@@ -399,17 +412,17 @@ describe('the warning such a build opens with (warnInvalidPair)', () => {
     opening(fits, () => {
       warnInvalidPair();
       vi.advanceTimersByTime(0);
-      expect(useStore.getState().confirm).toBeNull();
+      expect(useStore.getState().confirmDialog).toBeNull();
     }),
   );
 
   it('a dialog asked for during the countdown waits for it to close, then shows as it would have', async () => {
     vi.useFakeTimers();
     try {
-      useStore.setState({ gd, confirm: null, build: old });
+      useStore.setState({ gd, confirmDialog: null, build: old });
       warnInvalidPair();
       vi.advanceTimersByTime(0);
-      const warning = useStore.getState().confirm!;
+      const warning = useStore.getState().confirmDialog!;
       expect(warning.title).toBe(PAIR_WARNING_TITLE);
       // a share link pasted meanwhile asks first; a bad one says so
       const asked = useStore
@@ -417,19 +430,19 @@ describe('the warning such a build opens with (warnInvalidPair)', () => {
         .askConfirm({ title: 'Replace the current build?', text: 'The link opens another build.' });
       const told = useStore.getState().tell({ title: "The share link couldn't be opened", text: 'It is cut short.' });
       await Promise.resolve();
-      expect(useStore.getState().confirm).toBe(warning);
+      expect(useStore.getState().confirmDialog).toBe(warning);
       vi.advanceTimersByTime(5000);
-      expect(useStore.getState().confirm).toBe(warning); // unlocked, up until it is closed
+      expect(useStore.getState().confirmDialog).toBe(warning); // unlocked, up until it is closed
       useStore.getState().closeConfirm(true);
       // then the newer replaces the older, as it always has (the question answered no)
       expect(await asked).toBe(false);
-      expect(useStore.getState().confirm?.title).toBe("The share link couldn't be opened");
+      expect(useStore.getState().confirmDialog?.title).toBe("The share link couldn't be opened");
       useStore.getState().closeConfirm(true);
       await told;
-      expect(useStore.getState().confirm).toBeNull();
+      expect(useStore.getState().confirmDialog).toBeNull();
     } finally {
       vi.useRealTimers();
-      useStore.setState({ confirm: null, build: undefined });
+      useStore.setState({ confirmDialog: null, build: undefined });
     }
   });
 });
@@ -477,7 +490,7 @@ describe('links made before this change open the same build (load, openBuild)', 
     { name: 'Blaster', code: BLASTER, warns: false },
     { name: 'Shield and blades', code: LINK, warns: true },
   ];
-  const reset = () => useStore.setState({ confirm: null, build: undefined, view: 'loading' });
+  const reset = () => useStore.setState({ confirmDialog: null, build: undefined, screenId: 'loading' });
   afterEach(() => {
     vi.unstubAllGlobals();
     reset();
@@ -495,10 +508,10 @@ describe('links made before this change open the same build (load, openBuild)', 
       vi.stubGlobal('location', { pathname, search: '', hash: `#b=${l.code}` });
       await useStore.getState().load();
       const s = useStore.getState();
-      expect([s.view, s.error], l.name).toEqual(['overview', undefined]);
+      expect([s.screenId, s.error], l.name).toEqual(['overview', undefined]);
       expect(s.build, l.name).toEqual(checkBuild(gd, await decodeShare(l.code)).build);
       await tick();
-      expect(useStore.getState().confirm?.title, l.name).toBe(l.warns ? PAIR_WARNING_TITLE : undefined);
+      expect(useStore.getState().confirmDialog?.title, l.name).toBe(l.warns ? PAIR_WARNING_TITLE : undefined);
     }
   });
 
@@ -509,7 +522,7 @@ describe('links made before this change open the same build (load, openBuild)', 
       await useStore.getState().openBuild(await decodeShare(l.code));
       expect(useStore.getState().build, l.name).toEqual(checkBuild(gd, await decodeShare(l.code)).build);
       await tick();
-      expect(useStore.getState().confirm?.title, l.name).toBe(l.warns ? PAIR_WARNING_TITLE : undefined);
+      expect(useStore.getState().confirmDialog?.title, l.name).toBe(l.warns ? PAIR_WARNING_TITLE : undefined);
     }
   });
 
@@ -519,13 +532,13 @@ describe('links made before this change open the same build (load, openBuild)', 
     await useStore.getState().openBuild(await decodeShare(LINK));
     const opened = useStore.getState().build;
     await tick();
-    useStore.setState({ confirm: null }); // its OK would unlock after 5 seconds
-    useStore.setState({ gd: loadData('i28p3'), view: 'setup' });
+    useStore.setState({ confirmDialog: null }); // its OK would unlock after 5 seconds
+    useStore.setState({ gd: loadData('i28p3'), screenId: 'setup' });
     useStore.getState().toOverview();
     await vi.waitFor(() => expect(useStore.getState().gd?.core.manifest.dataVersion).toBe('i28p4'));
     await tick();
     expect(useStore.getState().build).toEqual(opened);
-    expect(useStore.getState().confirm).toBeNull();
+    expect(useStore.getState().confirmDialog).toBeNull();
   });
 
   it('nor when Back is pressed twice before the build is shown', async () => {
@@ -533,12 +546,12 @@ describe('links made before this change open the same build (load, openBuild)', 
     reset();
     await useStore.getState().openBuild(await decodeShare(LINK));
     await tick();
-    useStore.setState({ confirm: null });
-    useStore.setState({ gd: loadData('i28p3'), view: 'setup' });
+    useStore.setState({ confirmDialog: null });
+    useStore.setState({ gd: loadData('i28p3'), screenId: 'setup' });
     useStore.getState().toOverview();
     useStore.getState().toOverview();
     await vi.waitFor(() => expect(useStore.getState().gd?.core.manifest.dataVersion).toBe('i28p4'));
     for (let i = 0; i < 5; i++) await tick();
-    expect(useStore.getState().confirm).toBeNull();
+    expect(useStore.getState().confirmDialog).toBeNull();
   });
 });

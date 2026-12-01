@@ -27,10 +27,10 @@ export interface GameServer {
   // its client's power info lists PvP-only effect groups too (it tests no group flags:
   // Thunderspy.exe power_AddEffects 0x1404da680); the version's info file carries those groups
   infoPvp?: 'listed';
-  // its client's power info reads an effect's requirements (infoRequires and the requirement notes)
+  // its client's power info reads an effect's requirements (infoRequirement and the requirement notes)
   // on the effect's own group only (Thunderspy.exe 0x1404d4cc0, from power_AddEffects and
   // getTotalDamage 0x1404d6070); omitted: Homecoming's client, which reads every group above it too
-  infoRequires?: 'ownGroup';
+  infoRequirement?: 'ownGroup';
   // its client's power info notes on a line whose group's requirement names the target whom it
   // applies to, "Applies to enemies" / "Applies to allies" (Thunderspy.exe's requirement notes
   // 0x1404d2f00, from power_AddEffects; not for the damage total); omitted: Homecoming's client,
@@ -71,7 +71,7 @@ export const SERVERS: readonly GameServer[] = [
   // power_MinBoostUseLevel gives an IO or set piece (BoostIgnoreEffectiveness) no levels below its
   // own: MAX(MinSlotLevel, level), where Homecoming's takes level - 3 (seen in Thunderspy.exe). Its
   // power info reads tag modes from a group's own first tag (tagModes, Thunderspy.exe 0x1404d1f90)
-  // and checks requirements on an effect's own group only (infoRequires, 0x1404d4cc0), and notes whom
+  // and checks requirements on an effect's own group only (infoRequirement, 0x1404d4cc0), and notes whom
   // a line applies to (infoFriendNotes, 0x1404d2f00)
   {
     id: 'thunderspy',
@@ -83,7 +83,7 @@ export const SERVERS: readonly GameServer[] = [
     versionPrefix: 'ts',
     enhLevelsAbove: 0,
     tagModes: 'ownTag',
-    infoRequires: 'ownGroup',
+    infoRequirement: 'ownGroup',
     infoPvp: 'listed',
     infoFriendNotes: true,
   },
@@ -98,11 +98,11 @@ export const SERVERS: readonly GameServer[] = [
  * refuses a Homecoming id that starts with another's, so the id alone tells the server: no server's
  * version list has to be downloaded, and a link never fails because another server's files won't load.
  *
- * @param version The version id ("i28p4", "ts9-6").
+ * @param versionId The version id ("i28p4", "ts9-6").
  * @return Its server.
  */
-export function versionServer(version: string): GameServer {
-  return SERVERS.find((s) => s.versionPrefix && version.startsWith(s.versionPrefix)) ?? defaultServer();
+export function versionServer(versionId: string): GameServer {
+  return SERVERS.find((s) => s.versionPrefix && versionId.startsWith(s.versionPrefix)) ?? defaultServer();
 }
 
 /** @return The server with this id, or undefined when the site doesn't carry it. */
@@ -272,13 +272,13 @@ export function notFoundRedirect(
 }
 
 /** @return The page address for a server ("/HatesCoHPlanner/Homecoming/"). */
-export function serverHref(s: GameServer, base: string): string {
-  return `${base}${s.path}/`;
+export function serverHref(server: GameServer, base: string): string {
+  return `${base}${server.path}/`;
 }
 
 /** @return The URL of a server's data folder ("/HatesCoHPlanner/data/"). */
-export function dataRoot(s: GameServer, base: string): string {
-  return `${base}${s.data}`;
+export function dataRoot(server: GameServer, base: string): string {
+  return `${base}${server.data}`;
 }
 
 /**

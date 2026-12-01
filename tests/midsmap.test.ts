@@ -19,13 +19,13 @@ const SLOW = 120_000; // a few hundred exports per version
 function pickable(gd: GameData): Map<string, number[]> {
   const out = new Map<string, number[]>();
   for (const at of gd.core.archetypes) {
-    const sets = [
+    const powerSets = [
       ...startingSets(gd, at.cats.pri, at),
       ...startingSets(gd, at.cats.sec, at),
       ...gd.setsInCategory(at.cats.pool),
       ...gd.setsInCategory(at.cats.epic),
     ];
-    for (const s of sets) out.set(s.n, s.p);
+    for (const powerSet of powerSets) out.set(powerSet.n, powerSet.p);
   }
   return out;
 }
@@ -141,9 +141,9 @@ const NO_MIDS_ENH = [
 ];
 for (const v of Object.values(LACKS)) v.enh = NO_MIDS_ENH;
 
-describe.each(Object.keys(LACKS))('Mids map %s', (version) => {
-  const gd = loadData(version);
-  const map = loadMidsMapFile(version);
+describe.each(Object.keys(LACKS))('Mids map %s', (versionId) => {
+  const gd = loadData(versionId);
+  const map = loadMidsMapFile(versionId);
   const has = new Set(map.powers.map(([, p]) => p));
 
   it('sends every power Mids has to its Mids name and back', { timeout: SLOW }, () => {
@@ -172,7 +172,7 @@ describe.each(Object.keys(LACKS))('Mids map %s', (version) => {
   });
 
   it('lists the powers Mids has no record of', () => {
-    expect(midsLacks(gd, map)).toEqual(LACKS[version]!.powers);
+    expect(midsLacks(gd, map)).toEqual(LACKS[versionId]!.powers);
   });
 
   it(
@@ -193,10 +193,10 @@ describe.each(Object.keys(LACKS))('Mids map %s', (version) => {
       for (const [originId, boosts] of byOrigin) {
         for (const run of runs(boosts, sched.length * 6)) {
           const build = blank(gd, originId);
-          const pri = gd.powerset(build.primary).p;
+          const primaryPowers = gd.powerset(build.primary).p;
           runs(run, 6).forEach((boostIds, i) => {
             build.picks[i] = {
-              power: pri[i % pri.length]!,
+              power: primaryPowers[i % primaryPowers.length]!,
               level: sched[i]!,
               slots: boostIds.map((id) => {
                 const boostPower = gd.power(id);
@@ -208,7 +208,7 @@ describe.each(Object.keys(LACKS))('Mids map %s', (version) => {
             };
           });
           const { mbd } = exportMbd(gd, map, build, `#b=${await encodeShare(build)}`);
-          const back = importMbd(gd, map, mbd, { link: await linkedBuild(gd, mbd) }).build;
+          const back = importMbd(gd, map, mbd, { linked: await linkedBuild(gd, mbd) }).build;
           runs(run, 6).forEach((boostIds, i) =>
             boostIds.forEach((id, k) => {
               if (!mbd.PowerEntries[i]!.SlotEntries[k]!.Enhancement) none.push(gd.power(id).n);
@@ -220,7 +220,7 @@ describe.each(Object.keys(LACKS))('Mids map %s', (version) => {
         }
       }
       expect(wrong).toEqual([]);
-      expect(none.sort()).toEqual(LACKS[version]!.enh);
+      expect(none.sort()).toEqual(LACKS[versionId]!.enh);
     },
   );
 });

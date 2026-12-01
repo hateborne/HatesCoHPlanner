@@ -65,7 +65,7 @@ function shuffle<T>(list: T[], rand: () => number): void {
 function versions(boost: number): { crafted: number; attuned?: number } {
   const ref = gd.boostSetOf.get(boost);
   if (!ref) return { crafted: boost };
-  const v = ref.set.slots[ref.letter]!;
+  const v = ref.boostSet.slots[ref.letter]!;
   return { crafted: v[0]!, attuned: v[1] };
 }
 
@@ -90,11 +90,11 @@ function plan(build: Build, rand: () => number): { want: Build; placements: Plac
   const enhOf = new Map<string, SlottedEnh>();
   for (const entry of new BuildRules(gd, build).entries()) {
     const byName = new Map<string, Group>();
-    entry.slots.forEach((s, i) => {
-      if (!s.enh) return;
-      enhOf.set(`${entry.key}:${i}`, s.enh);
-      const ref = gd.boostSetOf.get(s.enh.boost);
-      const name = ref ? ref.set.dn : 'pieces outside a set';
+    entry.slots.forEach((slot, i) => {
+      if (!slot.enh) return;
+      enhOf.set(`${entry.key}:${i}`, slot.enh);
+      const ref = gd.boostSetOf.get(slot.enh.boost);
+      const name = ref ? ref.boostSet.dn : 'pieces outside a set';
       let g = byName.get(name);
       if (!g) byName.set(name, (g = { key: entry.key, power: entry.power.dn, name, slots: [] }));
       g.slots.push(i);
@@ -185,11 +185,11 @@ test('Symphony / Dark Dominator, enhancements boosted and attuned at random', as
   await me.placeSlots(want);
   for (const p of placements) {
     await me.press(await me.reveal(`ring:${p.key}:${p.slot}`, POWER_TABS));
-    if (p.boostFirst === undefined) await me.pickEnhancement(p.enh);
+    if (p.boostFirst === undefined) await me.chooseEnhancement(p.enh);
     else {
       // the crafted piece with its boosters, then the attuned version: the boosters can't come along
       const crafted = versions(p.enh.boost).crafted;
-      await me.pickEnhancement({
+      await me.chooseEnhancement({
         boost: crafted,
         ioLevel: defaultLevel(gd, gd.power(crafted)),
         boosters: p.boostFirst,

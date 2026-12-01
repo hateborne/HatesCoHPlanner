@@ -71,9 +71,9 @@ function readAll(): Map<string, ShopItem[]> {
     const lists = new Map(Object.entries(d.lists as Record<string, unknown>));
     const known = SERVERS.map((s) => s.id).filter((id) => lists.has(id));
     const others = [...lists.keys()].filter((id) => !known.includes(id));
-    for (const server of [...known, ...others].slice(0, MAX_SERVERS)) {
-      const items = itemsOf(lists.get(server));
-      if (items.length) out.set(server, items);
+    for (const serverId of [...known, ...others].slice(0, MAX_SERVERS)) {
+      const items = itemsOf(lists.get(serverId));
+      if (items.length) out.set(serverId, items);
     }
   } catch {
     // no storage (private browsing) or text that is not JSON: no list
@@ -84,11 +84,11 @@ function readAll(): Map<string, ShopItem[]> {
 /**
  * The shopping list kept for a server.
  *
- * @param server The server's id.
+ * @param serverId The server's id.
  * @return The items, oldest first (see itemsOf for what is left out).
  */
-export function readShopping(server: string): ShopItem[] {
-  return readAll().get(server) ?? [];
+export function readShopping(serverId: string): ShopItem[] {
+  return readAll().get(serverId) ?? [];
 }
 
 /**
@@ -97,15 +97,15 @@ export function readShopping(server: string): ShopItem[] {
  * The other servers' lists are written back as they were read, checked, so what is stored is
  * always text this app could have written.
  *
- * @param server The server's id.
+ * @param serverId The server's id.
  * @param items The items; only the newest MAX_SHOP_ITEMS are kept.
  * @return False when the browser would not store it.
  */
-export function writeShopping(server: string, items: readonly ShopItem[]): boolean {
+export function writeShopping(serverId: string, items: readonly ShopItem[]): boolean {
   try {
     const all = readAll();
-    if (items.length) all.set(server, items.slice(-MAX_SHOP_ITEMS));
-    else all.delete(server);
+    if (items.length) all.set(serverId, items.slice(-MAX_SHOP_ITEMS));
+    else all.delete(serverId);
     if (!all.size) {
       localStorage.removeItem(SHOPPING_KEY);
       return true;

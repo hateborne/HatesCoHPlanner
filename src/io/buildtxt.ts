@@ -105,10 +105,10 @@ const firstLine = (lines: string[]) => lines.find((l) => l.trim() !== '')?.trim(
 export function isBuildTxt(text: string): boolean {
   if (text.length > IMPORT_LIMITS.text) return false;
   const lines = text.split(/\r?\n/);
-  const head = HEADER.exec(firstLine(lines));
+  const header = HEADER.exec(firstLine(lines));
   return (
-    !!head &&
-    /^Class_/i.test(head[4]!) &&
+    !!header &&
+    /^Class_/i.test(header[4]!) &&
     lines.some((l) => l.trim() === 'Character Profile:') &&
     !/\|(MBD|MxDz);/.test(text)
   );
@@ -126,13 +126,13 @@ export function isBuildTxt(text: string): boolean {
 export function parseBuildTxt(text: string): BuildTxt {
   if (text.length > IMPORT_LIMITS.text) throw tooLong();
   const lines = text.split(/\r?\n/);
-  const head = HEADER.exec(firstLine(lines));
-  if (!head) throw new ImportProblem("it isn't a /build_save file", READABLE);
+  const header = HEADER.exec(firstLine(lines));
+  if (!header) throw new ImportProblem("it isn't a /build_save file", READABLE);
   const out: BuildTxt = {
-    name: head[1]!.trim(),
-    level: Number(head[2]),
-    originName: head[3]!,
-    classKey: head[4]!,
+    name: header[1]!.trim(),
+    level: Number(header[2]),
+    originName: header[3]!,
+    classKey: header[4]!,
     powers: [],
     skipped: [],
   };
@@ -203,24 +203,25 @@ export function readBuildTxt(gd: GameData, text: string): BuildTxtImport {
   // the primary and secondary: the AT's own sets in those categories (a VEAT's branches are others)
   const mainSet = (category: string) =>
     found
-      .map((f) => (f.power ? gd.setOfPower.get(f.power.id)?.set : undefined))
+      .map((f) => (f.power ? gd.setOfPower.get(f.power.id)?.powerSet : undefined))
       .find((s) => s && !s.spa && gd.categoryOfSet.get(s.id) === category);
-  const pri = mainSet(at.cats.pri);
-  const sec = mainSet(at.cats.sec);
-  if (!pri || !sec) throw new ImportProblem("the planner can't find its primary or secondary power set", newer);
+  const primary = mainSet(at.cats.pri);
+  const secondary = mainSet(at.cats.sec);
+  if (!primary || !secondary)
+    throw new ImportProblem("the planner can't find its primary or secondary power set", newer);
   const level = Math.min(49, Math.max(0, buildTxt.level - 1));
   const sched = gd.core.schedule.power;
   const build: Build = {
     v: 1,
     // read against this server's data, so it is its build
-    ...(gd.server !== DEFAULT_SERVER ? { server: gd.server } : {}),
+    ...(gd.serverId !== DEFAULT_SERVER ? { server: gd.serverId } : {}),
     dataVersion: gd.core.manifest.dataVersion,
     name: buildTxt.name,
     at: at.id,
     origin: originData.id,
     alignment: 'Hero',
-    primary: pri.id,
-    secondary: sec.id,
+    primary: primary.id,
+    secondary: secondary.id,
     picks: sched.map(() => null),
     granted: {},
     ...(level < 49 ? { endLevel: level } : {}),
@@ -245,10 +246,10 @@ export function readBuildTxt(gd: GameData, text: string): BuildTxtImport {
     return out;
   };
   // every slot at the power's level for now: finishBuildTxt gives the bought ones their levels
-  const toSlots = (p: BuildTxtPower, lvl: number, where: string): Slot[] =>
+  const toSlots = (p: BuildTxtPower, level: number, where: string): Slot[] =>
     p.slots.map((s) => {
       const enh = s ? toEnh(s, where) : undefined;
-      return enh ? { level: lvl, enh } : { level: lvl };
+      return enh ? { level, enh } : { level };
     });
 
   const used = new Set<number>();
@@ -262,30 +263,31 @@ export function readBuildTxt(gd: GameData, text: string): BuildTxtImport {
       continue;
     }
     const ref = gd.setOfPower.get(power.id);
-    if (!ref || power.auto || (ref.set.av[ref.index] ?? 0) < 0) {
+    if (!ref || power.auto || (ref.powerSet.av[ref.index] ?? 0) < 0) {
       grants.push({ p, power });
       continue;
     }
-    const lvl = Math.max(0, p.level - 1);
+    const level = Math.max(0, p.level - 1);
     // level 1's two picks: the primary's first (BuildRules.powerOption), whatever the file's order
-    const want = lvl === sched[0] ? (ref.set.id === pri.id ? 0 : ref.set.id === sec.id ? 1 : -1) : -1;
-    const index = want >= 0 && !used.has(want) ? want : sched.findIndex((l, k) => l === lvl && !used.has(k));
+    const want =
+      level === sched[0] ? (ref.powerSet.id === primary.id ? 0 : ref.powerSet.id === secondary.id ? 1 : -1) : -1;
+    const index = want >= 0 && !used.has(want) ? want : sched.findIndex((l, k) => l === level && !used.has(k));
     if (index < 0) {
       warn.push(`${power.dn} was taken at level ${p.level}, which has no free power pick, so it was left out`);
       continue;
     }
     used.add(index);
-    build.picks[index] = { power: power.id, level: lvl, slots: toSlots(p, lvl, power.dn) };
+    build.picks[index] = { power: power.id, level, slots: toSlots(p, level, power.dn) };
   }
   const granted = new BuildRules(gd, build).granted();
   for (const { p, power } of grants) {
-    const lvl = granted.get(power.id);
-    if (lvl === undefined) {
+    const level = granted.get(power.id);
+    if (level === undefined) {
       if (p.slots.some((s) => s))
         warn.push(`${power.dn} isn't part of a build in the planner, so its enhancements were left out`);
       continue;
     }
-    if (p.slots.length > 1 || p.slots.some((s) => s)) build.granted[power.id] = { slots: toSlots(p, lvl, power.dn) };
+    if (p.slots.length > 1 || p.slots.some((s) => s)) build.granted[power.id] = { slots: toSlots(p, level, power.dn) };
   }
 
   const entries = new BuildRules(gd, build).entries();
@@ -305,7 +307,7 @@ export function readBuildTxt(gd: GameData, text: string): BuildTxtImport {
   }
   // an archetype planned as Respec only (Arachnos Soldier and Widow) is never imported as leveling
   leveledBlock = respecOnlyNote(gd, at)?.text ?? leveledBlock;
-  const summary = `${cleanName(buildTxt.name) || 'The character'}: level ${buildTxt.level} ${originData.dn} ${at.dn}, ${pri.dn} / ${sec.dn}`;
+  const summary = `${cleanName(buildTxt.name) || 'The character'}: level ${buildTxt.level} ${originData.dn} ${at.dn}, ${primary.dn} / ${secondary.dn}`;
   return { build, level, summary, leveledBlock, warnings: warn };
 }
 
@@ -346,11 +348,11 @@ export function finishBuildTxt(
     if (own) own.push(levels[i]!);
     else byKey.set(k, [levels[i]!]);
   });
-  for (const [key, lv] of byKey) {
+  for (const [key, levels] of byKey) {
     const ref = slotsFor(build, key);
     if (!ref) continue;
-    lv.sort((x, y) => x - y);
-    ref.set(ref.slots.map((s, i) => (i === 0 ? s : { ...s, level: lv[i - 1] ?? s.level })));
+    levels.sort((x, y) => x - y);
+    ref.set(ref.slots.map((s, i) => (i === 0 ? s : { ...s, level: levels[i - 1] ?? s.level })));
   }
   return build;
 }

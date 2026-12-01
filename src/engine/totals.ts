@@ -14,9 +14,9 @@ import type { Build, Slot } from './build.ts';
 import { boostAttribMods, effectiveness, powerStrength } from './enhance.ts';
 import type { CombatState } from './combat.ts';
 import { aimedAt, inCombatState } from './context.ts';
-import { evalRequires, type EvalContext } from './requires.ts';
+import { evalRequirement, type EvalContext } from './requirement.ts';
 import type { BuildEntry, BuildRules } from './rules.ts';
-import { earnedBonuses, type EarnedBonus } from './setbonus.ts';
+import { earnedBonuses, type EarnedBonus } from './boostsetbonus.ts';
 
 export interface Source {
   name: string; // display name of the contributing power or bonus
@@ -49,8 +49,8 @@ export interface BoostSetBonusFigure {
 }
 
 /** Every bonus one set gives the build, summed over the powers it is slotted in. */
-export interface SetBonusGroup {
-  set: BoostSet;
+export interface BoostSetBonusGroup {
+  boostSet: BoostSet;
   counts: number[]; // pieces slotted per power that earns a set bonus (2+), largest first: Decimation (6) (3) (2)
   figures: BoostSetBonusFigure[];
 }
@@ -65,7 +65,7 @@ export interface Totals {
   regenerationPerSecondRaw: number; // before the archetype's regeneration cap
   recoveryPerSecondRaw: number; // before the recovery cap
   hpRaw: number; // max HP before the HP cap
-  setGroups: SetBonusGroup[]; // active set bonuses by set (rule-of-5 copies and unique pieces' globals left out)
+  setGroups: BoostSetBonusGroup[]; // active set bonuses by set (rule-of-5 copies and unique pieces' globals left out)
   bonusesOver5: number; // bonus copies suppressed by the rule of 5
   speeds: { run: number; fly: number; jump: number; jumpHeight: number }; // x 21 ft/s (height: x 4 ft), capped
   perception: number; // feet, capped
@@ -252,7 +252,7 @@ export function walkEffects(
     if (effect.ppm) continue;
     if (!onCharacter(effect)) continue;
     if (effect.tag?.some((t) => t.toLowerCase() === 'stealthcrit')) continue;
-    if (!evalRequires(effect.req, ctx)) continue;
+    if (!evalRequirement(effect.req, ctx)) continue;
     // a mod stopped by an event the combat state has just set off (Hide's defense in combat)
     for (const attribMod of effect.m ?? [])
       if (standing(attribMod) && !(attribMod.sup && ctx.suppressed?.(attribMod.sup, attribMod.a))) visit(attribMod);
@@ -284,7 +284,7 @@ function walkChanceStatus(
   chance = 1,
 ): void {
   for (const effect of effects ?? []) {
-    if (effect.ppm || !onCharacter(effect) || !evalRequires(effect.req, ctx)) continue;
+    if (effect.ppm || !onCharacter(effect) || !evalRequirement(effect.req, ctx)) continue;
     const groupChance = chance * (effect.ch ?? 1);
     if (groupChance < 1) {
       for (const attribMod of effect.m ?? []) {
@@ -458,17 +458,21 @@ export function attribLines(
  * is the caster, so they count by affectsSelf. A piece's global keeps to Caster: its other mods are
  * what it does to others when it fires.
  *
- * @param bn The earned bonus (its power, and whether it is a piece's global).
+ * @param bonus The earned bonus (its power, and whether it is a piece's global).
  * @param ctx Requirement context of the character.
  * @param visit Called with each mod.
  */
 function walkBonusAttribMods(
-  bn: { power: Power; global: boolean },
+  bonus: { power: Power; global: boolean },
   ctx: EvalContext,
   visit: (attribMod: AttribMod) => void,
 ): void {
-  walkEffects(bn.power.eff, ctx, (m) => (m.tg === 'Caster' || (!bn.global && affectsSelf(bn.power, m))) && visit(m));
-  walkEffects(bn.power.act, ctx, visit);
+  walkEffects(
+    bonus.power.eff,
+    ctx,
+    (m) => (m.tg === 'Caster' || (!bonus.global && affectsSelf(bonus.power, m))) && visit(m),
+  );
+  walkEffects(bonus.power.act, ctx, visit);
 }
 
 /**
@@ -480,7 +484,7 @@ function walkBonusAttribMods(
  *
  * @param gd Game data.
  * @param at The character's archetype.
- * @param bn The bonus: its power, and whether it is a unique piece's global.
+ * @param bonus The bonus: its power, and whether it is a unique piece's global.
  * @param level 0-based level the tables are read at.
  * @param ctx Requirement context of the character (BuildRules.ctx).
  * @return One entry per line, values summed; lines the bonus leaves at zero are left out.
@@ -488,13 +492,13 @@ function walkBonusAttribMods(
 export function bonusLines(
   gd: GameData,
   at: Archetype,
-  bn: { power: Power; global: boolean },
+  bonus: { power: Power; global: boolean },
   level: number,
   ctx: EvalContext,
 ): AttribModLine[] {
   const sum = lineSum(gd);
-  walkBonusAttribMods(bn, ctx, (attribMod) => {
-    for (const l of attribModLines(gd, at, level, bn.power, attribMod, null)) sum.add(l);
+  walkBonusAttribMods(bonus, ctx, (attribMod) => {
+    for (const l of attribModLines(gd, at, level, bonus.power, attribMod, null)) sum.add(l);
   });
   return sum.lines();
 }
@@ -572,15 +576,15 @@ export function totalsState(
     for (const effects of [entry.power.eff, entry.power.act]) {
       walkEffects(effects, ctx, (attribMod) => {
         if (attribMod.a.includes(setMode) && attribMod.mag !== undefined) {
-          const n = modeNames[attribMod.mag]?.n;
-          if (n) modes.add(n.toLowerCase());
+          const modeName = modeNames[attribMod.mag]?.n;
+          if (modeName) modes.add(modeName.toLowerCase());
         }
       });
     }
   }
   ctx.inMode = (name) => {
-    const n = name.toLowerCase();
-    return modes.has(n) || (n.startsWith('k') && modes.has(n.slice(1)));
+    const lowerName = name.toLowerCase();
+    return modes.has(lowerName) || (lowerName.startsWith('k') && modes.has(lowerName.slice(1)));
   };
 
   // a slotted piece's own effects work at the character's real level, which exemplaring leaves alone
@@ -654,9 +658,9 @@ function walkRunning(
  */
 export function workingBoosts(gd: GameData, state: TotalsState, slots: readonly Slot[]): number[] {
   const out: number[] = [];
-  for (const s of slots) {
-    const boost = s.enh && s.level <= state.level ? gd.powerById.get(s.enh.boost) : undefined;
-    if (s.enh && boost && effectiveness(gd, boost, s.enh, state.xpLevel) > 0) out.push(boost.id);
+  for (const slot of slots) {
+    const boost = slot.enh && slot.level <= state.level ? gd.powerById.get(slot.enh.boost) : undefined;
+    if (slot.enh && boost && effectiveness(gd, boost, slot.enh, state.xpLevel) > 0) out.push(boost.id);
   }
   return out;
 }
@@ -817,53 +821,55 @@ export function computeTotals(
   // is no set bonus: it adds no piece count or stat to its set's group.
   const hpBase0 = GameData.attribAt(at.max, 'HitPoints', level);
   const bonuses = earnedBonuses(gd, entries, level);
-  type Group = { set: BoostSet; counts: Map<string, number>; figures: Map<string, BoostSetBonusFigure> };
+  type Group = { boostSet: BoostSet; counts: Map<string, number>; figures: Map<string, BoostSetBonusFigure> };
   const groups = new Map<number, Group>();
-  const groupOf = (set: BoostSet): Group => {
-    let g = groups.get(set.id);
-    if (!g) groups.set(set.id, (g = { set, counts: new Map(), figures: new Map() }));
+  const groupOf = (boostSet: BoostSet): Group => {
+    let g = groups.get(boostSet.id);
+    if (!g) groups.set(boostSet.id, (g = { boostSet, counts: new Map(), figures: new Map() }));
     return g;
   };
   const bonusFigures = (power: Power, attribMod: AttribMod): BoostSetBonusFigure[] =>
     describeBonusAttribMod(gd, at, power, attribMod, level, hpBase0, damageName, defenseName);
   let bonusesOver5 = 0;
-  for (const bn of bonuses) {
-    const g = bn.global ? undefined : groupOf(bn.set);
-    g?.counts.set(bn.entryKey, bn.slotted);
-    if (bn.suppressed) {
+  for (const earnedBonus of bonuses) {
+    const g = earnedBonus.global ? undefined : groupOf(earnedBonus.boostSet);
+    g?.counts.set(earnedBonus.entryKey, earnedBonus.slotted);
+    if (earnedBonus.suppressed) {
       bonusesOver5++;
       continue;
     }
     // a set bonus is named by its set and piece count; a piece's global by the piece itself
-    const label = g ? `${bn.set.dn} (${bn.slotted})` : (bn.boost ?? bn.power).dn;
+    const label = g
+      ? `${earnedBonus.boostSet.dn} (${earnedBonus.slotted})`
+      : (earnedBonus.boost ?? earnedBonus.power).dn;
     const take = (attribMod: AttribMod) => {
-      apply(bn.power, attribMod, null, label);
+      apply(earnedBonus.power, attribMod, null, label);
       if (!g) return;
-      for (const figure of bonusFigures(bn.power, attribMod)) {
+      for (const figure of bonusFigures(earnedBonus.power, attribMod)) {
         const current = g.figures.get(figure.label);
         if (current) current.value += figure.value;
         else g.figures.set(figure.label, { ...figure });
       }
     };
-    walkBonusAttribMods(bn, ctx, take);
+    walkBonusAttribMods(earnedBonus, ctx, take);
     // a global's chance of a status effect at each tick is listed beside its line (walkChanceStatus)
-    if (bn.global)
+    if (earnedBonus.global)
       walkChanceStatus(
         gd,
-        bn.power.eff,
+        earnedBonus.power.eff,
         ctx,
-        (m, chance) => m.tg === 'Caster' && addChance(bn.power, m, chance, label),
+        (m, chance) => m.tg === 'Caster' && addChance(earnedBonus.power, m, chance, label),
       );
   }
   // every list in alphabetical order, so a source is easy to find: the sets, each set's bonuses
-  const setGroups: SetBonusGroup[] = [...groups.values()]
+  const setGroups: BoostSetBonusGroup[] = [...groups.values()]
     .filter((g) => g.figures.size > 0)
     .map((g) => ({
-      set: g.set,
+      boostSet: g.boostSet,
       counts: [...g.counts.values()].sort((a, b) => b - a),
       figures: [...g.figures.values()].sort((a, b) => byName(a.label, b.label)),
     }))
-    .sort((a, b) => byName(a.set.dn, b.set.dn));
+    .sort((a, b) => byName(a.boostSet.dn, b.boostSet.dn));
 
   // Toggle costs: a power's End Reduction is the character's End Discount (set bonuses, Conserve
   // Power, ...) plus its own slotted pieces, and its cost per activation is divided by 1 + that
@@ -1000,39 +1006,43 @@ function describeBonusAttribMod(
   const damageTypes = names.filter((n) => /^DamageType\d+$/.test(n));
   const defenseTypes = names.filter((n) => /^DefenseType\d+$/.test(n));
   const other = names.filter((n) => !mez.includes(n) && !damageTypes.includes(n) && !defenseTypes.includes(n));
-  const damageLabel = (n: string) => damageName(Number(n.slice('DamageType'.length))).replace(/_/g, ' ');
-  const defenseLabel = (n: string) => defenseName(Number(n.slice('DefenseType'.length))).replace(/_/g, ' ');
-  const nice = (n: string) => BONUS_LABEL[n] ?? n.replace(/([a-z])([A-Z])/g, '$1 $2');
+  const damageLabel = (attribName: string) =>
+    damageName(Number(attribName.slice('DamageType'.length))).replace(/_/g, ' ');
+  const defenseLabel = (attribName: string) =>
+    defenseName(Number(attribName.slice('DefenseType'.length))).replace(/_/g, ' ');
+  const nice = (attribName: string) => BONUS_LABEL[attribName] ?? attribName.replace(/([a-z])([A-Z])/g, '$1 $2');
   switch (attribMod.asp) {
     case 'Resistance':
-      for (const n of damageTypes) pct(`${damageLabel(n)} (Res)`);
+      for (const attribName of damageTypes) pct(`${damageLabel(attribName)} (Res)`);
       if (mez.length >= 5) pct('Mez (Res)');
-      else for (const n of mez) pct(`${MEZ[n]} (Res)`);
+      else for (const attribName of mez) pct(`${MEZ[attribName]} (Res)`);
       if (defenseTypes.length) pct('Defense (Res)');
-      for (const n of other) pct(`${/^Speed(Running|Flying)$/.test(n) ? 'Slow' : nice(n)} (Res)`);
+      for (const attribName of other)
+        pct(`${/^Speed(Running|Flying)$/.test(attribName) ? 'Slow' : nice(attribName)} (Res)`);
       break;
     case 'Current':
-      for (const n of defenseTypes) pct(`${defenseLabel(n)} (Def)`);
+      for (const attribName of defenseTypes) pct(`${defenseLabel(attribName)} (Def)`);
       if (magnitude < 0 && mez.length >= 5) out.push({ label: 'Mez (Prot)', value: -magnitude, unit: 'magnitude' });
       else if (magnitude < 0)
-        for (const n of mez) out.push({ label: `${MEZ[n]} (Prot)`, value: -magnitude, unit: 'magnitude' });
-      for (const n of other) {
-        if (n === 'Defense') pct('All (Def)');
-        else if (n === 'StealthRadius') out.push({ label: 'Stealth', value: magnitude, unit: 'ft' });
-        else if (n === 'PerceptionRadius') pct('Perception');
-        else pct(nice(n));
+        for (const attribName of mez)
+          out.push({ label: `${MEZ[attribName]} (Prot)`, value: -magnitude, unit: 'magnitude' });
+      for (const attribName of other) {
+        if (attribName === 'Defense') pct('All (Def)');
+        else if (attribName === 'StealthRadius') out.push({ label: 'Stealth', value: magnitude, unit: 'ft' });
+        else if (attribName === 'PerceptionRadius') pct('Perception');
+        else pct(nice(attribName));
       }
       break;
     case 'Strength':
       if (damageTypes.length >= 8) pct('Damage');
-      else for (const n of damageTypes) pct(`${damageLabel(n)} Damage`);
-      for (const n of other) pct(nice(n));
+      else for (const attribName of damageTypes) pct(`${damageLabel(attribName)} Damage`);
+      for (const attribName of other) pct(nice(attribName));
       break;
     case 'Maximum':
-      for (const n of other) {
-        if (n === 'HitPoints') pct('Max HP', magnitude / hpBase);
-        else if (n === 'Endurance') pct('Max End', magnitude / 100);
-        else pct(`Max ${nice(n)}`);
+      for (const attribName of other) {
+        if (attribName === 'HitPoints') pct('Max HP', magnitude / hpBase);
+        else if (attribName === 'Endurance') pct('Max End', magnitude / 100);
+        else pct(`Max ${nice(attribName)}`);
       }
       break;
     default:

@@ -30,7 +30,7 @@ export const EXTRA_ASKS = 2;
  */
 export class Watch {
   // gives the downloads up: each request is tied to its signal
-  private readonly stop = new AbortController();
+  private readonly watchAbort = new AbortController();
   // when a download last began or received something, on the page's steady clock (the wall clock
   // can jump when the device sets its time)
   private heard = performance.now();
@@ -41,7 +41,7 @@ export class Watch {
 
   /** @return The signal that says the downloads were given up. */
   get signal(): AbortSignal {
-    return this.stop.signal;
+    return this.watchAbort.signal;
   }
 
   /**
@@ -115,7 +115,7 @@ export class Watch {
    */
   cancel(): void {
     for (const url of this.open) givenUp.add(url);
-    this.stop.abort();
+    this.watchAbort.abort();
   }
 }
 

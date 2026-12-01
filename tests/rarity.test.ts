@@ -5,19 +5,19 @@ import { loadData, loadVersionIndex } from './helpers/data.ts';
 /** IO set rarity comes from each set's Enhancement Converter group (BoostSet.conv). */
 describe('IO set rarity', () => {
   it('every set in every published version has one', () => {
-    for (const v of loadVersionIndex().versions) {
-      const gd = loadData(v.id);
+    for (const version of loadVersionIndex().versions) {
+      const gd = loadData(version.id);
       const missing = gd.boostSets.filter((s) => !setRarity(s)).map((s) => s.n);
-      expect(missing, `${v.id}: sets without a rarity`).toEqual([]);
+      expect(missing, `${version.id}: sets without a rarity`).toEqual([]);
     }
   });
 
   it('names each tier the way the game and the wiki do', () => {
     const gd = loadData();
     const rarity = (name: string) => {
-      const set = gd.boostSets.find((s) => s.n === name);
-      if (!set) throw new Error(`no set ${name}`);
-      return setRarity(set);
+      const boostSet = gd.boostSets.find((s) => s.n === name);
+      if (!boostSet) throw new Error(`no set ${name}`);
+      return setRarity(boostSet);
     };
     expect(rarity('Bonesnap')).toEqual({ kind: 'uncommon', name: 'Uncommon' });
     expect(rarity('Salvo')).toEqual({ kind: 'rare', name: 'Rare' });

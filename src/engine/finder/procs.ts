@@ -75,7 +75,7 @@ export interface ProcFigure {
 /** A PPM group of an enhancement that deals damage. */
 interface DamageProc {
   ppm: number; // its procs per minute
-  hits: { type: number; tbl: string; scale: number }[]; // what it deals: damage type, class table and scale
+  hits: { type: number; tableName: string; scale: number }[]; // what it deals: damage type, class table and scale
 }
 
 /** @return The PPM groups of an enhancement that deal damage. */
@@ -93,7 +93,7 @@ function damageProcs(gd: GameData, boost: Power): DamageProc[] {
           .flatMap((attribMod) =>
             attribMod.a
               .filter((a) => a >= first && a < hp && a !== heal)
-              .map((a) => ({ type: (a - first) / 4, tbl: attribMod.tbl, scale: attribMod.sc })),
+              .map((a) => ({ type: (a - first) / 4, tableName: attribMod.tbl, scale: attribMod.sc })),
           );
         if (hits.length) out.push({ ppm: rate, hits });
       }
@@ -142,8 +142,8 @@ export function procFigures(
 ): ProcFigure[] {
   const out: ProcFigure[] = [];
   const click = power.type === 'Click';
-  for (const s of slots) {
-    const boost = s.enh && s.level <= level ? gd.powerById.get(s.enh.boost) : undefined;
+  for (const slot of slots) {
+    const boost = slot.enh && slot.level <= level ? gd.powerById.get(slot.enh.boost) : undefined;
     if (!boost) continue;
     for (const proc of damageProcs(gd, boost)) {
       const chance = procChance(proc.ppm, power, boost, numbers.recharge.enhanced);
@@ -155,7 +155,7 @@ export function procFigures(
           boost: boost.id,
           type: h.type,
           perMin,
-          damage: perMin * Math.abs(gd.table(at, h.tbl, level) * h.scale),
+          damage: perMin * Math.abs(gd.table(at, h.tableName, level) * h.scale),
         });
     }
   }

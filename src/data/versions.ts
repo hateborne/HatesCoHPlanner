@@ -87,8 +87,8 @@ export function resolveVersion(vs: GameVersions, id: string | undefined): { vers
 }
 
 /** @return The game patch a version stands for ("i28p3" for the approximate "i28p3m"). */
-export function patchOf(v: GameVersion): string {
-  return v.patch ?? v.id;
+export function patchOf(version: GameVersion): string {
+  return version.patch ?? version.id;
 }
 
 /**
@@ -135,7 +135,7 @@ export function patchLabel(patch: string): string {
 export interface MadeOn {
   patch: string; // a patch id ("i28p3")
   before?: boolean; // made on some patch older than `patch`
-  version?: string; // the exact game version id, when known (the planner's own exports)
+  versionId?: string; // the exact game version id, when known (the planner's own exports)
 }
 
 /** @return How a MadeOn reads in messages ("Issue 28, Page 3", "a patch before Issue 28, Page 3"). */
@@ -164,7 +164,7 @@ function preferExact(a: GameVersion, b: GameVersion): number {
  */
 export function importTarget(vs: GameVersions, made: MadeOn | undefined): { version: GameVersion; move: boolean } {
   const defaultVersion = vs.versions.find((v) => v.id === vs.default)!;
-  const own = made?.version && vs.versions.find((v) => v.id === made.version);
+  const own = made?.versionId && vs.versions.find((v) => v.id === made.versionId);
   if (own) return { version: own, move: false };
   const want = made && patchOrder(made.patch);
   if (!made || !want) return { version: defaultVersion, move: false };

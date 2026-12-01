@@ -14,7 +14,7 @@ import type { Archetype, Effect, InfoNode, AttribMod, PetCreation, PetPower, Pow
 import { serverById } from '../data/servers.ts';
 import type { DamageBoost } from './boost.ts';
 import { aimedAt, nobody, withModes, withOwner } from './context.ts';
-import { infoRequires, type EvalContext } from './requires.ts';
+import { infoRequirement, type EvalContext } from './requirement.ts';
 
 /** A run of text, optionally colored (CSS hex) and italic. */
 export interface Seg {
@@ -555,7 +555,7 @@ interface Tmpl {
   hide: boolean; // a HideFromInfo or PPM group: not listed
   counted: boolean; // its damage counts in the total (a pet's hidden groups' does, the character's own don't)
   delay: number;
-  reqs: string[][];
+  requirements: string[][];
   tags: string[];
   evalOk: boolean;
 }
@@ -569,15 +569,15 @@ interface Tmpl {
  * Circle's heals vs lieutenants and bosses, in game). Its power_AddEffects asks for it; its
  * getTotalDamage doesn't, so it never takes a group out of the damage total.
  *
- * @param reqs The requirements the notes read (the group's and, on Homecoming, its parents').
+ * @param requirements The requirements the notes read (the group's and, on Homecoming, its parents').
  * @param assumeDefaults Leave out the notes of the default case (the damage total; Combo Level 0).
  * @param friendNotes Add Thunderspy's "Applies to" note (infoFriendNotes).
  * @return The notes, in the client's order, each once.
  */
-function requiresNotes(reqs: readonly string[][], assumeDefaults: boolean, friendNotes = false): string[] {
+function requirementNotes(requirements: readonly string[][], assumeDefaults: boolean, friendNotes = false): string[] {
   const notes: string[] = [];
-  for (const req of reqs) {
-    const s = req.join('').toLowerCase();
+  for (const requirement of requirements) {
+    const s = requirement.join('').toLowerCase();
     const has = (t: string) => s.includes(t.toLowerCase());
     const add = (t: string) => {
       if (!notes.includes(t)) notes.push(t);
@@ -808,8 +808,8 @@ export function powerInfo(
   const runClassKey = runAs?.classKey ?? at.n;
   const ctx = contextFor(runClassKey, runAs ? runAs.creator : null);
   /** @return A table's value for the class running the power. */
-  const ownTable = (tbl: string): number =>
-    runAs ? gd.classTable(runAs.classKey, tbl, level) : gd.table(at, tbl, level);
+  const ownTable = (tableName: string): number =>
+    runAs ? gd.classTable(runAs.classKey, tableName, level) : gd.table(at, tableName, level);
   /**
    * @return The pseudo-pets a power makes: the pets file's, else (a real pet's power) the real pets
    *   file's; never both, so none counts twice.
@@ -821,10 +821,10 @@ export function powerInfo(
   // the server client's extra pseudo-pet activation (Thunderspy's 1)
   const plusOf = (): number =>
     typeof gd.pets?.plus === 'number' ? gd.pets.plus : typeof gd.henchmen?.plus === 'number' ? gd.henchmen.plus : 0;
-  const ownTagModes = serverById(gd.server)?.tagModes === 'ownTag';
-  const ownGroupRequires = serverById(gd.server)?.infoRequires === 'ownGroup';
-  const pvpListed = serverById(gd.server)?.infoPvp === 'listed';
-  const friendNotes = !!serverById(gd.server)?.infoFriendNotes;
+  const ownTagModes = serverById(gd.serverId)?.tagModes === 'ownTag';
+  const ownGroupRequirement = serverById(gd.serverId)?.infoRequirement === 'ownGroup';
+  const pvpListed = serverById(gd.serverId)?.infoPvp === 'listed';
+  const friendNotes = !!serverById(gd.serverId)?.infoFriendNotes;
   // granted powers whose grant the client lists no line for (the info file's ShowInInventory 0)
   const hiddenGrants = new Set((gd.info?.hiddenGrants ?? []).map((n) => n.toLowerCase()));
 
@@ -841,14 +841,18 @@ export function powerInfo(
     if (offset >= 0 && offset < 80) {
       const name = DAMAGE_NAMES[offset / 4];
       if (name) return name;
-      const dn = gd.core.attribNames.Damage[offset / 4]?.dn;
-      return dn ? (/unique/i.test(dn) ? 'unique' : `${dn.replace(/_/g, ' ').toLowerCase()} damage`) : null;
+      const displayName = gd.core.attribNames.Damage[offset / 4]?.dn;
+      return displayName
+        ? /unique/i.test(displayName)
+          ? 'unique'
+          : `${displayName.replace(/_/g, ' ').toLowerCase()} damage`
+        : null;
     }
     const d0 = O['DefenseType00'] ?? 104;
     if (offset >= d0 && offset < d0 + 80) {
       const i = (offset - d0) / 4;
-      const dn = DEFENSE_NAMES[i] ?? gd.core.attribNames.Defense[i]?.dn.replace(/_/g, ' ').toLowerCase();
-      return `${dn || 'unique'} defense`;
+      const displayName = DEFENSE_NAMES[i] ?? gd.core.attribNames.Defense[i]?.dn.replace(/_/g, ' ').toLowerCase();
+      return `${displayName || 'unique'} defense`;
     }
     const raw = gd.attribName.get(offset);
     if (!raw) return null;
@@ -876,7 +880,7 @@ export function powerInfo(
    * the damage total keeps the group's own chance.
    *
    * @param effects The groups.
-   * @param reqs The parent groups' requirements.
+   * @param requirements The parent groups' requirements.
    * @param out Where the templates go.
    * @param ec The requirement context of the class running the power.
    * @param pet The power is a pseudo-pet's.
@@ -886,7 +890,7 @@ export function powerInfo(
    */
   const templates = (
     effects: Effect[] | undefined,
-    reqs: string[][],
+    requirements: string[][],
     out: Tmpl[],
     ec: EvalContext = ctx,
     pet = false,
@@ -906,12 +910,12 @@ export function powerInfo(
       // the requirements its line and damage read: Homecoming's client reads every group above too
       // (its check and its notes walk the parents), Thunderspy's the group's own only
       const own = effect.req && effect.req.length ? [effect.req] : [];
-      const rq = ownGroupRequires ? own : [...reqs, ...own];
-      // the client's own cut-down check (infoRequires), not the game's evaluator: it lists the
+      const rq = ownGroupRequirement ? own : [...requirements, ...own];
+      // the client's own cut-down check (infoRequirement), not the game's evaluator: it lists the
       // Combo Level and "Only if hidden" groups, and leaves out another archetype's. On Homecoming a
       // failing group hides its sub-groups; on Thunderspy they are checked on their own
-      const met = rq.every((r) => infoRequires(r, classKey, owner));
-      if (!met && !ownGroupRequires) continue;
+      const met = rq.every((r) => infoRequirement(r, classKey, owner));
+      if (!met && !ownGroupRequirement) continue;
       // the client's template list: a group's sub-groups first, then its own mods
       if (effect.sub?.length) templates(effect.sub, rq, out, ec, pet, hide, [effect, ...parents], node?.s);
       if (!met) continue;
@@ -930,7 +934,7 @@ export function powerInfo(
           hide,
           counted: pet || !hide,
           delay: attribMod.del ?? effect.del ?? 0,
-          reqs: rq,
+          requirements: rq,
           tags: effect.tag ?? [],
           evalOk: true,
         };
@@ -971,7 +975,7 @@ export function powerInfo(
   /** The class a power runs with: its tables, its requirement context, and whether it is a pet's. */
   interface Runner {
     classKey: string;
-    table: (tbl: string) => number;
+    table: (tableName: string) => number;
     ec: EvalContext;
     pet: boolean;
     // it takes the character's damage strength: the character, or a pet that copies its creator's mods
@@ -1022,8 +1026,8 @@ export function powerInfo(
     const known = (name: string) =>
       boost.switchModes.has(name) || (name.startsWith('k') && boost.switchModes.has(name.slice(1)));
     const set = (name: string) => boost.modes.has(name) || (name.startsWith('k') && boost.modes.has(name.slice(1)));
-    for (const req of t.reqs) {
-      const toks = req.map((x) => x.toLowerCase());
+    for (const requirement of t.requirements) {
+      const toks = requirement.map((x) => x.toLowerCase());
       let ok = true;
       let any = false;
       let i = 0;
@@ -1100,7 +1104,7 @@ export function powerInfo(
     let bare = 0;
     for (const t of tmpls) {
       if (!t.counted || t.attrib < 0 || t.attrib >= hp || ASPECT[t.attribMod.asp] !== 'Abs') continue;
-      if (requiresNotes(t.reqs, true).length) continue;
+      if (requirementNotes(t.requirements, true).length) continue;
       if (!modesHold(t)) continue;
       const { magnitude, duration } = magnitudeAndDuration(table(t.attribMod.tbl), t.attribMod);
       if (!(magnitude < 0)) continue;
@@ -1168,9 +1172,9 @@ export function powerInfo(
     for (const attribMod of attribMods) {
       // the character's powers name what they execute by id; a pet's (from the pets file) by name
       const named =
-        attribMod.pwn?.map((n) => ({
-          n,
-          pp: gd.pets?.powers[n] ?? gd.powerByName.get(n.toLowerCase()) ?? gd.henchmen?.powers[n],
+        attribMod.pwn?.map((fullName) => ({
+          n: fullName,
+          pp: gd.pets?.powers[fullName] ?? gd.powerByName.get(fullName.toLowerCase()) ?? gd.henchmen?.powers[fullName],
         })) ?? [];
       const byId =
         attribMod.pw?.map((id) => {
@@ -1273,7 +1277,7 @@ export function powerInfo(
       if (!petClassKey) continue;
       const run: Runner = {
         classKey: petClassKey,
-        table: (tbl) => gd.classTable(petClassKey, tbl, level),
+        table: (tableName) => gd.classTable(petClassKey, tableName, level),
         ec: contextFor(petClassKey, classKey),
         pet: true,
         takesStrength: by.takesStrength && copiesAttribMods(source, c),
@@ -1322,7 +1326,7 @@ export function powerInfo(
   let healEnhanced = 0;
   for (const t of all) {
     if (!t.counted || t.attrib !== HEAL || ASPECT[t.attribMod.asp] !== 'Abs' || !healsCaster(t.attribMod)) continue;
-    if (requiresNotes(t.reqs, true).length) continue;
+    if (requirementNotes(t.requirements, true).length) continue;
     const { magnitude, duration } = magnitudeAndDuration(own.table(t.attribMod.tbl), t.attribMod);
     if (!(magnitude > 0)) continue;
     const hits = expectedHits(t, duration);
@@ -1430,7 +1434,7 @@ export function powerInfo(
       ),
     );
   const ref = gd.setOfPower.get(power.id);
-  const av = ref?.set.av[ref.index] ?? 0;
+  const av = ref?.powerSet.av[ref.index] ?? 0;
   if (av > 0) figures.push(row(TEXT.availableLevel, `<color #ffffff>${av + 1}`));
 
   // ---- target info (power_AddTargetInfo) ----
@@ -1513,7 +1517,7 @@ export function powerInfo(
     tmpls: readonly Tmpl[],
     type: string,
     ap: number,
-    table: (tbl: string) => number,
+    table: (tableName: string) => number,
     classKey: string,
     both: boolean,
     pet: { duration: number } | null,
@@ -1546,15 +1550,15 @@ export function powerInfo(
         // the client lists a grant only when the granted power shows in the inventory (info file)
         const granted = attribMod.pw?.[0] !== undefined ? gd.powerById.get(attribMod.pw[0])?.n : pn;
         if (granted && hiddenGrants.has(granted.toLowerCase())) continue;
-        const dn =
+        const displayName =
           attribMod.pw?.[0] !== undefined
             ? gd.powerById.get(attribMod.pw[0])?.dn
             : pn !== undefined
               ? (gd.powerByName.get(pn.toLowerCase())?.dn ?? gd.pets?.names?.[pn] ?? gd.henchmen?.powers[pn]?.dn)
               : undefined;
-        if (dn) {
+        if (displayName) {
           out.push({
-            line: parseMarkup(`<color #52ff7d>${TEXT.powerGrant.replace('{powerName}', dn)}`),
+            line: parseMarkup(`<color #52ff7d>${TEXT.powerGrant.replace('{powerName}', displayName)}`),
             notes: [],
           });
         }
@@ -1704,7 +1708,7 @@ export function powerInfo(
       // the client's order: the tag mode, the requirement notes, the effect's own note, the flags
       if (t.mode) note(t.mode);
       if (t.tags.includes('Overpower') && !noted) note('Overpower'); // else the effect's own note says it, as in game
-      for (const n of requiresNotes(t.reqs, false, friendNotes)) note(n);
+      for (const noteText of requirementNotes(t.requirements, false, friendNotes)) note(noteText);
       if (t.info) notes.push(parseMarkup(t.info, NOTE_COLOR).map((g) => ({ ...g, italic: true })));
       const flagNotes = !runAs?.noFlagNotes;
       if (flagNotes && attribMod.fl?.includes('IgnoreStrength'))
@@ -1752,7 +1756,7 @@ export function powerInfo(
       powers.forEach(([pn, pp], i) => {
         if (!pp) return;
         const shown = both && (i < (c.def ?? 0) || !!c.boosts);
-        const table = (tbl: string) => gd.classTable(petClassKey, tbl, level);
+        const table = (tableName: string) => gd.classTable(petClassKey, tableName, level);
         effectLines(
           pn,
           petTemplates(pn, pp, pctx),

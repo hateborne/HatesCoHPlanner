@@ -99,11 +99,11 @@ describe('a page load after a long break', () => {
     const { useStore, CONTINUE_BUILD, done } = await visit({ build: sample('Fire Guy'), lastUsed: away });
     const ask = useStore.getState().serverAsk!;
     expect(ask.cancellable).toBe(false);
-    expect(ask.resume).toEqual({ build: 'Continue "Fire Guy"', server: 'on Homecoming' });
+    expect(ask.resume).toEqual({ build: 'Continue "Fire Guy"', serverLabel: 'on Homecoming' });
     expect(ask.preselect).toBe('homecoming');
     useStore.getState().closeServerAsk(CONTINUE_BUILD);
     await done;
-    expect(useStore.getState().view).toBe('overview');
+    expect(useStore.getState().screenId).toBe('overview');
     expect(useStore.getState().build?.name).toBe('Fire Guy');
   });
 
@@ -114,7 +114,7 @@ describe('a page load after a long break', () => {
     useStore.getState().closeServerAsk('thunderspy');
     await done;
     const s = useStore.getState();
-    expect([s.view, s.server, s.build]).toEqual(['setup', 'thunderspy', undefined]);
+    expect([s.screenId, s.serverId, s.build]).toEqual(['setup', 'thunderspy', undefined]);
     expect(JSON.parse(local.m.get('hcp.current')!)).toEqual(build);
   });
 
@@ -129,7 +129,7 @@ describe('a page load after a long break', () => {
     const unnamed = await visit({ build: { ...sample(''), name: undefined } as unknown as Build, lastUsed: away });
     expect(unnamed.useStore.getState().serverAsk?.resume).toEqual({
       build: 'Continue your last build',
-      server: 'on Homecoming',
+      serverLabel: 'on Homecoming',
     });
     unnamed.useStore.getState().closeServerAsk(null);
     await unnamed.done;
@@ -137,7 +137,7 @@ describe('a page load after a long break', () => {
     const long = await visit({ build: sample(`${'N'.repeat(NAME_MAX)}${'x'.repeat(60)}`), lastUsed: away });
     expect(long.useStore.getState().serverAsk?.resume).toEqual({
       build: `Continue "${'N'.repeat(NAME_MAX)}"`,
-      server: 'on Homecoming',
+      serverLabel: 'on Homecoming',
     });
     long.useStore.getState().closeServerAsk(null);
     await long.done;
@@ -152,8 +152,8 @@ describe('a page load after a long break', () => {
 
   it('opens a link someone sent straight away, however long the break', async () => {
     const theirs = sample('Their Build', 'Blaster_Ranged.Fire_Blast.Fire_Blast');
-    const code = await encodeShare(theirs);
-    const { useStore, done } = await visit({ build: sample('Fire Guy'), lastUsed: away, hash: `#b=${code}` });
+    const shareCode = await encodeShare(theirs);
+    const { useStore, done } = await visit({ build: sample('Fire Guy'), lastUsed: away, hash: `#b=${shareCode}` });
     await done;
     expect(useStore.getState().serverAsk).toBeNull();
     expect(useStore.getState().build?.name).toBe('Their Build');
@@ -161,17 +161,20 @@ describe('a page load after a long break', () => {
 
   it("treats a reloaded tab's own link as the last build, and drops it from the address for a new build", async () => {
     const mine = sample('Fire Guy');
-    const code = await encodeShare(mine);
+    const shareCode = await encodeShare(mine);
     const { useStore, history, done } = await visit({
       build: mine,
       lastUsed: away,
       path: `${BASE}Homecoming/`,
-      hash: `#b=${code}`,
+      hash: `#b=${shareCode}`,
     });
-    expect(useStore.getState().serverAsk?.resume).toEqual({ build: 'Continue "Fire Guy"', server: 'on Homecoming' });
+    expect(useStore.getState().serverAsk?.resume).toEqual({
+      build: 'Continue "Fire Guy"',
+      serverLabel: 'on Homecoming',
+    });
     useStore.getState().closeServerAsk('homecoming');
     await done;
-    expect(useStore.getState().view).toBe('setup');
+    expect(useStore.getState().screenId).toBe('setup');
     expect(history.replaceState).toHaveBeenCalledWith(null, '', `${BASE}Homecoming/`);
   });
 
@@ -183,7 +186,7 @@ describe('a page load after a long break', () => {
     expect(useStore.getState().serverAsk?.resume).toBeUndefined();
     useStore.getState().closeServerAsk('homecoming');
     await done;
-    expect(useStore.getState().view).toBe('setup');
+    expect(useStore.getState().screenId).toBe('setup');
   });
 
   it("drops a bare Thunderspy link that couldn't open once Homecoming is shown instead", async () => {
@@ -204,19 +207,19 @@ describe('a page load after a long break', () => {
       level: 0,
       slots: [{ level: 0 }],
     };
-    const code = await encodeShare(build);
+    const shareCode = await encodeShare(build);
     // Thunderspy's list loads but its game data doesn't: the link can't open
     const { useStore, history, done } = await visit({
-      hash: `#b=${code}`,
+      hash: `#b=${shareCode}`,
       lastUsed: Date.now(),
       failing: /^data\/thunderspy\/ts/,
     });
     expect(useStore.getState().serverAsk).not.toBeNull();
     useStore.getState().closeServerAsk('homecoming');
     await done;
-    expect([useStore.getState().view, useStore.getState().server]).toEqual(['setup', 'homecoming']);
+    expect([useStore.getState().screenId, useStore.getState().serverId]).toEqual(['setup', 'homecoming']);
     // the address keeps no Thunderspy code under a Homecoming address (a reload would refuse it)
     expect(history.replaceState).toHaveBeenCalledWith(null, '', BASE);
-    expect(useStore.getState().confirm?.title).toMatch(/share link/i);
+    expect(useStore.getState().confirmDialog?.title).toMatch(/share link/i);
   });
 });

@@ -31,7 +31,7 @@ function facts(over: Partial<BuildFacts>): BuildFacts {
     atId: 1,
     primary: 1,
     secondary: 2,
-    picks: 24,
+    pickCount: 24,
     slots: 90,
     filled: 90,
     totals: {},
@@ -90,10 +90,10 @@ describe('what set bonuses add', () => {
     const ctx = bonusContext(rules, totals.level);
     const want = new Map<string, number>();
     const labels = new Set<string>();
-    for (const bn of totals.bonuses) {
-      if (bn.suppressed || bn.global) continue;
-      labels.add(`${bn.set.dn} (${bn.slotted})`);
-      for (const l of bonusLines(gd, rules.at, bn, totals.level, ctx))
+    for (const earnedBonus of totals.bonuses) {
+      if (earnedBonus.suppressed || earnedBonus.global) continue;
+      labels.add(`${earnedBonus.boostSet.dn} (${earnedBonus.slotted})`);
+      for (const l of bonusLines(gd, rules.at, earnedBonus, totals.level, ctx))
         want.set(l.key, (want.get(l.key) ?? 0) + l.value);
     }
     expect(labels.size).toBeGreaterThan(5);
@@ -110,7 +110,7 @@ describe('what set bonuses add', () => {
   it('measures a build: bonuses are part of what its enhancements add, and the same build signs the same', async () => {
     const { build } = await importMidsText(gd, map, fixture('symphony-dark-dominator.txt'));
     const f = measure(gd, build, offerFor(gd, gd.archetype(build.at)));
-    expect(f.picks).toBe(24);
+    expect(f.pickCount).toBe(24);
     expect(f.filled).toBeGreaterThan(60);
     expect(Object.keys(f.fromBonus).length).toBeGreaterThan(3);
     for (const [key, value] of Object.entries(f.fromBonus))
@@ -136,7 +136,7 @@ describe("the game's offer", () => {
   });
 
   it("offers an archetype every open set and its own archetype sets, not another archetype's", () => {
-    const names = (n: string) => setsFor(gd, gd.archetypeByName.get(n)!).map((s) => s.n);
+    const names = (classKey: string) => setsFor(gd, gd.archetypeByName.get(classKey)!).map((s) => s.n);
     const blaster = names('class_blaster');
     expect(blaster).toEqual(
       expect.arrayContaining([

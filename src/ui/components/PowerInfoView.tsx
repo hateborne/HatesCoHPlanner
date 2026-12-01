@@ -6,7 +6,7 @@ import { powerStrength } from '../../engine/enhance.ts';
 import { INFO_LABEL_COLOR, powerInfo, type InfoRow, type PowerInfo, type Seg } from '../../engine/powerinfo.ts';
 import type { BuildEntry, BuildRules } from '../../engine/rules.ts';
 import { useCombat } from '../../state/combat.ts';
-import { TIP_PX } from './PowerTip.tsx';
+import { TOOLTIP_PX } from './PowerTooltip.tsx';
 
 /** Colored runs; a "\n" run breaks the line as the client's <br> does. */
 export function Segs({ segs }: { segs: readonly Seg[] }) {
@@ -45,7 +45,11 @@ export function Rows({ rows, bonus }: { rows: InfoRow[]; bonus?: boolean }) {
   if (!rows.length) return null;
   return (
     <div
-      style={{ display: 'grid', gridTemplateColumns: bonus ? 'auto 1fr auto' : 'auto 1fr', columnGap: TIP_PX * 1.5 }}
+      style={{
+        display: 'grid',
+        gridTemplateColumns: bonus ? 'auto 1fr auto' : 'auto 1fr',
+        columnGap: TOOLTIP_PX * 1.5,
+      }}
     >
       {rows.map((r, i) => (
         <Fragment key={i}>
@@ -55,7 +59,7 @@ export function Rows({ rows, bonus }: { rows: InfoRow[]; bonus?: boolean }) {
           </div>
           {bonus ? (
             <div
-              data-testid={r.bonus !== undefined ? 'tip:bonus' : undefined}
+              data-testid={r.bonus !== undefined ? 'tooltip:bonus' : undefined}
               style={{ color: BONUS_COLOR, textAlign: 'right' }}
             >
               {r.bonus !== undefined ? bonusText(r.bonus) : ''}
@@ -67,7 +71,7 @@ export function Rows({ rows, bonus }: { rows: InfoRow[]; bonus?: boolean }) {
   );
 }
 
-const Divider = () => <div style={{ borderTop: '1px solid #5a6aa8', margin: `${TIP_PX * 0.6}px 0` }} />;
+const Divider = () => <div style={{ borderTop: '1px solid #5a6aa8', margin: `${TOOLTIP_PX * 0.6}px 0` }} />;
 
 /**
  * The detailed power info (the game's "Show Detailed Info Here" panel, ported in
@@ -139,13 +143,13 @@ export function InfoBlocks({ info, bonus: wanted }: { info: PowerInfo; bonus?: b
     blocks.push(
       <div key="e">
         {info.effects.map((e, i) => (
-          <div key={i} style={{ marginTop: i ? TIP_PX * 0.6 : 0 }}>
+          <div key={i} style={{ marginTop: i ? TOOLTIP_PX * 0.6 : 0 }}>
             {bonus && e.bonus !== undefined ? (
-              <div style={{ display: 'flex', alignItems: 'baseline', columnGap: TIP_PX * 1.5 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', columnGap: TOOLTIP_PX * 1.5 }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <Segs segs={e.line} />
                 </div>
-                <div data-testid="tip:bonus" style={{ flex: 'none', color: BONUS_COLOR }}>
+                <div data-testid="tooltip:bonus" style={{ flex: 'none', color: BONUS_COLOR }}>
                   {bonusText(e.bonus)}
                 </div>
               </div>

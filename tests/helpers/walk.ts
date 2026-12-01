@@ -39,22 +39,22 @@ export function walkTo50(
     pickCount: gd.core.schedule.power.length,
   });
   for (let i = 0; i < gd.core.schedule.power.length; i++) {
-    const r = new BuildRules(gd, build);
+    const rules = new BuildRules(gd, build);
     const first = (ids: readonly number[]) =>
-      ids.find((p) => !gd.power(p).auto && r.powerOption(p, i).state === 'available');
-    const owned = r.ownedSets(r.ownedAt(r.pickLevel(i), i));
+      ids.find((p) => !gd.power(p).auto && rules.powerOption(p, i).state === 'available');
+    const owned = rules.ownedSets(rules.ownedAt(rules.pickLevel(i), i));
     // the pool and epic sets that may be added at this pick, looked up only when some set is preferred
     const offered = new Set(
       prefer.length
         ? (['pool', 'epic'] as const).flatMap((kind) =>
-            r
+            rules
               .newSetChoices(kind, i)
               .filter((c) => !c.block)
-              .map((c) => c.set.id),
+              .map((c) => c.powerSet.id),
           )
         : [],
     );
-    const sets = [
+    const powerSets = [
       ...prefer.map((id) => gd.powerset(id)).filter((s) => owned.has(s.id) || s.spa || offered.has(s.id)),
       gd.powerset(primary),
       gd.powerset(secondary),
@@ -62,26 +62,26 @@ export function walkTo50(
       ...gd.setsInCategory(at.cats.sec).filter((s) => s.spa),
       ...[at.cats.pool, at.cats.epic].flatMap((c) => gd.setsInCategory(c)).filter((s) => owned.has(s.id)),
     ];
-    let pick: number | undefined;
-    for (const s of sets) if (pick === undefined) pick = first(s.p);
+    let pickIndex: number | undefined;
+    for (const powerSet of powerSets) if (pickIndex === undefined) pickIndex = first(powerSet.p);
     for (const kind of ['pool', 'epic'] as const) {
-      for (const c of pick === undefined ? r.newSetChoices(kind, i) : [])
-        if (pick === undefined && !c.block) pick = first(c.set.p);
+      for (const c of pickIndex === undefined ? rules.newSetChoices(kind, i) : [])
+        if (pickIndex === undefined && !c.block) pickIndex = first(c.powerSet.p);
     }
-    if (pick === undefined) throw new Error(`${classKey}: nothing to pick at pick ${i + 1}`);
-    build = setPick(gd, build, i, pick);
+    if (pickIndex === undefined) throw new Error(`${classKey}: nothing to pick at pick ${i + 1}`);
+    build = setPick(gd, build, i, pickIndex);
   }
   // slots planned from one rules view (a new one per slot recomputes the granted powers every time);
   // BuildRules.issues() is what checks the result
-  const r = new BuildRules(gd, build);
-  const entries = r.entries();
+  const rules = new BuildRules(gd, build);
+  const entries = rules.entries();
   const count = new Map(entries.map((e) => [e.key, e.slots.length]));
   for (let level = 0; level <= 49; level++) {
-    for (let remaining = r.slotsGranted(level); remaining > 0; remaining--) {
+    for (let remaining = rules.slotsGranted(level); remaining > 0; remaining--) {
       const entry = entries.find(
         (entry) =>
           entry.level <= level &&
-          r.slottable(entry.power) &&
+          rules.slottable(entry.power) &&
           count.get(entry.key)! < Math.min(entry.power.maxB ?? 0, MAX_BOUGHT_SLOTS + 1),
       );
       if (!entry) break;

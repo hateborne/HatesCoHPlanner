@@ -8,7 +8,7 @@
  */
 import type { GameData } from '../data/gamedata.ts';
 import { slotsFor } from './actions.ts';
-import { cloneBuild, type Build, type Pick } from './build.ts';
+import { cloneBuild, type Build, type BuildPick } from './build.ts';
 import { BuildRules, type Issue } from './rules.ts';
 
 /** The result of fitting a build to a patch's data. */
@@ -39,11 +39,11 @@ function pickIssues(gd: GameData, build: Build): Set<number> {
  */
 function swapPicks(gd: GameData, build: Build, i: number, j: number): Build {
   const updated = cloneBuild(build);
-  const movedTo = (k: number, p: Pick | null): Pick | null => {
-    if (!p) return null;
-    const level = gd.core.schedule.power[k] ?? p.level;
-    const slots = p.slots.map((s, si) => (si === 0 ? { ...s, level } : s));
-    return { ...p, level, slots };
+  const movedTo = (k: number, pick: BuildPick | null): BuildPick | null => {
+    if (!pick) return null;
+    const level = gd.core.schedule.power[k] ?? pick.level;
+    const slots = pick.slots.map((s, si) => (si === 0 ? { ...s, level } : s));
+    return { ...pick, level, slots };
   };
   const a = updated.picks[i] ?? null;
   const c = updated.picks[j] ?? null;
@@ -97,10 +97,10 @@ function fitPicks(gd: GameData, build: Build): { build: Build; changes: string[]
   const was = new Map<number, number>();
   build.picks.forEach((p) => p && was.set(p.power, p.level));
   const changes: string[] = [];
-  current.picks.forEach((p) => {
-    const before = p ? was.get(p.power) : undefined;
-    if (p && before !== undefined && before !== p.level)
-      changes.push(`${gd.power(p.power).dn}: level ${before + 1} -> ${p.level + 1}`);
+  current.picks.forEach((pick) => {
+    const before = pick ? was.get(pick.power) : undefined;
+    if (pick && before !== undefined && before !== pick.level)
+      changes.push(`${gd.power(pick.power).dn}: level ${before + 1} -> ${pick.level + 1}`);
   });
   return { build: current, changes };
 }

@@ -38,7 +38,7 @@ export interface FinderStore {
   kept: RankedSwap[]; // the swaps kept so far, one per power
   selected: string | null; // id of the swap whose gains and losses show (a tap on phones; a click on desktop)
   sort: FinderSort; // the order the lists show in
-  link: string | null; // a share link to the build with the kept swaps in, for "open as new build"
+  shareLink: string | null; // a share link to the build with the kept swaps in, for "open as new build"
   note: string | null; // something that went wrong with the last step, in plain words
   // the recipes of the build's game version, once downloaded (null: not yet, or it has none)
   recipes: RecipeData | null;
@@ -66,7 +66,7 @@ export interface FinderStore {
   /** Search with the form's query, against the build with the kept swaps in. */
   search(): void;
   /** Give up the running search (the pane closed). The list it would have replaced stays, marked out of date. */
-  stop(): void;
+  stopSearch(): void;
   /** Show a swap's gains and losses (null: none). */
   select(id: string | null): void;
   /** Step the lists to their next order (the sort label was clicked). */
@@ -143,11 +143,11 @@ export const useFinder = create<FinderStore>((set, get) => {
     const run = ++linkRun;
     const build = useStore.getState().build;
     const kept = get().kept;
-    set({ link: null });
+    set({ shareLink: null });
     if (!build || !kept.length) return;
     shareLink(applySwaps(build, kept))
-      .then((link) => {
-        if (run === linkRun) set({ link });
+      .then((written) => {
+        if (run === linkRun) set({ shareLink: written });
       })
       .catch((e: unknown) => {
         console.warn('set finder: the new-build link was not written', e);
@@ -157,7 +157,7 @@ export const useFinder = create<FinderStore>((set, get) => {
   };
 
   /** @return The id of the server the build's data is for (each server has its own shopping list). */
-  const serverId = (): string => useStore.getState().gd?.server ?? DEFAULT_SERVER;
+  const serverId = (): string => useStore.getState().gd?.serverId ?? DEFAULT_SERVER;
 
   /**
    * Keep a shopping list in the browser and show it.
@@ -182,8 +182,10 @@ export const useFinder = create<FinderStore>((set, get) => {
    * @return The items.
    */
   const keptShop = (): ShopItem[] => {
-    const server = serverId();
-    return get().unsavedFor === server && get().shopFor === server ? get().shop : readShopping(server);
+    const currentServerId = serverId();
+    return get().unsavedFor === currentServerId && get().shopFor === currentServerId
+      ? get().shop
+      : readShopping(currentServerId);
   };
 
   /**
@@ -289,7 +291,7 @@ export const useFinder = create<FinderStore>((set, get) => {
     kept: [],
     selected: null,
     sort: { by: 'default' },
-    link: null,
+    shareLink: null,
     note: null,
     recipes: null,
     recipesFor: null,
@@ -303,7 +305,7 @@ export const useFinder = create<FinderStore>((set, get) => {
     settled: [],
 
     prepare() {
-      const { gd, build, server } = useStore.getState();
+      const { gd, build, serverId } = useStore.getState();
       if (!gd || !build) return;
       const known = get().buildStatistics;
       if (known) {
@@ -311,14 +313,14 @@ export const useFinder = create<FinderStore>((set, get) => {
         return;
       }
       if (get().loading) return;
-      const s = serverById(server);
+      const server = serverById(serverId);
       // another server's builds are told so without a download
-      if (!s || gd.server !== DEFAULT_SERVER) {
+      if (!server || gd.serverId !== DEFAULT_SERVER) {
         set({ problem: finderProblem(gd, build, null) });
         return;
       }
       set({ loading: true, problem: null });
-      loadFinderStatistics(dataRoot(s, import.meta.env.BASE_URL))
+      loadFinderStatistics(dataRoot(server, import.meta.env.BASE_URL))
         .then((buildStatistics) => {
           const now = useStore.getState();
           set({
@@ -344,7 +346,7 @@ export const useFinder = create<FinderStore>((set, get) => {
       rank(get().query);
     },
 
-    stop() {
+    stopSearch() {
       searchRun++;
       running = null;
       if (get().progress !== null) set({ progress: null });
@@ -410,20 +412,25 @@ export const useFinder = create<FinderStore>((set, get) => {
       const { gd } = useStore.getState();
       if (!gd) return;
       // a list the browser refused to store is kept for its own server only: another server's list replaces it here
-      set({ shop: keptShop(), shopFor: gd.server, unsavedFor: get().unsavedFor === gd.server ? gd.server : null });
-      const version = gd.core.manifest.dataVersion;
-      const s = serverById(gd.server);
-      if (!s || get().recipesFor === version) return;
-      set({ recipes: null, recipesFor: version, recipesLoading: true, recipesMissing: false, recipesFailed: null });
-      loadRecipes(dataRoot(s, import.meta.env.BASE_URL), version)
+      set({
+        shop: keptShop(),
+        shopFor: gd.serverId,
+        unsavedFor: get().unsavedFor === gd.serverId ? gd.serverId : null,
+      });
+      const versionId = gd.core.manifest.dataVersion;
+      const server = serverById(gd.serverId);
+      if (!server || get().recipesFor === versionId) return;
+      set({ recipes: null, recipesFor: versionId, recipesLoading: true, recipesMissing: false, recipesFailed: null });
+      loadRecipes(dataRoot(server, import.meta.env.BASE_URL), versionId)
         .then((recipes) => {
           // none for this version (an approximate one): not asked for again, the list names enhancements only
-          if (get().recipesFor === version) set({ recipes, recipesLoading: false, recipesMissing: !recipes });
+          if (get().recipesFor === versionId) set({ recipes, recipesLoading: false, recipesMissing: !recipes });
         })
         .catch((e: unknown) => {
           console.warn('set finder: the recipes did not load', e);
           // asked for again the next time the list opens
-          if (get().recipesFor === version) set({ recipesFor: null, recipesLoading: false, recipesFailed: version });
+          if (get().recipesFor === versionId)
+            set({ recipesFor: null, recipesLoading: false, recipesFailed: versionId });
         });
     },
 
@@ -514,14 +521,14 @@ const unsubscribe = useStore.subscribe((s) => {
     progress: null,
     kept: [],
     selected: null,
-    link: null,
+    shareLink: null,
     note: null,
     shopOwned: {},
     settled: [],
   });
   // powers being picked on the overview were the old build's
-  if (useFinderOpen.getState().picking || useFinderOpen.getState().picked.length)
-    useFinderOpen.setState({ picking: false, picked: [] });
+  if (useFinderOpen.getState().picking || useFinderOpen.getState().chosenPowers.length)
+    useFinderOpen.setState({ picking: false, chosenPowers: [] });
   if (!s.build) closeSetFinder();
 });
 /**

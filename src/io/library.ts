@@ -12,7 +12,7 @@ export interface SavedBuild {
 const DB = 'hates-coh-planner';
 const STORE = 'builds';
 
-function open(): Promise<IDBDatabase> {
+function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB, 1);
     request.onupgradeneeded = () => {
@@ -25,7 +25,7 @@ function open(): Promise<IDBDatabase> {
 }
 
 function tx<T>(mode: IDBTransactionMode, makeRequest: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  return open().then(
+  return openDatabase().then(
     (db) =>
       new Promise<T>((resolve, reject) => {
         const request = makeRequest(db.transaction(STORE, mode).objectStore(STORE));

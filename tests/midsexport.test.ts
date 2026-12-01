@@ -65,7 +65,7 @@ const exported = async (build: Build) =>
   exportMbd(gd, map, build, `https://hateborne.github.io/HatesCoHPlanner/Homecoming/#b=${await encodeShare(build)}`);
 
 /** @return A .mbd read as the planner's import reads a file: with the build behind its comment's link. */
-const reopen = async (m: Mbd) => importMbd(gd, map, m, { link: await linkedBuild(gd, m) });
+const reopen = async (m: Mbd) => importMbd(gd, map, m, { linked: await linkedBuild(gd, m) });
 
 /**
  * A build of an archetype with the given powers picked (in order, each at its pick's level) and
@@ -89,11 +89,11 @@ function makeBuild(
     secondary: sid(gd, secondary),
     pickCount: gd.core.schedule.power.length,
   });
-  powers.forEach((n, i) => {
+  powers.forEach((fullName, i) => {
     const level = gd.core.schedule.power[i]!;
     const slots: Slot[] =
       i === 0 && boostNames.length ? boostNames.map((x) => ({ level, enh: { boost: pid(gd, x) } })) : [{ level }];
-    build.picks[i] = { power: pid(gd, n), level, slots };
+    build.picks[i] = { power: pid(gd, fullName), level, slots };
   });
   return build;
 }
@@ -157,7 +157,7 @@ describe('Mids export of set pieces', () => {
     moon.SlotEntries[1]!.Enhancement = null;
     const back = pickOf((await reopen(edited)).build, 'Blaster_Ranged.Dark_Blast.Moonbeam');
     const was = pickOf(build, 'Blaster_Ranged.Dark_Blast.Moonbeam');
-    const names = (p: typeof back) => p.slots.map((s) => (s.enh ? gd.power(s.enh.boost).n : '-'));
+    const names = (pick: typeof back) => pick.slots.map((s) => (s.enh ? gd.power(s.enh.boost).n : '-'));
     expect(names(back)).toEqual(['Boosts.Crafted_Apocalypse_A.Crafted_Apocalypse_A', '-', ...names(was).slice(2)]);
     // the attuned piece left as it was stays attuned
     expect(names(back)[2]).toBe('Boosts.Attuned_Thunderstrike_E.Attuned_Thunderstrike_E');

@@ -97,8 +97,8 @@ function split(rows: DiffRow[]): { gains: DiffRow[]; losses: DiffRow[] } {
 /** @return Whether two slot lists hold the same enhancements. */
 function sameSlots(a: readonly Slot[], b: readonly Slot[]): boolean {
   if (a.length !== b.length) return false;
-  return a.every((s, i) => {
-    const x = s.enh;
+  return a.every((slot, i) => {
+    const x = slot.enh;
     const y = b[i]!.enh;
     if (!x || !y) return !x && !y;
     return (
@@ -191,9 +191,9 @@ export function buildDiff(
   const recharge0 = totalsBefore.lines.get('rech')?.capped ?? 0;
   const recharge1 = totalsAfter.lines.get('rech')?.capped ?? 0;
   const holdsProc = (slots: readonly Slot[]) =>
-    slots.some((s) => {
+    slots.some((slot) => {
       // an enhancement the data doesn't know holds no proc, nor does a slot placed past the level worked out
-      const boost = s.enh && s.level <= level ? gd.powerById.get(s.enh.boost) : undefined;
+      const boost = slot.enh && slot.level <= level ? gd.powerById.get(slot.enh.boost) : undefined;
       return !!boost && isDamageProc(gd, boost);
     });
   const powers: PowerDiff[] = [];

@@ -21,7 +21,7 @@ import type { GameData } from '../data/gamedata.ts';
 import type { Archetype, Effect, HenchmenFile, AttribMod, Power } from '../data/types.ts';
 import type { Build } from './build.ts';
 import { aimedAt } from './context.ts';
-import { evalRequires, type EvalContext } from './requires.ts';
+import { evalRequirement, type EvalContext } from './requirement.ts';
 import { affectsSelf, attribLines, finishTotals, lineBook, type ClassTables, type Totals } from './totals.ts';
 
 // mod targets that reach the caster's (or the affected's) owner and every pet it has: a pet is among them
@@ -145,13 +145,13 @@ function walkLanding(
   for (const effect of effects ?? []) {
     if ((effect.ch !== undefined && effect.ch < 1) || effect.ppm || effect.fl?.includes('HitRollFail')) continue;
     if (effect.fl?.includes(main ? 'SecondaryTargetsOnly' : 'MainTargetOnly')) continue;
-    if (!evalRequires(effect.req, ctx)) continue;
+    if (!evalRequirement(effect.req, ctx)) continue;
     // a mod's own delayed requirement is tested as it lands (Supremacy's low-level henchmen, its leash)
     for (const attribMod of effect.m ?? [])
       if (
         standing(attribMod) &&
         !(attribMod.sup && ctx.suppressed?.(attribMod.sup, attribMod.a)) &&
-        evalRequires(attribMod.dreq, ctx)
+        evalRequirement(attribMod.dreq, ctx)
       )
         visit(attribMod);
     walkLanding(effect.sub, ctx, main, visit);
@@ -250,14 +250,20 @@ export function petTotals(input: PetTotalsInput, pet: TotalsPet): Totals {
   // target: for another pet's or the creator's, a group "not for the caster" (the defense Grant
   // Cover gives the others) reaches the pet and one "for the caster only" doesn't. Said here for
   // every caster, as the creator's context comes from the totals, where the target is the source.
-  const isClass = (n: string) => n.startsWith('arch') || n === 'class';
+  const isClass = (propName: string) => propName.startsWith('arch') || propName === 'class';
   const atPet = (ctx: EvalContext, own: boolean): EvalContext =>
     aimedAt(ctx, {
       type: 'critter',
       isSource: own,
-      villain: (n) => n.toLowerCase() === vd,
-      prop: (n) =>
-        n === 'group' ? (pet.group ?? '') : n === 'combatlevel' ? level + 1 : isClass(n) ? pet.classKey : undefined,
+      villain: (villainName) => villainName.toLowerCase() === vd,
+      prop: (propName) =>
+        propName === 'group'
+          ? (pet.group ?? '')
+          : propName === 'combatlevel'
+            ? level + 1
+            : isClass(propName)
+              ? pet.classKey
+              : undefined,
     });
   const collective = (power: Power, attribMod: AttribMod) =>
     !!file.collective?.[power.n]?.includes(placeOf(power, attribMod));

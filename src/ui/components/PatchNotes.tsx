@@ -73,13 +73,13 @@ export function PatchNotesBox({ skin, x, y, w }: { skin: Skin; x: number; y: num
  */
 export function PatchNotesBar({ skin, y }: { skin: Skin; y: number }) {
   const { notes, setNotes } = useStore(useShallow((s) => ({ notes: s.patchNotes, setNotes: s.setPatchNotes })));
-  const [open, setOpen] = useState(false);
-  useEscape(() => setOpen(false), open && !!notes);
+  const [notesOpen, setNotesOpen] = useState(false);
+  useEscape(() => setNotesOpen(false), notesOpen && !!notes);
   const stage = useStage();
   if (!notes) return null;
-  const paneW = stage.w - 16;
-  const paneH = Math.min(118 + notes.lines.length * LINE + 90, stage.h - 160);
-  const paneTop = Math.max(60, y - 40 - paneH);
+  const panelW = stage.w - 16;
+  const panelH = Math.min(118 + notes.lines.length * LINE + 90, stage.h - 160);
+  const panelTop = Math.max(60, y - 40 - panelH);
   return (
     <>
       {/* sized and placed like a full-width row of PhoneTabs (check box center, bar width from it) */}
@@ -90,22 +90,25 @@ export function PatchNotesBar({ skin, y }: { skin: Skin; y: number }) {
         w={stage.w - 2 * PHONE_PAD - BULB - 8}
         scale={BAR_SCALE}
         text={`${notes.title} (${notes.lines.length})`}
-        state={open ? 'selected' : 'standard'}
-        onClick={() => setOpen(!open)}
+        state={notesOpen ? 'selected' : 'standard'}
+        onClick={() => setNotesOpen(!notesOpen)}
       />
-      {open ? (
+      {notesOpen ? (
         <>
           <div
             {...POPUP_LAYER}
             className="abs"
             style={{ left: 0, top: 0, width: stage.w, height: stage.h, zIndex: 70 }}
-            onClick={() => setOpen(false)}
+            onClick={() => setNotesOpen(false)}
           />
           {/* on whole device pixels, so the frame's pieces tile without seams */}
-          <div className="abs" style={{ left: snap(8), top: snap(paneTop), width: paneW, height: paneH, zIndex: 71 }}>
-            <MenuFrame x={0} y={0} w={paneW} h={paneH} skin={skin} style={{ background: skin.panel }} />
-            <SetTitle skin={skin} x={18} y={16} size={22} width={paneW - 36} text={notes.title} />
-            <GameScroll skin={skin} left={22} top={64} width={paneW - 56} height={paneH - 64 - 84} barX={paneW - 14}>
+          <div
+            className="abs"
+            style={{ left: snap(8), top: snap(panelTop), width: panelW, height: panelH, zIndex: 71 }}
+          >
+            <MenuFrame x={0} y={0} w={panelW} h={panelH} skin={skin} style={{ background: skin.panel }} />
+            <SetTitle skin={skin} x={18} y={16} size={22} width={panelW - 36} text={notes.title} />
+            <GameScroll skin={skin} left={22} top={64} width={panelW - 56} height={panelH - 64 - 84} barX={panelW - 14}>
               <div className="body-text" style={{ fontSize: 19, lineHeight: `${LINE + 2}px`, color: '#e8f4ff' }}>
                 {notes.lines.map((l, i) => (
                   <div key={i}>{l}</div>
@@ -114,14 +117,14 @@ export function PatchNotesBar({ skin, y }: { skin: Skin; y: number }) {
             </GameScroll>
             <div
               className="abs"
-              style={{ left: 0, top: paneH - 70, width: paneW, display: 'flex', justifyContent: 'center', gap: 24 }}
+              style={{ left: 0, top: panelH - 70, width: panelW, display: 'flex', justifyContent: 'center', gap: 24 }}
             >
               <button
                 className="info-button"
                 data-testid="patchnotes:dismiss"
                 style={{ position: 'static', width: 170, height: 48 }}
                 onClick={() => {
-                  setOpen(false);
+                  setNotesOpen(false);
                   setNotes(null);
                 }}
               >
@@ -130,7 +133,7 @@ export function PatchNotesBar({ skin, y }: { skin: Skin; y: number }) {
               <button
                 className="info-button"
                 style={{ position: 'static', width: 170, height: 48 }}
-                onClick={() => setOpen(false)}
+                onClick={() => setNotesOpen(false)}
               >
                 Close
               </button>

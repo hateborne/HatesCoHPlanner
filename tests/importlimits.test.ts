@@ -45,9 +45,9 @@ async function problem(p: Promise<unknown>): Promise<ImportProblem> {
 }
 
 /** A share link's payload whose data is `head` followed by `zeros` zero bytes. */
-function shareLink(head: number[], zeros: number): string {
-  const raw = new Uint8Array(head.length + zeros);
-  raw.set(head);
+function shareLink(headerBytes: number[], zeros: number): string {
+  const raw = new Uint8Array(headerBytes.length + zeros);
+  raw.set(headerBytes);
   return toBase64Url(deflateSync(raw));
 }
 
@@ -62,9 +62,9 @@ describe('decompression has a ceiling', () => {
   it('refuses a share link that inflates past the ceiling', async () => {
     // a v1 header (version, at, origin, alignment, primary, secondary, empty name, no exemplar),
     // then a huge pick count and megabytes of zeros
-    const head = [1, 0, 0, 0, 0, 0, 0, 0, 0x80, 0x80, 0x80, 0x40];
+    const headerBytes = [1, 0, 0, 0, 0, 0, 0, 0, 0x80, 0x80, 0x80, 0x40];
     const t0 = Date.now();
-    const e = await problem(decodeShare(shareLink(head, 16 * MAX_INFLATED)));
+    const e = await problem(decodeShare(shareLink(headerBytes, 16 * MAX_INFLATED)));
     expect(e.reason).toContain('damaged');
     expect(Date.now() - t0).toBeLessThan(5000);
   });
@@ -148,7 +148,7 @@ describe('Mids build files with the wrong shape', () => {
 });
 
 describe('/build_save files have the same kind of limits', () => {
-  const head = ['Example Guy: Level 50 Science Class_Blaster', '', 'Character Profile:', '------------------'];
+  const headerLines = ['Example Guy: Level 50 Science Class_Blaster', '', 'Character Profile:', '------------------'];
   const flares = 'Level 1: Blaster_Ranged Fire_Blast Flares';
   const caltrops = 'Level 1: Blaster_Support Gadgets Caltrops';
   /** @return A file's ImportProblem and how long the reader took to refuse it. */
@@ -167,24 +167,24 @@ describe('/build_save files have the same kind of limits', () => {
   it('refuses a power with more slots than any build has, at once (it froze the tab for minutes)', () => {
     // 1.7 MB: one real power, then a quarter of a million empty slots under it
     const { e, ms } = refused(
-      [...head, caltrops, flares, ...Array.from({ length: 250_000 }, () => '\tEMPTY')].join('\n'),
+      [...headerLines, caltrops, flares, ...Array.from({ length: 250_000 }, () => '\tEMPTY')].join('\n'),
     );
     expect(e.reason).toContain('more powers or slots');
     expect(ms).toBeLessThan(2000);
   });
 
   it('refuses more powers than any build has, and a power list of lines it cannot place', () => {
-    expect(refused([...head, ...Array.from({ length: 5000 }, () => flares)].join('\n')).e.reason).toContain(
+    expect(refused([...headerLines, ...Array.from({ length: 5000 }, () => flares)].join('\n')).e.reason).toContain(
       'more powers or slots',
     );
     expect(
-      refused([...head, flares, ...Array.from({ length: 5000 }, () => '\tnot an enhancement line')].join('\n')).e
+      refused([...headerLines, flares, ...Array.from({ length: 5000 }, () => '\tnot an enhancement line')].join('\n')).e
         .reason,
     ).toContain('/build_save');
   });
 
   it('refuses text longer than a build file may be, pasted or opened', () => {
-    const long = [...head, caltrops, flares, ' '.repeat(2_100_000)].join('\n');
+    const long = [...headerLines, caltrops, flares, ' '.repeat(2_100_000)].join('\n');
     expect(isBuildTxt(long)).toBe(false); // so the paste box reports it as too long, like any text
     expect(refused(long).e.reason).toContain('too long');
   });
@@ -199,7 +199,7 @@ describe('/build_save files have the same kind of limits', () => {
       `Level ${p.level}: ${p.n.join(' ')}`,
       ...Array.from({ length: 64 }, () => '\tEMPTY'),
     ]);
-    const imp = readBuildTxt(gd, [...head, caltrops, ...lines].join('\n'));
+    const imp = readBuildTxt(gd, [...headerLines, caltrops, ...lines].join('\n'));
     const t0 = Date.now();
     const build = finishBuildTxt(gd, imp, { alignment: 'Hero', respec: true });
     expect(Date.now() - t0).toBeLessThan(1000);
@@ -222,7 +222,7 @@ describe('Hero Plan text above a legacy Mids chunk', () => {
    * A Fire Blast / Fire Manipulation chunk whose pick 0 has a Mids index the map lacks, with `head`
    * pasted above it.
    */
-  async function withHead(head: string) {
+  async function withHeader(header: string) {
     const sets = ['Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation'];
     const w = new ByteWriter();
     w.bytes(new Uint8Array([77, 120, 68, 12]));
@@ -250,32 +250,38 @@ describe('Hero Plan text above a legacy Mids chunk', () => {
     }
     const raw = w.done();
     const hex = Buffer.from(deflateSync(raw)).toString('hex').toUpperCase();
-    return importMidsText(gd, map, `${head}|MxDz;${raw.length};${hex.length / 2};${hex.length};HEX;|\n${hex}\n|----|`);
+    return importMidsText(
+      gd,
+      map,
+      `${header}|MxDz;${raw.length};${hex.length / 2};${hex.length};HEX;|\n${hex}\n|----|`,
+    );
   }
   const lost = ["A power couldn't be identified, so it was left out"];
 
   it('ignores a flood of Level lines, very long names and lines, and out-of-range levels', async () => {
     const t0 = Date.now();
-    expect((await withHead('Level 1: Nothing -- x\n'.repeat(80_000))).warnings).toEqual(lost);
+    expect((await withHeader('Level 1: Nothing -- x\n'.repeat(80_000))).warnings).toEqual(lost);
     expect(Date.now() - t0).toBeLessThan(5000);
     // a name over 80 characters
-    expect((await withHead(`Level 1: ${'Flares '.repeat(50)} -- x\n`)).warnings).toEqual(lost);
+    expect((await withHeader(`Level 1: ${'Flares '.repeat(50)} -- x\n`)).warnings).toEqual(lost);
     // a line over 400 characters
-    expect((await withHead(`Level 1: Flares${' '.repeat(5000)}-- x\n`)).warnings).toEqual(lost);
-    expect((await withHead('Level 0: Flares -- x\nLevel 51: Flares -- x\nLevel 100: Flares\n')).warnings).toEqual(lost);
+    expect((await withHeader(`Level 1: Flares${' '.repeat(5000)}-- x\n`)).warnings).toEqual(lost);
+    expect((await withHeader('Level 0: Flares -- x\nLevel 51: Flares -- x\nLevel 100: Flares\n')).warnings).toEqual(
+      lost,
+    );
     // the real line comes after the 200 lines the importer reads
-    expect((await withHead(`${'Level 1: Nothing -- x\n'.repeat(200)}Level 1: Flares -- x\n`)).warnings).toEqual(lost);
+    expect((await withHeader(`${'Level 1: Nothing -- x\n'.repeat(200)}Level 1: Flares -- x\n`)).warnings).toEqual(lost);
   });
 
   it('strips hidden characters, and a name matching nothing changes nothing', async () => {
     // stripped, so it reads as "Flares"
-    expect((await withHead('Level 1: Fla\u202Ere\u200Bs -- x\n')).warnings).toEqual([]);
+    expect((await withHeader('Level 1: Fla\u202Ere\u200Bs -- x\n')).warnings).toEqual([]);
     // reversed text is not "Flares"
-    expect((await withHead('Level 1: \u202Esralf\u202C -- x\n')).warnings).toEqual(lost);
-    expect((await withHead('Level 1: Nothing At All\u0000\u0007 -- x\n')).warnings).toEqual(lost);
-    expect((await withHead('<script>alert(1)</script>\nLevel 1: Blaster_Ranged.Fire_Blast.Flares\n')).warnings).toEqual(
-      lost,
-    ); // internal full names are not names
+    expect((await withHeader('Level 1: \u202Esralf\u202C -- x\n')).warnings).toEqual(lost);
+    expect((await withHeader('Level 1: Nothing At All\u0000\u0007 -- x\n')).warnings).toEqual(lost);
+    expect(
+      (await withHeader('<script>alert(1)</script>\nLevel 1: Blaster_Ranged.Fire_Blast.Flares\n')).warnings,
+    ).toEqual(lost); // internal full names are not names
   });
 });
 

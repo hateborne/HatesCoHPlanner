@@ -68,19 +68,19 @@ const THUNDERSPY = 'archetype/Class_Tanker';
  * The link that opens one of the golden numbers' builds (tests/fixtures/golden/).
  *
  * @param name The build's name there.
- * @param server The server whose builds are read (its default game version's).
+ * @param serverId The server whose builds are read (its default game version's).
  * @return The link, from the site's root.
  */
-function link(name: string, server = 'homecoming'): string {
-  const version = loadVersionIndex(server).default;
-  const file = join('tests', 'fixtures', 'golden', server, version, 'builds.json');
+function shareLink(name: string, serverId = 'homecoming'): string {
+  const versionId = loadVersionIndex(serverId).default;
+  const file = join('tests', 'fixtures', 'golden', serverId, versionId, 'builds.json');
   const builds = existsSync(file) ? (JSON.parse(readFileSync(file, 'utf-8')) as Record<string, string>) : {};
-  const code = builds[name];
-  if (!code)
+  const shareCode = builds[name];
+  if (!shareCode)
     throw new Error(
-      `The screenshot check opens the build "${name}" of ${file}, which is not there: write the golden numbers for ${version}, or name another build in e2e/screens/screens.spec.ts.`,
+      `The screenshot check opens the build "${name}" of ${file}, which is not there: write the golden numbers for ${versionId}, or name another build in e2e/screens/screens.spec.ts.`,
     );
-  return `./${serverById(server)!.path}/#b=${code}`;
+  return `./${serverById(serverId)!.path}/#b=${shareCode}`;
 }
 
 // how many times each walk's page has loaded: every walk opens one address, once
@@ -194,8 +194,8 @@ function scrollOn(): boolean {
     const flow = getComputedStyle(element).overflowY;
     if (flow !== 'auto' && flow !== 'scroll' && element !== document.scrollingElement) continue;
     // not a list under a pop-up: what is on top at its middle is its own
-    const box = element.getBoundingClientRect();
-    const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    const rect = element.getBoundingClientRect();
+    const top = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
     if (!top || !element.contains(top)) continue;
     const from = element.scrollTop;
     element.scrollTop = Math.min(room, from + element.clientHeight);
@@ -316,7 +316,7 @@ test('the server list', async ({ page }) => {
 for (const { skin, build } of SKINS) {
   test(`${skin}: the overview and what opens from it`, async ({ page }, info) => {
     const me = new Player(page, info.project.name === 'phone');
-    await openBuild(me, link(build));
+    await openBuild(me, shareLink(build));
     expect(skinOf((await me.build()).alignment)).toBe(skin);
     await shotEach(me, `${skin}-overview`, [...POWER_TABS, TOTALS_TAB]);
     if (me.phone) await me.press(me.id(`tab:${POWER_TABS[0]}`));
@@ -387,7 +387,7 @@ for (const { skin, build } of SKINS) {
 
 test('New Build, its question, the saved builds menu and the Support box', async ({ page }, info) => {
   const me = new Player(page, info.project.name === 'phone');
-  await openBuild(me, link(VILLAIN));
+  await openBuild(me, shareLink(VILLAIN));
 
   // the Support box: its button in the bottom bar, its row in a phone's menu
   if (me.phone) await me.press(page.getByLabel('Menu', { exact: true }));
@@ -415,7 +415,7 @@ test('New Build, its question, the saved builds menu and the Support box', async
 
 test('the set finder with a swap kept, and its shopping list', async ({ page }, info) => {
   const me = new Player(page, info.project.name === 'phone');
-  await openBuild(me, link(VILLAIN));
+  await openBuild(me, shareLink(VILLAIN));
   await openFinder(me);
   // one priority, searched to the end (a phone moves to its Results tab), and its first swap kept;
   // a swap can be kept, and kept ones let go, once the list has been ranked
@@ -437,7 +437,7 @@ test('the set finder with a swap kept, and its shopping list', async ({ page }, 
 
 test('the first power and slot screens of a leveling build', async ({ page }, info) => {
   const me = new Player(page, info.project.name === 'phone');
-  await openBuild(me, link(VILLAIN));
+  await openBuild(me, shareLink(VILLAIN));
   const build = await me.build();
   await me.newBuild(build, 'leveling');
   await expect(
@@ -449,8 +449,8 @@ test('the first power and slot screens of a leveling build', async ({ page }, in
   await shotEach(me, 'level-1-power', POWER_TABS);
   // level by level, as the build has it, to the first level that gives slots
   for (const step of levelSteps(gd.core)) {
-    for (const pick of step.picks) {
-      await me.choosePower(build, build.picks[pick]!.power);
+    for (const pickIndex of step.picks) {
+      await me.choosePower(build, build.picks[pickIndex]!.power);
       await me.press(me.button(me.next));
       await expect(me.button(me.next)).toHaveCount(0);
     }
@@ -463,7 +463,7 @@ test('the first power and slot screens of a leveling build', async ({ page }, in
 
 test('the first power and the slot screens of a respec', async ({ page }, info) => {
   const me = new Player(page, info.project.name === 'phone');
-  await openBuild(me, link(VILLAIN));
+  await openBuild(me, shareLink(VILLAIN));
   const build = await me.build();
   await me.newBuild(build, 'respec');
   await expect(page.getByText(/Powers Remaining: \d+/).first()).toBeVisible();
@@ -475,14 +475,14 @@ test('the first power and the slot screens of a respec', async ({ page }, info) 
 
 test('Choose a Pool Power Set and Choose an Epic Power Set', async ({ page }, info) => {
   const me = new Player(page, info.project.name === 'phone');
-  await openBuild(me, link(VILLAIN));
+  await openBuild(me, shareLink(VILLAIN));
   const build = await me.build();
   // a respec of the build, pick by pick: each screen is pictured at the first pick that offers it,
   // where every pool (level 4) or epic and patron pool (level 35) is still open
   await me.newBuild(build, 'respec');
   const kinds = ['pool', 'Epic'];
   for (const step of respecSteps(levelSteps(gd.core), RESPEC_TO)) {
-    for (const pick of step.picks) {
+    for (const pickIndex of step.picks) {
       // phones: the way in is on the Pools tab
       if (me.phone) await me.press(me.id('tab:Pools'));
       const kind = kinds[0]!;
@@ -503,7 +503,7 @@ test('Choose a Pool Power Set and Choose an Epic Power Set', async ({ page }, in
         kinds.shift();
         if (!kinds.length) return;
       }
-      await me.choosePower(build, build.picks[pick]!.power);
+      await me.choosePower(build, build.picks[pickIndex]!.power);
       await me.press(me.button(me.next));
       await expect(me.button(me.next)).toHaveCount(0);
     }
@@ -513,7 +513,7 @@ test('Choose a Pool Power Set and Choose an Epic Power Set', async ({ page }, in
 
 test("the totals' Pets and Minions and a pet's pane", async ({ page }, info) => {
   const me = new Player(page, info.project.name === 'phone');
-  await openBuild(me, link(PETS));
+  await openBuild(me, shareLink(PETS));
   // the desktop overview shows its totals beside the powers; a phone keeps them on a tab
   if (me.phone) await me.press(me.id(`tab:${TOTALS_TAB}`));
   // the section is folded until its heading is pressed; the pets arrive with the version's pets file
@@ -524,13 +524,13 @@ test("the totals' Pets and Minions and a pet's pane", async ({ page }, info) => 
   await expect(pet).toBeVisible();
   await shot(page, 'pets');
   await me.press(pet);
-  await expect(me.id('pet-pane')).toBeVisible();
+  await expect(me.id('pet-panel')).toBeVisible();
   await shot(page, 'pet-pane');
 });
 
 test('a Thunderspy build: the overview, the picker and a power reopened', async ({ page }, info) => {
   const me = new Player(page, info.project.name === 'phone');
-  await openBuild(me, link(THUNDERSPY, 'thunderspy'));
+  await openBuild(me, shareLink(THUNDERSPY, 'thunderspy'));
   expect((await me.build()).server).toBe('thunderspy');
   await shotEach(me, 'thunderspy-overview', [...POWER_TABS, TOTALS_TAB]);
   if (me.phone) await me.press(me.id(`tab:${POWER_TABS[0]}`));

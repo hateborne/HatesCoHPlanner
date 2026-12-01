@@ -15,7 +15,7 @@ export interface Rect {
  * Phone layout bands on the phone stage (PHONE_W wide, as tall as the phone): the title bar and
  * menu button, the top-right label, the tab rows, one panel, and Back / Next over the footer line.
  */
-export interface PhoneGeom {
+export interface PhoneGeometry {
   w: number; // stage size
   h: number;
   titleY: number; // the title bar's center (drawMenuTitle at 30 virtual px)
@@ -56,7 +56,7 @@ export const PHONE_NEXT_X = 46;
  * @param label Leave room for a top-right label line (LEVEL N) above the tabs.
  * @return The bands.
  */
-export function phoneGeom(stage: { w: number; h: number }, label = true): PhoneGeom {
+export function phoneGeometry(stage: { w: number; h: number }, label = true): PhoneGeometry {
   const vy = stage.h / 768;
   const line = Math.round(39 * vy);
   // Back / Next centered in the black tray between the backdrop's bottom frame line and the
@@ -81,12 +81,12 @@ export const PHONE_MENU_BUTTON = { right: 6, w: 58, bar: 6, pitch: 12, pad: 9 };
 const TOP_ROW_ABOVE_LINE = 28;
 
 /** @return The center y of the top row's controls, clear of the backdrop's frame line. */
-export function phoneTopRowY(g: PhoneGeom): number {
+export function phoneTopRowY(g: PhoneGeometry): number {
   return g.line - TOP_ROW_ABOVE_LINE;
 }
 
 /** @return The menu button's box: its three bars centered on the top row. */
-export function phoneMenuButton(g: PhoneGeom): Rect {
+export function phoneMenuButton(g: PhoneGeometry): Rect {
   const b = PHONE_MENU_BUTTON;
   const h = 3 * b.bar + 2 * (b.pitch - b.bar) + 2 * b.pad;
   return { x: g.w - b.right - b.w, y: phoneTopRowY(g) - h / 2, w: b.w, h };
@@ -213,7 +213,7 @@ export function PhoneTabStrip({
  * @param below Height of what sits between the panel and Back / Next.
  * @return The panel's frame.
  */
-export function phonePanel(g: PhoneGeom, below: number): Rect {
+export function phonePanel(g: PhoneGeometry, below: number): Rect {
   const top = g.tabsY + PHONE_TAB_ROW / 2 + 4;
   return { x: PHONE_PAD, y: top, w: g.w - 2 * PHONE_PAD, h: g.navTop - 8 - below - top };
 }
@@ -226,7 +226,7 @@ export function phonePanel(g: PhoneGeom, below: number): Rect {
  * @param above Height kept clear between the box and Back / Next.
  * @return The box.
  */
-export function phoneDescription(g: PhoneGeom, above = 0): Rect {
+export function phoneDescription(g: PhoneGeometry, above = 0): Rect {
   const x = 50;
   return { x, y: g.navTop - 8 - above - PHONE_DESCRIPTION_H, w: g.w - x - PHONE_PAD, h: PHONE_DESCRIPTION_H };
 }
@@ -271,7 +271,7 @@ export function PhoneTabs({
   testId?: string;
 }) {
   const stage = useStage();
-  const y0 = y ?? phoneGeom(stage).tabsY;
+  const y0 = y ?? phoneGeometry(stage).tabsY;
   const rowW = width ?? stage.w - 2 * PHONE_PAD;
   const perRow = Math.min(3, labels.length);
   const cell = rowW / perRow;

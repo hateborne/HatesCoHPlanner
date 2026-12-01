@@ -43,7 +43,7 @@ test('phone: slotted bonuses, the scrolling categories and the long presses in t
   const me = new Player(page, true);
   await page.goto('./Homecoming/');
   await me.importBuild(readFileSync(join('tests', 'fixtures', 'builds', FILE), 'utf-8'));
-  const tip = page.getByRole('tooltip');
+  const tooltip = page.getByRole('tooltip');
 
   // a slotted power's info: the detailed numbers, with a bonus beside those its enhancements change;
   // a power with two slots at least, for the picker below
@@ -51,10 +51,10 @@ test('phone: slotted bonuses, the scrolling categories and the long presses in t
   const key = (await second.getAttribute('data-testid'))!.split(':').slice(1, 3).join(':');
   const ring = me.id(`ring:${key}:0`);
   await longPress(me.id(`bar:${key}`));
-  await expect(tip).toContainText('Power Type:');
-  await expect(me.id('tip:bonus').first()).toHaveText(/^\d+\.\d\d%$/);
+  await expect(tooltip).toContainText('Power Type:');
+  await expect(me.id('tooltip:bonus').first()).toHaveText(/^\d+\.\d\d%$/);
   await page.keyboard.press('Escape');
-  await expect(tip).toHaveCount(0);
+  await expect(tooltip).toHaveCount(0);
 
   // the picker: every category can be reached in the one row
   await ring.tap();
@@ -69,10 +69,10 @@ test('phone: slotted bonuses, the scrolling categories and the long presses in t
   // a set's name: its bonuses, closed again without closing the picker
   const set = page.locator('[data-testid^="pickerset:"]').first();
   await longPress(set);
-  await expect(tip).toContainText('Set Bonus:');
-  await expect(tip.locator('[data-bonus]').first()).toBeVisible();
+  await expect(tooltip).toContainText('Set Bonus:');
+  await expect(tooltip.locator('[data-bonus]').first()).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(tip).toHaveCount(0);
+  await expect(tooltip).toHaveCount(0);
   await expect(me.id('picker:place')).toBeVisible();
   await me.press(me.id('picker:cancel'));
 
@@ -97,5 +97,5 @@ test('phone: slotted bonuses, the scrolling categories and the long presses in t
 
   // the set's bonuses now count both chosen pieces: its two-piece bonus is newly earned
   await longPress(set);
-  await expect(tip.locator('[data-bonus="new"]').first()).toBeVisible();
+  await expect(tooltip.locator('[data-bonus="new"]').first()).toBeVisible();
 });

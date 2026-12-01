@@ -109,7 +109,7 @@ export interface Power {
   cat?: string; // the enhancement's category line (its Boosts.* set's short help: "Invention", ...)
 }
 
-export interface Powerset {
+export interface PowerSet {
   id: number;
   n: string;
   dn: string;

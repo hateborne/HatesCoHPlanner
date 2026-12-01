@@ -29,8 +29,8 @@ import {
   closeSetFinder,
   openSetFinder,
   startPickingPowers,
-  stopPickingPowers,
-  togglePickedPower,
+  stopChoosingPowers,
+  toggleChosenPower,
   useFinderOpen,
 } from '../src/state/finderopen.ts';
 import { computeTotals } from '../src/engine/totals.ts';
@@ -521,15 +521,15 @@ describe('finder: procs', () => {
     ).toEqual(['procLost']);
 
     // the proc swapped for a damage IO
-    const picks = build.picks.map((p) =>
-      p && p.power === scorch.power.id
+    const picks = build.picks.map((pick) =>
+      pick && pick.power === scorch.power.id
         ? {
-            ...p,
-            slots: p.slots.map((s, i) =>
-              i === 2 ? { level: s.level, enh: { boost: boost('Crafted_Damage'), ioLevel: 49 } } : s,
+            ...pick,
+            slots: pick.slots.map((slot, i) =>
+              i === 2 ? { level: slot.level, enh: { boost: boost('Crafted_Damage'), ioLevel: 49 } } : slot,
             ),
           }
-        : p,
+        : pick,
     );
     const d = buildDiff(gd, rules, { ...build, picks });
     const own = d.powers.find((x) => x.key === scorch.key)!;
@@ -539,10 +539,10 @@ describe('finder: procs', () => {
     expect(lost.before).toBeCloseTo(figures[0]!.damage, 6);
     expect(lost.after).toBe(0);
     // two of the same proc in the power are one row, worth twice as much
-    const twice = build.picks.map((p) =>
-      p && p.power === scorch.power.id
-        ? { ...p, slots: p.slots.map((s, i) => (i === 0 ? { level: s.level, enh: p.slots[2]!.enh } : s)) }
-        : p,
+    const twice = build.picks.map((pick) =>
+      pick && pick.power === scorch.power.id
+        ? { ...pick, slots: pick.slots.map((s, i) => (i === 0 ? { level: s.level, enh: pick.slots[2]!.enh } : s)) }
+        : pick,
     );
     const both = buildDiff(gd, rules, { ...build, picks: twice }).powers.find((x) => x.key === scorch.key)!;
     const doubled = both.gains.filter((r) => r.key.startsWith('proc:'));
@@ -654,19 +654,19 @@ describe('finder: picking powers on the overview', () => {
     const b = { key: 'pick:3', power: 12 };
     openSetFinder();
     startPickingPowers([a]);
-    expect(useFinderOpen.getState()).toMatchObject({ open: true, picking: true, picked: [a] });
-    togglePickedPower(b);
-    togglePickedPower(a);
-    expect(useFinderOpen.getState().picked).toEqual([b]);
+    expect(useFinderOpen.getState()).toMatchObject({ panelOpen: true, picking: true, chosenPowers: [a] });
+    toggleChosenPower(b);
+    toggleChosenPower(a);
+    expect(useFinderOpen.getState().chosenPowers).toEqual([b]);
     // the same key with another power is another pick
-    togglePickedPower({ key: 'pick:3', power: 99 });
-    expect(useFinderOpen.getState().picked).toHaveLength(2);
-    stopPickingPowers();
-    expect(useFinderOpen.getState()).toMatchObject({ open: true, picking: false });
-    expect(useFinderOpen.getState().picked).toHaveLength(2);
+    toggleChosenPower({ key: 'pick:3', power: 99 });
+    expect(useFinderOpen.getState().chosenPowers).toHaveLength(2);
+    stopChoosingPowers();
+    expect(useFinderOpen.getState()).toMatchObject({ panelOpen: true, picking: false });
+    expect(useFinderOpen.getState().chosenPowers).toHaveLength(2);
     startPickingPowers([]);
     closeSetFinder();
-    expect(useFinderOpen.getState()).toEqual({ open: false, picking: false, picked: [] });
+    expect(useFinderOpen.getState()).toEqual({ panelOpen: false, picking: false, chosenPowers: [] });
   });
 });
 

@@ -34,8 +34,8 @@ export function warningsOf(gd: GameData, scored: Scored, displaced: readonly Slo
   for (const n of scored.needs) out.push({ kind: 'needDropped', ...n });
   // a power slotted for less recharge is the player's choice, and its recharge time is in the gains and losses
   for (const c of scored.crippled) if (c.aspect !== 'recharge') out.push({ kind: 'crippled', ...c });
-  for (const s of displaced) {
-    const boost = s.enh ? gd.powerById.get(s.enh.boost) : undefined;
+  for (const slot of displaced) {
+    const boost = slot.enh ? gd.powerById.get(slot.enh.boost) : undefined;
     const kind = boost ? boostKind(gd, boost) : 'plain';
     if (boost && kind === 'global') out.push({ kind: 'globalLost', boost: boost.id });
     if (boost && kind === 'proc' && !isDamageProc(gd, boost)) out.push({ kind: 'procLost', boost: boost.id });

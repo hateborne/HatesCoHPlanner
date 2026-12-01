@@ -16,7 +16,7 @@ export const originSounds = (originData: Origin) => [...SELECT, `n_origin_${orig
 
 const ROW = 47;
 /** Height of the pane's contents from its top (last alignment bar plus a margin). */
-export const ORIGIN_PANE_H = 420 + 2 * ROW + 50;
+export const ORIGIN_PANEL_H = 420 + 2 * ROW + 50;
 
 /**
  * The Origin and Alignment column of the New Build screen: both headings and their bars, laid
@@ -24,7 +24,7 @@ export const ORIGIN_PANE_H = 420 + 2 * ROW + 50;
  * Origin / Alignment popout and in the phone menu.
  *
  * @param props.k Size of the bars and their spacing (1: the New Build screen's; the pane is
- *   ORIGIN_PANE_H * k tall).
+ *   ORIGIN_PANEL_H * k tall).
  * @param props.onDescription Called with an origin's help text while it is hovered (null on leave).
  */
 export function OriginAlignmentPanel(props: {
@@ -102,8 +102,8 @@ export async function changeOrigin(id: number): Promise<void> {
   const originIndex = gd.core.origins.findIndex((o) => o.id === id);
   const bound: { entry: BuildEntry; slot: number }[] = [];
   for (const entry of new BuildRules(gd, build).entries()) {
-    entry.slots.forEach((s, i) => {
-      const boost = s.enh ? gd.powerById.get(s.enh.boost) : undefined;
+    entry.slots.forEach((slot, i) => {
+      const boost = slot.enh ? gd.powerById.get(slot.enh.boost) : undefined;
       if (boost && !canSlot(gd, entry.power, boost, originIndex)) bound.push({ entry, slot: i });
     });
   }

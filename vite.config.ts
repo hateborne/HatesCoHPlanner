@@ -19,7 +19,8 @@ function serverPages(): Plugin {
     generateBundle(_, bundle) {
       const page = bundle['index.html'];
       if (!page || page.type !== 'asset') return this.error('index.html is missing from the build');
-      for (const s of SERVERS) this.emitFile({ type: 'asset', fileName: `${s.path}/index.html`, source: page.source });
+      for (const server of SERVERS)
+        this.emitFile({ type: 'asset', fileName: `${server.path}/index.html`, source: page.source });
     },
   };
 }

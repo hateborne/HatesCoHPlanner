@@ -80,8 +80,8 @@ function findAttribMod(power: Power, test: (attribMod: AttribMod) => boolean): A
 export function boostTypes(gd: GameData, power: Power): Set<string> {
   const out = new Set<string>();
   for (const allowed of power.ba ?? []) {
-    const n = allowed >= ORIGIN_COUNT ? gd.core.attribNames.Boost[allowed - ORIGIN_COUNT]?.n : undefined;
-    if (n) out.add(n);
+    const attribName = allowed >= ORIGIN_COUNT ? gd.core.attribNames.Boost[allowed - ORIGIN_COUNT]?.n : undefined;
+    if (attribName) out.add(attribName);
   }
   return out;
 }

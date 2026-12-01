@@ -52,10 +52,10 @@ function issueLine(gd: GameData, build: Build, i: Issue): string {
 }
 
 /** @return How an approximate version is made, for the note shown when a build opens on one. */
-function approxNote(v: GameVersion, gd: GameData, all: GameVersion[]): string {
+function approxNote(version: GameVersion, gd: GameData, all: GameVersion[]): string {
   const base = gd.core.manifest.approximate?.base;
   const baseLabel = all.find((x) => x.id === base)?.label ?? base ?? 'a later patch';
-  return `Opened on ${v.label}: power levels from MidsReborn's database for that patch, everything else from ${baseLabel}.`;
+  return `Opened on ${version.label}: power levels from MidsReborn's database for that patch, everything else from ${baseLabel}.`;
 }
 
 /**
@@ -111,7 +111,7 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
   }, []);
   if (!gd) return null;
   // the server shown (imports go to it) and the open build's own (exports are for it)
-  const shown = serverById(gd.server) ?? defaultServer();
+  const shown = serverById(gd.serverId) ?? defaultServer();
   const ofBuild = build ? (serverById(serverOf(build)) ?? defaultServer()) : shown;
   // what the import box takes on the shown server (Thunderspy has no Mids database and no /build_save)
   const takes = [
@@ -277,8 +277,8 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
         // server's its game version belongs to (Homecoming's for a code from before servers)
         const named = serverInLink(t, import.meta.env.BASE_URL, location.host);
         if (named.unknown) throw unknownServer(named.unknown);
-        const code = await decodeShare(m[1]!);
-        const linked = withServer(code, shareServer(named, code.dataVersion));
+        const decoded = await decodeShare(m[1]!);
+        const linked = withServer(decoded, shareServer(named, decoded.dataVersion));
         if (!(await replaceOk(linked.name))) return;
         await open(linked, []);
         return;
@@ -345,7 +345,7 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
     const store = useStore.getState();
     const tgd = versions ? await store.dataForVersion(versions.default) : gd;
     const imp = readBuildTxt(tgd, t);
-    const picked = await store.askChoices({
+    const chosen = await store.askChoices({
       title: 'Import a /build_save file',
       text: `${imp.summary}.\nThe file doesn't record the alignment, or the level each enhancement slot was added at.`,
       okLabel: 'Import',
@@ -361,11 +361,11 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
         },
       ],
     });
-    if (!picked) {
+    if (!chosen) {
       say('Import cancelled.');
       return;
     }
-    const imported = finishBuildTxt(tgd, imp, { alignment: toAlignment(picked[0]), respec: picked[1] !== 'leveling' });
+    const imported = finishBuildTxt(tgd, imp, { alignment: toAlignment(chosen[0]), respec: chosen[1] !== 'leveling' });
     if (!(await replaceOk(imported.name))) return;
     await open(imported, imp.warnings);
   };
@@ -475,8 +475,8 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
                         onClick={() =>
                           void buildData()
                             .then(async ({ bgd, map }) => {
-                              const { text: code, warnings } = await buildToMxDz(bgd, map, build);
-                              await copy(code, 'Legacy Mids (MxDz) code');
+                              const { text: midsCode, warnings } = await buildToMxDz(bgd, map, build);
+                              await copy(midsCode, 'Legacy Mids (MxDz) code');
                               setStatus((s) => [...s, MIDS_BEST_EFFORT, ...warnings.map((w) => `Warning: ${w}`)]);
                             })
                             .catch(midsFailed)
@@ -593,7 +593,7 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
                     {s.name}{' '}
                     <span style={{ color: '#8fa1b8', fontSize: 14 }}>
                       (
-                      {serverOf(s.build) === gd.server
+                      {serverOf(s.build) === gd.serverId
                         ? gd.archetypeById.get(s.at)?.dn
                         : (serverById(serverOf(s.build))?.label ?? serverOf(s.build))}
                       , {new Date(s.saved).toLocaleString()})

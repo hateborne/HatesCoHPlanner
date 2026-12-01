@@ -120,7 +120,7 @@ describe('the interface sounds', () => {
         .map((f) => f.slice(0, -4))
         .sort(),
     );
-    for (const n of sound.UI_SOUNDS) expect(existsSync(join(SOUNDS, `${n}.ogg`)), n).toBe(true);
+    for (const soundName of sound.UI_SOUNDS) expect(existsSync(join(SOUNDS, `${soundName}.ogg`)), soundName).toBe(true);
   });
 
   it('are not downloaded while Sound is off', async () => {
@@ -217,7 +217,7 @@ describe('what starts the fetching', () => {
 
   it('is the Sound switch: nothing before it, everything after', async () => {
     const { sound, useStore, asked } = await page({}, { browser: true });
-    useStore.setState({ view: 'setup' }); // the page is up, Sound off as on a first visit
+    useStore.setState({ screenId: 'setup' }); // the page is up, Sound off as on a first visit
     await settled();
     expect(asked).toEqual([]);
     useStore.getState().setMusicOn(true); // Music alone fetches no interface sound
@@ -230,26 +230,26 @@ describe('what starts the fetching', () => {
 
   it('is the page coming up, for a visitor who left Sound on: not the loading or error screen', async () => {
     const { sound, useStore, asked } = await page({ 'hcp.muted': '0' }, { browser: true });
-    expect(useStore.getState().view).toBe('loading');
-    useStore.setState({ confirm: null }); // any other change while it loads
-    useStore.setState({ view: 'error' });
+    expect(useStore.getState().screenId).toBe('loading');
+    useStore.setState({ confirmDialog: null }); // any other change while it loads
+    useStore.setState({ screenId: 'error' });
     await settled();
     expect(asked).toEqual([]);
-    useStore.setState({ view: 'loading' }); // Try again
+    useStore.setState({ screenId: 'loading' }); // Try again
     await settled();
     expect(asked).toEqual([]);
-    useStore.setState({ view: 'setup' });
+    useStore.setState({ screenId: 'setup' });
     await settled();
     expect(asked.length).toBe(sound.UI_SOUNDS.length);
-    useStore.setState({ view: 'overview' }); // moving between screens fetches nothing more
+    useStore.setState({ screenId: 'overview' }); // moving between screens fetches nothing more
     await settled();
     expect(asked.length).toBe(sound.UI_SOUNDS.length);
   });
 
   it('is nothing at all for a visitor who left Sound off', async () => {
     const { useStore, asked } = await page({ 'hcp.muted': '1', 'hcp.music': '0' }, { browser: true });
-    useStore.setState({ view: 'setup' });
-    useStore.setState({ view: 'overview' });
+    useStore.setState({ screenId: 'setup' });
+    useStore.setState({ screenId: 'overview' });
     await settled();
     expect(asked).toEqual([]);
   });

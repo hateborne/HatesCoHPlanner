@@ -11,15 +11,15 @@ import {
 import { useShallow } from 'zustand/react/shallow';
 import type { GameData } from '../../data/gamedata.ts';
 import { DEFAULT_SERVER } from '../../data/servers.ts';
-import type { Power, Powerset } from '../../data/types.ts';
+import type { Power, PowerSet } from '../../data/types.ts';
 import type { Build } from '../../engine/build.ts';
 import { boostPog, enhLevelLabel } from '../../engine/enhance.ts';
 import { setEnh, setExclusive, setOn, setPetOn } from '../../engine/actions.ts';
 import { BuildRules, buildPairProblem, type BuildEntry } from '../../engine/rules.ts';
 import type { LevelStep } from '../../engine/schedule.ts';
 import { computeTotals, defaultOn, defaultsOf, exclusiveGroups } from '../../engine/totals.ts';
-import { openSetFinder, togglePickedPower, useFinderOpen } from '../../state/finderopen.ts';
-import { respecUnfinished, useStore, useTipLevel } from '../../state/store.ts';
+import { openSetFinder, toggleChosenPower, useFinderOpen } from '../../state/finderopen.ts';
+import { respecUnfinished, useStore, useTooltipLevel } from '../../state/store.ts';
 import { CheckBar, OnSwitch } from '../components/CheckBar.tsx';
 import { FINDER_NAME, FinderIcon } from '../components/FinderIcon.tsx';
 import { SET_FINDER } from '../flags.ts';
@@ -28,7 +28,7 @@ import {
   MenuFrame,
   NextButton,
   PHONE_LEVEL_SCALE,
-  SetFrame,
+  PowerSetFrame,
   SetTitle,
   SlotRing,
   TitleBar,
@@ -40,17 +40,17 @@ import { GameText } from '../components/GameText.tsx';
 import { PatchNotesBar, PatchNotesBox, patchNotesHeight } from '../components/PatchNotes.tsx';
 import {
   PHONE_SET_GAP,
-  phoneGeom,
+  phoneGeometry,
   phoneMenuButton,
   phonePanel,
   PhoneTabs,
   phoneTopRowY,
 } from '../components/Phone.tsx';
-import { PhoneTipLayer } from '../components/PhoneTip.tsx';
-import { changeOrigin, ORIGIN_PANE_H, OriginAlignmentPanel } from '../components/OriginAlignment.tsx';
-import { DescriptionTooltip, EnhTip, SlotTip, usePointer, useShiftHint } from '../components/PowerTip.tsx';
+import { PhoneTooltipLayer } from '../components/PhoneTooltip.tsx';
+import { changeOrigin, ORIGIN_PANEL_H, OriginAlignmentPanel } from '../components/OriginAlignment.tsx';
+import { DescriptionTooltip, EnhTooltip, SlotTooltip, usePointer, useShiftHint } from '../components/PowerTooltip.tsx';
 import { LockFlash } from '../components/LockFlash.tsx';
-import { PetPaneLayer, usePetCards } from '../components/PetCard.tsx';
+import { PetPanelLayer, usePetCards } from '../components/PetCard.tsx';
 import { petPowerDefault } from '../../engine/pettotals.ts';
 import { AdvancedInfo } from '../components/PowerInfoView.tsx';
 import { useStage } from '../components/Stage.tsx';
@@ -59,7 +59,7 @@ import { S, snap, SX, SY, TOP_LABEL_RIGHT, vs, vx, vy } from '../skin/metrics.ts
 import { icon, type Skin } from '../skin/skin.ts';
 import { play } from '../sound.ts';
 import { EnhancementPicker } from './EnhancementPicker.tsx';
-import { pickBox } from './finderPick.ts';
+import { chooseBox } from './finderchoose.ts';
 import { useCopyHoveredSlot } from '../copyenh.ts';
 import { useEscape } from '../escape.ts';
 import { clearHover, useFreshHover, useHover } from '../hover.ts';
@@ -123,19 +123,19 @@ const PICK_OK = '[data-testid^="bar:"], [data-testid="tabs"]';
  * @param props.on Whether powers are being picked.
  */
 function PickGuard({ on, children }: { on: boolean; children: ReactNode }) {
-  const stop = (e: SyntheticEvent) => {
+  const stopEvent = (e: SyntheticEvent) => {
     if (!on || (e.target as Element).closest(PICK_OK)) return;
     e.stopPropagation();
     e.preventDefault();
   };
   // Enter and Space press what a click would (pressKeys); Tab and Escape pass
-  const keys = (e: KeyboardEvent) => (e.key === 'Enter' || e.key === ' ' ? stop(e) : undefined);
+  const keys = (e: KeyboardEvent) => (e.key === 'Enter' || e.key === ' ' ? stopEvent(e) : undefined);
   return (
     <div
       className={on ? 'pick-guard' : undefined}
       style={{ display: 'contents' }}
-      onClickCapture={stop}
-      onContextMenuCapture={stop}
+      onClickCapture={stopEvent}
+      onContextMenuCapture={stopEvent}
       onKeyDownCapture={keys}
     >
       {children}
@@ -169,17 +169,17 @@ function LevelLog({
   entries: BuildEntry[];
 }) {
   const { editPick, editSlots } = useStore(useShallow((s) => ({ editPick: s.editPick, editSlots: s.editSlots })));
-  const [open, setOpen] = useState(false);
-  useEscape(() => setOpen(false), open);
+  const [logOpen, setLogOpen] = useState(false);
+  useEscape(() => setLogOpen(false), logOpen);
   const stage = useStage();
-  const g = phoneGeom(stage, false);
+  const g = phoneGeometry(stage, false);
   const button = phoneMenuButton(g);
   const scale = LOG_BUTTON_SCALE;
   const end = build.endLevel ?? 49;
-  const paneTop = g.line + 6;
-  const paneW = stage.w - 16;
+  const panelTop = g.line + 6;
+  const panelW = stage.w - 16;
   const swap = (k: number) => {
-    setOpen(false);
+    setLogOpen(false);
     editPick(k);
   };
   const rows: ReactElement[] = [];
@@ -190,16 +190,16 @@ function LevelLog({
     rows.push(<SetTitle key={`h${step.level}`} skin={skin} x={16} y={y} size={18} text={`Level ${step.level + 1}`} />);
     y += 32;
     for (const k of step.picks) {
-      const pk = build.picks[k];
-      if (pk) {
-        const power = gd.power(pk.power);
+      const pick = build.picks[k];
+      if (pick) {
+        const power = gd.power(pick.power);
         rows.push(
           <CheckBar
             key={`p${k}`}
             skin={skin}
             x={56}
             y={y + ROW / 2 - 6}
-            w={paneW - 100}
+            w={panelW - 100}
             icon={icon('powers', power.icon || 'power_missing')}
             text={power.dn}
             state="standard"
@@ -217,7 +217,7 @@ function LevelLog({
             style={{
               left: 30,
               top: y,
-              width: paneW - 60,
+              width: panelW - 60,
               height: 34,
               lineHeight: '34px',
               fontSize: 19,
@@ -234,13 +234,13 @@ function LevelLog({
     if (step.slots > 0) {
       const placed = new Map<string, number>();
       for (const entry of entries)
-        for (const sl of entry.slots.slice(1))
-          if (sl.level === step.level) placed.set(entry.power.dn, (placed.get(entry.power.dn) ?? 0) + 1);
+        for (const slot of entry.slots.slice(1))
+          if (slot.level === step.level) placed.set(entry.power.dn, (placed.get(entry.power.dn) ?? 0) + 1);
       const left = step.slots - [...placed.values()].reduce((a, b) => a + b, 0);
       const lines = [...placed].map(([n, c]) => ({ text: `${n} +${c}`, red: false }));
       if (left > 0) lines.push({ text: `${left} slot${left > 1 ? 's' : ''} to place`, red: true });
       const reopen = () => {
-        setOpen(false);
+        setLogOpen(false);
         editSlots(step.level);
       };
       rows.push(
@@ -252,7 +252,7 @@ function LevelLog({
           style={{
             left: 30,
             top: y,
-            width: paneW - 60,
+            width: panelW - 60,
             fontSize: 19,
             lineHeight: `${LINE}px`,
             color: '#cfe8ff',
@@ -270,8 +270,8 @@ function LevelLog({
     }
     y += 10;
   }
-  const paneH = Math.min(y + 8, stage.h - paneTop - 50);
-  const toggle = () => setOpen(!open);
+  const panelH = Math.min(y + 8, stage.h - panelTop - 50);
+  const toggle = () => setLogOpen(!logOpen);
   return (
     <>
       <CheckBar
@@ -283,21 +283,24 @@ function LevelLog({
         scale={scale}
         noBox
         text={`1 - ${end + 1}`}
-        state={open ? 'selected' : 'standard'}
+        state={logOpen ? 'selected' : 'standard'}
         onClick={toggle}
       />
-      {open ? (
+      {logOpen ? (
         <>
           <div
             {...POPUP_LAYER}
             className="abs"
             style={{ left: 0, top: 0, width: stage.w, height: stage.h, zIndex: 70 }}
-            onClick={() => setOpen(false)}
+            onClick={() => setLogOpen(false)}
           />
           {/* on whole device pixels, so the bars inside tile without seams */}
-          <div className="abs" style={{ left: snap(8), top: snap(paneTop), width: paneW, height: paneH, zIndex: 71 }}>
-            <MenuFrame x={0} y={0} w={paneW} h={paneH} skin={skin} style={{ background: skin.panel }} />
-            <div className="abs scroll-y" style={{ left: 0, top: 0, width: paneW, height: paneH }}>
+          <div
+            className="abs"
+            style={{ left: snap(8), top: snap(panelTop), width: panelW, height: panelH, zIndex: 71 }}
+          >
+            <MenuFrame x={0} y={0} w={panelW} h={panelH} skin={skin} style={{ background: skin.panel }} />
+            <div className="abs scroll-y" style={{ left: 0, top: 0, width: panelW, height: panelH }}>
               <div style={{ position: 'relative', height: y + 8 }}>{rows}</div>
             </div>
           </div>
@@ -308,13 +311,13 @@ function LevelLog({
 }
 
 interface Group {
-  set: Powerset | null;
+  powerSet: PowerSet | null;
   title: string;
   entries: BuildEntry[];
 }
 
 /** One panel's row geometry, in px relative to its scroll viewport (as AddEnhancementSlot's). */
-interface Geom {
+interface OverviewGeometry {
   barCx: number;
   barW: number;
   ringX: number;
@@ -334,7 +337,7 @@ interface Geom {
  * @param unit Virtual-y to stage px for the in-row offsets.
  * @param phone Finger-sized rings and switches, with the first ring as clear of the icon as on the desktop.
  */
-function geom(width: number, unit: number, phone = false): Geom {
+function overviewGeometry(width: number, unit: number, phone = false): OverviewGeometry {
   const barCx = 62; // the level tag sits in the margin left of the icon
   const sw = phone ? PHONE_SWITCH : SWITCH;
   const barW = width - barCx - 2 * sw - 6;
@@ -429,7 +432,7 @@ function LevelOrb({
 }
 
 /** The power / enhancement hover boxes; the only part of the overview that follows the pointer. */
-function OverviewTips({
+function OverviewTooltips({
   gd,
   skin,
   build,
@@ -442,36 +445,45 @@ function OverviewTips({
   rules: BuildRules;
   end: number;
 }) {
-  const { tip, ringTip } = useHover(useShallow((h) => ({ tip: h.tip, ringTip: h.ringTip })));
-  const tipLevel = useTipLevel();
+  const { tooltip, ringTooltip } = useHover(useShallow((h) => ({ tooltip: h.tooltip, ringTooltip: h.ringTooltip })));
+  const tooltipLevel = useTooltipLevel();
   const hint = useShiftHint();
   return (
     <>
-      {ringTip && tipLevel !== 'off' ? (
-        <EnhTip
-          key={`${ringTip.entry.key}:${ringTip.slot}`}
+      {ringTooltip && tooltipLevel !== 'off' ? (
+        <EnhTooltip
+          key={`${ringTooltip.entry.key}:${ringTooltip.slot}`}
           gd={gd}
           skin={skin}
           at={gd.archetype(build.at)}
-          slots={ringTip.entry.slots}
-          slot={ringTip.slot}
+          slots={ringTooltip.entry.slots}
+          slot={ringTooltip.slot}
           level={end}
-          x={ringTip.x}
-          y={ringTip.y}
+          x={ringTooltip.x}
+          y={ringTooltip.y}
         />
       ) : null}
-      {tip && tipLevel === 'basic' ? (
-        <DescriptionTooltip skin={skin} power={tip.entry.power} x={tip.x} y={tip.y} avoid={tip.anchor} hint={hint} />
+      {tooltip && tooltipLevel === 'basic' ? (
+        <DescriptionTooltip
+          skin={skin}
+          power={tooltip.entry.power}
+          x={tooltip.x}
+          y={tooltip.y}
+          avoid={tooltip.anchor}
+          hint={hint}
+        />
       ) : null}
-      {tip && tipLevel === 'advanced' ? (
-        <SlotTip
+      {tooltip && tooltipLevel === 'advanced' ? (
+        <SlotTooltip
           gd={gd}
           skin={skin}
-          power={tip.entry.power}
-          x={tip.x}
-          y={tip.y}
-          avoid={tip.anchor}
-          advanced={<AdvancedInfo gd={gd} at={gd.archetype(build.at)} entry={tip.entry} level={end} rules={rules} />}
+          power={tooltip.entry.power}
+          x={tooltip.x}
+          y={tooltip.y}
+          avoid={tooltip.anchor}
+          advanced={
+            <AdvancedInfo gd={gd} at={gd.archetype(build.at)} entry={tooltip.entry} level={end} rules={rules} />
+          }
         />
       ) : null}
     </>
@@ -537,10 +549,12 @@ export function Overview({ skin }: { skin: Skin }) {
   // the set finder is out of the way while its powers to consider are picked here: a bar's click
   // picks it, and nothing here changes the build meanwhile (a changed build would drop the finder's
   // kept swaps and results)
-  const { picking, picked } = useFinderOpen(useShallow((s) => ({ picking: s.picking, picked: s.picked })));
+  const { picking, chosenPowers } = useFinderOpen(
+    useShallow((s) => ({ picking: s.picking, chosenPowers: s.chosenPowers })),
+  );
   // the copy keys over a slotted enhancement copy its recipe and salvage (where the set finder shows:
   // this is a piece of its shopping list; not under the enhancement picker, nor while the finder's powers are picked)
-  useCopyHoveredSlot(gd ?? null, SET_FINDER && gd?.server === DEFAULT_SERVER && !opened && !picking);
+  useCopyHoveredSlot(gd ?? null, SET_FINDER && gd?.serverId === DEFAULT_SERVER && !opened && !picking);
   const stage = useStage();
   const { phone } = stage;
   const rules = useMemo(() => (gd && build ? new BuildRules(gd, build) : null), [gd, build]);
@@ -599,9 +613,9 @@ export function Overview({ skin }: { skin: Skin }) {
     const by = new Map<number, Group>();
     for (const entry of entries) {
       const ref = gd.setOfPower.get(entry.power.id);
-      if ((ref ? rules.column(ref.set) : 2) !== column) continue;
-      const id = ref?.set.id ?? -1;
-      const g = by.get(id) ?? { set: ref?.set ?? null, title: ref?.set.dn ?? 'Other', entries: [] };
+      if ((ref ? rules.column(ref.powerSet) : 2) !== column) continue;
+      const id = ref?.powerSet.id ?? -1;
+      const g = by.get(id) ?? { powerSet: ref?.powerSet ?? null, title: ref?.powerSet.dn ?? 'Other', entries: [] };
       g.entries.push(entry);
       by.set(id, g);
     }
@@ -612,18 +626,18 @@ export function Overview({ skin }: { skin: Skin }) {
     if (phone) return;
     useHover.setState((h) => ({
       blink: entry.source !== 'pick' ? h.blink : on ? entry.level : h.blink === entry.level ? null : h.blink,
-      tip: on
+      tooltip: on
         ? { entry, x: mouse.current.x, y: mouse.current.y, anchor }
-        : h.tip?.entry.key === entry.key
+        : h.tooltip?.entry.key === entry.key
           ? null
-          : h.tip,
+          : h.tooltip,
     }));
   };
 
   const renderPanel = (
     view: { left: number; top: number; width: number; height: number },
     bar: { x: number; top: number; height: number },
-    g: Geom,
+    g: OverviewGeometry,
     list: Group[],
     key: number,
   ) => {
@@ -638,7 +652,7 @@ export function Overview({ skin }: { skin: Skin }) {
       const boxAt = items.length;
       items.push(
         <GameText
-          key={`h${group.set?.id ?? 'x'}`}
+          key={`h${group.powerSet?.id ?? 'x'}`}
           font="title_12"
           scale={S}
           x={g.barCx + g.boxW / 2}
@@ -681,12 +695,12 @@ export function Overview({ skin }: { skin: Skin }) {
           rules.slottable(entry.power) &&
           entry.level <= rules.lastLevel() &&
           entry.slots.some((s) => s.level <= rules.lastLevel());
-        const isPicked = picking && picked.some((x) => x.key === entry.key && x.power === entry.power.id);
-        if (isPicked) {
+        const isChosen = picking && chosenPowers.some((x) => x.key === entry.key && x.power === entry.power.id);
+        if (isChosen) {
           items.push(
             <div
               key={`${entry.key}:picked`}
-              data-testid={`picked:${entry.key}`}
+              data-testid={`chosen:${entry.key}`}
               className="abs"
               style={{
                 left: g.barCx - 19 * S,
@@ -737,7 +751,7 @@ export function Overview({ skin }: { skin: Skin }) {
               picking
                 ? !pickable
                   ? 'Takes no sets'
-                  : isPicked
+                  : isChosen
                     ? 'Picked for the set finder: press to let it go'
                     : 'Press to pick it for the set finder'
                 : flagged.map((f) => f.message).join('\n') || undefined
@@ -745,7 +759,7 @@ export function Overview({ skin }: { skin: Skin }) {
             onClick={
               picking
                 ? pickable
-                  ? () => togglePickedPower({ key: entry.key, power: entry.power.id })
+                  ? () => toggleChosenPower({ key: entry.key, power: entry.power.id })
                   : () => flashLocked(entry.key, 'Takes No Sets')
                 : entry.pickIndex !== undefined
                   ? () => editPick(entry.pickIndex!)
@@ -874,16 +888,16 @@ export function Overview({ skin }: { skin: Skin }) {
             </div>,
           );
         }
-        entry.slots.forEach((s, i) => {
-          const boost = s.enh ? gd.powerById.get(s.enh.boost) : undefined;
+        entry.slots.forEach((slot, i) => {
+          const boost = slot.enh ? gd.powerById.get(slot.enh.boost) : undefined;
           // a slot placed at a level (or a pick's own first slot) belongs to that level's orb
-          const orbLevel = i > 0 || entry.source === 'pick' ? s.level : null;
+          const orbLevel = i > 0 || entry.source === 'pick' ? slot.level : null;
           if (i > 0) {
             // placed at the hovered orb's level: the ring lit half-white
             items.push(
               <OrbLight
                 key={`${entry.key}:${i}:light`}
-                level={s.level}
+                level={slot.level}
                 style={{
                   left: g.ringX + (i + 1) * g.ringStep - g.ring / 2,
                   top: y + g.ringDy - g.ring / 2,
@@ -906,21 +920,21 @@ export function Overview({ skin }: { skin: Skin }) {
               enhIcon={boost ? icon('enh', boost.icon) : undefined}
               frames={boost?.bf}
               pog={boost ? boostPog(gd, boost) : undefined}
-              level={boost && s.enh ? enhLevelLabel(gd, boost, s.enh, end) : undefined}
+              level={boost && slot.enh ? enhLevelLabel(gd, boost, slot.enh, end) : undefined}
               levelScale={g.phone ? PHONE_LEVEL_SCALE : undefined}
-              title={boost ? undefined : `Empty slot (level ${s.level + 1})`}
+              title={boost ? undefined : `Empty slot (level ${slot.level + 1})`}
               onHover={
                 phone
                   ? undefined
                   : (h) =>
                       useHover.setState((state) => ({
                         // the enhancement's tooltip (filled slots), and the orb of the slot's level blinks
-                        ringTip:
+                        ringTooltip:
                           h && boost
                             ? { entry, slot: i, x: mouse.current.x, y: mouse.current.y }
-                            : state.ringTip?.entry.key === entry.key && state.ringTip.slot === i
+                            : state.ringTooltip?.entry.key === entry.key && state.ringTooltip.slot === i
                               ? null
-                              : state.ringTip,
+                              : state.ringTooltip,
                         blink: h ? orbLevel : state.blink === orbLevel ? null : state.blink,
                       }))
               }
@@ -933,7 +947,7 @@ export function Overview({ skin }: { skin: Skin }) {
                           ? { kind: 'enh', entry, slot: i, ...pt }
                           : {
                               kind: 'text',
-                              text: `Empty slot (level ${s.level + 1}).\nTap it to choose an enhancement.`,
+                              text: `Empty slot (level ${slot.level + 1}).\nTap it to choose an enhancement.`,
                               ...pt,
                             },
                       })
@@ -943,7 +957,7 @@ export function Overview({ skin }: { skin: Skin }) {
                 boost && !picking
                   ? () => {
                       play('delete');
-                      useHover.setState({ ringTip: null });
+                      useHover.setState({ ringTooltip: null });
                       setBuild(setEnh(build, entry.key, i, undefined, entry.level));
                     }
                   : undefined
@@ -982,8 +996,8 @@ export function Overview({ skin }: { skin: Skin }) {
       items.splice(
         boxAt,
         0,
-        <SetFrame
-          key={`b${group.set?.id ?? 'x'}`}
+        <PowerSetFrame
+          key={`b${group.powerSet?.id ?? 'x'}`}
           skin={skin}
           x={g.barCx}
           y={top - 30 * u}
@@ -1016,7 +1030,7 @@ export function Overview({ skin }: { skin: Skin }) {
     renderPanel(
       { left: c.x + 2, top: TOP + 6, width: c.w - 4, height: H - 12 },
       { x: c.x + c.w, top: TOP + 18, height: H - 36 },
-      geom(c.w - 4, SY),
+      overviewGeometry(c.w - 4, SY),
       groups(c.column),
       c.column,
     );
@@ -1028,13 +1042,13 @@ export function Overview({ skin }: { skin: Skin }) {
       const names = s.picks
         .map((k) => build.picks[k])
         .filter((p) => !!p)
-        .map((p) => `${gd.setOfPower.get(p!.power)?.set.dn ?? ''}: ${gd.power(p!.power).dn}`);
+        .map((p) => `${gd.setOfPower.get(p!.power)?.powerSet.dn ?? ''}: ${gd.power(p!.power).dn}`);
       return names.length ? names.join('\n') : `Level ${s.level + 1}: choose a power`;
     }
     const placed = new Map<string, number>();
     for (const entry of entries)
-      for (const sl of entry.slots.slice(1))
-        if (sl.level === s.level) placed.set(entry.power.dn, (placed.get(entry.power.dn) ?? 0) + 1);
+      for (const slot of entry.slots.slice(1))
+        if (slot.level === s.level) placed.set(entry.power.dn, (placed.get(entry.power.dn) ?? 0) + 1);
     return placed.size
       ? [...placed].map(([n, c]) => `${n} +${c} slot${c > 1 ? 's' : ''}`).join('\n')
       : `Level ${s.level + 1}: ${s.slots} enhancement slots`;
@@ -1047,15 +1061,15 @@ export function Overview({ skin }: { skin: Skin }) {
       // the powers picked here (level 1's two overlap), else the slots the level adds
       // (a pick not made yet keeps its place as an empty red circle)
       const icons = s.picks.map((k) => {
-        const p = build.picks[k];
-        return p ? gd.power(p.power).icon || 'power_missing' : null;
+        const pick = build.picks[k];
+        return pick ? gd.power(pick.power).icon || 'power_missing' : null;
       });
       // the icons fill the whole orb (its 2px ring is hidden under them)
       const inner = size;
       const one = icons.length > 1 ? Math.round(inner * 0.72) : inner;
       const bare = icons.some((n) => n);
       const face = bare ? (
-        icons.map((n, j) => {
+        icons.map((iconName, j) => {
           const iconPlace: CSSProperties = {
             position: 'absolute',
             left: (j ? inner - one : 0) - 2,
@@ -1065,8 +1079,8 @@ export function Overview({ skin }: { skin: Skin }) {
             borderRadius: '50%',
             zIndex: 1 - j,
           };
-          return n ? (
-            <img key={j} src={icon('powers', n)} alt="" draggable={false} style={iconPlace} />
+          return iconName ? (
+            <img key={j} src={icon('powers', iconName)} alt="" draggable={false} style={iconPlace} />
           ) : (
             <div
               key={j}
@@ -1127,7 +1141,7 @@ export function Overview({ skin }: { skin: Skin }) {
   const topButtons = (cx: number, cy: number, w: number, h: number) => {
     const oaX = oaCenter(cx, w);
     const PW = 470; // the pane at full size, drawn at POP scale
-    const PH = ORIGIN_PANE_H;
+    const PH = ORIGIN_PANEL_H;
     const POP = 0.75;
     return (
       <>
@@ -1199,10 +1213,10 @@ export function Overview({ skin }: { skin: Skin }) {
       checkPlace={(placed) => {
         // the build with every piece in, each piece judged in its slot as the game would (enhRefusal)
         const after = placed.reduce((b, x) => setEnh(b, picker.entry.key, x.slot, x.enh, picker.entry.level), build);
-        const r = new BuildRules(gd, after);
-        const entry = r.entries().find((x) => x.key === picker.entry.key);
+        const rules = new BuildRules(gd, after);
+        const entry = rules.entries().find((x) => x.key === picker.entry.key);
         for (const x of placed) {
-          const why = entry && x.enh ? r.enhRefusal(entry, x.slot, x.enh) : null;
+          const why = entry && x.enh ? rules.enhRefusal(entry, x.slot, x.enh) : null;
           if (why) return `${gd.power(x.enh!.boost).dn} (slot ${x.slot + 1}): ${why}`;
         }
         return null;
@@ -1219,7 +1233,7 @@ export function Overview({ skin }: { skin: Skin }) {
     // no archetype label on a phone (it is in the menu pane): the tabs go right under the title;
     // the level log replaces the orb strip and Continue sits in the menu, so the panel runs down
     // to Back / Next
-    const pg = phoneGeom(stage, false);
+    const pg = phoneGeometry(stage, false);
     const P = phonePanel(pg, notes ? NOTES_BAR : 0);
     return (
       <PickGuard on={picking}>
@@ -1243,7 +1257,7 @@ export function Overview({ skin }: { skin: Skin }) {
           renderPanel(
             { left: P.x + 2, top: P.y + 6, width: P.w - 4, height: P.h - 12 },
             { x: P.x + P.w, top: P.y + 18, height: P.h - 36 },
-            geom(P.w - 4, S, true),
+            overviewGeometry(P.w - 4, S, true),
             groups(COLUMNS[tab]!.column),
             tab,
           )
@@ -1269,15 +1283,16 @@ export function Overview({ skin }: { skin: Skin }) {
         <NextButton skin={skin} direction="left" text="New Build" onClick={toSetup} />
         <NextButton skin={skin} direction="right" text="Save / Share" onClick={() => setMenu(true)} />
         {picker_}
-        <PetPaneLayer gd={gd} skin={skin} entries={pets} build={build} onSwitch={switchPet} />
-        <PhoneTipLayer gd={gd} skin={skin} at={gd.archetype(build.at)} level={end} rules={rules} />
+        <PetPanelLayer gd={gd} skin={skin} entries={pets} build={build} onSwitch={switchPet} />
+        <PhoneTooltipLayer gd={gd} skin={skin} at={gd.archetype(build.at)} level={end} rules={rules} />
       </PickGuard>
     );
   }
 
   // the name stops just short of the Origin / Alignment button (two half-size lines past it), or of
   // the set finder's box over it while its powers are picked
-  const titleEnd = Math.min(oaCenter(stage.w / 2, OA_W) - OA_W / 2, picking ? pickBox(stage).x : Infinity) - TITLE_GAP;
+  const titleEnd =
+    Math.min(oaCenter(stage.w / 2, OA_W) - OA_W / 2, picking ? chooseBox(stage).x : Infinity) - TITLE_GAP;
   return (
     <PickGuard on={picking}>
       <TitleBar skin={skin} text={title} limit={titleEnd} edit={rename} alt={pairInvalid ? INVALID_TITLE : undefined} />
@@ -1291,7 +1306,7 @@ export function Overview({ skin }: { skin: Skin }) {
         text={who}
       />
       {/* the set finder's button, right of the origin and archetype (Homecoming builds; see flags.ts) */}
-      {SET_FINDER && gd.server === DEFAULT_SERVER ? (
+      {SET_FINDER && gd.serverId === DEFAULT_SERVER ? (
         <button
           data-testid="finder:open"
           className="info-button"
@@ -1336,8 +1351,8 @@ export function Overview({ skin }: { skin: Skin }) {
       >
         <TotalsPanel gd={gd} totals={totals} width={420} pets={pets} />
       </GameScroll>
-      <OverviewTips gd={gd} skin={skin} build={build} rules={rules} end={end} />
-      <PetPaneLayer gd={gd} skin={skin} entries={pets} build={build} onSwitch={switchPet} />
+      <OverviewTooltips gd={gd} skin={skin} build={build} rules={rules} end={end} />
+      <PetPanelLayer gd={gd} skin={skin} entries={pets} build={build} onSwitch={switchPet} />
       <NextButton skin={skin} direction="left" text="New Build" onClick={toSetup} />
       <NextButton skin={skin} direction="right" text="Save / Share" onClick={() => setMenu(true)} />
       {picker_}

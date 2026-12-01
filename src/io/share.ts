@@ -44,9 +44,9 @@ function count(r: ByteReader, max: number): number {
 
 function writeSlots(w: ByteWriter, slots: Slot[]): void {
   w.varint(slots.length);
-  for (const s of slots) {
-    w.u8(s.level);
-    const enh = s.enh;
+  for (const slot of slots) {
+    w.u8(slot.level);
+    const enh = slot.enh;
     w.varint(enh ? enh.boost : 0);
     if (!enh) continue;
     const flags = (enh.ioLevel !== undefined ? 1 : 0) | (enh.rel ? 2 : 0) | (enh.boosters ? 4 : 0);
@@ -96,12 +96,12 @@ export async function encodeShare(build: Build): Promise<string> {
   w.netString(build.name);
   w.varint(build.exemplar === undefined ? 0 : build.exemplar + 1);
   w.varint(build.picks.length);
-  for (const p of build.picks) {
-    w.varint(p ? p.power : 0);
-    if (!p) continue;
-    w.u8(p.level);
-    w.u8(onCode(p.on));
-    writeSlots(w, p.slots);
+  for (const pick of build.picks) {
+    w.varint(pick ? pick.power : 0);
+    if (!pick) continue;
+    w.u8(pick.level);
+    w.u8(onCode(pick.on));
+    writeSlots(w, pick.slots);
   }
   const grants = Object.entries(build.granted).filter(
     ([, granted]) => granted.slots.length || granted.on !== undefined,
@@ -130,13 +130,13 @@ export async function encodeShare(build: Build): Promise<string> {
 /**
  * Decode a share payload back into a build; dataVersion is the game version the link carries.
  *
- * @param payload The code after '#b='.
+ * @param shareCode The code after '#b='.
  * @return The build, not yet checked against its game data (checkBuild).
  * @raise ImportProblem when the link is damaged, cut short, or from a newer planner.
  */
-export async function decodeShare(payload: string): Promise<Build> {
+export async function decodeShare(shareCode: string): Promise<Build> {
   try {
-    return await readShare(payload);
+    return await readShare(shareCode);
   } catch (e) {
     if (e instanceof ImportProblem) throw e;
     // bad Base64, a stream that won't inflate (or inflates past IMPORT_LIMITS.inflated), bytes that run out
@@ -148,9 +148,9 @@ export async function decodeShare(payload: string): Promise<Build> {
   }
 }
 
-async function readShare(payload: string): Promise<Build> {
-  if (payload.length > LIMITS.payload) throw new RangeError(`link ${payload.length} characters long`);
-  const r = new ByteReader(await streamBytes(fromBase64Url(payload), 'deflate', false));
+async function readShare(shareCode: string): Promise<Build> {
+  if (shareCode.length > LIMITS.payload) throw new RangeError(`link ${shareCode.length} characters long`);
+  const r = new ByteReader(await streamBytes(fromBase64Url(shareCode), 'deflate', false));
   const formatVersion = r.u8();
   if (formatVersion !== VERSION)
     throw new ImportProblem(

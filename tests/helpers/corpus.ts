@@ -81,12 +81,12 @@ export function readCorpus<Variant>(file: string): Corpus<Variant> {
  * @param corpus Its content.
  */
 export function writeCorpus<Variant>(file: string, corpus: Corpus<Variant>): void {
-  const versions = Object.entries(corpus).map(([version, builds]) => {
+  const versions = Object.entries(corpus).map(([versionId, builds]) => {
     const names = Object.entries(builds).map(
       ([name, variants]) =>
         `  ${JSON.stringify(name)}: [\n${variants.map((variant) => `   ${JSON.stringify(variant)}`).join(',\n')}\n  ]`,
     );
-    return ` ${JSON.stringify(version)}: {\n${names.join(',\n')}\n }`;
+    return ` ${JSON.stringify(versionId)}: {\n${names.join(',\n')}\n }`;
   });
   const path = join(CORPUS_DIRECTORY, file);
   mkdirSync(dirname(path), { recursive: true });

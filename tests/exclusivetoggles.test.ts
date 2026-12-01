@@ -68,21 +68,21 @@ describe('toggles that switch each other off', () => {
 
 describe('emergency toggles', () => {
   it('finds the untouchable, intangible and self-only toggles from their effects', () => {
-    const is = (n: string) => isEmergencyToggle(gd, gd.power(pid(gd, n)));
-    for (const n of [
+    const is = (fullName: string) => isEmergencyToggle(gd, gd.power(pid(gd, fullName)));
+    for (const fullName of [
       'Tanker_Defense.Ice_Armor.Hibernate',
       'Pool.Invisibility.Phase_Shift',
       'Defender_Buff.Force_Field.Personal_Force_Field',
       'Warshade_Defensive.Umbral_Aura.Nebulous_Form',
     ])
-      expect(is(n), n).toBe(true);
-    for (const n of [
+      expect(is(fullName), fullName).toBe(true);
+    for (const fullName of [
       'Tanker_Defense.Invulnerability.Temp_Invulnerability',
       'Pool.Fighting.Weave',
       'Pool.Leaping.Combat_Jumping',
       NOVA,
     ])
-      expect(is(n), n).toBe(false);
+      expect(is(fullName), fullName).toBe(false);
   });
 
   it('leaves them out of the totals until switched on', () => {

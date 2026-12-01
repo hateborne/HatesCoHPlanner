@@ -182,8 +182,8 @@ The full map, file by file, is in `docs/architecture.md`.
 
 ```
 src/data/       game data loading, versions.ts, servers.ts (SERVERS), types.ts
-src/engine/     pure build rules: rules.ts (BuildRules), totals.ts, enhance.ts, setbonus.ts,
-                requires.ts (RPN), context.ts (its contexts), validate.ts (checkBuild), schedule.ts,
+src/engine/     pure build rules: rules.ts (BuildRules), totals.ts, enhance.ts, boostsetbonus.ts,
+                requirement.ts (RPN), context.ts (its contexts), validate.ts (checkBuild), schedule.ts,
                 actions.ts, migrate.ts,
                 petcards.ts and pettotals.ts (the totals' Pets and Minions rows and pet pane);
                 finder/ (the set finder's engine: ranked swaps of sets into existing slots)
@@ -346,7 +346,7 @@ it, and the full list of what counts: `docs/releases.md`.
   re-renders on every store change.
 - Don't put pointer-hover or per-frame state in a screen's own state. Use `useHover` and small
   subscribing components.
-- Reuse the game chrome components (`CheckBar`, `MenuFrame`, `SetFrame`, `SlotRing`,
+- Reuse the game chrome components (`CheckBar`, `MenuFrame`, `PowerSetFrame`, `SlotRing`,
   `NextButton`, `GameText`, `GameScroll`, ...) instead of new HTML styling.
 - Sizes and positions come from the client source through `metrics.ts`. Add a short comment
   naming the client function or file a number comes from.
@@ -433,7 +433,7 @@ it, and the full list of what counts: `docs/releases.md`.
 
 - Levels in data are 0-based (`Available[]`, schedules, `SpecializeAt`); the UI shows level + 1.
 - Requirement strings (`BuyRequires`, set requirements) are the engine's RPN expressions. Use
-  `src/engine/requires.ts`; don't re-implement them. Build the context they are read with from
+  `src/engine/requirement.ts`; don't re-implement them. Build the context they are read with from
   `src/engine/context.ts`, never by hand: a target is always given whole (`aimedAt`).
 - Auto-granted powers (Fitness, Brawl, Sprint, archetype inherents, Kheldian form attacks, Bio
   Armor adaptations, Dual Pistols ammo, ...) come from the data and `BuildRules.granted()`. They

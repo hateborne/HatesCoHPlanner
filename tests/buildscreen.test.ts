@@ -32,22 +32,22 @@ const PSI = 'Epic.Tank_Psionic_Mastery';
 const base = { 0: `${BIO}.Hardened_Carapace`, 1: 'Tanker_Melee.Battle_Axe.Gash', 4: `${BIO}.Evolution` };
 
 describe('epic pool unlocks (Epic ownPowerNum? N >)', () => {
-  const pickAt = (lvl: number) => P.indexOf(lvl - 1);
+  const pickAt = (level: number) => P.indexOf(level - 1);
   it('unlocks the third and fourth powers after one epic power', () => {
     expect(new BuildRules(gd, tanker(base)).powerOption(pid(gd, `${PSI}.Harmonic_Mind`), pickAt(38)).state).toBe(
       'unavailable',
     );
-    const r = new BuildRules(gd, tanker({ ...base, [pickAt(35)]: `${PSI}.Mesmerize` }));
-    expect(r.powerOption(pid(gd, `${PSI}.Harmonic_Mind`), pickAt(38)).state).toBe('available');
-    expect(r.powerOption(pid(gd, `${PSI}.Mental_Blast`), pickAt(41)).state).toBe('available');
-    expect(r.powerOption(pid(gd, `${PSI}.Psionic_Tornado`), pickAt(44)).state).toBe('unavailable');
+    const rules = new BuildRules(gd, tanker({ ...base, [pickAt(35)]: `${PSI}.Mesmerize` }));
+    expect(rules.powerOption(pid(gd, `${PSI}.Harmonic_Mind`), pickAt(38)).state).toBe('available');
+    expect(rules.powerOption(pid(gd, `${PSI}.Mental_Blast`), pickAt(41)).state).toBe('available');
+    expect(rules.powerOption(pid(gd, `${PSI}.Psionic_Tornado`), pickAt(44)).state).toBe('unavailable');
   });
   it('unlocks the fifth power after two epic powers', () => {
-    const r = new BuildRules(
+    const rules = new BuildRules(
       gd,
       tanker({ ...base, [pickAt(35)]: `${PSI}.Mesmerize`, [pickAt(38)]: `${PSI}.Dominate` }),
     );
-    expect(r.powerOption(pid(gd, `${PSI}.Psionic_Tornado`), pickAt(44)).state).toBe('available');
+    expect(rules.powerOption(pid(gd, `${PSI}.Psionic_Tornado`), pickAt(44)).state).toBe('available');
   });
 });
 
@@ -59,11 +59,11 @@ describe('granted powers', () => {
   });
   it('groups the Adaptations under Adaptation, all off until one is chosen', () => {
     const build = tanker(base);
-    const r = new BuildRules(gd, build);
-    const members = r.toggleGroups().get(pid(gd, `${BIO}.Evolution`))!;
+    const rules = new BuildRules(gd, build);
+    const members = rules.toggleGroups().get(pid(gd, `${BIO}.Evolution`))!;
     expect(members.map((m) => m.dn)).toEqual(['Efficient Adaptation', 'Defensive Adaptation', 'Offensive Adaptation']);
     expect(members.every((m) => !defaultOn(m))).toBe(true);
-    expect(computeTotals(gd, r, build).lines.get('dmg.00')?.sources ?? []).toEqual([]);
+    expect(computeTotals(gd, rules, build).lines.get('dmg.00')?.sources ?? []).toEqual([]);
     const defensive = pid(gd, `${BIO}.Defensive_Adaptation`);
     const withDefensive = setExclusive(
       build,
@@ -110,16 +110,16 @@ describe('builds planned short of 50', () => {
   });
   it('computes totals at the stop level', () => {
     const build = tanker(base);
-    const r = new BuildRules(gd, build);
-    expect(computeTotals(gd, r, { ...build, endLevel: 19 }).level).toBe(19);
-    expect(computeTotals(gd, r, build).level).toBe(49);
+    const rules = new BuildRules(gd, build);
+    expect(computeTotals(gd, rules, { ...build, endLevel: 19 }).level).toBe(19);
+    expect(computeTotals(gd, rules, build).level).toBe(49);
   });
 });
 
 describe('power tooltip slot details', () => {
   it('lists Crushing Field the way the game tooltip does', () => {
-    const set = gd.setsInCategory('Controller_Control').find((s) => s.dn === 'Gravity Control')!;
-    const power = set.p.map((id) => gd.power(id)).find((x) => x.dn === 'Crushing Field')!;
+    const powerSet = gd.setsInCategory('Controller_Control').find((s) => s.dn === 'Gravity Control')!;
+    const power = powerSet.p.map((id) => gd.power(id)).find((x) => x.dn === 'Crushing Field')!;
     expect(allowedTypes(gd, power)).toEqual([
       'Enhance Slow Movement',
       'Reduce Endurance Cost',
@@ -155,7 +155,7 @@ describe('totals sections', () => {
       'eJwdzMtOwkAAQNE71BmeIowUCgq0WCwVW-y6nX_T-Ds-EhUXJkYTF8b_MUaJojI5yV1eIQTSBe_egGKtRVT63mSlRbT1ucmHFpF61yI6L4ClESiBokKFGjXOCgfujERJGjRo0iTjxpRRZVq08FmQcWuqqCo-AQGLf9emjqrTocM-I0acFtvwm-_AW9jGaaPRvIa7sM5dlEuXLh4eIT95D6dHSMyF6aP6DBjYjc9LuAdf-RA1JCSyYi7NmNKYgOd0gppwYCVkPKVT5JRDK-ExnSFnxBxZD-kcOefYSrgyKazyE-APA8cpuQ';
     const build = await decodeShare(LINK);
     const totals = computeTotals(gd, new BuildRules(gd, build), build);
-    const g = totals.setGroups.find((x) => x.set.dn === 'Decimation')!;
+    const g = totals.setGroups.find((x) => x.boostSet.dn === 'Decimation')!;
     expect(g.counts).toEqual([6]);
     const figure = (label: string) => g.figures.find((s) => s.label === label)?.value ?? NaN;
     expect(figure('Energy (Res)')).toBeCloseTo(0.015, 6);

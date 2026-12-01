@@ -13,25 +13,25 @@ import { GameText } from '../components/GameText.tsx';
 import {
   PHONE_DESCRIPTION_H,
   phoneDescription,
-  phoneGeom,
+  phoneGeometry,
   phonePanel,
   PhoneTabs,
   type Rect,
 } from '../components/Phone.tsx';
-import { PhoneTipLayer } from '../components/PhoneTip.tsx';
-import { PickTip, pressPickTip } from '../components/PickTip.tsx';
-import { desktopColumn, PowerColumn, type ColumnGeom } from '../components/PowerColumn.tsx';
+import { PhoneTooltipLayer } from '../components/PhoneTooltip.tsx';
+import { PickTooltip, pressPickTooltip } from '../components/PickTooltip.tsx';
+import { desktopColumn, PowerColumn, type ColumnGeometry } from '../components/PowerColumn.tsx';
 import { useStage } from '../components/Stage.tsx';
 import { S, SY, TOP_LABEL_RIGHT, vx, vy } from '../skin/metrics.ts';
 import { icon, type Skin } from '../skin/skin.ts';
 
 /** The green description box: follows the hovered power (on phones, the chosen one when nothing is hovered). */
-function HoverDescription({ skin, fallback, box }: { skin: Skin; fallback: Power | null; box?: Rect }) {
+function HoverDescription({ skin, fallback, rect }: { skin: Skin; fallback: Power | null; rect?: Rect }) {
   const shown = useHover((h) => h.description?.power) ?? fallback;
   return (
     <DescriptionBox
       skin={skin}
-      {...box}
+      {...rect}
       iconSource={shown ? icon('powers', shown.icon || 'power_missing') : undefined}
       text={shown ? shown.lh || shown.sh : ''}
     />
@@ -43,7 +43,7 @@ const PHONE_COUNTER_H = 52;
 
 // phones: the tab a pick screen was left on, so coming back from the pool / epic picker (with or
 // without a choice) shows Pools again; tied to the screen's build and pick
-let tabMemo: { base: Build; step: number; pick: number; tab: number } | null = null;
+let tabMemo: { base: Build; step: number; pickIndex: number; tab: number } | null = null;
 
 /**
  * Phones: which of the screen's tabs (Primary, Secondary, Pools) have something to pick now,
@@ -51,23 +51,24 @@ let tabMemo: { base: Build; step: number; pick: number; tab: number } | null = n
  * epic pool has just become available (none could be opened at the previous pick).
  *
  * @param rules Rules of the build before this pick.
- * @param pick The pick being made.
+ * @param pickIndex The pick being made.
  * @param extra The third panel's sets (with a set chosen on the pool picker).
  * @return The open tabs, whether Pools just unlocked and whether epic pools just did.
  */
 function phoneTabState(
   rules: BuildRules,
-  pick: number,
+  pickIndex: number,
   extra: SetOption[],
-): { open: boolean[]; unlocked: boolean; epicUnlocked: boolean } {
-  const options = rules.setOptions(pick);
+): { tabsOpen: boolean[]; unlocked: boolean; epicUnlocked: boolean } {
+  const options = rules.setOptions(pickIndex);
   const any = (sets: SetOption[]) => sets.some((o) => o.powers.some((p) => p.state === 'available'));
   const newSet = (i: number) => rules.canAddNewSet('pool', i) || rules.canAddNewSet('epic', i);
-  const pools = newSet(pick) || any(extra);
+  const pools = newSet(pickIndex) || any(extra);
   return {
-    open: [any(options.filter((o) => o.column === 0)), any(options.filter((o) => o.column === 1)), pools],
-    unlocked: pools && !(pick > 0 && newSet(pick - 1)),
-    epicUnlocked: rules.canAddNewSet('epic', pick) && !(pick > 0 && rules.canAddNewSet('epic', pick - 1)),
+    tabsOpen: [any(options.filter((o) => o.column === 0)), any(options.filter((o) => o.column === 1)), pools],
+    unlocked: pools && !(pickIndex > 0 && newSet(pickIndex - 1)),
+    epicUnlocked:
+      rules.canAddNewSet('epic', pickIndex) && !(pickIndex > 0 && rules.canAddNewSet('epic', pickIndex - 1)),
   };
 }
 
@@ -77,20 +78,20 @@ function phoneTabState(
  * something to pick.
  */
 function initialTab(gd: GameData, steps: Parameters<typeof currentPick>[0], level: LevelContext): number {
-  if (tabMemo && tabMemo.base === level.base && tabMemo.step === level.step && tabMemo.pick === level.pickInStep)
+  if (tabMemo && tabMemo.base === level.base && tabMemo.step === level.step && tabMemo.pickIndex === level.pickInStep)
     return tabMemo.tab;
   if (level.pendingSet !== undefined) return 2;
   const rules = new BuildRules(gd, level.base);
-  const pick = currentPick(steps, level);
-  const options = rules.setOptions(pick);
+  const pickIndex = currentPick(steps, level);
+  const options = rules.setOptions(pickIndex);
   const own = options.find((o) => o.powers.some((p) => p.power.id === level.pendingPower));
   if (own) return own.column;
-  const { open } = phoneTabState(
+  const { tabsOpen } = phoneTabState(
     rules,
-    pick,
+    pickIndex,
     options.filter((o) => o.column === 2),
   );
-  const first = open.indexOf(true);
+  const first = tabsOpen.indexOf(true);
   return first < 0 ? 0 : first;
 }
 
@@ -131,12 +132,12 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
     let epic = false;
     const store = useStore.getState();
     if (level.mode === 'wizard' && tab !== 2 && !(store.poolsBlinked && store.epicBlinked)) {
-      const r = new BuildRules(gd, level.base);
+      const rules = new BuildRules(gd, level.base);
       const pk = currentPick(steps, level);
       const t = phoneTabState(
-        r,
+        rules,
         pk,
-        r.setOptions(pk).filter((o) => o.column === 2),
+        rules.setOptions(pk).filter((o) => o.column === 2),
       );
       pools = t.unlocked && !store.poolsBlinked;
       epic = t.epicUnlocked && !store.epicBlinked;
@@ -149,7 +150,7 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
   const blink = ps.pools || ps.epic;
   const setTab = (t: number) => {
     setPs({ ...ps, tab: t });
-    if (level) tabMemo = { base: level.base, step: level.step, pick: level.pickInStep, tab: t };
+    if (level) tabMemo = { base: level.base, step: level.step, pickIndex: level.pickInStep, tab: t };
   };
   const stage = useStage();
   const { phone } = stage;
@@ -158,7 +159,7 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
     if (ps.pools) useStore.setState({ poolsBlinked: true });
     if (ps.epic) useStore.setState({ epicBlinked: true });
   }, [ps.pools, ps.epic, phone, pickKey]);
-  const pick = level ? currentPick(steps, level) : -1;
+  const pickIndex = level ? currentPick(steps, level) : -1;
   const rules = useMemo(() => (gd && level ? new BuildRules(gd, level.base) : null), [gd, level]);
   // reopened from the overview, or chosen again after a swap: a power the build takes later can be
   // taken here instead (store.takeEarlierFlow), when it could be taken at this level (worked out once
@@ -169,34 +170,36 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
     return (o: PowerOption) => {
       if (!earlier || !gd || !level) return o;
       let v = seen.get(o.power.id);
-      if (!v) seen.set(o.power.id, (v = earlierOption(gd, level.base, pick, o)));
+      if (!v) seen.set(o.power.id, (v = earlierOption(gd, level.base, pickIndex, o)));
       return v;
     };
-  }, [earlier, gd, level, pick]);
+  }, [earlier, gd, level, pickIndex]);
   const options = useMemo(
-    () => (rules ? rules.setOptions(pick).map((o) => ({ ...o, powers: o.powers.map(offerOf) })) : []),
-    [rules, pick, offerOf],
+    () => (rules ? rules.setOptions(pickIndex).map((o) => ({ ...o, powers: o.powers.map(offerOf) })) : []),
+    [rules, pickIndex, offerOf],
   );
   if (!gd || !level || !rules) return null;
 
   const primary = options.filter((o) => o.column === 0);
   const secondary = options.filter((o) => o.column === 1);
   const extra: SetOption[] = options.filter((o) => o.column === 2);
-  if (level.pendingSet !== undefined && !extra.some((o) => o.set.id === level.pendingSet)) {
+  if (level.pendingSet !== undefined && !extra.some((o) => o.powerSet.id === level.pendingSet)) {
     // A set chosen on the pool/epic picker shows only the chosen power, as in the game.
-    const s = gd.powerset(level.pendingSet);
-    const chosen = s.p.filter((pid) => pid === level.pendingPower).map((pid) => offerOf(rules.powerOption(pid, pick)));
-    extra.push({ set: s, kind: rules.setKind(s), column: 2, owned: false, powers: chosen });
+    const powerSet = gd.powerset(level.pendingSet);
+    const chosen = powerSet.p
+      .filter((pid) => pid === level.pendingPower)
+      .map((pid) => offerOf(rules.powerOption(pid, pickIndex)));
+    extra.push({ powerSet, kind: rules.setKind(powerSet), column: 2, owned: false, powers: chosen });
   }
-  const canPool = rules.canAddNewSet('pool', pick);
-  const canEpic = rules.canAddNewSet('epic', pick);
+  const canPool = rules.canAddNewSet('pool', pickIndex);
+  const canEpic = rules.canAddNewSet('epic', pickIndex);
   // the client clears the help text when the mouse leaves a bar (uiLevelPower.c); phones have no
   // hover, so there the chosen power's text stays up
   const fallback = phone && level.pendingPower !== undefined ? gd.power(level.pendingPower) : null;
   // Advanced Respec (the tray's Respec button) within a Respec build's respec: a click picks the
   // power and moves on (Next, or Finish when reopened from the overview)
-  const auto = advanced && inRespec(gd, level.base, pick);
-  const onPick = (power: Power) => {
+  const auto = advanced && inRespec(gd, level.base, pickIndex);
+  const onChoose = (power: Power) => {
     // a power from a set chosen on the pool picker keeps that set shown; others drop it. A swap
     // that drops enhancements or frees slots is asked about on Finish (store.finishSwap)
     if (auto) {
@@ -209,30 +212,30 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
     choosePower(power.id === level.pendingPower ? undefined : power.id);
   };
   const firstStep = level.step === 0 && level.pickInStep === 0;
-  const lvl = stepsOf(steps, level)[level.step]?.level ?? 0;
+  const stepLevel = stepsOf(steps, level)[level.step]?.level ?? 0;
   const respec = !!level.flow;
   // a pick within a Respec build's respec, reopened from the overview, is labelled as the respec does
-  const respecLabel = respec || (level.mode === 'edit' && inRespec(gd, level.base, pick));
+  const respecLabel = respec || (level.mode === 'edit' && inRespec(gd, level.base, pickIndex));
   // respec_powerCounter: picks still to make up to the respec level (this one included)
   const respecEnd = level.base.respecTo ?? 49;
   const remaining = level.base.picks.filter((p, i) => !p && (gd.core.schedule.power[i] ?? 99) <= respecEnd).length;
   const bought = level.base.picks.filter((p) => p).length;
   const chosen = level.pendingPower !== undefined;
   const extraButtons = (canPool ? 1 : 0) + (canEpic ? 1 : 0);
-  const tabs = phoneTabState(rules, pick, extra);
+  const tabs = phoneTabState(rules, pickIndex, extra);
   // a tab with nothing to pick is greyed out; the screen never sits on one
-  const shownTab = tabs.open[tab] || tab !== 2 ? tab : Math.max(0, tabs.open.indexOf(true));
+  const shownTab = tabs.tabsOpen[tab] || tab !== 2 ? tab : Math.max(0, tabs.tabsOpen.indexOf(true));
   const openPicker = (kind: 'pool' | 'epic') => {
-    tabMemo = { base: level.base, step: level.step, pick: level.pickInStep, tab: 2 };
+    tabMemo = { base: level.base, step: level.step, pickIndex: level.pickInStep, tab: 2 };
     openSetPicker(kind);
   };
   // phones: a long press shows the power's tooltip at this pick's level (with why it can't be picked)
   const onLong = (o: SetOption['powers'][number], pt: { x: number; y: number }) =>
-    pressPickTip(rules, o.power, pick, pt, o.state === 'unavailable' ? o.reason : undefined);
+    pressPickTooltip(rules, o.power, pickIndex, pt, o.state === 'unavailable' ? o.reason : undefined);
 
   // phones: the new pool / epic set bars a finger's height
   const BAR_H = phone ? 54 : vy(28);
-  const pg = phoneGeom(stage);
+  const pg = phoneGeometry(stage);
   const counterBox = { x: (pg.w - 290) / 2, y: pg.navTop - 8 - PHONE_COUNTER_H, w: 290, h: PHONE_COUNTER_H };
   // without the client's Show Detailed Info buttons over the frame tops, the lists start 25
   // higher (the third keeps its place under the new pool / epic set bars)
@@ -241,7 +244,7 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
     <HoverDescription
       skin={skin}
       fallback={fallback}
-      box={phone && respec ? phoneDescription(pg, PHONE_COUNTER_H + 8) : undefined}
+      rect={phone && respec ? phoneDescription(pg, PHONE_COUNTER_H + 8) : undefined}
     />
   );
   const buttons = (
@@ -310,7 +313,7 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
         y={y}
         align="right"
         colors={['#ffffff', '#c0c0c0']}
-        text={`Current Respec Level: ${lvl}`}
+        text={`Current Respec Level: ${stepLevel}`}
       />
     ) : respecLabel ? (
       // uiReSpec.c respec_powerLevel: prnt(450 sx, 30 sy) in title_12, white to grey, with the
@@ -322,26 +325,34 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
         x={vx(450)}
         y={vy(30)}
         colors={['#ffffff', '#c0c0c0']}
-        text={`Current Respec Level: ${lvl}`}
+        text={`Current Respec Level: ${stepLevel}`}
       />
     ) : (
-      <GameText font="title_14" scale={S} x={x} y={y} align="right" colors={skin.heading} text={`LEVEL ${lvl + 1}`} />
+      <GameText
+        font="title_14"
+        scale={S}
+        x={x}
+        y={y}
+        align="right"
+        colors={skin.heading}
+        text={`LEVEL ${stepLevel + 1}`}
+      />
     );
 
   if (phone) {
     const P = phonePanel(pg, PHONE_DESCRIPTION_H + 8 + (respec ? PHONE_COUNTER_H + 8 : 0));
     const lists = [primary, secondary, extra];
     const off = shownTab === 2 ? extraButtons * (BAR_H + 6) : 0;
-    const g: ColumnGeom = {
+    const g: ColumnGeometry = {
       left: P.x,
       top: P.y + 8 + off,
       width: P.w,
       height: P.h - 16 - off,
       barX: P.x + P.w,
-      headX: 20,
+      headingX: 20,
       barCx: 56,
       barW: P.w - 90,
-      firstHead: vy(31),
+      firstHeading: vy(31),
     };
     return (
       <>
@@ -352,7 +363,7 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
           labels={['Primary', 'Secondary', 'Pools']}
           active={shownTab}
           onChange={setTab}
-          disabled={[false, false, !tabs.open[2]]}
+          disabled={[false, false, !tabs.tabsOpen[2]]}
           flash={blink ? 2 : undefined}
         />
         <MenuFrame x={P.x} y={P.y} w={P.w} h={P.h} skin={skin} />
@@ -362,14 +373,14 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
           g={g}
           sets={lists[shownTab] ?? []}
           pending={level.pendingPower}
-          onPick={onPick}
+          onChoose={onChoose}
           onHover={hoverPower}
           onLong={onLong}
           flash={lockFlash}
         />
         {description}
         {buttons}
-        <PhoneTipLayer gd={gd} skin={skin} at={rules.at} level={rules.pickLevel(pick)} rules={rules} />
+        <PhoneTooltipLayer gd={gd} skin={skin} at={rules.at} level={rules.pickLevel(pickIndex)} rules={rules} />
       </>
     );
   }
@@ -386,7 +397,7 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
         g={desktopColumn(0, UP)}
         sets={primary}
         pending={level.pendingPower}
-        onPick={onPick}
+        onChoose={onChoose}
         onHover={hoverPower}
         flash={lockFlash}
       />
@@ -395,7 +406,7 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
         g={desktopColumn(1, UP)}
         sets={secondary}
         pending={level.pendingPower}
-        onPick={onPick}
+        onChoose={onChoose}
         onHover={hoverPower}
         flash={lockFlash}
       />
@@ -405,13 +416,13 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
         g={desktopColumn(2, extraButtons ? 0 : UP)}
         sets={extra}
         pending={level.pendingPower}
-        onPick={onPick}
+        onChoose={onChoose}
         onHover={hoverPower}
         flash={lockFlash}
       />
       {description}
       {buttons}
-      <PickTip gd={gd} skin={skin} rules={rules} pick={pick} />
+      <PickTooltip gd={gd} skin={skin} rules={rules} pickIndex={pickIndex} />
     </>
   );
 }

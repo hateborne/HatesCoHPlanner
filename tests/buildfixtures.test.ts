@@ -70,14 +70,14 @@ describe('forum build fixtures import', () => {
   /** Every imported pick's display name is the plan's name at that level (a shared level: each name used once). */
   const expectPicksMatchPlan = (text: string, build: ReturnType<typeof importMbd>['build']) => {
     const plan = planOf(text);
-    for (const p of build.picks) {
-      if (!p) continue;
-      const power = gd.power(p.power);
+    for (const pick of build.picks) {
+      if (!pick) continue;
+      const power = gd.power(pick.power);
       // a power the game renamed since (Afterburner is Evasive Maneuvers now) still has its old
       // name in its internal name; every other pick matches by display name
       const old = (power.n.split('.').pop() ?? '').replace(/_/g, ' ');
-      const index = plan.findIndex((e) => e.level === p.level + 1 && (e.name === power.dn || e.name === old));
-      expect(index, `${power.dn} at level ${p.level + 1}`).toBeGreaterThanOrEqual(0);
+      const index = plan.findIndex((e) => e.level === pick.level + 1 && (e.name === power.dn || e.name === old));
+      expect(index, `${power.dn} at level ${pick.level + 1}`).toBeGreaterThanOrEqual(0);
       plan.splice(index, 1);
     }
   };

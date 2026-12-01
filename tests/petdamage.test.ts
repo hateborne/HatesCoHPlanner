@@ -12,7 +12,7 @@ import { GameData, loadGameData, PETS_FOLDER } from '../src/data/gamedata.ts';
 import { serverById } from '../src/data/servers.ts';
 import type { Effect, AttribMod, PetsFile, Power } from '../src/data/types.ts';
 import { powerInfo, segText } from '../src/engine/powerinfo.ts';
-import { evalRequires, type EvalContext } from '../src/engine/requires.ts';
+import { evalRequirement, type EvalContext } from '../src/engine/requirement.ts';
 import { dataDirectory, loadData, loadVersionIndex } from './helpers/data.ts';
 
 const L50 = 49;
@@ -442,7 +442,7 @@ describe('the pets file is taken only whole and well formed', () => {
     const gd = loadData('i28p4');
     return new GameData({
       core: gd.core,
-      powersets: [...gd.setById.values()],
+      powerSets: [...gd.setById.values()],
       powers: [...gd.powerById.values()],
       boosts: { boosts: gd.boosts, bonusPowers: gd.bonusPowers, sets: gd.boostSets },
     });
@@ -492,12 +492,12 @@ describe('the pets file is taken only whole and well formed', () => {
   it('tells those waiting when it is taken, and stops when asked', () => {
     const gd = fresh();
     let heard = 0;
-    const stop = gd.subscribePets(() => heard++);
+    const unsubscribe = gd.subscribePets(() => heard++);
     gd.setPets({ nope: true });
     expect(heard).toBe(0);
     gd.setPets(raw());
     expect(heard).toBe(1);
-    stop();
+    unsubscribe();
     gd.setPets(raw());
     expect(heard).toBe(1);
   });
@@ -527,20 +527,20 @@ describe('source.owner> in requirements', () => {
   const ctx = (owner?: string): EvalContext => ({
     ownsPower: () => false,
     ownsSet: () => false,
-    prop: (n) => (n === 'archetype' ? 'Class_Minion_Pets' : ''),
-    ...(owner ? { ownerProp: (n: string) => (n.startsWith('arch') ? owner : 0) } : {}),
+    prop: (propName) => (propName === 'archetype' ? 'Class_Minion_Pets' : ''),
+    ...(owner ? { ownerProp: (propName: string) => (propName.startsWith('arch') ? owner : 0) } : {}),
   });
-  const req = ['arch', 'source.owner>', 'Class_Brute', 'eq'];
+  const requirement = ['arch', 'source.owner>', 'Class_Brute', 'eq'];
 
   it("reads the creator's class for a pet", () => {
-    expect(evalRequires(req, ctx('Class_Brute'))).toBe(true);
-    expect(evalRequires(req, ctx('Class_Scrapper'))).toBe(false);
-    expect(evalRequires(['arch', 'source.creator>', 'Class_Brute', 'eq'], ctx('Class_Brute'))).toBe(true);
+    expect(evalRequirement(requirement, ctx('Class_Brute'))).toBe(true);
+    expect(evalRequirement(requirement, ctx('Class_Scrapper'))).toBe(false);
+    expect(evalRequirement(['arch', 'source.creator>', 'Class_Brute', 'eq'], ctx('Class_Brute'))).toBe(true);
   });
 
   it('answers 0 without a creator, as it always did', () => {
-    expect(evalRequires(req, ctx())).toBe(false);
-    expect(evalRequires(['kHitPoints%', 'source.owner>', '0', '=='], ctx())).toBe(true);
+    expect(evalRequirement(requirement, ctx())).toBe(false);
+    expect(evalRequirement(['kHitPoints%', 'source.owner>', '0', '=='], ctx())).toBe(true);
   });
 });
 

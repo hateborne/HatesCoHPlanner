@@ -15,7 +15,7 @@ import { shopItems, useFinder } from '../../state/finder.ts';
 import { CheckBar } from '../components/CheckBar.tsx';
 import { SlotRing } from '../components/Chrome.tsx';
 import { TitleText } from '../components/GameText.tsx';
-import { rarityStyle } from '../components/PowerTip.tsx';
+import { rarityStyle } from '../components/PowerTooltip.tsx';
 import { listenCopy } from '../copyenh.ts';
 import { useHover } from '../hover.ts';
 import { icon, type Skin } from '../skin/skin.ts';
@@ -58,17 +58,17 @@ export function useShoppingList(gd: GameData): { list: ShoppingList; recipes: Re
       failed: s.recipesFailed,
     })),
   );
-  const version = gd.core.manifest.dataVersion;
-  const mine = shopFor === gd.server ? shop : NO_ITEMS;
-  const fit = recipes && recipes.dataVersion === version ? recipes : null;
+  const versionId = gd.core.manifest.dataVersion;
+  const mine = shopFor === gd.serverId ? shop : NO_ITEMS;
+  const fit = recipes && recipes.dataVersion === versionId ? recipes : null;
   const items = useMemo(() => shopItems({ shop: mine, kept, shopOwned, settled }), [mine, kept, shopOwned, settled]);
   const list = useMemo(() => shoppingList(gd, fit, items), [gd, fit, items]);
   // not asked for yet (the list has only just shown, or another version's are held) reads as on their way
   const state: RecipesState = fit
     ? 'ready'
-    : recipesFor === version && missing
+    : recipesFor === versionId && missing
       ? 'missing'
-      : failed === version
+      : failed === versionId
         ? 'failed'
         : 'loading';
   return { list, recipes: state, data: fit };
@@ -143,15 +143,15 @@ function SetBar({
   const rows = Math.ceil(group.boosts.length / perRow);
   const height = (phone ? barH + rows * step : Math.max(barH, ringsY + rows * step)) + 8;
   return (
-    <div data-testid={`shop:set:${group.set.id}`} style={{ position: 'relative', height }}>
+    <div data-testid={`shop:set:${group.boostSet.id}`} style={{ position: 'relative', height }}>
       <CheckBar
-        testId={`shop:bar:${group.set.id}`}
+        testId={`shop:bar:${group.boostSet.id}`}
         skin={skin}
         x={barX}
         y={barH / 2}
         w={barW}
         scale={scale}
-        text={group.set.dn}
+        text={group.boostSet.dn}
         state="standard"
         down={all}
         title={all ? 'You have all of these: click to mark them as still needed' : 'Click to mark every piece as owned'}
@@ -246,7 +246,7 @@ export function ShopSets({
   return (
     <div data-testid="shop:sets">
       {list.sets.map((g) => (
-        <SetBar key={g.set.id} gd={gd} skin={skin} group={g} phone={phone} width={width} />
+        <SetBar key={g.boostSet.id} gd={gd} skin={skin} group={g} phone={phone} width={width} />
       ))}
       {list.unknown ? (
         <div className="body-text" style={{ color: MUTED, fontSize: phone ? 16 : 13 }}>
@@ -276,13 +276,13 @@ export function ShopSets({
 function NeedRow({ gd, row, phone, recipe }: { gd: GameData; row: ShopRow; phone: boolean; recipe: boolean }) {
   const size = phone ? 36 : 30;
   // a recipe or a salvage item has its own rarity; an enhancement to buy has its set's
-  const set = row.boost ? gd.boostSetOf.get(row.boost.id)?.set : undefined;
+  const boostSet = row.boost ? gd.boostSetOf.get(row.boost.id)?.boostSet : undefined;
   const kind = RARITY_KIND[row.rarity];
   const colorStyle = kind
     ? rarityStyle({ kind, name: '' })
     : row.rarity
       ? { color: '#fff' }
-      : { color: '#fff', ...rarityStyle(set ? setRarity(set) : undefined) };
+      : { color: '#fff', ...rarityStyle(boostSet ? setRarity(boostSet) : undefined) };
   const over =
     row.boost && !phone
       ? { boost: row.boost.id, level: row.level !== undefined ? row.level - 1 : (row.slottedLevel ?? null) }
@@ -378,7 +378,7 @@ export function ShopNeeds({
 }) {
   const text: CSSProperties = { fontSize: phone ? 19 : 16, color: TEXT };
   const small: CSSProperties = { fontSize: phone ? 16 : 13, color: MUTED };
-  const head = (t: string, first = false) => (
+  const heading = (t: string, first = false) => (
     <TitleText style={{ fontSize: 18, marginTop: first ? 0 : 14, marginBottom: 4 }}>{t}</TitleText>
   );
   if (!list.sets.length) return null;
@@ -386,7 +386,7 @@ export function ShopNeeds({
   const rows = (title: string, id: string, items: ShopRow[], first: boolean): ReactNode =>
     items.length ? (
       <div data-testid={`shop:${id}`}>
-        {head(title, first)}
+        {heading(title, first)}
         {items.map((r) => (
           <NeedRow key={r.key} gd={gd} row={r} phone={phone} recipe={id === 'recipes'} />
         ))}
@@ -416,7 +416,7 @@ export function ShopNeeds({
       {rows('Enhancements', 'buy', list.buy, /*first=*/ !list.recipes.length)}
       {nothing || phone ? null : (
         <div data-testid="shop:lines">
-          {head('Auction house searches')}
+          {heading('Auction house searches')}
           {lines('Recipes', 'recipes', list.lines.recipes)}
           {lines('Salvage', 'salvage', list.lines.salvage)}
           {lines('Enhancements', 'buy', list.lines.buy)}

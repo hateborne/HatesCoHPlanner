@@ -1,49 +1,51 @@
 /**
- * The live client's power-info requirement check (infoRequires, Homecoming 0x1404dfdd0, decompiled)
+ * The live client's power-info requirement check (infoRequirement, Homecoming 0x1404dfdd0, decompiled)
  * and what it lists: every Combo Level and "Only if hidden" group, as in game (the owner's
  * screenshots, November 17, 2026), but not another archetype's.
  */
 import { describe, expect, it } from 'vitest';
 import { powerInfo, segText } from '../src/engine/powerinfo.ts';
-import { infoRequires } from '../src/engine/requires.ts';
+import { infoRequirement } from '../src/engine/requirement.ts';
 import { loadData } from './helpers/data.ts';
 
 const r = (s: string) => s.split(' ');
 
-describe('infoRequires', () => {
+describe('infoRequirement', () => {
   it("tells the caster's and the creator's archetype apart", () => {
-    expect(infoRequires(r('arch source> Class_Stalker eq'), 'Class_Stalker', null)).toBe(true);
-    expect(infoRequires(r('arch source> class_stalker eq'), 'Class_Stalker', null)).toBe(true);
-    expect(infoRequires(r('arch source> Class_Scrapper eq'), 'Class_Stalker', null)).toBe(false);
-    expect(infoRequires(r('arch source.owner> Class_Brute eq'), 'Class_Minion_Pets', 'Class_Brute')).toBe(true);
-    expect(infoRequires(r('arch source.creator> Class_Brute eq'), 'Class_Minion_Pets', null)).toBe(false);
+    expect(infoRequirement(r('arch source> Class_Stalker eq'), 'Class_Stalker', null)).toBe(true);
+    expect(infoRequirement(r('arch source> class_stalker eq'), 'Class_Stalker', null)).toBe(true);
+    expect(infoRequirement(r('arch source> Class_Scrapper eq'), 'Class_Stalker', null)).toBe(false);
+    expect(infoRequirement(r('arch source.owner> Class_Brute eq'), 'Class_Minion_Pets', 'Class_Brute')).toBe(true);
+    expect(infoRequirement(r('arch source.creator> Class_Brute eq'), 'Class_Minion_Pets', null)).toBe(false);
     // a target's archetype isn't checked
-    expect(infoRequires(r('arch target> Class_Minion_Grunt eq'), 'Class_Scrapper', null)).toBe(true);
+    expect(infoRequirement(r('arch target> Class_Minion_Grunt eq'), 'Class_Scrapper', null)).toBe(true);
   });
 
   it('reads a critter target as met and a player target as not, in PvE', () => {
-    expect(infoRequires(r('enttype target> critter eq'), 'Class_Blaster', null)).toBe(true);
-    expect(infoRequires(r('enttype target> player eq'), 'Class_Blaster', null)).toBe(false);
-    expect(infoRequires(r('enttype target> player eq'), 'Class_Blaster', null, /*pvp=*/ true)).toBe(true);
-    expect(infoRequires(r('isPVPMap?'), 'Class_Blaster', null)).toBe(false);
+    expect(infoRequirement(r('enttype target> critter eq'), 'Class_Blaster', null)).toBe(true);
+    expect(infoRequirement(r('enttype target> player eq'), 'Class_Blaster', null)).toBe(false);
+    expect(infoRequirement(r('enttype target> player eq'), 'Class_Blaster', null, /*pvp=*/ true)).toBe(true);
+    expect(infoRequirement(r('isPVPMap?'), 'Class_Blaster', null)).toBe(false);
   });
 
   it('reads owned powers, with or without a ! after them, as met', () => {
     const c = 'Temporary_Powers.Temporary_Powers.Combo_Level_';
     const level0 = `${c}1 source.ownPower? ! ${c}2 source.ownPower? ! && ${c}3 source.ownPower? ! &&`;
-    expect(infoRequires(r(level0), 'Class_Stalker', null)).toBe(true);
-    expect(infoRequires(r(`${c}2 source.ownPower?`), 'Class_Stalker', null)).toBe(true);
+    expect(infoRequirement(r(level0), 'Class_Stalker', null)).toBe(true);
+    expect(infoRequirement(r(`${c}2 source.ownPower?`), 'Class_Stalker', null)).toBe(true);
   });
 
   it('reads values and comparisons as true, and works && || ! eq on them', () => {
-    expect(infoRequires(r('kMeter source> 0 >'), 'Class_Stalker', null)).toBe(true);
-    expect(infoRequires(r('kMeter source> .9 < enttype target> critter eq &&'), 'Class_Stalker', null)).toBe(true);
-    expect(infoRequires(r('kStormCell Source.Mode?'), 'Class_Blaster', null)).toBe(true);
-    expect(infoRequires(r('enttype target> player eq arch source> Class_Blaster eq ||'), 'Class_Blaster', null)).toBe(
-      true,
-    );
+    expect(infoRequirement(r('kMeter source> 0 >'), 'Class_Stalker', null)).toBe(true);
+    expect(infoRequirement(r('kMeter source> .9 < enttype target> critter eq &&'), 'Class_Stalker', null)).toBe(true);
+    expect(infoRequirement(r('kStormCell Source.Mode?'), 'Class_Blaster', null)).toBe(true);
+    expect(
+      infoRequirement(r('enttype target> player eq arch source> Class_Blaster eq ||'), 'Class_Blaster', null),
+    ).toBe(true);
     // "not targeting itself" reads false: both sides are 1
-    expect(infoRequires(r('entref target> entref source> eq !'), 'Class_Minion_Pets', 'Class_Controller')).toBe(false);
+    expect(infoRequirement(r('entref target> entref source> eq !'), 'Class_Minion_Pets', 'Class_Controller')).toBe(
+      false,
+    );
   });
 });
 
@@ -100,7 +102,7 @@ describe("Thunderspy's client checks an effect's own group only", () => {
   it("lists Twilight Shield's effects under a parent group the check reads as false", () => {
     // Thunderspy's Twilight Shield nests its 7 mods under "kWarshade_Blaster_Mode Source.Mode? !",
     // which reads false (the ? pops two, the ! negates); Homecoming's client would hide them all
-    expect(infoRequires(r('kWarshade_Blaster_Mode Source.Mode? !'), 'Class_Warshade', null)).toBe(false);
+    expect(infoRequirement(r('kWarshade_Blaster_Mode Source.Mode? !'), 'Class_Warshade', null)).toBe(false);
     const power = thunderspyGd.powerByName.get('warshade_defensive.umbral_aura.twilight_shield')!;
     expect(
       powerInfo(thunderspyGd, thunderspyGd.archetypeByName.get('class_warshade')!, power, 49, null).effects.length,
@@ -111,8 +113,8 @@ describe("Thunderspy's client checks an effect's own group only", () => {
 describe("each client's notes read the requirements its check reads", () => {
   // a hit under a parent group gated on being hidden: Homecoming's client notes it from the parent
   // and leaves it out of the damage; Thunderspy's reads only the hit's own group, so neither
-  const lines = (server: 'homecoming' | 'thunderspy') => {
-    const gd = server === 'homecoming' ? loadData('i28p4') : loadData('ts9-6', 'thunderspy');
+  const lines = (serverId: 'homecoming' | 'thunderspy') => {
+    const gd = serverId === 'homecoming' ? loadData('i28p4') : loadData('ts9-6', 'thunderspy');
     const base = gd.powerByName.get('blaster_ranged.fire_blast.flares')!;
     const fire = {
       a: [gd.attribByName.get('DamageType02')!],

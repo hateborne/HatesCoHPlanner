@@ -4,7 +4,7 @@
  */
 import type { GameData } from '../../data/gamedata.ts';
 import type { Archetype, Power } from '../../data/types.ts';
-import type { EvalContext } from '../requires.ts';
+import type { EvalContext } from '../requirement.ts';
 import { bonusLines, type AttribModLine } from '../totals.ts';
 
 /** Changes to totals lines by key ('rech' -> 0.075). */

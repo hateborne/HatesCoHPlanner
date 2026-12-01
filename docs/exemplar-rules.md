@@ -20,7 +20,7 @@ The engine carries two different levels and uses a DIFFERENT one in each rule:
   XP level X, NOT the combat level. So enhancement strength is computed at X, then handicapped down to E.
 - Set-bonus eligibility uses E (`boostset.c:136`: `int iEffLevel = c->iCombatLevel;`).
 
-NOTE for the planner: `enhance.ts` / `totals.ts` / `setbonus.ts` currently pass a single `level` (= E) into
+NOTE for the planner: `enhance.ts` / `totals.ts` / `boostsetbonus.ts` currently pass a single `level` (= E) into
 effectiveness, boostLevel, attuned lookup, slot filtering and bonus filtering. That conflates X and E and is wrong
 for several rules below (see "Proposed planner behavior").
 
@@ -75,7 +75,7 @@ bool character_AtLevelCanUsePower(Character *p, Power* ppow) {
 - The only slot-level rule is `boost_IsValidToSlotAtLevel` (boost.c:276): `MinSlotLevel <= level <= MaxSlotLevel`
   and effectiveness > 0 at the character's level. It runs when slotting/moving (character_net_server.c:1102,
   at X) and does not re-run on exemplar.
-- The planner's current filter `s.level > level` (totals.ts:168, setbonus.ts:38) is NOT a source rule; it should
+- The planner's current filter `s.level > level` (totals.ts:168, boostsetbonus.ts:38) is NOT a source rule; it should
   be dropped for slots (keep it only if the user wants a "what did I have at level N while leveling" view,
   which is a different feature from exemplaring).
 

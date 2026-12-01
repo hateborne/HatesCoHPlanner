@@ -13,7 +13,7 @@ import { newBuild, type Build } from '../src/engine/build.ts';
 import { makesPets, petCards, petEntries, type PetCard } from '../src/engine/petcards.ts';
 import { buffsPets } from '../src/engine/pettotals.ts';
 import { setPetOn } from '../src/engine/actions.ts';
-import { evalRequires } from '../src/engine/requires.ts';
+import { evalRequirement } from '../src/engine/requirement.ts';
 import { powerInfo, segText } from '../src/engine/powerinfo.ts';
 import type { Power } from '../src/data/types.ts';
 import { BuildRules } from '../src/engine/rules.ts';
@@ -30,20 +30,20 @@ const raw = (): Record<string, unknown> =>
 
 /** A Mastermind with every power of its primary picked as early as allowed (both upgrades included). */
 function mastermind(primary: string, skip: readonly string[] = []): Build {
-  const pri = gd.setByName.get(`mastermind_summon.${primary.toLowerCase()}`)!;
+  const primaryPowerSet = gd.setByName.get(`mastermind_summon.${primary.toLowerCase()}`)!;
   const build = newBuild({
     dataVersion: gd.core.manifest.dataVersion,
     at: gd.archetypeByName.get('class_mastermind')!.id,
     origin: gd.core.origins[0]!.id,
     alignment: 'Villain',
-    primary: pri.id,
+    primary: primaryPowerSet.id,
     secondary: sid(gd, 'Mastermind_Buff.Force_Field'),
     pickCount: P.length,
   });
   let i = 0;
-  pri.p.forEach((id, k) => {
+  primaryPowerSet.p.forEach((id, k) => {
     if (skip.includes(gd.power(id).n)) return;
-    while (P[i]! < (pri.av[k] ?? 0)) i++;
+    while (P[i]! < (primaryPowerSet.av[k] ?? 0)) i++;
     build.picks[i] = { power: id, level: P[i]!, slots: [{ level: P[i]! }] };
     i++;
   });
@@ -54,7 +54,7 @@ function mastermind(primary: string, skip: readonly string[] = []): Build {
 const bareData = () =>
   new GameData({
     core: gd.core,
-    powersets: [...gd.setById.values()],
+    powerSets: [...gd.setById.values()],
     powers: [...gd.powerById.values()].filter((p) => p.type !== 'Boost'),
     boosts: { boosts: gd.boosts, bonusPowers: gd.bonusPowers, sets: gd.boostSets },
   });
@@ -129,8 +129,8 @@ describe('which pets a build makes', () => {
     expect(drone.totals.hpMax).toBeCloseTo(minionHp(), 3);
     expect(drone.totals.hpMax).toBeCloseTo(578.28, 2);
     // Laser Burst: 0.334 x Ranged_Damage, ticking every 0.25 s over 0.51 s (three ticks)
-    const tbl = -gd.classTable('Class_Henchman_Minion', 'Ranged_Damage', 49);
-    expect(attack(drone, 'Laser Burst')!.damage.base).toBeCloseTo(3 * 0.334 * tbl, 2);
+    const tableValue = -gd.classTable('Class_Henchman_Minion', 'Ranged_Damage', 49);
+    expect(attack(drone, 'Laser Burst')!.damage.base).toBeCloseTo(3 * 0.334 * tableValue, 2);
   });
 
   it('asks for the real pets file only for a build that makes a pet', () => {
@@ -213,9 +213,9 @@ describe('what a card counts', () => {
     const so = gd.powerByName.get('boosts.generic_damage.generic_damage')!;
     pickOf(build, 'Mastermind_Summon.Robotics.Battle_Drones').slots = [{ level: 0, enh: { boost: so.id, rel: 0 } }];
     const drone = card(cards(build), 'Battle Drone');
-    for (const n of ['Laser Burst', 'Heavy Laser Burst', 'Full Auto Laser']) {
-      const a = attack(drone, n)!;
-      expect(a.damage.enhanced, n).toBeGreaterThan(a.damage.base);
+    for (const displayName of ['Laser Burst', 'Heavy Laser Burst', 'Full Auto Laser']) {
+      const a = attack(drone, displayName)!;
+      expect(a.damage.enhanced, displayName).toBeGreaterThan(a.damage.base);
     }
   });
 
@@ -374,9 +374,16 @@ describe('target.VillainName>', () => {
   it("tests the target's villain def, and answers 0 without one", () => {
     const tokens = ['MastermindPets_Droid', 'target.VillainName>'];
     const base = { ownsPower: () => false, ownsSet: () => false, prop: () => 0 };
-    expect(evalRequires(tokens, base)).toBe(false);
-    expect(evalRequires(tokens, { ...base, targetVillain: (n) => n === 'MastermindPets_Droid' })).toBe(true);
-    expect(evalRequires(tokens, { ...base, targetVillain: (n) => n === 'MastermindPets_Assault_Bot' })).toBe(false);
+    expect(evalRequirement(tokens, base)).toBe(false);
+    expect(
+      evalRequirement(tokens, { ...base, targetVillain: (villainName) => villainName === 'MastermindPets_Droid' }),
+    ).toBe(true);
+    expect(
+      evalRequirement(tokens, {
+        ...base,
+        targetVillain: (villainName) => villainName === 'MastermindPets_Assault_Bot',
+      }),
+    ).toBe(false);
   });
 });
 
@@ -571,8 +578,8 @@ describe("what lands on a pet (the pet pane's stats)", () => {
 
   it('counts every earned copy of a set bonus that reaches pets (Decimation in two attacks)', () => {
     const build = mastermind('Robotics');
-    const set = gd.boostSets.find((x) => x.n === 'Decimation')!;
-    const boostIds = [set.slots[0]![0]!, set.slots[1]![0]!];
+    const boostSet = gd.boostSets.find((x) => x.n === 'Decimation')!;
+    const boostIds = [boostSet.slots[0]![0]!, boostSet.slots[1]![0]!];
     for (const power of [
       'Mastermind_Summon.Robotics.Pulse_Rifle_Blast',
       'Mastermind_Summon.Robotics.Pulse_Rifle_Burst',
@@ -603,12 +610,12 @@ describe("a buff its data gives to the others, not its caster (Grant Cover's def
   // The group requires `entref target> entref source> eq !`. A pet is not the caster, so it gets the
   // defense, as it gets Maneuvers'; the totals' context (where the target is the caster) must not
   // carry over to a power aimed at a pet. Same data on both servers.
-  for (const server of ['homecoming', 'thunderspy'] as const) {
-    it(`reaches a ${server === 'homecoming' ? 'Homecoming' : 'Thunderspy'} Brute's Mu Striker`, () => {
-      const data = withHenchmen(loadData(undefined, server), server);
+  for (const serverId of ['homecoming', 'thunderspy'] as const) {
+    it(`reaches a ${serverId === 'homecoming' ? 'Homecoming' : 'Thunderspy'} Brute's Mu Striker`, () => {
+      const data = withHenchmen(loadData(undefined, serverId), serverId);
       const S = data.core.schedule.power;
       const build = newBuild({
-        ...(server === 'thunderspy' ? { server } : {}),
+        ...(serverId === 'thunderspy' ? { server: serverId } : {}),
         dataVersion: data.core.manifest.dataVersion,
         at: data.archetypeByName.get('class_brute')!.id,
         origin: data.core.origins[0]!.id,
@@ -643,7 +650,7 @@ describe("a buff its data gives to the others, not its caster (Grant Cover's def
 describe('Thunderspy', () => {
   it("shows a Mastermind's henchmen from its own data, upgrades included", () => {
     const thunderspyGd = withHenchmen(loadData(undefined, 'thunderspy'), 'thunderspy');
-    const pri = thunderspyGd.setByName.get('mastermind_summon.robotics')!;
+    const primary = thunderspyGd.setByName.get('mastermind_summon.robotics')!;
     const TP = thunderspyGd.core.schedule.power;
     const build = newBuild({
       server: 'thunderspy',
@@ -651,13 +658,13 @@ describe('Thunderspy', () => {
       at: thunderspyGd.archetypeByName.get('class_mastermind')!.id,
       origin: thunderspyGd.core.origins[0]!.id,
       alignment: 'Villain',
-      primary: pri.id,
+      primary: primary.id,
       secondary: thunderspyGd.setByName.get('mastermind_buff.force_field')!.id,
       pickCount: TP.length,
     });
     let i = 0;
-    pri.p.forEach((id, k) => {
-      while (TP[i]! < (pri.av[k] ?? 0)) i++;
+    primary.p.forEach((id, k) => {
+      while (TP[i]! < (primary.av[k] ?? 0)) i++;
       build.picks[i] = { power: id, level: TP[i]!, slots: [{ level: TP[i]! }] };
       i++;
     });
@@ -675,25 +682,25 @@ describe("a pet power's detailed info", () => {
    * A Mastermind with Poison as its secondary and Poison Trap picked.
    *
    * @param data The server's game data, with its real pets file.
-   * @param server The server's id, when it is not Homecoming.
+   * @param serverId The server's id, when it is not Homecoming.
    * @return The build.
    */
-  function poisoner(data: GameData, server?: string): Build {
-    const sec = data.setByName.get('mastermind_buff.poison')!;
+  function poisoner(data: GameData, serverId?: string): Build {
+    const secondary = data.setByName.get('mastermind_buff.poison')!;
     const levels = data.core.schedule.power;
     const build = newBuild({
-      ...(server ? { server } : {}),
+      ...(serverId ? { server: serverId } : {}),
       dataVersion: data.core.manifest.dataVersion,
       at: data.archetypeByName.get('class_mastermind')!.id,
       origin: data.core.origins[0]!.id,
       alignment: 'Villain',
       primary: data.setByName.get('mastermind_summon.robotics')!.id,
-      secondary: sec.id,
+      secondary: secondary.id,
       pickCount: levels.length,
     });
-    const k = sec.p.findIndex((id) => data.power(id).n === 'Mastermind_Buff.Poison.Poison_Trap');
-    const i = levels.findIndex((l) => l >= (sec.av[k] ?? 0));
-    build.picks[i] = { power: sec.p[k]!, level: levels[i]!, slots: [{ level: levels[i]! }] };
+    const k = secondary.p.findIndex((id) => data.power(id).n === 'Mastermind_Buff.Poison.Poison_Trap');
+    const i = levels.findIndex((l) => l >= (secondary.av[k] ?? 0));
+    build.picks[i] = { power: secondary.p[k]!, level: levels[i]!, slots: [{ level: levels[i]! }] };
     return build;
   }
 

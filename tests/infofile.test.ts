@@ -16,13 +16,13 @@ import { dataDirectory, loadData, loadVersionIndex } from './helpers/data.ts';
 
 type Rec = Record<string, unknown>;
 
-const raw = (server = 'homecoming', id = 'i28p4'): Rec =>
-  JSON.parse(readFileSync(join(dataDirectory(server), INFO_FOLDER, `${id}.json`), 'utf-8')) as Rec;
+const raw = (serverId = 'homecoming', id = 'i28p4'): Rec =>
+  JSON.parse(readFileSync(join(dataDirectory(serverId), INFO_FOLDER, `${id}.json`), 'utf-8')) as Rec;
 const fresh = () => {
   const gd = loadData('i28p4');
   return new GameData({
     core: gd.core,
-    powersets: [...gd.setById.values()],
+    powerSets: [...gd.setById.values()],
     powers: [...gd.powerById.values()],
     boosts: { boosts: gd.boosts, bonusPowers: gd.bonusPowers, sets: gd.boostSets },
   });
@@ -86,14 +86,14 @@ describe('the info file is taken only whole and well formed', () => {
   it('finds nothing under a name objects carry anyway, and tells those waiting', () => {
     const gd = fresh();
     let heard = 0;
-    const stop = gd.subscribeInfo(() => heard++);
+    const unsubscribe = gd.subscribeInfo(() => heard++);
     gd.setInfo({ nope: true }, 'i28p4');
     expect(heard).toBe(0);
     gd.setInfo(raw(), 'i28p4');
     expect(heard).toBe(1);
     expect(gd.info!.notes['constructor']).toBeUndefined();
     expect(gd.info!.aggro['toString']).toBeUndefined();
-    stop();
+    unsubscribe();
     gd.setInfo(raw(), 'i28p4');
     expect(heard).toBe(1);
   });

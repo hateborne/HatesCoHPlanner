@@ -13,7 +13,7 @@
  * also record their rule issues.
  */
 import type { GameData } from '../../src/data/gamedata.ts';
-import type { Archetype, Power, Powerset } from '../../src/data/types.ts';
+import type { Archetype, Power, PowerSet } from '../../src/data/types.ts';
 import { setEnh, setOn } from '../../src/engine/actions.ts';
 import { damageBoost, type DamageBoost } from '../../src/engine/boost.ts';
 import { newBuild, type Build, type SlottedEnh } from '../../src/engine/build.ts';
@@ -32,8 +32,8 @@ const EXEMPLAR_LEVEL = 29;
 // the levels every power's unenhanced power info is recorded at (0-based: levels 50 and 10)
 const INFO_LEVELS = [MAX_LEVEL, 9] as const;
 // the pieces of one enhancement set a power takes: all its slots' worth, or half when it splits them
-const WHOLE_BOOSTSET = 6;
-const HALF_BOOSTSET = 3;
+const WHOLE_BOOST_SET = 6;
+const HALF_BOOST_SET = 3;
 // one power in this many splits its slots between two enhancement sets, three pieces of each
 const SPLIT_EVERY = 3;
 // one power in this many takes no set piece: common IOs and origin enhancements only
@@ -53,15 +53,15 @@ export interface SweepBuild {
   // <primary>/<secondary>" for its other pairs, "pool/<archetype>/<the sets taken first>" for the rest
   name: string;
   at: Archetype; // the archetype it is leveled as
-  primary: Powerset; // its primary power set
-  secondary: Powerset; // its secondary power set
-  prefer: Powerset[]; // the pool, epic and branch sets it takes from before its primary (none: a plain pair)
+  primary: PowerSet; // its primary power set
+  secondary: PowerSet; // its secondary power set
+  prefer: PowerSet[]; // the pool, epic and branch sets it takes from before its primary (none: a plain pair)
 }
 
 /** A primary and a secondary power set the game lets one character have. */
-interface PowersetPair {
-  primary: Powerset; // the primary power set
-  secondary: Powerset; // the secondary power set
+interface PowerSetPair {
+  primary: PowerSet; // the primary power set
+  secondary: PowerSet; // the secondary power set
 }
 
 /**
@@ -104,10 +104,10 @@ export function sweepBuilds(gd: GameData): SweepBuild[] {
  * @param at The archetype.
  * @return The pairs, each once; none for an archetype New Build offers no sets.
  */
-function startingPairs(gd: GameData, at: Archetype): PowersetPair[] {
+function startingPairs(gd: GameData, at: Archetype): PowerSetPair[] {
   const primaries = startingSets(gd, at.cats.pri, at);
   const secondaries = startingSets(gd, at.cats.sec, at);
-  const pairs = new Map<string, PowersetPair>();
+  const pairs = new Map<string, PowerSetPair>();
   for (let index = 0; index < Math.max(primaries.length, secondaries.length) && primaries.length > 0; index++) {
     const primary = primaries[index % primaries.length]!;
     const secondary = secondaries
@@ -127,7 +127,7 @@ function startingPairs(gd: GameData, at: Archetype): PowersetPair[] {
  * @return One list per build: a branch set of its primary and of its secondary (an archetype that
  *   has them), two pool sets and an epic pool, each kind taken in turn.
  */
-function preferredSets(gd: GameData, at: Archetype, pair: PowersetPair): Powerset[][] {
+function preferredSets(gd: GameData, at: Archetype, pair: PowerSetPair): PowerSet[][] {
   const pickCount = gd.core.schedule.power.length;
   const blank = newBuild({
     dataVersion: gd.core.manifest.dataVersion,
@@ -144,20 +144,20 @@ function preferredSets(gd: GameData, at: Archetype, pair: PowersetPair): Powerse
     rules
       .newSetChoices(kind, pickCount - 1)
       .filter((choice) => choice.block === null)
-      .map((choice) => choice.set);
+      .map((choice) => choice.powerSet);
   const pools = offered('pool');
   const epics = offered('epic');
   const branches = [at.cats.pri, at.cats.sec].map((category) =>
     gd.setsInCategory(category).filter((powerset) => powerset.spa),
   );
-  const inTurn = (powersets: Powerset[], index: number) =>
-    powersets.length > 0 ? [powersets[index % powersets.length]!] : [];
+  const inTurn = (powerSets: PowerSet[], index: number) =>
+    powerSets.length > 0 ? [powerSets[index % powerSets.length]!] : [];
   const builds = Math.max(
     Math.ceil(pools.length / POOLS_PER_BUILD),
     epics.length,
     ...branches.map((list) => list.length),
   );
-  const out: Powerset[][] = [];
+  const out: PowerSet[][] = [];
   for (let index = 0; index < builds; index++) {
     const prefer = [
       ...branches.flatMap((list) => inTurn(list, index)),
@@ -260,9 +260,9 @@ function* candidates(
 ): Generator<SlottedEnh> {
   const boostsets = setsOfPower(gd, power.id);
   if (boostsets.length > 0 && powerIndex % COMMONS_EVERY !== COMMONS_EVERY - 1) {
-    const boostCount = powerIndex % SPLIT_EVERY === 1 ? HALF_BOOSTSET : WHOLE_BOOSTSET;
-    const boostset = boostsets[(powerIndex + Math.floor(slotIndex / boostCount)) % boostsets.length]!;
-    const boost = boostFor(gd, boostset, slotIndex % boostset.slots.length, /*attuned=*/ powerIndex % 2 === 1);
+    const boostCount = powerIndex % SPLIT_EVERY === 1 ? HALF_BOOST_SET : WHOLE_BOOST_SET;
+    const boostSet = boostsets[(powerIndex + Math.floor(slotIndex / boostCount)) % boostsets.length]!;
+    const boost = boostFor(gd, boostSet, slotIndex % boostSet.slots.length, /*attuned=*/ powerIndex % 2 === 1);
     if (boost) {
       const enh = enhFor(gd, boost, lastLevel);
       const boosters = (powerIndex + slotIndex) % (MAX_BOOSTERS + 1);
@@ -290,7 +290,7 @@ function* candidates(
  * @param builds The builds.
  * @return Those sets' internal names, in alphabetical order.
  */
-export function unslottedBoostsets(gd: GameData, builds: readonly Build[]): string[] {
+export function unslottedBoostSets(gd: GameData, builds: readonly Build[]): string[] {
   const held = new Set<number>();
   for (const build of builds) {
     const slots = [
@@ -298,8 +298,8 @@ export function unslottedBoostsets(gd: GameData, builds: readonly Build[]): stri
       ...Object.values(build.granted).flatMap((granted) => granted.slots),
     ];
     for (const slot of slots) {
-      const boostset = slot.enh ? gd.boostSetOf.get(slot.enh.boost)?.set : undefined;
-      if (boostset) held.add(boostset.id);
+      const boostSet = slot.enh ? gd.boostSetOf.get(slot.enh.boost)?.boostSet : undefined;
+      if (boostSet) held.add(boostSet.id);
     }
   }
   return gd.boostSets
@@ -445,7 +445,7 @@ export type InfoDigests = Record<string, Record<string, Record<string, string>>>
  * @param at The archetype.
  * @return Those power sets, each once.
  */
-export function powersetsOf(gd: GameData, at: Archetype): Powerset[] {
+export function powerSetsOf(gd: GameData, at: Archetype): PowerSet[] {
   const categories = [at.cats.pri, at.cats.sec, at.cats.pool, at.cats.epic, at.cats.inherent];
   return [...new Set(categories.flatMap((category) => gd.setsInCategory(category)))];
 }
@@ -460,18 +460,18 @@ export function powersetsOf(gd: GameData, at: Archetype): Powerset[] {
 export function infoDigests(gd: GameData, dump?: (name: string, lines: string[]) => void): InfoDigests {
   const out: InfoDigests = {};
   for (const at of gd.core.archetypes) {
-    const byPowerset: Record<string, Record<string, string>> = {};
-    for (const powerset of powersetsOf(gd, at)) {
+    const byPowerSet: Record<string, Record<string, string>> = {};
+    for (const powerSet of powerSetsOf(gd, at)) {
       const byPower: Record<string, string> = {};
-      for (const id of powerset.p) {
+      for (const id of powerSet.p) {
         const power = gd.power(id);
         const lines = flatten(infoRecord(gd, at, power));
-        byPower[power.n.startsWith(`${powerset.n}.`) ? power.n.slice(powerset.n.length + 1) : power.n] = digest(lines);
+        byPower[power.n.startsWith(`${powerSet.n}.`) ? power.n.slice(powerSet.n.length + 1) : power.n] = digest(lines);
         dump?.(`info/${at.n}/${power.n}`, lines);
       }
-      byPowerset[powerset.n] = byPower;
+      byPowerSet[powerSet.n] = byPower;
     }
-    out[at.n] = byPowerset;
+    out[at.n] = byPowerSet;
   }
   return out;
 }

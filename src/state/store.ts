@@ -49,7 +49,7 @@ import { lastServer, rememberServer } from './lastserver.ts';
 import { returning, trackUse } from './lastused.ts';
 import { tabTitle } from './tabtitle.ts';
 
-export type View = 'loading' | 'error' | 'setup' | 'level' | 'overview';
+export type ScreenId = 'loading' | 'error' | 'setup' | 'level' | 'overview';
 
 /** The changes made when an import was moved to another game patch, kept on the overview until dismissed. */
 export interface PatchNotes {
@@ -63,8 +63,8 @@ export interface DialogChoice {
   value: string; // the picked option's id
 }
 /** Hover tooltips: Enabled (description / slot details; Shift shows Advanced), Advanced, Disabled. */
-export type TipMode = 'enabled' | 'advanced' | 'disabled';
-export const TIP_MODES: TipMode[] = ['enabled', 'advanced', 'disabled'];
+export type TooltipMode = 'enabled' | 'advanced' | 'disabled';
+export const TOOLTIP_MODES: TooltipMode[] = ['enabled', 'advanced', 'disabled'];
 export type LevelSub = 'power' | 'pool' | 'epic' | 'slots';
 
 /** Where the level-up flow is and what the user has chosen but not yet confirmed. */
@@ -100,7 +100,7 @@ export interface LevelContext {
 }
 
 interface Store {
-  server: string; // the game server whose data is shown (the build's, or the one picked on New Build)
+  serverId: string; // the game server whose data is shown (the build's, or the one picked on New Build)
   /**
    * Show another game server's data on New Build, on its default game version, and clear the
    * current build (a build never moves to another server: its archetype and sets may not exist
@@ -136,7 +136,7 @@ interface Store {
   /** Show another game version's data (the New Build screen's version picker); false if it failed. */
   selectVersion(id: string): Promise<boolean>;
   error?: string;
-  view: View;
+  screenId: ScreenId;
   build?: Build;
   level?: LevelContext;
   // the Sound switch, off is muted (this tab's; new tabs start from the last change in any tab; off
@@ -144,17 +144,17 @@ interface Store {
   muted: boolean;
   musicOn: boolean; // the login-screen music switch (this tab's, like muted; off until switched on)
   setupAlignment: Alignment; // the alignment picked on the setup screen (its skin and backdrop)
-  tips: TipMode; // hover tooltip setting (the browser's: open tabs follow a change in any tab)
+  tooltipMode: TooltipMode; // hover tooltip setting (the browser's: open tabs follow a change in any tab)
   shift: boolean; // Shift held: Enabled tooltips show the Advanced view
-  setTips(m: TipMode): void;
+  setTooltipMode(m: TooltipMode): void;
   notice: { id: number; text: string } | null; // a short red message (a refused change)
   notify(text: string): void;
-  dismissNotice(): void; // a tap on the phone toast
+  dismissNotice(): void; // a tap on the phone's notice
   lockFlash: { id: number; key: string; label: string } | null; // a power bar flashing a refusal
   poolsBlinked: boolean; // phones: the Pools tab has blinked for this build's first pool pick
   epicBlinked: boolean; // phones: ...and for the first pick that can open an epic pool
   flashLocked(key: string, label?: string): void;
-  confirm: {
+  confirmDialog: {
     title: string;
     text: string;
     okLabel?: string;
@@ -170,7 +170,7 @@ interface Store {
     // change can't move)
     waitUntil?: number;
     // replaced: by a newer dialog, unanswered
-    resolve: (answer: boolean | 'alt', picked?: string[], replaced?: boolean) => void;
+    resolve: (answer: boolean | 'alt', chosen?: string[], replaced?: boolean) => void;
   } | null;
   /** Ask a yes / no question in the planner's dialog (with an optional list under it); resolves true on Proceed. */
   askConfirm(q: {
@@ -261,7 +261,7 @@ interface Store {
   setMuted(m: boolean): void;
   setMusicOn(on: boolean): void;
   menuOpen: boolean;
-  setMenu(open: boolean): void;
+  setMenu(menuOpen: boolean): void;
   // Advanced Respec (browser setting): a Respec build's power picks advance on a click, and swaps
   // ask nothing
   advancedRespec: boolean;
@@ -294,7 +294,7 @@ const NOTES_KEY = 'hcp.patchNotes';
  */
 export interface ResumeLabel {
   build: string; // 'Continue "Fire Guy"', or 'Continue your last build' for one without a name
-  server: string; // 'on Thunderspy'
+  serverLabel: string; // 'on Thunderspy'
 }
 
 /** What the server list answers when its resume button (continue the last build) is used. */
@@ -395,8 +395,13 @@ function kept<T>(
 
 // one fetch of each server's version list per page (revalidated on every visit: see loadVersions)
 const versionCache = new Map<string, Promise<GameVersions>>();
-function versionsFor(s: GameServer, retry = false): Promise<GameVersions> {
-  return kept(versionCache, s.id, (watch) => loadVersions(dataRoot(s, import.meta.env.BASE_URL), watch), retry);
+function versionsFor(server: GameServer, retry = false): Promise<GameVersions> {
+  return kept(
+    versionCache,
+    server.id,
+    (watch) => loadVersions(dataRoot(server, import.meta.env.BASE_URL), watch),
+    retry,
+  );
 }
 
 /**
@@ -408,21 +413,26 @@ function versionsFor(s: GameServer, retry = false): Promise<GameVersions> {
  * older saved build's data id counts as Homecoming's i28p4.
  *
  * @param named What the link's address says about its server.
- * @param version The code's game version.
+ * @param versionId The code's game version.
  * @return The server's id, or undefined for Homecoming.
  * @raise ImportProblem when the address names one server and the version another's: a Thunderspy
  *   code is never decoded against Homecoming's ids.
  */
-export function shareServer(named: { server?: GameServer }, version: string | undefined): string | undefined {
-  const made = version ? versionServer(normalizeVersion(version)) : undefined;
+export function shareServer(named: { server?: GameServer }, versionId: string | undefined): string | undefined {
+  const made = versionId ? versionServer(normalizeVersion(versionId)) : undefined;
   if (named.server && made && made.id !== named.server.id) throw wrongServer(made, named.server);
   return (named.server ?? made)?.id;
 }
 
 // one fetch per game version per page: switching back to a version already seen is instant
 const dataCache = new Map<string, Promise<GameData>>();
-function dataFor(s: GameServer, v: GameVersion, retry = false): Promise<GameData> {
-  return kept(dataCache, `${s.id}/${v.id}`, (watch) => loadGameData(s, import.meta.env.BASE_URL, v, watch), retry);
+function dataFor(server: GameServer, version: GameVersion, retry = false): Promise<GameData> {
+  return kept(
+    dataCache,
+    `${server.id}/${version.id}`,
+    (watch) => loadGameData(server, import.meta.env.BASE_URL, version, watch),
+    retry,
+  );
 }
 
 /**
@@ -430,12 +440,12 @@ function dataFor(s: GameServer, v: GameVersion, retry = false): Promise<GameData
  * screen behind it shows sooner once it is picked. The caches above keep it; a failure is dropped
  * from them and left for the real load to report.
  *
- * @param s The server.
+ * @param server The server.
  * @param version The game version a build asks for (its default when none or unknown).
  */
-function prefetch(s: GameServer, version?: unknown): void {
-  versionsFor(s)
-    .then((vs) => dataFor(s, resolveVersion(vs, typeof version === 'string' ? version : undefined).version))
+function prefetch(server: GameServer, version?: unknown): void {
+  versionsFor(server)
+    .then((vs) => dataFor(server, resolveVersion(vs, typeof version === 'string' ? version : undefined).version))
     .catch(() => undefined);
 }
 
@@ -447,14 +457,14 @@ function prefetch(s: GameServer, version?: unknown): void {
  * @raise ImportProblem when the site doesn't carry it.
  */
 function buildServer(build: Build): GameServer {
-  const s = serverById(serverOf(build));
-  if (!s) throw unknownServer(String(build.server));
-  return s;
+  const server = serverById(serverOf(build));
+  if (!server) throw unknownServer(String(build.server));
+  return server;
 }
 
 /** @return The server whose data is shown. */
 function shownServer(): GameServer {
-  return serverById(useStore.getState().server) ?? defaultServer();
+  return serverById(useStore.getState().serverId) ?? defaultServer();
 }
 
 /** Say so when a build asked for a game version this site no longer has. */
@@ -593,14 +603,14 @@ export async function askOverRemembered(
  * Whether a share link holds this browser's own remembered build (the address keeps the open
  * build's code, so a reloaded tab's link is its own build, not one someone sent).
  *
- * @param code The link's share code.
- * @param server The server the link opens on.
+ * @param shareCode The link's share code.
+ * @param serverId The server the link opens on.
  * @return True when it is the code of a remembered build for that server.
  */
-async function isRemembered(code: string, server: string): Promise<boolean> {
+async function isRemembered(shareCode: string, serverId: string): Promise<boolean> {
   for (const build of storedBuilds()) {
     try {
-      if (serverOf(build) === server && (await encodeShare(build)) === code) return true;
+      if (serverOf(build) === serverId && (await encodeShare(build)) === shareCode) return true;
     } catch {
       /* a damaged remembered build is nobody's code */
     }
@@ -619,7 +629,7 @@ function hasPicks(build: Build): boolean {
 /** @return The resume button's label for a build ('Continue "Fire Guy"', 'on Thunderspy'). */
 function resumeLabel(build: Build, server: GameServer): ResumeLabel {
   const name = cleanName(build.name).trim();
-  return { build: name ? `Continue "${name}"` : 'Continue your last build', server: `on ${server.label}` };
+  return { build: name ? `Continue "${name}"` : 'Continue your last build', serverLabel: `on ${server.label}` };
 }
 
 // New Build's data switches in flight (selectServer, selectVersion): only the newest may show its data
@@ -648,8 +658,8 @@ export function currentPick(steps: LevelStep[], l: LevelContext): number {
 function spreadSlots(step: LevelStep, owned: number[], taken: number[] = []): number[] {
   if (!step.slotLevels) return owned.map(() => step.level);
   const free = [...step.slotLevels];
-  for (const lv of taken) {
-    const k = free.indexOf(lv);
+  for (const level of taken) {
+    const k = free.indexOf(level);
     if (k >= 0) free.splice(k, 1);
   }
   return lowestFreeLevels(free, owned, step.level);
@@ -678,20 +688,22 @@ export function previewBuild(gd: GameData, steps: LevelStep[], l: LevelContext):
     });
     return build;
   }
-  const pick = currentPick(steps, l);
-  if (l.pendingPower === undefined || pick < 0) return l.base;
-  if (l.mode !== 'edit') return setPick(gd, l.base, pick, l.pendingPower);
+  const pickIndex = currentPick(steps, l);
+  if (l.pendingPower === undefined || pickIndex < 0) return l.base;
+  if (l.mode !== 'edit') return setPick(gd, l.base, pickIndex, l.pendingPower);
   // a level reopened from the overview: the build Finish would make (store.finishSwap), so the
   // totals never count a power twice or show slots the swap drops
   if (l.chain) {
-    const next = laterPick(l.base, pick, l.pendingPower);
-    return next < 0 ? swapPick(gd, l.base, pick, l.pendingPower).build : takeEarlier(gd, l.base, pick, next).build;
+    const next = laterPick(l.base, pickIndex, l.pendingPower);
+    return next < 0
+      ? swapPick(gd, l.base, pickIndex, l.pendingPower).build
+      : takeEarlier(gd, l.base, pickIndex, next).build;
   }
-  const later = laterPick(l.orig, pick, l.pendingPower);
-  if (later < 0) return swapPick(gd, l.orig, pick, l.pendingPower).build;
-  return l.orig.picks[pick] && !inRespec(gd, l.orig, later)
-    ? moveLater(gd, l.orig, pick, later).result.build
-    : takeEarlier(gd, l.orig, pick, later).build;
+  const later = laterPick(l.orig, pickIndex, l.pendingPower);
+  if (later < 0) return swapPick(gd, l.orig, pickIndex, l.pendingPower).build;
+  return l.orig.picks[pickIndex] && !inRespec(gd, l.orig, later)
+    ? moveLater(gd, l.orig, pickIndex, later).result.build
+    : takeEarlier(gd, l.orig, pickIndex, later).build;
 }
 
 /**
@@ -736,7 +748,7 @@ function booked(gd: GameData, steps: LevelStep[], l: LevelContext, build: Build)
 function withoutLevel(
   build: Build,
   step: LevelStep,
-  pick: number | null,
+  pickIndex: number | null,
   dropLater: boolean,
   keepEnhanced = false,
   order?: number[],
@@ -746,13 +758,15 @@ function withoutLevel(
   const first = Math.min(...levels);
   // "later" follows the flow's own order (a respec asks level 1's pick 1 before pick 0)
   const rank = (i: number) => (order ? order.indexOf(i) : i);
-  if (pick !== null)
-    updated.picks = updated.picks.map((p, i) => (i === pick || (dropLater && rank(i) > rank(pick)) ? null : p));
+  if (pickIndex !== null)
+    updated.picks = updated.picks.map((p, i) =>
+      i === pickIndex || (dropLater && rank(i) > rank(pickIndex)) ? null : p,
+    );
   else if (dropLater) updated.picks = updated.picks.map((p) => (p && p.level > step.level ? null : p));
-  const drop = (lvl: number) => (dropLater ? lvl >= first : levels.includes(lvl));
+  const drop = (level: number) => (dropLater ? level >= first : levels.includes(level));
   const filt = <T extends { level: number; enh?: unknown }>(slots: T[]) =>
     slots.filter((s, i) => i === 0 || !drop(s.level) || (keepEnhanced && !!s.enh));
-  for (const p of updated.picks) if (p) p.slots = filt(p.slots);
+  for (const pick of updated.picks) if (pick) pick.slots = filt(pick.slots);
   for (const granted of Object.values(updated.granted)) granted.slots = filt(granted.slots);
   return updated;
 }
@@ -761,8 +775,8 @@ function withoutLevel(
 function slotKeysAt(gd: GameData, build: Build, levels: number[], emptyOnly = false): string[] {
   const keys: string[] = [];
   for (const entry of new BuildRules(gd, build).entries()) {
-    entry.slots.forEach((s, i) => {
-      if (i > 0 && levels.includes(s.level) && !(emptyOnly && s.enh)) keys.push(entry.key);
+    entry.slots.forEach((slot, i) => {
+      if (i > 0 && levels.includes(slot.level) && !(emptyOnly && slot.enh)) keys.push(entry.key);
     });
   }
   return keys;
@@ -773,11 +787,11 @@ function dropsEnhancements(
   gd: GameData,
   build: Build,
   step: LevelStep,
-  pick: number | null,
+  pickIndex: number | null,
   dropLater: boolean,
   order?: number[],
 ): boolean {
-  const after = withoutLevel(build, step, pick, dropLater, false, order);
+  const after = withoutLevel(build, step, pickIndex, dropLater, false, order);
   const count = (given: Build) =>
     new BuildRules(gd, given).entries().reduce((n, e) => n + e.slots.filter((s) => s.enh).length, 0);
   return count(after) < count(build);
@@ -792,24 +806,25 @@ function dropsEnhancements(
  *
  * @param gd Game data.
  * @param base The build without the pick.
- * @param pick The pick.
+ * @param pickIndex The pick.
  * @param powerId The power it held, if any.
  * @return The flow's pending power, and its set when the screen wouldn't list it.
  */
 function offerAgain(
   gd: GameData,
   base: Build,
-  pick: number,
+  pickIndex: number,
   powerId: number | undefined,
 ): Pick<LevelContext, 'pendingPower' | 'pendingSet'> {
-  const set = powerId !== undefined ? gd.setOfPower.get(powerId)?.set : undefined;
-  if (!set) return { pendingPower: powerId };
+  const powerSet = powerId !== undefined ? gd.setOfPower.get(powerId)?.powerSet : undefined;
+  if (!powerSet) return { pendingPower: powerId };
   const rules = new BuildRules(gd, base);
-  const kind = rules.setKind(set);
+  const kind = rules.setKind(powerSet);
   // setOptions lists a pool or epic set exactly when the build owns it at the pick without the pick
   const listed =
-    (kind !== 'pool' && kind !== 'epic') || rules.ownedSets(rules.ownedAt(rules.pickLevel(pick), pick)).has(set.id);
-  return listed ? { pendingPower: powerId } : { pendingPower: powerId, pendingSet: set.id };
+    (kind !== 'pool' && kind !== 'epic') ||
+    rules.ownedSets(rules.ownedAt(rules.pickLevel(pickIndex), pickIndex)).has(powerSet.id);
+  return listed ? { pendingPower: powerId } : { pendingPower: powerId, pendingSet: powerSet.id };
 }
 
 const LOCKED = 'Remove enhancements first';
@@ -856,7 +871,7 @@ function swapBoostLabel(gd: GameData, build: Build, swapBoost: SwapBoost, pickKe
   if (!boost) return 'Unknown enhancement';
   const ref = gd.boostSetOf.get(boost.id);
   // a set piece's name drops its set's ("Resistance"); others carry their kind ("Invention: Damage")
-  const name = ref ? `${ref.set.dn}: ${boostName(boost, ref.set.dn) || boost.dn}` : boost.dn;
+  const name = ref ? `${ref.boostSet.dn}: ${boostName(boost, ref.boostSet.dn) || boost.dn}` : boost.dn;
   const rel = swapBoost.enh.rel ?? 0;
   const label = boost.bup
     ? 'Attuned'
@@ -932,8 +947,8 @@ export function respecUnfinished(gd: GameData, build: Build, steps: LevelStep[])
  * @return Whether a pick is in a Respec build's respec (at or below its respec level): there the
  *   player is trusted more (the respec flow, Advanced Respec); picks after it level as usual.
  */
-export function inRespec(gd: GameData, build: Build, pick: number): boolean {
-  return build.respecTo !== undefined && (gd.core.schedule.power[pick] ?? MAX_LEVEL) <= build.respecTo;
+export function inRespec(gd: GameData, build: Build, pickIndex: number): boolean {
+  return build.respecTo !== undefined && (gd.core.schedule.power[pickIndex] ?? MAX_LEVEL) <= build.respecTo;
 }
 
 /**
@@ -951,9 +966,9 @@ function newlyFlagged(gd: GameData, before: Build, after: Build, skip: number[])
   const out: string[] = [];
   for (const i of new BuildRules(gd, after).issues()) {
     const k = i.key.startsWith('pick:') ? Number(i.key.slice(5)) : -1;
-    const p = k >= 0 ? after.picks[k] : null;
-    if (!p || i.slot !== undefined || skip.includes(k) || had.has(`${i.key}|${i.message}`)) continue;
-    out.push(`Level ${p.level + 1}: ${gd.power(p.power).dn} (${i.message})`);
+    const pick = k >= 0 ? after.picks[k] : null;
+    if (!pick || i.slot !== undefined || skip.includes(k) || had.has(`${i.key}|${i.message}`)) continue;
+    out.push(`Level ${pick.level + 1}: ${gd.power(pick.power).dn} (${i.message})`);
   }
   return out;
 }
@@ -994,21 +1009,21 @@ function toldDropped(count: number): void {
  * @param level The power screen's state (edit mode).
  */
 async function finishSwap(gd: GameData, steps: LevelStep[], level: LevelContext): Promise<void> {
-  const pick = currentPick(steps, level);
+  const pickIndex = currentPick(steps, level);
   const powerId = level.pendingPower;
-  if (powerId === undefined || pick < 0) return;
+  if (powerId === undefined || pickIndex < 0) return;
   // a power the build takes at a later pick, taken here instead (in a chain, later than the swap so far)
-  const later = laterPick(level.chain ? level.base : level.orig, pick, powerId);
-  if (later >= 0) return takeEarlierFlow(gd, steps, level, pick, later);
-  const old = level.chain ? null : level.orig.picks[pick];
-  const sw = swapPick(gd, level.chain ? level.base : level.orig, pick, powerId);
+  const later = laterPick(level.chain ? level.base : level.orig, pickIndex, powerId);
+  if (later >= 0) return takeEarlierFlow(gd, steps, level, pickIndex, later);
+  const old = level.chain ? null : level.orig.picks[pickIndex];
+  const sw = swapPick(gd, level.chain ? level.base : level.orig, pickIndex, powerId);
   const store = useStore.getState();
-  const advanced = store.advancedRespec && inRespec(gd, level.orig, pick);
-  const flagged = old ? newlyFlagged(gd, level.orig, sw.build, [pick]) : [];
+  const advanced = store.advancedRespec && inRespec(gd, level.orig, pickIndex);
+  const flagged = old ? newlyFlagged(gd, level.orig, sw.build, [pickIndex]) : [];
   if (old && !advanced && (sw.dropped.length || sw.freed.length || flagged.length)) {
     const from = gd.power(old.power).dn;
     const to = gd.power(powerId).dn;
-    const key = `pick:${pick}`;
+    const key = `pick:${pickIndex}`;
     const label = (swapBoost: SwapBoost) => swapBoostLabel(gd, level.orig, swapBoost, key);
     // a kept piece the game would refuse in the new power stays (flagged in red on the overview): say so
     const after = new BuildRules(gd, sw.build);
@@ -1019,7 +1034,7 @@ async function finishSwap(gd: GameData, steps: LevelStep[], level: LevelContext)
     };
     const freedCount = sw.freed.length;
     const frees = `${freedCount} enhancement slot${freedCount > 1 ? 's' : ''}. You'll place ${freedCount > 1 ? 'them' : 'it'} next.`;
-    const intro = `Changing ${from} to ${to} for the level ${(gd.core.schedule.power[pick] ?? 0) + 1} power choice`;
+    const intro = `Changing ${from} to ${to} for the level ${(gd.core.schedule.power[pickIndex] ?? 0) + 1} power choice`;
     const sections = [
       ...(sw.dropped.length ? [{ heading: '', lines: sw.dropped.map(label) }] : []),
       ...(sw.dropped.length && sw.kept.length
@@ -1077,7 +1092,7 @@ function finishWith(orig: Build, build: Build, freed: number[], then?: number[])
     return;
   }
   persist(build);
-  useStore.setState({ build, view: 'overview', level: undefined });
+  useStore.setState({ build, screenId: 'overview', level: undefined });
   openNext(then);
 }
 
@@ -1107,30 +1122,30 @@ function openNext(then: readonly number[] | undefined): void {
  * @param gd Game data.
  * @param steps The leveling steps.
  * @param level The power screen's state (edit mode, B chosen).
- * @param pick The earlier pick (E).
+ * @param pickIndex The earlier pick (E).
  * @param later The later pick holding B (L).
  */
 async function takeEarlierFlow(
   gd: GameData,
   steps: LevelStep[],
   level: LevelContext,
-  pick: number,
+  pickIndex: number,
   later: number,
 ): Promise<void> {
   // the build the move starts from: a pick being chosen again (a chain) moves within the swap so far,
   // and Undo Swap still goes back to the build before it all (level.orig)
   const orig = level.chain ? level.base : level.orig;
   const store = useStore.getState();
-  const old = orig.picks[pick];
+  const old = orig.picks[pickIndex];
   const b = gd.power(orig.picks[later]!.power).dn;
   const a = old ? gd.power(old.power).dn : '';
-  const atE = (gd.core.schedule.power[pick] ?? 0) + 1;
+  const atE = (gd.core.schedule.power[pickIndex] ?? 0) + 1;
   const atL = (gd.core.schedule.power[later] ?? 0) + 1;
-  const key = `pick:${pick}`;
+  const key = `pick:${pickIndex}`;
   const label = (swapBoost: SwapBoost) => swapBoostLabel(gd, orig, swapBoost, key);
   if (old && !inRespec(gd, orig, later)) {
     // leveling: more guardrails. A must be legal at L, else nothing changes
-    const { result: put, refusal } = moveLater(gd, orig, pick, later);
+    const { result: put, refusal } = moveLater(gd, orig, pickIndex, later);
     if (refusal) {
       await store.tell({
         title: "Can't swap these powers",
@@ -1144,7 +1159,7 @@ async function takeEarlierFlow(
       : '';
     const sections = [
       ...(put.dropped.length ? [{ heading: '', lines: put.dropped.map(label) }] : []),
-      ...flaggedSection(newlyFlagged(gd, orig, put.build, [pick, later])),
+      ...flaggedSection(newlyFlagged(gd, orig, put.build, [pickIndex, later])),
     ];
     const ok = await store.askConfirm({
       title: 'Change power?',
@@ -1158,7 +1173,7 @@ async function takeEarlierFlow(
     return;
   }
   // within a Respec build's respec (or nothing at E): L is chosen again
-  const moved = takeEarlier(gd, orig, pick, later);
+  const moved = takeEarlier(gd, orig, pickIndex, later);
   const advanced = store.advancedRespec && inRespec(gd, orig, later);
   if (!advanced) {
     const slotsAt = moved.freed.length ? ', as well as reinserting enhancement slots' : '';
@@ -1166,7 +1181,7 @@ async function takeEarlierFlow(
       ...(moved.dropped.length
         ? [{ heading: 'The following enhancements will be dropped:', lines: moved.dropped.map(label) }]
         : []),
-      ...flaggedSection(newlyFlagged(gd, orig, moved.build, [pick, later])),
+      ...flaggedSection(newlyFlagged(gd, orig, moved.build, [pickIndex, later])),
     ];
     const ok = await store.askConfirm({
       title: 'Change power?',
@@ -1222,7 +1237,7 @@ export function autoAdvanceReady(): boolean {
 
 export const useStore = create<Store>((set, get) => ({
   // the address's server from the start, so the logo and footer don't show another one while loading
-  server:
+  serverId:
     (typeof location !== 'undefined' ? serverFromPath(location.pathname, import.meta.env.BASE_URL).server : undefined)
       ?.id ?? defaultServer().id,
   serverAsk: null,
@@ -1237,19 +1252,19 @@ export const useStore = create<Store>((set, get) => ({
     a.resolve(id);
   },
   async selectServer(id) {
-    const s = serverById(id);
-    if (!s || get().view !== 'setup') return false;
+    const server = serverById(id);
+    if (!server || get().screenId !== 'setup') return false;
     const seq = ++serverSeq;
     try {
       // a pick again of a server whose download has stalled starts it anew (New Build has no Try again)
-      const versions = await versionsFor(s, /*retry=*/ true);
-      const gd = await dataFor(s, resolveVersion(versions, undefined).version, /*retry=*/ true);
+      const versions = await versionsFor(server, /*retry=*/ true);
+      const gd = await dataFor(server, resolveVersion(versions, undefined).version, /*retry=*/ true);
       // left New Build while it loaded, or a newer switch was asked for
-      if (get().view !== 'setup' || seq !== serverSeq) return false;
+      if (get().screenId !== 'setup' || seq !== serverSeq) return false;
       forget(get().build);
       persistNotes(null, undefined);
       set({
-        server: s.id,
+        serverId: server.id,
         versions,
         gd,
         steps: levelSteps(gd.core),
@@ -1261,13 +1276,13 @@ export const useStore = create<Store>((set, get) => ({
     } catch (e) {
       if (seq !== serverSeq) return false; // a switch already replaced: nothing to say
       // in plain words: the details go to the console
-      console.error(`couldn't load ${s.id}'s game data`, e);
-      get().notify(`Couldn't load ${s.label}'s game data. Check your connection, then try again.`);
+      console.error(`couldn't load ${server.id}'s game data`, e);
+      get().notify(`Couldn't load ${server.label}'s game data. Check your connection, then try again.`);
       return false;
     }
   },
   steps: [],
-  view: 'loading',
+  screenId: 'loading',
   muted: (() => {
     try {
       return startsMuted(localStorage.getItem('hcp.muted'));
@@ -1298,28 +1313,28 @@ export const useStore = create<Store>((set, get) => ({
     set({ patchNotes: n });
   },
   async dataForVersion(id) {
-    const v = get().versions?.versions.find((x) => x.id === id);
-    if (!v) throw new Error(`game version ${id} is not available`);
-    return dataFor(shownServer(), v);
+    const version = get().versions?.versions.find((x) => x.id === id);
+    if (!version) throw new Error(`game version ${id} is not available`);
+    return dataFor(shownServer(), version);
   },
-  confirm: null,
+  confirmDialog: null,
   askConfirm(q) {
     // a newer question replaces an unanswered one (a countdown message: once it closes)
     return afterCountdown(() => {
-      get().confirm?.resolve(false, undefined, /*replaced=*/ true);
+      get().confirmDialog?.resolve(false, undefined, /*replaced=*/ true);
       return new Promise<boolean>((resolve) =>
-        set({ confirm: { ...q, resolve: (answer) => resolve(answer === true) } }),
+        set({ confirmDialog: { ...q, resolve: (answer) => resolve(answer === true) } }),
       );
     });
   },
   askThreeWay(q) {
     return afterCountdown(() => {
-      get().confirm?.resolve(false, undefined, /*replaced=*/ true);
+      get().confirmDialog?.resolve(false, undefined, /*replaced=*/ true);
       return new Promise<'ok' | 'alt' | 'cancel' | 'replaced'>((resolve) =>
         set({
-          confirm: {
+          confirmDialog: {
             ...q,
-            resolve: (answer, _picked, replaced) =>
+            resolve: (answer, _chosen, replaced) =>
               resolve(answer === true ? 'ok' : answer === 'alt' ? 'alt' : replaced ? 'replaced' : 'cancel'),
           },
         }),
@@ -1328,13 +1343,13 @@ export const useStore = create<Store>((set, get) => ({
   },
   askChoices(q) {
     return afterCountdown(() => {
-      get().confirm?.resolve(false, undefined, /*replaced=*/ true);
+      get().confirmDialog?.resolve(false, undefined, /*replaced=*/ true);
       return new Promise<string[] | null>((resolve) =>
         set({
-          confirm: {
+          confirmDialog: {
             ...q,
             choices: q.choices.map((c) => ({ ...c })),
-            resolve: (answer, picked) => resolve(answer === true ? (picked ?? []) : null),
+            resolve: (answer, chosen) => resolve(answer === true ? (chosen ?? []) : null),
           },
         }),
       );
@@ -1342,25 +1357,25 @@ export const useStore = create<Store>((set, get) => ({
   },
   tell({ wait, ...q }) {
     return afterCountdown(() => {
-      get().confirm?.resolve(false, undefined, /*replaced=*/ true);
+      get().confirmDialog?.resolve(false, undefined, /*replaced=*/ true);
       const waitUntil = wait ? performance.now() + wait * 1000 : undefined;
       return new Promise<void>((resolve) =>
-        set({ confirm: { ...q, alert: true, okLabel: 'OK', waitUntil, resolve: () => resolve() } }),
+        set({ confirmDialog: { ...q, alert: true, okLabel: 'OK', waitUntil, resolve: () => resolve() } }),
       );
     });
   },
   setConfirmChoice(row, id) {
-    const c = get().confirm;
+    const c = get().confirmDialog;
     const option = c?.choices?.[row]?.options.find((o) => o.id === id);
     if (!c || !option || option.block !== undefined) return;
-    set({ confirm: { ...c, choices: c.choices!.map((x, i) => (i === row ? { ...x, value: id } : x)) } });
+    set({ confirmDialog: { ...c, choices: c.choices!.map((x, i) => (i === row ? { ...x, value: id } : x)) } });
   },
   closeConfirm(answer) {
-    const c = get().confirm;
+    const c = get().confirmDialog;
     if (!c) return;
     if (c.waitUntil !== undefined && performance.now() < c.waitUntil) return; // a countdown can't be skipped
     if (answer === 'alt' && c.altLabel === undefined) return; // only askThreeWay has a second way
-    set({ confirm: null });
+    set({ confirmDialog: null });
     c.resolve(
       answer,
       c.choices?.map((x) => x.value),
@@ -1381,53 +1396,53 @@ export const useStore = create<Store>((set, get) => ({
     set({ notice: { id, text } });
     setTimeout(() => {
       if (get().notice?.id === id) set({ notice: null });
-    }, 3200); // the phone toast's stay (index.css .phone-toast); desktop's text fades by 2.2s
+    }, 3200); // the phone notice's stay (index.css .phone-notice); desktop's text fades by 2.2s
   },
   dismissNotice() {
     set({ notice: null });
   },
-  tips: (() => {
+  tooltipMode: (() => {
     try {
-      const v = localStorage.getItem('hcp.tooltips') as TipMode | null;
-      return v && TIP_MODES.includes(v) ? v : 'enabled';
+      const v = localStorage.getItem('hcp.tooltips') as TooltipMode | null;
+      return v && TOOLTIP_MODES.includes(v) ? v : 'enabled';
     } catch {
       return 'enabled';
     }
   })(),
   shift: false,
 
-  setTips(m) {
+  setTooltipMode(m) {
     try {
       localStorage.setItem('hcp.tooltips', m);
     } catch {
       /* ignore */
     }
-    set({ tips: m });
+    set({ tooltipMode: m });
   },
 
-  setMenu(open) {
-    set({ menuOpen: open });
+  setMenu(menuOpen) {
+    set({ menuOpen });
   },
 
   async selectVersion(id) {
     const { versions, gd } = get();
-    const v = versions?.versions.find((x) => x.id === id);
-    if (!v) return false;
+    const version = versions?.versions.find((x) => x.id === id);
+    if (!version) return false;
     // counted before anything else: picking the version already shown takes back a pick still loading
     const seq = ++serverSeq;
     if (gd?.core.manifest.dataVersion === id) return true;
     const server = shownServer();
     try {
       // a pick again of a version whose download has stalled starts it anew (New Build has no Try again)
-      const data = await dataFor(server, v, /*retry=*/ true);
+      const data = await dataFor(server, version, /*retry=*/ true);
       // left New Build while it loaded, the server changed, or a newer version or server was picked
-      if (get().view !== 'setup' || get().server !== server.id || seq !== serverSeq) return false;
+      if (get().screenId !== 'setup' || get().serverId !== server.id || seq !== serverSeq) return false;
       set({ gd: data, steps: levelSteps(data.core) });
       return true;
     } catch (e) {
       if (seq !== serverSeq) return false; // a pick already replaced: nothing to say
-      console.error(`couldn't load ${server.id}/${v.id}`, e);
-      get().notify(`Couldn't load ${v.label}'s game data. Check your connection, then try again.`);
+      console.error(`couldn't load ${server.id}/${version.id}`, e);
+      get().notify(`Couldn't load ${version.label}'s game data. Check your connection, then try again.`);
       return false;
     }
   },
@@ -1444,12 +1459,12 @@ export const useStore = create<Store>((set, get) => ({
     persist(checked);
     persistNotes(null, undefined);
     set({
-      server: server.id,
+      serverId: server.id,
       versions,
       gd,
       steps: levelSteps(gd.core),
       build: checked,
-      view: 'overview',
+      screenId: 'overview',
       level: undefined,
       menuOpen: false,
       poolsBlinked: false,
@@ -1490,7 +1505,7 @@ export const useStore = create<Store>((set, get) => ({
     for (const cache of caches) {
       for (const [key, made] of cache) if (!coming.has(made)) cache.delete(key);
     }
-    set({ view: 'loading' });
+    set({ screenId: 'loading' });
     void get().load();
   },
 
@@ -1506,14 +1521,14 @@ export const useStore = create<Store>((set, get) => ({
       // tab's / the browser's remembered build. A link is for the server its address names (one
       // naming none is Homecoming's); a remembered build for another server than the address
       // names is left for that server's address.
-      const link = /#b=([A-Za-z0-9_-]+)/.exec(location.hash);
+      const hashMatch = /#b=([A-Za-z0-9_-]+)/.exec(location.hash);
       const candidates: (() => Promise<Build | undefined>)[] = [
         async () => {
-          if (!link) return undefined;
+          if (!hashMatch) return undefined;
           // an address naming a server the site doesn't carry: never open its link on another's data
           if (named.unknown) throw unknownServer(named.unknown);
-          const code = await decodeShare(link[1]!);
-          return withServer(code, shareServer(named, code.dataVersion));
+          const linked = await decodeShare(hashMatch[1]!);
+          return withServer(linked, shareServer(named, linked.dataVersion));
         },
         async () => restore((r) => !named.server || serverOf(r) === named.server.id),
       ];
@@ -1558,7 +1573,7 @@ export const useStore = create<Store>((set, get) => ({
           !asked &&
           SERVERS.length > 1 &&
           hasPicks(raw) &&
-          (k === 1 || (await isRemembered(link?.[1] ?? '', server.id)))
+          (k === 1 || (await isRemembered(hashMatch?.[1] ?? '', server.id)))
         ) {
           if (stale()) return; // a newer load asks for itself
           asked = true;
@@ -1639,12 +1654,12 @@ export const useStore = create<Store>((set, get) => ({
         if (c.fixes.length) console.warn('saved build repaired:', c.fixes);
         persist(c.build);
         set({
-          server: server.id,
+          serverId: server.id,
           versions,
           gd,
           steps: levelSteps(gd.core),
           build: c.build,
-          view: 'overview',
+          screenId: 'overview',
           patchNotes: restoreNotes(c.build),
         });
         warnInvalidPair();
@@ -1673,18 +1688,18 @@ export const useStore = create<Store>((set, get) => ({
       // won't load leaves the other servers a click away; else the only one
       // (an address naming a server the site doesn't carry is never opened as another's: it asks)
       const refused = linkFailed instanceof ImportProblem && !named.unknown;
-      let picked =
+      let chosen =
         fresh ?? continued ?? named.server ?? (refused ? (serverById(linkFor ?? '') ?? defaultServer()) : undefined);
-      if (!picked && SERVERS.length > 1) {
+      if (!chosen && SERVERS.length > 1) {
         const likely = lastServer() ?? defaultServer();
         prefetch(likely);
         const id = await get().askServer(/*cancellable=*/ false, likely.id);
         if (id === null) return; // a newer load() asked again (React's dev double mount): it carries on
-        picked = serverById(id);
+        chosen = serverById(id);
       }
-      picked ??= defaultServer();
-      const versions = await versionsFor(picked);
-      const gd = await dataFor(picked, resolveVersion(versions, undefined).version);
+      chosen ??= defaultServer();
+      const versions = await versionsFor(chosen);
+      const gd = await dataFor(chosen, resolveVersion(versions, undefined).version);
       if (stale()) return;
       // a link that couldn't open stays in the address for a reload to retry, but only on its own
       // server: shown on another (a bare Thunderspy code whose data didn't load, Homecoming picked)
@@ -1692,23 +1707,23 @@ export const useStore = create<Store>((set, get) => ({
       // server's address, so the reload reads it for that server (a damaged code names none, and
       // stays only on the default server, where a link at the root is read).
       if (linkFailed !== undefined && typeof history !== 'undefined') {
-        if (linkFor && linkFor !== picked.id)
+        if (linkFor && linkFor !== chosen.id)
           history.replaceState(history.state, '', `${location.pathname}${location.search}`);
-        else if (linkFor && link && !named.server && !named.unknown) {
+        else if (linkFor && hashMatch && !named.server && !named.unknown) {
           history.replaceState(
             history.state,
             '',
-            `${serverHref(picked, import.meta.env.BASE_URL)}${location.search}${location.hash}`,
+            `${serverHref(chosen, import.meta.env.BASE_URL)}${location.search}${location.hash}`,
           );
         }
       }
-      set({ server: picked.id, versions, gd, steps: levelSteps(gd.core), build: undefined, view: 'setup' });
+      set({ serverId: chosen.id, versions, gd, steps: levelSteps(gd.core), build: undefined, screenId: 'setup' });
       tellLink(false);
     } catch (e) {
       if (stale()) return;
       // in plain words: the details go to the console
       console.error("couldn't load the planner", e);
-      set({ view: 'error', error: LOAD_FAILED });
+      set({ screenId: 'error', error: LOAD_FAILED });
     } finally {
       // a link pasted into the address while this load ran changed only the hash, and the load had
       // read the address already: read it now, as a link pasted into an open planner (it asks
@@ -1744,7 +1759,7 @@ export const useStore = create<Store>((set, get) => ({
     const build = newBuild({
       ...args,
       respecTo,
-      server: gd.server,
+      server: gd.serverId,
       dataVersion: gd.core.manifest.dataVersion,
       pickCount: gd.core.schedule.power.length,
     });
@@ -1753,7 +1768,7 @@ export const useStore = create<Store>((set, get) => ({
     const flow = respecTo !== undefined ? respecSteps(get().steps, respecTo) : undefined;
     set({
       build,
-      view: 'level',
+      screenId: 'level',
       level: { step: 0, pickInStep: 0, mode: 'wizard', sub: 'power', base: build, orig: build, pendingSlots: [], flow },
       poolsBlinked: false,
       epicBlinked: false,
@@ -1767,13 +1782,13 @@ export const useStore = create<Store>((set, get) => ({
   },
 
   toSetup() {
-    set({ view: 'setup', level: undefined });
+    set({ screenId: 'setup', level: undefined });
   },
 
   toOverview() {
     // the New Build screen may have switched to another game version or server: show the build's own again
     const { build, gd } = get();
-    if (build && gd && (build.dataVersion !== gd.core.manifest.dataVersion || serverOf(build) !== gd.server)) {
+    if (build && gd && (build.dataVersion !== gd.core.manifest.dataVersion || serverOf(build) !== gd.serverId)) {
       // the build already open, shown again: its invalid power sets warning isn't repeated
       reopening = build;
       reopens++;
@@ -1784,7 +1799,7 @@ export const useStore = create<Store>((set, get) => ({
         });
       return;
     }
-    set({ view: 'overview', level: undefined });
+    set({ screenId: 'overview', level: undefined });
   },
 
   choosePower(powerId) {
@@ -1794,7 +1809,7 @@ export const useStore = create<Store>((set, get) => ({
     const keepSet =
       powerId !== undefined &&
       level.pendingSet !== undefined &&
-      gd.setOfPower.get(powerId)?.set.id === level.pendingSet;
+      gd.setOfPower.get(powerId)?.powerSet.id === level.pendingSet;
     set({ level: { ...level, pendingPower: powerId, pendingSet: keepSet ? level.pendingSet : undefined } });
   },
 
@@ -1833,7 +1848,7 @@ export const useStore = create<Store>((set, get) => ({
     const build = booked(gd, steps, level, previewBuild(gd, steps, level));
     persist(build);
     if (level.mode === 'edit') {
-      set({ build, view: 'overview', level: undefined });
+      set({ build, screenId: 'overview', level: undefined });
       openNext(level.then);
       return;
     }
@@ -1865,7 +1880,7 @@ export const useStore = create<Store>((set, get) => ({
     if (!next) {
       const done = atOverview(gd, build);
       persist(done);
-      set({ build: done, view: 'overview', level: undefined });
+      set({ build: done, screenId: 'overview', level: undefined });
       return;
     }
     set({
@@ -1887,7 +1902,7 @@ export const useStore = create<Store>((set, get) => ({
     const { gd, steps, level, build } = get();
     if (!gd || !level || !build) return;
     if (level.mode === 'edit') {
-      set({ view: 'overview', level: undefined, build: level.orig });
+      set({ screenId: 'overview', level: undefined, build: level.orig });
       return;
     }
     // previous position in the wizard
@@ -1905,7 +1920,7 @@ export const useStore = create<Store>((set, get) => ({
       step--;
       const previous = flow[step];
       if (!previous) {
-        set({ view: 'setup', level: undefined });
+        set({ screenId: 'setup', level: undefined });
         return;
       }
       sub = previous.slots > 0 ? 'slots' : 'power';
@@ -1927,9 +1942,9 @@ export const useStore = create<Store>((set, get) => ({
         level: { step, pickInStep, mode: 'wizard', sub, base, orig: base, pendingSlots: pending, flow: level.flow },
       });
     } else {
-      const pick = target.picks[pickInStep]!;
-      const base = withoutLevel(committed, target, pick, true, false, order);
-      const offer = offerAgain(gd, base, pick, committed.picks[pick]?.power);
+      const pickIndex = target.picks[pickInStep]!;
+      const base = withoutLevel(committed, target, pickIndex, true, false, order);
+      const offer = offerAgain(gd, base, pickIndex, committed.picks[pickIndex]?.power);
       set({
         build: base,
         level: {
@@ -1949,7 +1964,7 @@ export const useStore = create<Store>((set, get) => ({
 
   cancelLevel() {
     const { level } = get();
-    if (level?.mode === 'edit') set({ view: 'overview', level: undefined, build: level.orig });
+    if (level?.mode === 'edit') set({ screenId: 'overview', level: undefined, build: level.orig });
     else get().backLevel();
   },
 
@@ -1964,7 +1979,7 @@ export const useStore = create<Store>((set, get) => ({
     base.picks[pickIndex] = null;
     const powerId = build.picks[pickIndex]?.power;
     set({
-      view: 'level',
+      screenId: 'level',
       level: {
         step,
         pickInStep: steps[step]!.picks.indexOf(pickIndex),
@@ -1979,24 +1994,28 @@ export const useStore = create<Store>((set, get) => ({
     });
   },
 
-  editSlots(lvl) {
+  editSlots(level) {
     const { gd, build, steps } = get();
     if (!gd || !build) return;
     // a respec places its slots after every power is chosen: until then, Continue Respec
     const end = build.respecTo;
-    if (end !== undefined && lvl <= end && build.picks.some((p, i) => !p && (gd.core.schedule.power[i] ?? 99) <= end)) {
+    if (
+      end !== undefined &&
+      level <= end &&
+      build.picks.some((p, i) => !p && (gd.core.schedule.power[i] ?? 99) <= end)
+    ) {
       get().notify('Choose every power first: use Continue Respec');
       return;
     }
     // the slots booked at that level, as leveling reopens them (a respec's may move to any power:
     // BuildRules.slotsAnyPower); slots holding enhancements stay where they are (locked), only the
     // empty ones can move
-    const step = steps.findIndex((s) => s.level === lvl && s.slots > 0);
+    const step = steps.findIndex((s) => s.level === level && s.slots > 0);
     if (step < 0) return;
-    const pending = slotKeysAt(gd, build, [lvl], true);
+    const pending = slotKeysAt(gd, build, [level], true);
     const base = withoutLevel(build, steps[step]!, null, false, true);
     set({
-      view: 'level',
+      screenId: 'level',
       level: { step, pickInStep: 0, mode: 'edit', sub: 'slots', base, orig: build, pendingSlots: pending },
     });
   },
@@ -2015,7 +2034,7 @@ export const useStore = create<Store>((set, get) => ({
       endLevel: level.flow && !step.picks.length ? (now.respecTo ?? 49) : step.level,
     });
     persist(build);
-    set({ build, view: 'overview', level: undefined, menuOpen: openMenu });
+    set({ build, screenId: 'overview', level: undefined, menuOpen: openMenu });
   },
 
   continueLeveling() {
@@ -2034,7 +2053,7 @@ export const useStore = create<Store>((set, get) => ({
     const base = sub === 'slots' ? withoutLevel(updated, target, null, false, true) : updated;
     set({
       build: base,
-      view: 'level',
+      screenId: 'level',
       level: { step, pickInStep: Math.max(0, firstPick), mode: 'wizard', sub, base, orig: base, pendingSlots, flow },
     });
   },
@@ -2065,8 +2084,8 @@ export const useStore = create<Store>((set, get) => ({
  * @param s The store's state.
  * @return The address path ("/HatesCoHPlanner/Homecoming/").
  */
-function addressPath(s: { build?: Build; server: string }): string {
-  const server = serverById(s.build ? serverOf(s.build) : s.server) ?? defaultServer();
+function addressPath(s: { build?: Build; serverId: string }): string {
+  const server = serverById(s.build ? serverOf(s.build) : s.serverId) ?? defaultServer();
   return serverHref(server, import.meta.env.BASE_URL);
 }
 
@@ -2082,9 +2101,9 @@ if (typeof window !== 'undefined') {
     window.clearTimeout(timer);
     timer = window.setTimeout(() => {
       void encodeShare(build)
-        .then((code) => {
+        .then((shareCode) => {
           if (useStore.getState().build !== build) return;
-          const want = `${addressPath(useStore.getState())}${location.search}#b=${code}`;
+          const want = `${addressPath(useStore.getState())}${location.search}#b=${shareCode}`;
           // replaceState fires no hashchange, so this doesn't reload the build
           if (`${location.pathname}${location.search}${location.hash}` !== want)
             history.replaceState(history.state, '', want);
@@ -2099,13 +2118,13 @@ if (typeof window !== 'undefined') {
   useStore.subscribe((s, previous) => {
     // the error screen leaves the address as it was, so Try again and a reload read the same link
     // (the store's server there may only be the default: the address named none)
-    if (s.build || s.view === 'loading' || s.view === 'error') return;
+    if (s.build || s.screenId === 'loading' || s.screenId === 'error') return;
     const cleared = !!previous.build;
-    if (!cleared && s.server === previous.server && previous.view !== 'loading') return;
+    if (!cleared && s.serverId === previous.serverId && previous.screenId !== 'loading') return;
     window.clearTimeout(timer); // a share code still being written for the cleared build
     const path = addressPath(s);
     const was = serverFromPath(location.pathname, import.meta.env.BASE_URL);
-    const same = !was.unknown && (was.server?.id ?? DEFAULT_SERVER) === s.server;
+    const same = !was.unknown && (was.server?.id ?? DEFAULT_SERVER) === s.serverId;
     const hash = cleared || !same ? '' : location.hash;
     if (location.pathname !== path || location.hash !== hash)
       history.replaceState(history.state, '', `${path}${location.search}${hash}`);
@@ -2122,15 +2141,16 @@ if (typeof window !== 'undefined') trackUse(window);
 // Space, so the dialog's own keys would pick a server instead.
 useStore.subscribe((s, previous) => {
   if (!s.serverAsk?.cancellable) return;
-  if ((previous.view === 'setup' && s.view !== 'setup') || (s.confirm && !previous.confirm)) s.closeServerAsk(null);
+  if ((previous.screenId === 'setup' && s.screenId !== 'setup') || (s.confirmDialog && !previous.confirmDialog))
+    s.closeServerAsk(null);
 });
 
 // The server shown once the page is up (picked, switched to, or a build's) is the one the server
 // list starts on next time
 if (typeof window !== 'undefined') {
   useStore.subscribe((s, previous) => {
-    if (s.view === 'loading' || s.view === 'error') return;
-    if (s.server !== previous.server || s.view !== previous.view) rememberServer(s.server);
+    if (s.screenId === 'loading' || s.screenId === 'error') return;
+    if (s.serverId !== previous.serverId || s.screenId !== previous.screenId) rememberServer(s.serverId);
   });
 }
 
@@ -2157,10 +2177,10 @@ if (typeof document !== 'undefined') {
  */
 export function readPastedLink(): void {
   const m = /#b=([A-Za-z0-9_-]+)/.exec(location.hash);
-  const { versions, loadBuild, view, serverAsk, closeServerAsk, load } = useStore.getState();
+  const { versions, loadBuild, screenId, serverAsk, closeServerAsk, load } = useStore.getState();
   if (!m) return;
   if (!versions) {
-    if (view !== 'loading') return; // the error screen: Try again reads the address
+    if (screenId !== 'loading') return; // the error screen: Try again reads the address
     if (serverAsk && !serverAsk.cancellable) {
       closeServerAsk(null); // the waiting load stops there
       void load();
@@ -2190,8 +2210,12 @@ export function readPastedLink(): void {
         });
         if (!ok) {
           // keep the address on the build that stays open (on its own server's address)
-          void encodeShare(current).then((code) =>
-            history.replaceState(history.state, '', `${addressPath(useStore.getState())}${location.search}#b=${code}`),
+          void encodeShare(current).then((shareCode) =>
+            history.replaceState(
+              history.state,
+              '',
+              `${addressPath(useStore.getState())}${location.search}#b=${shareCode}`,
+            ),
           );
           return;
         }
@@ -2235,9 +2259,10 @@ if (typeof window !== 'undefined') window.addEventListener('hashchange', readPas
  * @param value Its new value.
  * @return The state to set in this tab, or null for none.
  */
-export function fromOtherTab(key: string | null, value: string | null): { tips: TipMode } | null {
-  if (key === 'hcp.tooltips') return { tips: TIP_MODES.includes(value as TipMode) ? (value as TipMode) : 'enabled' };
-  if (key === null) return { tips: 'enabled' }; // site data cleared: the default
+export function fromOtherTab(key: string | null, value: string | null): { tooltipMode: TooltipMode } | null {
+  if (key === 'hcp.tooltips')
+    return { tooltipMode: TOOLTIP_MODES.includes(value as TooltipMode) ? (value as TooltipMode) : 'enabled' };
+  if (key === null) return { tooltipMode: 'enabled' }; // site data cleared: the default
   return null;
 }
 
@@ -2260,11 +2285,11 @@ if (typeof window !== 'undefined') {
 }
 
 /** @return Which tooltip a hover shows now: none, the normal one, or the advanced one. */
-export function useTipLevel(): 'off' | 'basic' | 'advanced' {
-  const tips = useStore((s) => s.tips);
+export function useTooltipLevel(): 'off' | 'basic' | 'advanced' {
+  const tooltipMode = useStore((s) => s.tooltipMode);
   const shift = useStore((s) => s.shift);
-  if (tips === 'disabled') return 'off';
-  return tips === 'advanced' || shift ? 'advanced' : 'basic';
+  if (tooltipMode === 'disabled') return 'off';
+  return tooltipMode === 'advanced' || shift ? 'advanced' : 'basic';
 }
 
 if (import.meta.env.DEV && typeof window !== 'undefined') {
@@ -2274,7 +2299,7 @@ if (import.meta.env.DEV && typeof window !== 'undefined') {
   w.__autoWizard = () => {
     for (let guard = 0; guard < 400; guard++) {
       const s = useStore.getState();
-      if (s.view !== 'level' || !s.level || !s.gd) return s.view;
+      if (s.screenId !== 'level' || !s.level || !s.gd) return s.screenId;
       const l = s.level;
       if (l.sub === 'slots') {
         const step = stepsOf(s.steps, l)[l.step]!;
@@ -2291,19 +2316,20 @@ if (import.meta.env.DEV && typeof window !== 'undefined') {
         useStore.getState().finishLevel();
         continue;
       }
-      const pick = currentPick(s.steps, l);
+      const pickIndex = currentPick(s.steps, l);
       const rules = new BuildRules(s.gd, l.base);
       let chosen = rules
-        .setOptions(pick)
+        .setOptions(pickIndex)
         .flatMap((o) => o.powers)
         .find((o) => o.state === 'available')?.power.id;
       if (chosen === undefined) {
-        for (const c of rules.newSetChoices('pool', pick).filter((c) => !c.block)) {
-          chosen = c.set.p.map((pid) => rules.powerOption(pid, pick)).find((o) => o.state === 'available')?.power.id;
+        for (const c of rules.newSetChoices('pool', pickIndex).filter((c) => !c.block)) {
+          chosen = c.powerSet.p.map((pid) => rules.powerOption(pid, pickIndex)).find((o) => o.state === 'available')
+            ?.power.id;
           if (chosen !== undefined) break;
         }
       }
-      if (chosen === undefined) return `stuck at pick ${pick}`;
+      if (chosen === undefined) return `stuck at pick ${pickIndex}`;
       useStore.getState().choosePower(chosen);
       useStore.getState().finishLevel();
     }
@@ -2322,18 +2348,18 @@ let reopens = 0; // toOverview's reopenings still loading (Back pressed again be
  * Open a dialog once no countdown message is up: a newer dialog waits for it to close rather than
  * replacing it, so the countdown is never cut short. With none up it opens at once.
  *
- * @param open Opens the dialog.
- * @return What `open` returns.
+ * @param openNow Opens the dialog.
+ * @return What `openNow` returns.
  */
-function afterCountdown<T>(open: () => Promise<T>): Promise<T> {
-  const counting = () => useStore.getState().confirm?.waitUntil !== undefined;
-  if (!counting()) return open();
+function afterCountdown<T>(openNow: () => Promise<T>): Promise<T> {
+  const counting = () => useStore.getState().confirmDialog?.waitUntil !== undefined;
+  if (!counting()) return openNow();
   return new Promise<T>((resolve, reject) => {
     const off = useStore.subscribe(() => {
       if (counting()) return;
       off();
       // once the closing has finished (its resolve and the other listeners)
-      queueMicrotask(() => afterCountdown(open).then(resolve, reject));
+      queueMicrotask(() => afterCountdown(openNow).then(resolve, reject));
     });
   });
 }
@@ -2369,7 +2395,7 @@ export function warnInvalidPair(): void {
   const seq = ++pairWarnings;
   // already up: React's dev double mount opens the same build twice
   const shown = () => {
-    const c = useStore.getState().confirm;
+    const c = useStore.getState().confirmDialog;
     return c?.title === PAIR_WARNING_TITLE && c.text === text;
   };
   const show = () => {
@@ -2387,9 +2413,9 @@ export function warnInvalidPair(): void {
   };
   setTimeout(() => {
     if (shown()) return;
-    if (!useStore.getState().confirm) return show();
+    if (!useStore.getState().confirmDialog) return show();
     const off = useStore.subscribe((s) => {
-      if (s.confirm) return;
+      if (s.confirmDialog) return;
       off();
       show();
     });

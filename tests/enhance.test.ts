@@ -14,7 +14,7 @@ import {
   powerStrength,
 } from '../src/engine/enhance.ts';
 import { BuildRules } from '../src/engine/rules.ts';
-import { earnedBonuses } from '../src/engine/setbonus.ts';
+import { earnedBonuses } from '../src/engine/boostsetbonus.ts';
 import { computeTotals } from '../src/engine/totals.ts';
 import { loadData, pid, sid } from './helpers/data.ts';
 
@@ -104,17 +104,17 @@ describe('set bonuses and totals', () => {
       'Pool.Fighting.Tough',
     ];
     const lvls = [3, 13, 15, 17, 19];
-    defensePowers.slice(0, 4).forEach((n, k) => {
+    defensePowers.slice(0, 4).forEach((fullName, k) => {
       build.picks[k + 3] = {
-        power: pid(gd, n),
+        power: pid(gd, fullName),
         level: gd.core.schedule.power[k + 3]!,
         slots: [{ level: 0, enh: { boost: lotg[5]!, ioLevel: 49 } }],
       };
     });
     void lvls;
     const rules = new BuildRules(gd, build);
-    const bon = earnedBonuses(gd, rules.entries());
-    const global = bon.filter((x) => x.power.n === 'Set_Bonus.Global_Bonus.Luck_of_the_Gambler');
+    const bonuses = earnedBonuses(gd, rules.entries());
+    const global = bonuses.filter((x) => x.power.n === 'Set_Bonus.Global_Bonus.Luck_of_the_Gambler');
     expect(global).toHaveLength(4);
     expect(global.every((x) => !x.suppressed)).toBe(true);
     const totals = computeTotals(gd, rules, build);
@@ -258,13 +258,13 @@ describe('review fixes: enhancement values and text', () => {
   });
   it("gives every set piece its own name without the set's", () => {
     const sbf = byName(/^Boosts\.Superior_Attuned_Superior_Brutes_Fury_E\./);
-    expect(boostName(sbf, g.boostSetOf.get(sbf.id)!.set.dn)).toBe('Accuracy/Damage/Endurance/Recharge');
-    for (const s of g.boostSets)
-      for (const v of s.slots)
+    expect(boostName(sbf, g.boostSetOf.get(sbf.id)!.boostSet.dn)).toBe('Accuracy/Damage/Endurance/Recharge');
+    for (const boostSet of g.boostSets)
+      for (const v of boostSet.slots)
         for (const id of v) {
-          const n = boostName(g.power(id), s.dn);
+          const n = boostName(g.power(id), boostSet.dn);
           expect(n.length).toBeGreaterThan(0);
-          expect(n.includes(s.dn.replace(/^Superior /, ''))).toBe(false);
+          expect(n.includes(boostSet.dn.replace(/^Superior /, ''))).toBe(false);
         }
   });
 });

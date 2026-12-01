@@ -124,14 +124,15 @@ function hasOwnEffect(serverGd: GameData, boost: Power): boolean {
 for (const { id } of loadVersionIndex().versions) {
   it(`only the always-on unique pieces add their own effects (${id})`, () => {
     const serverGd = loadData(id);
-    const family = (n: string) => n.split('.')[1]!.replace(/^(Crafted|Attuned|Superior_Attuned|Superior)_/, '');
+    const family = (fullName: string) =>
+      fullName.split('.')[1]!.replace(/^(Crafted|Attuned|Superior_Attuned|Superior)_/, '');
     // out of combat, and in combat (a fight stops the travel pieces' stealth)
     const added = new Set<string>();
     const inCombat = new Set<string>();
-    for (const set of serverGd.boostSets) {
-      const powerId = set.elig[0];
+    for (const boostSet of serverGd.boostSets) {
+      const powerId = boostSet.elig[0];
       if (powerId === undefined) continue;
-      for (const boost of set.slots
+      for (const boost of boostSet.slots
         .flat()
         .map((x) => serverGd.power(x))
         .filter((x) => hasOwnEffect(serverGd, x))) {

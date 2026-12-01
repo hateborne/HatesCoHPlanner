@@ -28,7 +28,7 @@ const same = (item) => item.replace(/\s+/g, ' ').trim();
 function read(text) {
   const sections = [];
   let group = null; // the group items go to
-  let open = false; // the last line belonged to an item, so an indented line continues it
+  let itemOpen = false; // the last line belonged to an item, so an indented line continues it
   for (const line of text.replace(/\r\n?/g, '\n').split('\n')) {
     const section = /^##\s+(.*\S)\s*$/.exec(line);
     const sub = /^###\s+(.*\S)\s*$/.exec(line);
@@ -36,19 +36,19 @@ function read(text) {
     if (section) {
       group = { title: null, items: [] };
       sections.push({ title: section[1], groups: [group] });
-      open = false;
+      itemOpen = false;
     } else if (sub) {
       const s = sections[sections.length - 1];
       group = s ? { title: sub[1], items: [] } : null;
       if (s && group) s.groups.push(group);
-      open = false;
+      itemOpen = false;
     } else if (item) {
       if (group) group.items.push(item[1]);
-      open = !!group;
-    } else if (open && /^\s+\S/.test(line)) {
+      itemOpen = !!group;
+    } else if (itemOpen && /^\s+\S/.test(line)) {
       group.items[group.items.length - 1] += ` ${line.trim()}`;
     } else {
-      open = false;
+      itemOpen = false;
     }
   }
   return sections;

@@ -5,7 +5,7 @@
 
 export const TICK_MS = 1000 / 30; // TIMESTEP = 30 x elapsed seconds (gfx.c)
 const MAX_STEP = 30; // gfx.c caps TIMESTEP at 30
-const BURST_FRAMES = 5; // electric_initEx: ef->counter
+const BURST_TICKS = 5; // electric_initEx: ef->counter
 // a remount this many ticks after the click (a phone tab switched back) keeps its age, no new burst
 const BURST_LATE = 3;
 
@@ -39,5 +39,5 @@ export function flashOver(age: number, duration: number): boolean {
 export function flashStart(bornMs: number, nowMs: number, duration: number): { age: number; burst: number } | null {
   const age = Math.max(0, (nowMs - bornMs) / TICK_MS); // ef->totalDuration
   if (flashOver(age, duration)) return null;
-  return { age, burst: age < BURST_LATE ? BURST_FRAMES : 0 };
+  return { age, burst: age < BURST_LATE ? BURST_TICKS : 0 };
 }

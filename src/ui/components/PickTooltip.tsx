@@ -4,9 +4,9 @@ import type { Power } from '../../data/types.ts';
 import type { BuildEntry, BuildRules } from '../../engine/rules.ts';
 import { useHover } from '../hover.ts';
 import type { Skin } from '../skin/skin.ts';
-import { useTipLevel } from '../../state/store.ts';
+import { useTooltipLevel } from '../../state/store.ts';
 import { AdvancedInfo } from './PowerInfoView.tsx';
-import { SlotTip, usePointer } from './PowerTip.tsx';
+import { SlotTooltip, usePointer } from './PowerTooltip.tsx';
 import { useStage } from './Stage.tsx';
 
 /**
@@ -18,7 +18,7 @@ import { useStage } from './Stage.tsx';
  * @param level 0-based level of the pick being made.
  * @return The entry.
  */
-export function pickEntry(entries: BuildEntry[], power: Power, level: number): BuildEntry {
+export function entryForPick(entries: BuildEntry[], power: Power, level: number): BuildEntry {
   return (
     entries.find((e) => e.power.id === power.id) ?? {
       key: `power:${power.id}`,
@@ -35,21 +35,21 @@ export function pickEntry(entries: BuildEntry[], power: Power, level: number): B
  *
  * @param rules Rules of the build before this pick.
  * @param power The pressed power.
- * @param pick The pick being made.
+ * @param pickIndex The pick being made.
  * @param pt The press point (window px).
  * @param why Why it can't be picked, if it can't (shown in red at the top).
  */
-export function pressPickTip(
+export function pressPickTooltip(
   rules: BuildRules,
   power: Power,
-  pick: number,
+  pickIndex: number,
   pt: { x: number; y: number },
   why?: string,
 ): void {
   useHover.setState({
     press: {
       kind: 'power',
-      entry: pickEntry(rules.entries(), power, rules.pickLevel(pick)),
+      entry: entryForPick(rules.entries(), power, rules.pickLevel(pickIndex)),
       notes: why ? [why] : [],
       ...pt,
     },
@@ -63,25 +63,35 @@ export function pressPickTip(
  *
  * The Enabled tooltip is left out here: these screens already describe the hovered power in their
  * box at the bottom. Phones have no hover: a long press opens the same details there
- * (pressPickTip, PhoneTipLayer).
+ * (pressPickTooltip, PhoneTooltipLayer).
  *
  * @param props.gd Game data.
  * @param props.skin The current skin (the box's colours).
  * @param props.rules Rules of the build before this pick (a power already in it keeps its slots).
- * @param props.pick The pick being made: the numbers are at its level.
+ * @param props.pickIndex The pick being made: the numbers are at its level.
  */
-export function PickTip({ gd, skin, rules, pick }: { gd: GameData; skin: Skin; rules: BuildRules; pick: number }) {
+export function PickTooltip({
+  gd,
+  skin,
+  rules,
+  pickIndex,
+}: {
+  gd: GameData;
+  skin: Skin;
+  rules: BuildRules;
+  pickIndex: number;
+}) {
   const description = useHover((h) => h.description);
   const power = description?.power;
-  const tipLevel = useTipLevel();
+  const tooltipLevel = useTooltipLevel();
   const mouse = usePointer();
   const { phone } = useStage();
   const entries = useMemo(() => rules.entries(), [rules]);
-  if (!power || tipLevel !== 'advanced' || phone) return null;
-  const level = rules.pickLevel(pick);
-  const entry = pickEntry(entries, power, level);
+  if (!power || tooltipLevel !== 'advanced' || phone) return null;
+  const level = rules.pickLevel(pickIndex);
+  const entry = entryForPick(entries, power, level);
   return (
-    <SlotTip
+    <SlotTooltip
       gd={gd}
       skin={skin}
       power={power}

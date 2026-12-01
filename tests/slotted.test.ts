@@ -11,8 +11,13 @@ const LEVEL = 49;
 
 /** @return A crafted Basilisk's Gaze piece (A to F) slotted at a level (1-based). */
 function gaze(letter: string, level: number): SlottedEnh {
-  const n = `Crafted_Basilisks_Gaze_${letter}`;
-  return { boost: gd.powerByName.get(`boosts.${n}.${n}`.toLowerCase())!.id, ioLevel: level - 1, rel: 0, boosters: 0 };
+  const shortName = `Crafted_Basilisks_Gaze_${letter}`;
+  return {
+    boost: gd.powerByName.get(`boosts.${shortName}.${shortName}`.toLowerCase())!.id,
+    ioLevel: level - 1,
+    rel: 0,
+    boosters: 0,
+  };
 }
 
 // the owner's example: Blind with four level 30 Basilisk's Gaze pieces (Accuracy/Hold,

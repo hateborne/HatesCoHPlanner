@@ -12,16 +12,16 @@ import { LockFlash } from './LockFlash.tsx';
 export const POW_SPACER = 50;
 
 /** Geometry of one power column in stage px (see desktopColumn / phone callers). */
-export interface ColumnGeom {
+export interface ColumnGeometry {
   left: number; // scroll viewport
   top: number;
   width: number;
   height: number;
   barX: number; // scrollbar anchor (the client's xp*sx)
-  headX: number; // heading x, relative to `left`
+  headingX: number; // heading x, relative to `left`
   barCx: number; // check-box center x of the bars, relative to `left`
   barW: number; // bar width
-  firstHead: number; // first heading baseline, relative to `top`
+  firstHeading: number; // first heading baseline, relative to `top`
 }
 
 /**
@@ -31,7 +31,7 @@ export interface ColumnGeom {
  * further right inside its frame), 240*sx wide, headings 30 left of the bars, clip/scroll region
  * y 99..585, scrollbar on the frame's right edge (xp 336/672/1008), first heading baseline at y 130.
  */
-export function desktopColumn(i: number, extraTop = 0): ColumnGeom {
+export function desktopColumn(i: number, extraTop = 0): ColumnGeometry {
   const frame = vx(16 + 336 * i);
   const bx = [56, 392, 744][i] ?? 56;
   return {
@@ -40,10 +40,10 @@ export function desktopColumn(i: number, extraTop = 0): ColumnGeom {
     width: vx(320),
     height: vy(486) - extraTop,
     barX: vx(336 + 336 * i),
-    headX: vx(bx - 30) - frame,
+    headingX: vx(bx - 30) - frame,
     barCx: vx(bx) - frame,
     barW: vx(240),
-    firstHead: vy(130 - 99),
+    firstHeading: vy(130 - 99),
   };
 }
 
@@ -57,33 +57,33 @@ export function barState(o: PowerOption, pending?: number): { state: BarState; d
 
 interface PowerColumnProps {
   skin: Skin;
-  g: ColumnGeom;
+  g: ColumnGeometry;
   sets: SetOption[];
   pending?: number;
-  onPick?: (power: Power) => void;
+  onChoose?: (power: Power) => void;
   onHover?: (power: Power | null, anchor?: DOMRect) => void;
   onLong?: (o: PowerOption, pt: { x: number; y: number }) => void; // phones: a long press (window px)
   flash?: { id: number; key: string; label: string } | null; // a refused pick: that bar flashes `label`
 }
 
 /** One column of the Choose a New Power screen: yellow set headings and their check bars. */
-export function PowerColumn({ skin, g, sets, pending, onPick, onHover, onLong, flash }: PowerColumnProps) {
+export function PowerColumn({ skin, g, sets, pending, onChoose, onHover, onLong, flash }: PowerColumnProps) {
   const items: ReactElement[] = [];
-  let head = g.firstHead;
+  let headingY = g.firstHeading;
   let bottom = 0; // content height: last bar's lower edge (9 bars end at 485 of the 486 view)
   for (const s of sets) {
     items.push(
       <GameText
-        key={`t${s.set.id}`}
+        key={`t${s.powerSet.id}`}
         font="title_12"
         scale={1.2 * S}
-        x={g.headX}
-        y={head}
+        x={g.headingX}
+        y={headingY}
         colors={skin.heading}
-        text={s.set.dn}
+        text={s.powerSet.dn}
       />,
     );
-    let y = head + vy(35);
+    let y = headingY + vy(35);
     for (const o of s.powers) {
       const { state, down } = barState(o, pending);
       const flashing = flash?.key === `power:${o.power.id}`;
@@ -103,7 +103,7 @@ export function PowerColumn({ skin, g, sets, pending, onPick, onHover, onLong, f
           state={state}
           down={down}
           title={o.reason}
-          onClick={o.state === 'available' && onPick ? () => onPick(o.power) : undefined}
+          onClick={o.state === 'available' && onChoose ? () => onChoose(o.power) : undefined}
           onLongPress={onLong ? (pt) => onLong(o, pt) : undefined}
           onHover={(on, anchor) => onHover?.(on ? o.power : null, anchor)}
         />,
@@ -111,7 +111,7 @@ export function PowerColumn({ skin, g, sets, pending, onPick, onHover, onLong, f
       bottom = y + 19 * S;
       y += vy(POW_SPACER);
     }
-    head = y + vy(15);
+    headingY = y + vy(15);
   }
   return (
     <GameScroll skin={skin} left={g.left} top={g.top} width={g.width} height={g.height} barX={g.barX}>
