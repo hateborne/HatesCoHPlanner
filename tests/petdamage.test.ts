@@ -22,20 +22,22 @@ function figures(
   gd: GameData,
   classKey: string,
   fullName: string,
-  enh: Map<number, number> | null,
+  strength: Map<number, number> | null,
 ): Record<string, string> {
   const at = gd.archetypeByName.get(classKey.toLowerCase());
   const power = gd.powerByName.get(fullName.toLowerCase());
   if (!at || !power) throw new Error(`no ${classKey} or ${fullName}`);
-  return Object.fromEntries(powerInfo(gd, at, power, L50, enh).figures.map((r) => [r.label, segText(r.value)]));
+  return Object.fromEntries(powerInfo(gd, at, power, L50, strength).figures.map((r) => [r.label, segText(r.value)]));
 }
 
 /** @return The effect sentences of a power's info as text, notes after " / ". */
-function lines(gd: GameData, classKey: string, fullName: string, enh: Map<number, number> | null): string[] {
+function lines(gd: GameData, classKey: string, fullName: string, strength: Map<number, number> | null): string[] {
   const at = gd.archetypeByName.get(classKey.toLowerCase());
   const power = gd.powerByName.get(fullName.toLowerCase());
   if (!at || !power) throw new Error(`no ${classKey} or ${fullName}`);
-  return powerInfo(gd, at, power, L50, enh).effects.map((e) => [segText(e.line), ...e.notes.map(segText)].join(' / '));
+  return powerInfo(gd, at, power, L50, strength).effects.map((e) =>
+    [segText(e.line), ...e.notes.map(segText)].join(' / '),
+  );
 }
 
 /**
@@ -56,7 +58,7 @@ function withPets(gd: GameData, change: (f: PetsFile) => PetsFile | null, run: (
 }
 
 /** @return An enhancement strength map giving every damage type +95%. */
-function damageEnh(gd: GameData): Map<number, number> {
+function damageStrength(gd: GameData): Map<number, number> {
   const m = new Map<number, number>();
   for (let i = 0; i < 20; i++) {
     const off = gd.attribByName.get(`DamageType${String(i).padStart(2, '0')}`);
@@ -81,7 +83,7 @@ describe('pseudo-pet damage (Homecoming i28p4)', () => {
   });
 
   it("Burn copies the caster's enhancements (CopyBoosts)", () => {
-    const s = figures(gd, 'Class_Brute', 'Brute_Defense.Fiery_Aura.Burn', damageEnh(gd));
+    const s = figures(gd, 'Class_Brute', 'Brute_Defense.Fiery_Aura.Burn', damageStrength(gd));
     expect(s['Average Damage:']).toBe('253.76 (130.13)');
   });
 
@@ -91,7 +93,9 @@ describe('pseudo-pet damage (Homecoming i28p4)', () => {
       '4.59',
     );
     expect(
-      figures(gd, 'Class_Brute', 'Brute_Melee.Radiation_Melee.Irradiated_Ground', damageEnh(gd))['Average Damage:'],
+      figures(gd, 'Class_Brute', 'Brute_Melee.Radiation_Melee.Irradiated_Ground', damageStrength(gd))[
+        'Average Damage:'
+      ],
     ).toBe('8.95 (4.59)');
   });
 
@@ -107,7 +111,7 @@ describe('pseudo-pet damage (Homecoming i28p4)', () => {
     const burn = kept.pets['Brute_Defense.Fiery_Aura.Burn']!.map(({ boosts: _drop, ...c }) => c);
     gd.pets = { ...kept, pets: { ...kept.pets, 'Brute_Defense.Fiery_Aura.Burn': burn } };
     try {
-      expect(figures(gd, 'Class_Brute', 'Brute_Defense.Fiery_Aura.Burn', damageEnh(gd))['Average Damage:']).toBe(
+      expect(figures(gd, 'Class_Brute', 'Brute_Defense.Fiery_Aura.Burn', damageStrength(gd))['Average Damage:']).toBe(
         '130.13',
       );
     } finally {
@@ -174,7 +178,7 @@ describe("pseudo-pet effect lines (the client's power_AddPetEffects)", () => {
   const IG = 'Brute_Melee.Radiation_Melee.Irradiated_Ground';
 
   it("lists Burn's pet first (its powers last first), its damage ticking for the pet's lifetime", () => {
-    expect(lines(gd, 'Class_Brute', BURN, damageEnh(gd))).toEqual([
+    expect(lines(gd, 'Class_Brute', BURN, damageStrength(gd))).toEqual([
       // each line's own note from the info file, as in game (the owner's screenshot)
       '81.33 (41.71) fire damage on target / Within 8ft at initial activation', // FieryBurn_FrontDamage: 1.0 x 41.7087
       // each damage group's FieryEmbrace group (chance 0): listed with its tag mode's note
@@ -188,7 +192,7 @@ describe("pseudo-pet effect lines (the client's power_AddPetEffects)", () => {
   });
 
   it("lists Irradiated Ground's villain-def pet, its timed effect and its grant", () => {
-    expect(lines(gd, 'Class_Brute', IG, damageEnh(gd))).toEqual([
+    expect(lines(gd, 'Class_Brute', IG, damageStrength(gd))).toEqual([
       '8.95 (4.59) fire damage on target',
       '-5.00% defense debuff for 5.00s on target', // the client's name for Defense (the info file)
       // no "Grants power Contaminated": the client lists no grant of a power it keeps out of the inventory
@@ -201,11 +205,11 @@ describe("pseudo-pet effect lines (the client's power_AddPetEffects)", () => {
       pets: { ...f.pets, [name]: f.pets[name]!.map(({ boosts: _b, ...c }) => c) },
     });
     withPets(gd, noBoosts(IG), () => {
-      expect(figures(gd, 'Class_Brute', IG, damageEnh(gd))['Average Damage:']).toBe('4.59'); // the total: base
-      expect(lines(gd, 'Class_Brute', IG, damageEnh(gd))[0]).toBe('8.95 (4.59) fire damage on target');
+      expect(figures(gd, 'Class_Brute', IG, damageStrength(gd))['Average Damage:']).toBe('4.59'); // the total: base
+      expect(lines(gd, 'Class_Brute', IG, damageStrength(gd))[0]).toBe('8.95 (4.59) fire damage on target');
     });
     withPets(gd, noBoosts(BURN), () => {
-      expect(lines(gd, 'Class_Brute', BURN, damageEnh(gd))[0]).toBe(
+      expect(lines(gd, 'Class_Brute', BURN, damageStrength(gd))[0]).toBe(
         '41.71 fire damage on target / Within 8ft at initial activation',
       );
     });
@@ -273,9 +277,9 @@ describe("ExecutePower (the client's getTotalDamage counts what a power executes
   const gd = loadData('i28p4');
   const EXEC = gd.attribByName.get('ExecutePower')!;
   /** @return Average Damage of a power object (base and enhanced) for an archetype at 50. */
-  const avg = (classKey: string, power: Power, enh: Map<number, number> | null) =>
+  const avg = (classKey: string, power: Power, strength: Map<number, number> | null) =>
     segText(
-      powerInfo(gd, gd.archetypeByName.get(classKey.toLowerCase())!, power, L50, enh).figures.find(
+      powerInfo(gd, gd.archetypeByName.get(classKey.toLowerCase())!, power, L50, strength).figures.find(
         (r) => r.label === 'Average Damage:',
       )?.value ?? [],
     );
@@ -299,10 +303,10 @@ describe("ExecutePower (the client's getTotalDamage counts what a power executes
     const own = avg(
       'Class_Brute',
       { ...HAYMAKER, eff: mapExec(HAYMAKER.eff, () => null), act: mapExec(HAYMAKER.act, () => null) },
-      damageEnh(gd),
+      damageStrength(gd),
     );
-    const smash = avg('Class_Brute', SMASH, damageEnh(gd));
-    const all = avg('Class_Brute', HAYMAKER, damageEnh(gd));
+    const smash = avg('Class_Brute', SMASH, damageStrength(gd));
+    const all = avg('Class_Brute', HAYMAKER, damageStrength(gd));
     expect(base(all)).toBeCloseTo(base(own) + base(smash), 1);
     expect(enhanced(all)).toBeCloseTo(enhanced(own) + enhanced(smash), 1); // CopyBoosts: enhanced
   });
@@ -316,9 +320,9 @@ describe("ExecutePower (the client's getTotalDamage counts what a power executes
     const own = avg(
       'Class_Brute',
       { ...HAYMAKER, eff: mapExec(HAYMAKER.eff, () => null), act: mapExec(HAYMAKER.act, () => null) },
-      damageEnh(gd),
+      damageStrength(gd),
     );
-    expect(enhanced(avg('Class_Brute', p, damageEnh(gd)))).toBeCloseTo(
+    expect(enhanced(avg('Class_Brute', p, damageStrength(gd)))).toBeCloseTo(
       enhanced(own) + base(avg('Class_Brute', SMASH, null)),
       1,
     );

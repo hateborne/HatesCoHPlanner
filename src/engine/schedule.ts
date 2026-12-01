@@ -2,16 +2,16 @@ import type { Core } from '../data/types.ts';
 
 /** Number of schedule entries at or below a 0-based level (engine CountForLevel). */
 export function countForLevel(level: number, schedule: readonly number[]): number {
-  let n = 0;
-  for (const s of schedule) if (s <= level) n++;
-  return n;
+  let count = 0;
+  for (const s of schedule) if (s <= level) count++;
+  return count;
 }
 
 /** Number of schedule entries exactly at a 0-based level. */
 export function countAtLevel(level: number, schedule: readonly number[]): number {
-  let n = 0;
-  for (const s of schedule) if (s === level) n++;
-  return n;
+  let count = 0;
+  for (const s of schedule) if (s === level) count++;
+  return count;
 }
 
 /** One level-up step of the wizard: what the game hands out at this level. */

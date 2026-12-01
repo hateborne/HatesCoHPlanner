@@ -40,7 +40,7 @@ export interface InfoEffect {
 /** A number of a power without its enhancements and with them. */
 export interface BaseAndEnhanced {
   base: number;
-  enh: number; // equal to base when the power is shown unenhanced
+  enhanced: number; // equal to base when the power is shown unenhanced
 }
 
 /** The numbers behind a power's figures, for code that compares two slottings of it. */
@@ -110,8 +110,8 @@ function parseMarkup(s: string, startColor?: string): Seg[] {
   return out;
 }
 
-const f2 = (n: number): string => n.toFixed(2);
-const sf2 = (n: number): string => (n < 0 ? '-' : '+') + Math.abs(n).toFixed(2);
+const f2 = (value: number): string => value.toFixed(2);
+const sf2 = (value: number): string => (value < 0 ? '-' : '+') + Math.abs(value).toFixed(2);
 
 /** getPrettyDuration (uiPowerInfo.c), including its day/hour branch order. */
 export function prettyDuration(time: number): string {
@@ -421,7 +421,7 @@ interface Offsets {
 
 function offsets(gd: GameData): Offsets {
   const o: Offsets = {};
-  for (const [k, v] of Object.entries(ATTRIB_FALLBACK)) o[k] = gd.attribByName.get(k) ?? v;
+  for (const [k, value] of Object.entries(ATTRIB_FALLBACK)) o[k] = gd.attribByName.get(k) ?? value;
   return o;
 }
 
@@ -522,9 +522,9 @@ function markAllTypes(tmpls: readonly Tmpl[], O: Offsets): Map<string, AllGroup>
         for (const t of tmpls) {
           if (t.attribMod.tg !== tg || t.attribMod === passed) continue;
           if (t.attribMod.asp === asp && kind.has(t.attrib, O)) {
-            const v = (t.attribMod.mag ?? 1) + t.attribMod.sc;
-            if (!value) value = v;
-            else if (value !== v) {
+            const own = (t.attribMod.mag ?? 1) + t.attribMod.sc;
+            if (!value) value = own;
+            else if (value !== own) {
               passed = t.attribMod;
               continue;
             }
@@ -620,14 +620,14 @@ function requiresNotes(reqs: readonly string[][], assumeDefaults: boolean, frien
     if (has('kDD_DebuffMode_2source.mode?')) add('Only when Weaken combo is completed');
     if (has('kDD_BonusAoEMode_2source.mode?')) add('Only when Sweep combo is completed');
     if (has('kDD_StatusMode_2source.mode?')) add('Only when Empower combo is completed');
-    const combo = (n: number) => `Temporary_Powers.Temporary_Powers.Combo_Level_${n}source.ownPower?`;
+    const combo = (comboLevel: number) => `Temporary_Powers.Temporary_Powers.Combo_Level_${comboLevel}source.ownPower?`;
     const noCombo =
       has(combo(1) + '!' + combo(2) + '!&&' + combo(3) + '!&&') ||
       has(combo(1) + '!&&' + combo(2) + '!&&' + combo(3) + '!&&');
     if (noCombo) {
       if (!assumeDefaults) add('Only at Combo Level 0');
     } else {
-      for (const n of [1, 2, 3]) if (has(combo(n))) add(`Only at Combo Level ${n}`);
+      for (const comboLevel of [1, 2, 3]) if (has(combo(comboLevel))) add(`Only at Combo Level ${comboLevel}`);
     }
     const toggled = (power: string, off: string, on: string) => {
       const base = `Temporary_Powers.Temporary_Powers.${power}target.ownPower?`;
@@ -652,7 +652,7 @@ function attribValueMarkup(
   boosted: number,
   showBoth: boolean,
   pchMagnitude: string | null,
-  seen?: (enhV: number, baseV: number) => void,
+  seen?: (enhancedValue: number, baseValue: number) => void,
 ): string {
   let fMagnitude = magnitudeIn;
   const allowStrength = !attribMod.fl?.includes('IgnoreStrength');
@@ -663,9 +663,14 @@ function attribValueMarkup(
   const b1 = 1 + boosted;
   let s: string;
   /** "enh (base)", told to `seen` (whether the enhancements move the value). */
-  const two = (formatValue: (n: number) => string, enhV: number, baseV: number, suffix: string): string => {
-    seen?.(enhV, baseV);
-    return `${formatValue(enhV)}${suffix} (${formatValue(baseV)}${suffix})`;
+  const two = (
+    formatValue: (value: number) => string,
+    enhancedValue: number,
+    baseValue: number,
+    suffix: string,
+  ): string => {
+    seen?.(enhancedValue, baseValue);
+    return `${formatValue(enhancedValue)}${suffix} (${formatValue(baseValue)}${suffix})`;
   };
 
   if (offset === 28 || offset === O['HitPoints'] || offset === O['Regeneration']) {
@@ -761,7 +766,7 @@ export interface RunAs {
  * @param at Character archetype (mod tables, class name).
  * @param power The power.
  * @param level 0-based character level (the "as used by level" slider; tables are read at it).
- * @param enh Enhancement strength per attribute offset (powerStrength(...).post); null = unenhanced
+ * @param strength Enhancement strength per attribute offset (powerStrength(...).post); null = unenhanced
  *   (base values only, as for a power the character does not own).
  * @param runAs A real pet that runs the power in the character's place (the client's power_AddPets
  *   lists a pet's powers so: its class's tables, the creator's class for `source.owner>`, every
@@ -775,13 +780,14 @@ export function powerInfo(
   at: Archetype,
   power: Power,
   level: number,
-  enh: Map<number, number> | null,
+  strength: Map<number, number> | null,
   runAs?: RunAs,
   boost?: DamageBoost,
 ): PowerInfo {
   const O = offsets(gd);
-  const showBoth = enh !== null;
-  const strengthAt = (off: number | undefined): number => (enh && off !== undefined ? (enh.get(off) ?? 0) : 0);
+  const showBoth = strength !== null;
+  const strengthAt = (off: number | undefined): number =>
+    strength && off !== undefined ? (strength.get(off) ?? 0) : 0;
 
   const isClassProp = (name: string) => name.startsWith('arch') || name.startsWith('rank') || name === 'class';
   /**
@@ -1099,11 +1105,11 @@ export function powerInfo(
       const { magnitude, duration } = magnitudeAndDuration(table(t.attribMod.tbl), t.attribMod);
       if (!(magnitude < 0)) continue;
       const enhancedStrength = t.attribMod.fl?.includes('IgnoreStrength') ? 0 : strengthAt(t.attrib);
-      const n = expectedHits(t, duration);
-      base += -magnitude * n;
-      total += -magnitude * n * (1 + enhancedStrength);
-      boosted += -magnitude * n * strengthWith(t, run.takesStrength, enhancedStrength);
-      bare += -magnitude * n * strengthWith(t, run.takesStrength, 0);
+      const hits = expectedHits(t, duration);
+      base += -magnitude * hits;
+      total += -magnitude * hits * (1 + enhancedStrength);
+      boosted += -magnitude * hits * strengthWith(t, run.takesStrength, enhancedStrength);
+      bare += -magnitude * hits * strengthWith(t, run.takesStrength, 0);
     }
     const pets = petDamage(source, run, depth, execDepth);
     const exec = execDamage(source, run, depth, execDepth);
@@ -1304,7 +1310,7 @@ export function powerInfo(
   const baseAccuracy = power.acc ?? 1;
   const enhancedAccuracy = baseAccuracy * (1 + strengthAt(O['Accuracy']));
   const baseInt = power.intr ?? 0;
-  const enhInt = baseInt / (1 + strengthAt(O['InterruptTime']));
+  const enhancedInterrupt = baseInt / (1 + strengthAt(O['InterruptTime']));
   const cast = power.cast ?? 0;
 
   // the heal it gives its caster (the "heal ... on self" sentences), counted as getTotalDamage
@@ -1313,40 +1319,45 @@ export function powerInfo(
   const healsCaster = (attribMod: AttribMod) =>
     attribMod.tg === 'Caster' || (attribMod.tg === 'Affected' && (power.ea ?? [power.tgt]).includes('Caster'));
   let healBase = 0;
-  let healEnh = 0;
+  let healEnhanced = 0;
   for (const t of all) {
     if (!t.counted || t.attrib !== HEAL || ASPECT[t.attribMod.asp] !== 'Abs' || !healsCaster(t.attribMod)) continue;
     if (requiresNotes(t.reqs, true).length) continue;
     const { magnitude, duration } = magnitudeAndDuration(own.table(t.attribMod.tbl), t.attribMod);
     if (!(magnitude > 0)) continue;
-    const n = expectedHits(t, duration);
-    healBase += magnitude * n;
-    healEnh += magnitude * n * (1 + (t.attribMod.fl?.includes('IgnoreStrength') ? 0 : strengthAt(t.attrib)));
+    const hits = expectedHits(t, duration);
+    healBase += magnitude * hits;
+    healEnhanced += magnitude * hits * (1 + (t.attribMod.fl?.includes('IgnoreStrength') ? 0 : strengthAt(t.attrib)));
   }
   const numbers: PowerNumbers = {
-    damage: { base: damageBase, enh: damageTotal },
+    damage: { base: damageBase, enhanced: damageTotal },
     damageBoosted,
-    heal: { base: healBase, enh: healEnh },
-    recharge: { base: baseRecharge, enh: enhancedRecharge },
-    endurance: { base: baseEndurance, enh: enhancedEndurance },
-    accuracy: { base: baseAccuracy, enh: enhancedAccuracy },
+    heal: { base: healBase, enhanced: healEnhanced },
+    recharge: { base: baseRecharge, enhanced: enhancedRecharge },
+    endurance: { base: baseEndurance, enhanced: enhancedEndurance },
+    accuracy: { base: baseAccuracy, enhanced: enhancedAccuracy },
     cast,
   };
 
   /**
    * @return A stat's bonus: its own enhancements' strength, when enhanced values show and they move it.
    */
-  const bonusOf = (strength: number, enhV: number, baseV: number): number | undefined =>
-    showBoth && strength && enhV !== baseV ? strength : undefined;
+  const bonusOf = (ownStrength: number, enhancedValue: number, baseValue: number): number | undefined =>
+    showBoth && ownStrength && enhancedValue !== baseValue ? ownStrength : undefined;
 
   const figures: InfoRow[] = [];
   const row = (label: string, markup: string, bonus?: number): InfoRow =>
     bonus === undefined ? { label, value: parseMarkup(markup) } : { label, value: parseMarkup(markup), bonus };
   /** "enh (base)" when they differ and enhanced values are shown, else the base. */
-  const pair = (enhV: number, baseV: number, formatValue: (n: number) => string, suffix = ''): string =>
-    showBoth && enhV !== baseV
-      ? `${formatValue(enhV)}${suffix} (${formatValue(baseV)}${suffix})`
-      : `${formatValue(showBoth ? enhV : baseV)}${suffix}`;
+  const pair = (
+    enhancedValue: number,
+    baseValue: number,
+    formatValue: (value: number) => string,
+    suffix = '',
+  ): string =>
+    showBoth && enhancedValue !== baseValue
+      ? `${formatValue(enhancedValue)}${suffix} (${formatValue(baseValue)}${suffix})`
+      : `${formatValue(showBoth ? enhancedValue : baseValue)}${suffix}`;
 
   // with the build's damage boosts the damage rows read the boosted damage in place of the
   // enhanced one: "boosted (base)"
@@ -1369,8 +1380,8 @@ export function powerInfo(
   // Destruct): the row is left out, as the one above is for a power with no cast time
   if (timed && damageBase && cast + baseRecharge > 0 && cast + enhancedRecharge > 0) {
     const dpc = damageBase / (cast + baseRecharge);
-    const dpcEnh = damageShown / (cast + enhancedRecharge);
-    figures.push(row(TEXT.damagePerCast, `<color #ff4b4b>${pair(dpcEnh, dpc, f2)}`));
+    const dpcEnhanced = damageShown / (cast + enhancedRecharge);
+    figures.push(row(TEXT.damagePerCast, `<color #ff4b4b>${pair(dpcEnhanced, dpc, f2)}`));
   }
   if (timed) {
     figures.push(row(TEXT.activationTime, `<color #ffffff>${prettyDuration(cast)}`));
@@ -1414,8 +1425,8 @@ export function powerInfo(
     figures.push(
       row(
         TEXT.interruptTime,
-        `<color #ffffff>${pair(enhInt, baseInt, prettyDuration)}`,
-        bonusOf(strengthAt(O['InterruptTime']), enhInt, baseInt),
+        `<color #ffffff>${pair(enhancedInterrupt, baseInt, prettyDuration)}`,
+        bonusOf(strengthAt(O['InterruptTime']), enhancedInterrupt, baseInt),
       ),
     );
   const ref = gd.setOfPower.get(power.id);
@@ -1664,8 +1675,8 @@ export function powerInfo(
         boosted,
         both,
         pchMagnitude,
-        (enhV, baseV) => {
-          if (enhV !== baseV) moved = true;
+        (enhancedValue, baseValue) => {
+          if (enhancedValue !== baseValue) moved = true;
         },
       );
 

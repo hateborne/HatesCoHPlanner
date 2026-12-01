@@ -35,9 +35,9 @@ import {
   setPick,
   swapPick,
   takeEarlier,
-  type SwapPiece,
+  type SwapBoost,
 } from '../engine/actions.ts';
-import { pieceName } from '../engine/enhance.ts';
+import { boostName } from '../engine/enhance.ts';
 import { cleanName, cloneBuild, hasWork, newBuild, type Alignment, type Build } from '../engine/build.ts';
 import { BuildRules, buildPairProblem, levelUpRespec, MAX_LEVEL } from '../engine/rules.ts';
 import { checkBuild, type Checked } from '../engine/validate.ts';
@@ -847,22 +847,22 @@ function atOverview(gd: GameData, build: Build): Build {
  *
  * @param gd Game data.
  * @param build The build before the swap.
- * @param p The piece.
+ * @param swapBoost The enhancement, with its entry and slot.
  * @param pickKey The swapped pick's entry key.
  * @return The line.
  */
-function swapPieceLabel(gd: GameData, build: Build, p: SwapPiece, pickKey: string): string {
-  const boost = gd.powerById.get(p.enh.boost);
+function swapBoostLabel(gd: GameData, build: Build, swapBoost: SwapBoost, pickKey: string): string {
+  const boost = gd.powerById.get(swapBoost.enh.boost);
   if (!boost) return 'Unknown enhancement';
   const ref = gd.boostSetOf.get(boost.id);
   // a set piece's name drops its set's ("Resistance"); others carry their kind ("Invention: Damage")
-  const name = ref ? `${ref.set.dn}: ${pieceName(boost, ref.set.dn) || boost.dn}` : boost.dn;
-  const rel = p.enh.rel ?? 0;
+  const name = ref ? `${ref.set.dn}: ${boostName(boost, ref.set.dn) || boost.dn}` : boost.dn;
+  const rel = swapBoost.enh.rel ?? 0;
   const label = boost.bup
     ? 'Attuned'
     : boost.bie
-      ? p.enh.ioLevel !== undefined
-        ? String(p.enh.ioLevel + 1)
+      ? swapBoost.enh.ioLevel !== undefined
+        ? String(swapBoost.enh.ioLevel + 1)
         : ''
       : rel > 0
         ? `+${rel}`
@@ -870,9 +870,9 @@ function swapPieceLabel(gd: GameData, build: Build, p: SwapPiece, pickKey: strin
           ? String(rel)
           : '';
   const where =
-    p.key === pickKey
+    swapBoost.key === pickKey
       ? ''
-      : ` (in ${new BuildRules(gd, build).entries().find((e) => e.key === p.key)?.power.dn ?? 'a granted power'})`;
+      : ` (in ${new BuildRules(gd, build).entries().find((e) => e.key === swapBoost.key)?.power.dn ?? 'a granted power'})`;
   return `${name}${label ? ` (${label})` : ''}${where}`;
 }
 
@@ -980,8 +980,8 @@ function sameScreen(a: LevelContext | undefined, b: LevelContext): boolean {
 }
 
 /** Say how many enhancements a swap that asked nothing (Advanced Respec) dropped. */
-function toldDropped(n: number): void {
-  if (n) useStore.getState().notify(`${n} enhancement${n > 1 ? 's' : ''} dropped by the swap`);
+function toldDropped(count: number): void {
+  if (count) useStore.getState().notify(`${count} enhancement${count > 1 ? 's' : ''} dropped by the swap`);
 }
 
 /**
@@ -1009,30 +1009,30 @@ async function finishSwap(gd: GameData, steps: LevelStep[], level: LevelContext)
     const from = gd.power(old.power).dn;
     const to = gd.power(powerId).dn;
     const key = `pick:${pick}`;
-    const label = (p: SwapPiece) => swapPieceLabel(gd, level.orig, p, key);
+    const label = (swapBoost: SwapBoost) => swapBoostLabel(gd, level.orig, swapBoost, key);
     // a kept piece the game would refuse in the new power stays (flagged in red on the overview): say so
     const after = new BuildRules(gd, sw.build);
     const entry = after.entries().find((e) => e.key === key);
-    const keptLabel = (p: SwapPiece) => {
-      const why = entry ? after.enhRefusal(entry, p.slot, p.enh) : null;
-      return why ? `${label(p)} - kept, but flagged: ${why}` : label(p);
+    const keptLabel = (swapBoost: SwapBoost) => {
+      const why = entry ? after.enhRefusal(entry, swapBoost.slot, swapBoost.enh) : null;
+      return why ? `${label(swapBoost)} - kept, but flagged: ${why}` : label(swapBoost);
     };
-    const n = sw.freed.length;
-    const frees = `${n} enhancement slot${n > 1 ? 's' : ''}. You'll place ${n > 1 ? 'them' : 'it'} next.`;
+    const freedCount = sw.freed.length;
+    const frees = `${freedCount} enhancement slot${freedCount > 1 ? 's' : ''}. You'll place ${freedCount > 1 ? 'them' : 'it'} next.`;
     const intro = `Changing ${from} to ${to} for the level ${(gd.core.schedule.power[pick] ?? 0) + 1} power choice`;
     const sections = [
       ...(sw.dropped.length ? [{ heading: '', lines: sw.dropped.map(label) }] : []),
       ...(sw.dropped.length && sw.kept.length
         ? [{ heading: 'The following enhancements will be kept:', lines: sw.kept.map(keptLabel) }]
         : []),
-      ...(sw.dropped.length && n ? [{ heading: `It also frees ${frees}`, lines: [] }] : []),
+      ...(sw.dropped.length && freedCount ? [{ heading: `It also frees ${frees}`, lines: [] }] : []),
       ...flaggedSection(flagged),
     ];
     const ok = await store.askConfirm({
       title: 'Change power?',
       text: sw.dropped.length
         ? `${intro} will drop the following enhancements:`
-        : n
+        : freedCount
           ? `${intro} frees ${frees}`
           : `${intro}.`,
       sections: sections.length ? sections : undefined,
@@ -1127,7 +1127,7 @@ async function takeEarlierFlow(
   const atE = (gd.core.schedule.power[pick] ?? 0) + 1;
   const atL = (gd.core.schedule.power[later] ?? 0) + 1;
   const key = `pick:${pick}`;
-  const label = (p: SwapPiece) => swapPieceLabel(gd, orig, p, key);
+  const label = (swapBoost: SwapBoost) => swapBoostLabel(gd, orig, swapBoost, key);
   if (old && !inRespec(gd, orig, later)) {
     // leveling: more guardrails. A must be legal at L, else nothing changes
     const { result: put, refusal } = moveLater(gd, orig, pick, later);
@@ -1138,9 +1138,9 @@ async function takeEarlierFlow(
       });
       return;
     }
-    const n = put.freed.length;
-    const frees = n
-      ? ` It frees ${n} enhancement slot${n > 1 ? 's' : ''} gained before level ${atL}; you'll place ${n > 1 ? 'them' : 'it'} next.`
+    const freedCount = put.freed.length;
+    const frees = freedCount
+      ? ` It frees ${freedCount} enhancement slot${freedCount > 1 ? 's' : ''} gained before level ${atL}; you'll place ${freedCount > 1 ? 'them' : 'it'} next.`
       : '';
     const sections = [
       ...(put.dropped.length ? [{ heading: '', lines: put.dropped.map(label) }] : []),

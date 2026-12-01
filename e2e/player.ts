@@ -6,7 +6,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import type { GameData } from '../src/data/gamedata.ts';
 import type { Power, Powerset } from '../src/data/types.ts';
 import type { Build, SlottedEnh } from '../src/engine/build.ts';
-import { enhKind, type EnhKind } from '../src/engine/enhance.ts';
+import { boostFamily, type BoostFamily } from '../src/engine/enhance.ts';
 import { BuildRules } from '../src/engine/rules.ts';
 import { levelSteps, respecSteps } from '../src/engine/schedule.ts';
 import { loadData } from '../tests/helpers/data.ts';
@@ -18,7 +18,7 @@ export const RESPEC_TO = 49;
 // the phone screens' panels, in the order their tabs are tried
 export const POWER_TABS = ['Primary', 'Secondary', 'Pools'];
 // the enhancement picker tab each kind of enhancement is listed on
-export const PICKER_TAB: Record<EnhKind, string> = {
+export const PICKER_TAB: Record<BoostFamily, string> = {
   Training: 'Training',
   Origin: 'Origin',
   Invention: 'Invention',
@@ -44,13 +44,13 @@ export function setOf(gd: GameData, power: Power): Powerset {
 }
 
 /** @return The values of an enhancement the planner uses: level for IOs, relative level for TO/DO/SO, boosters. */
-export function enhShape(gd: GameData, e: SlottedEnh): Record<string, string | number | undefined> {
-  const boost = gd.power(e.boost);
+export function enhShape(gd: GameData, enh: SlottedEnh): Record<string, string | number | undefined> {
+  const boost = gd.power(enh.boost);
   return {
     boost: boost.n,
-    ioLevel: boost.bie && !boost.bup ? e.ioLevel : undefined,
-    rel: boost.bie ? undefined : (e.rel ?? 0),
-    boosters: boost.bb ? (e.boosters ?? 0) : undefined,
+    ioLevel: boost.bie && !boost.bup ? enh.ioLevel : undefined,
+    rel: boost.bie ? undefined : (enh.rel ?? 0),
+    boosters: boost.bb ? (enh.boosters ?? 0) : undefined,
   };
 }
 
@@ -292,10 +292,10 @@ export class Player {
       }
       if (!step.slots) continue;
       for (const entry of entries) {
-        const n = entry.slots.filter((s, i) => i > 0 && s.level === step.level).length;
-        if (!n) continue;
+        const count = entry.slots.filter((s, i) => i > 0 && s.level === step.level).length;
+        if (!count) continue;
         const bar = await this.reveal(`slotbar:${entry.key}`, POWER_TABS);
-        for (let i = 0; i < n; i++) await this.press(bar);
+        for (let i = 0; i < count; i++) await this.press(bar);
       }
       await this.press(this.button(this.next));
       await expect(this.button(this.next)).toHaveCount(0);
@@ -322,12 +322,12 @@ export class Player {
    * Choose one enhancement in the open picker: its tab, its set and piece (and the attuned
    * version), its level, relative level and boosters.
    *
-   * @param e The enhancement.
+   * @param enh The enhancement.
    */
-  async pickEnhancement(e: SlottedEnh): Promise<void> {
-    const boost = gd.power(e.boost);
+  async pickEnhancement(enh: SlottedEnh): Promise<void> {
+    const boost = gd.power(enh.boost);
     const ref = gd.boostSetOf.get(boost.id);
-    await this.press(this.id(`tab:${PICKER_TAB[enhKind(gd, boost)]}`));
+    await this.press(this.id(`tab:${PICKER_TAB[boostFamily(gd, boost)]}`));
     if (ref) {
       await this.press(this.id(`pickerset:${ref.set.id}`));
       // a set lists each piece once; the other version (attuned) is a check box away
@@ -336,9 +336,9 @@ export class Player {
       if (listed !== boost.id) await this.press(this.id('picker:attuned'));
     } else await this.press(this.id(`boost:${boost.id}`));
     const level = this.id('picker:level');
-    if (e.ioLevel !== undefined && (await level.count())) await level.fill(String(e.ioLevel + 1));
-    if (e.rel) await this.id('picker:rel').selectOption(String(e.rel));
-    if (e.boosters) await this.id('picker:boosters').selectOption(String(e.boosters));
+    if (enh.ioLevel !== undefined && (await level.count())) await level.fill(String(enh.ioLevel + 1));
+    if (enh.rel) await this.id('picker:rel').selectOption(String(enh.rel));
+    if (enh.boosters) await this.id('picker:boosters').selectOption(String(enh.boosters));
   }
 
   /**

@@ -796,13 +796,13 @@ export function Overview({ skin }: { skin: Skin }) {
               title="Which one is running (counted in the totals)"
               disabled={picking}
               onChange={(ev) => {
-                const v = ev.target.value;
+                const typed = ev.target.value;
                 play('powerselect2');
                 setBuild(
                   setExclusive(
                     build,
                     members.map((m) => m.id),
-                    v ? Number(v) : undefined,
+                    typed ? Number(typed) : undefined,
                   ),
                 );
               }}

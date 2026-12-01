@@ -8,7 +8,7 @@ import { SwitchBox } from './CheckBar.tsx';
 import { TitleText } from './GameText.tsx';
 import { PetRow } from './PetCard.tsx';
 
-const pct = (v: number) => `${(v * 100).toFixed(2)}%`;
+const pct = (value: number) => `${(value * 100).toFixed(2)}%`;
 // Smash, Lethal, Fire, Cold, Energy, Neg, Psi, Toxic, Melee, Ranged, AoE
 const DEFENSE_ORDER = [3, 4, 5, 6, 7, 8, 9, 10, 1, 0, 2];
 const RESISTANCE_ORDER = [0, 1, 2, 3, 4, 5, 6, 9]; // Smash, Lethal, Fire, Cold, Energy, Neg, Psi, Toxic
@@ -24,9 +24,9 @@ const EPS = 1e-6;
 
 /** @return A #rrggbb color darkened to `k` of its brightness. */
 function darken(hex: string, k = 0.8): string {
-  const n = parseInt(hex.slice(1), 16);
+  const rgb = parseInt(hex.slice(1), 16);
   const c = (sh: number) =>
-    Math.round(((n >> sh) & 255) * k)
+    Math.round(((rgb >> sh) & 255) * k)
       .toString(16)
       .padStart(2, '0');
   return `#${c(16)}${c(8)}${c(0)}`;
@@ -43,7 +43,7 @@ function nice(s: string): string {
 }
 
 /** Source values: absolute numbers (HP) as such, fractions as percentages. */
-const sourceDefault = (v: number) => (Math.abs(v) >= 5 ? v.toFixed(1) : pct(v));
+const sourceDefault = (value: number) => (Math.abs(value) >= 5 ? value.toFixed(1) : pct(value));
 
 /** A number with at most two decimals and no trailing zeros: 100, 10.25, 0.5. */
 const trim = (x: number) => String(Number(x.toFixed(2)));
@@ -68,7 +68,7 @@ interface RowProps {
   tone?: number; // signed distance from the neutral value; undefined = never colored
   over?: string; // the uncapped value when it is past the cap: shown as "cap (actual)"
   line?: TotalsLine;
-  formatValue?: (v: number) => string; // source value format (default sourceDefault)
+  formatValue?: (value: number) => string; // source value format (default sourceDefault)
   detail?: ReactNode; // expanded content in place of the source list
   cap?: boolean;
   noMark?: boolean; // no +/- column: a list where nothing expands (the enhancement picker)
@@ -174,9 +174,9 @@ const OPEN_DEFAULT: Record<string, boolean> = { base: true };
 function readOpen(key: string, fallback: Record<string, boolean>): Record<string, boolean> {
   try {
     const raw = localStorage.getItem(key);
-    const v: unknown = raw ? JSON.parse(raw) : null;
+    const value: unknown = raw ? JSON.parse(raw) : null;
     // anything but a plain object (a corrupted value) falls back to the default
-    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, boolean>) : fallback;
+    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, boolean>) : fallback;
   } catch {
     return fallback;
   }

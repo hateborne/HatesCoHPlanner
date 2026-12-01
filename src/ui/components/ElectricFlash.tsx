@@ -82,7 +82,7 @@ function glowImage(l: HTMLImageElement, r: HTMLImageElement): HTMLCanvasElement 
 }
 
 /** C's rand() % n. */
-const rand = (n: number) => Math.floor(Math.random() * n);
+const rand = (limit: number) => Math.floor(Math.random() * limit);
 const randAngle = () => (rand(360) / 360) * 2 * Math.PI;
 
 /** One of ElectricFlash's three sparks (its sc / scspeed stay fixed for a non-light flash). */
@@ -236,7 +236,7 @@ export function ElectricFlash({
       if (burst > 0) {
         // Enhnc_Spark01 at sc = (rand() % 10) x .1, screen-scaled by (sx, sy) like any shell sprite
         sparkCanvas2d.globalAlpha = 1;
-        for (let n = 0; n < BURST_SPARKS; n++) {
+        for (let spark = 0; spark < BURST_SPARKS; spark++) {
           const r = rand(10) * 0.1;
           if (r > 0 && ready(sparkTextures[0]!))
             drawRotated(sparkCanvas2d, sparkTextures[0]!, SPARK_PX * r * SX * k, SPARK_PX * r * SY * k, randAngle());

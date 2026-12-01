@@ -16,7 +16,7 @@ function memory(init: Record<string, string> = {}) {
   const m = new Map(Object.entries(init));
   return {
     getItem: (k: string) => m.get(k) ?? null,
-    setItem: (k: string, v: string) => void m.set(k, v),
+    setItem: (k: string, value: string) => void m.set(k, value),
     removeItem: (k: string) => void m.delete(k),
   };
 }
@@ -157,8 +157,8 @@ describe('the interface sounds', () => {
     // each download waits to be let through, so the switch can be flipped between them
     const waiting: (() => void)[] = [];
     const { sound, useStore, asked } = await page({}, { fetch: () => new Promise<void>((go) => waiting.push(go)) });
-    const letThrough = async (n: number) => {
-      for (const go of waiting.splice(0, n)) go();
+    const letThrough = async (count: number) => {
+      for (const go of waiting.splice(0, count)) go();
       await new Promise((r) => setTimeout(r, 0));
     };
     useStore.getState().setMuted(false);

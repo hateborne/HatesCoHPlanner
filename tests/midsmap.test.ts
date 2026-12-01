@@ -64,9 +64,9 @@ function asMids(m: Mbd): Mbd {
   return c;
 }
 
-/** @return `xs` in runs of `n`. */
-const runs = <T>(xs: T[], n: number): T[][] =>
-  Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
+/** @return `xs` in runs of `runSize`. */
+const runs = <T>(xs: T[], runSize: number): T[][] =>
+  Array.from({ length: Math.ceil(xs.length / runSize) }, (_, i) => xs.slice(i * runSize, i * runSize + runSize));
 
 // what Mids (database 2025.12.1240) has no record of: powers in sets players pick, and enhancements
 const KHELDIAN_FORMS = [
@@ -194,11 +194,11 @@ describe.each(Object.keys(LACKS))('Mids map %s', (version) => {
         for (const run of runs(boosts, sched.length * 6)) {
           const build = blank(gd, originId);
           const pri = gd.powerset(build.primary).p;
-          runs(run, 6).forEach((pieces, i) => {
+          runs(run, 6).forEach((boostIds, i) => {
             build.picks[i] = {
               power: pri[i % pri.length]!,
               level: sched[i]!,
-              slots: pieces.map((id) => {
+              slots: boostIds.map((id) => {
                 const boostPower = gd.power(id);
                 return {
                   level: sched[i]!,
@@ -209,8 +209,8 @@ describe.each(Object.keys(LACKS))('Mids map %s', (version) => {
           });
           const { mbd } = exportMbd(gd, map, build, `#b=${await encodeShare(build)}`);
           const back = importMbd(gd, map, mbd, { link: await linkedBuild(gd, mbd) }).build;
-          runs(run, 6).forEach((pieces, i) =>
-            pieces.forEach((id, k) => {
+          runs(run, 6).forEach((boostIds, i) =>
+            boostIds.forEach((id, k) => {
               if (!mbd.PowerEntries[i]!.SlotEntries[k]!.Enhancement) none.push(gd.power(id).n);
               const got = back.picks[i]?.slots[k]?.enh?.boost;
               if (got !== id)

@@ -218,13 +218,13 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
   if (phone) {
     const pg = phoneGeom(stage, false);
     const P = phonePanel(pg, PHONE_DESCRIPTION_H + 8);
-    const n = tab === 0 ? choices.length : powers.length;
+    const count = tab === 0 ? choices.length : powers.length;
     // with a Patron box the sets (and their powers) get frames, so they start below the frame's top
     const framed = patron.length > 0;
     const top = framed ? vy(48) + 12 : 44;
     // the last bar's y, then room below it for the bar (and its frame's bottom margin)
     const lastY =
-      top + (tab === 1 ? (n - 1) * ROW : patron.length ? patronOff + (patron.length - 1) * ROW : (n - 1) * ROW);
+      top + (tab === 1 ? (count - 1) * ROW : patron.length ? patronOff + (patron.length - 1) * ROW : (count - 1) * ROW);
     const listH = Math.max(0, lastY + Math.max(ROW, vy(48)) + 6);
     return (
       <>

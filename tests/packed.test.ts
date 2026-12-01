@@ -345,12 +345,12 @@ describe('loading a game version through its copies', () => {
 });
 
 describe('fetchJson under a watch', () => {
-  /** @return A body that arrives in `n` parts. */
-  const inParts = (text: string, n: number): ReadableStream<Uint8Array> =>
+  /** @return A body that arrives in `partCount` parts. */
+  const inParts = (text: string, partCount: number): ReadableStream<Uint8Array> =>
     new ReadableStream<Uint8Array>({
       start(to) {
         const bytes = new TextEncoder().encode(text);
-        const size = Math.ceil(bytes.length / n);
+        const size = Math.ceil(bytes.length / partCount);
         for (let i = 0; i < bytes.length; i += size) to.enqueue(bytes.subarray(i, i + size));
         to.close();
       },

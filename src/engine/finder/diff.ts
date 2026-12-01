@@ -213,13 +213,13 @@ export function buildDiff(
     const row = (key: string, label: string, x: number, y: number, lowerIsBetter = false) =>
       own.push({ key, label, before: x, after: y, lowerIsBetter });
     if (changed) {
-      if (a.damage.base) row('damage', 'Average damage', a.damage.enh, b.damage.enh);
-      if (a.heal.base) row('heal', 'Heal', a.heal.enh, b.heal.enh);
-      if (a.accuracy.base) row('accuracy', 'Accuracy', a.accuracy.enh, b.accuracy.enh);
+      if (a.damage.base) row('damage', 'Average damage', a.damage.enhanced, b.damage.enhanced);
+      if (a.heal.base) row('heal', 'Heal', a.heal.enhanced, b.heal.enhanced);
+      if (a.accuracy.base) row('accuracy', 'Accuracy', a.accuracy.enhanced, b.accuracy.enhanced);
       if (a.recharge.base)
         row('recharge', 'Recharge time', a.rechargeGlobal, b.rechargeGlobal, /*lowerIsBetter=*/ true);
       if (a.endurance.base)
-        row('endurance', 'Endurance cost', a.endurance.enh, b.endurance.enh, /*lowerIsBetter=*/ true);
+        row('endurance', 'Endurance cost', a.endurance.enhanced, b.endurance.enhanced, /*lowerIsBetter=*/ true);
     }
     // each damage proc on either side: its damage a minute, named with the rate it has where it is
     // slotted (two of one proc and type in a power are one row: their rates and damage added up)

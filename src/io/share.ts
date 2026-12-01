@@ -37,31 +37,31 @@ const LIMITS = IMPORT_LIMITS.link;
  * @raise RangeError when it is larger (decodeShare reports it as a damaged link).
  */
 function count(r: ByteReader, max: number): number {
-  const n = r.varint();
-  if (n > max) throw new RangeError(`count ${n} past ${max}`);
-  return n;
+  const value = r.varint();
+  if (value > max) throw new RangeError(`count ${value} past ${max}`);
+  return value;
 }
 
 function writeSlots(w: ByteWriter, slots: Slot[]): void {
   w.varint(slots.length);
   for (const s of slots) {
     w.u8(s.level);
-    const e = s.enh;
-    w.varint(e ? e.boost : 0);
-    if (!e) continue;
-    const flags = (e.ioLevel !== undefined ? 1 : 0) | (e.rel ? 2 : 0) | (e.boosters ? 4 : 0);
+    const enh = s.enh;
+    w.varint(enh ? enh.boost : 0);
+    if (!enh) continue;
+    const flags = (enh.ioLevel !== undefined ? 1 : 0) | (enh.rel ? 2 : 0) | (enh.boosters ? 4 : 0);
     w.u8(flags);
-    if (flags & 1) w.u8(e.ioLevel!);
+    if (flags & 1) w.u8(enh.ioLevel!);
     // one byte offset by 8: a lower (outleveled) level is kept at MIN_REL_LEVEL, never wrapped
-    if (flags & 2) w.u8(Math.max(MIN_REL_LEVEL, e.rel!) + 8);
-    if (flags & 4) w.u8(e.boosters!);
+    if (flags & 2) w.u8(Math.max(MIN_REL_LEVEL, enh.rel!) + 8);
+    if (flags & 4) w.u8(enh.boosters!);
   }
 }
 
 function readSlots(r: ByteReader): Slot[] {
-  const n = count(r, LIMITS.slots);
+  const slotCount = count(r, LIMITS.slots);
   const out: Slot[] = [];
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < slotCount; i++) {
     const level = r.u8();
     const boost = r.varint();
     if (!boost) {
@@ -151,8 +151,8 @@ export async function decodeShare(payload: string): Promise<Build> {
 async function readShare(payload: string): Promise<Build> {
   if (payload.length > LIMITS.payload) throw new RangeError(`link ${payload.length} characters long`);
   const r = new ByteReader(await streamBytes(fromBase64Url(payload), 'deflate', false));
-  const v = r.u8();
-  if (v !== VERSION)
+  const formatVersion = r.u8();
+  if (formatVersion !== VERSION)
     throw new ImportProblem(
       'the share link was made by a newer version of the planner',
       'Reload the page to get the newest version, then try again.',
@@ -164,9 +164,9 @@ async function readShare(payload: string): Promise<Build> {
   const secondary = r.varint();
   const name = r.netString();
   const ex = r.varint();
-  const n = count(r, LIMITS.picks);
+  const pickCount = count(r, LIMITS.picks);
   const picks: Build['picks'] = [];
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < pickCount; i++) {
     const powerId = r.varint();
     if (!powerId) {
       picks.push(null);

@@ -126,7 +126,7 @@ export function shopItems(s: Pick<FinderStore, 'shop' | 'kept' | 'shopOwned' | '
  * @return A string equal for two swaps that place the same pieces in the same slots.
  */
 export function swapId(s: Swap): string {
-  return `${s.key}|${s.set}|${s.pieces.map((p) => `${p.slot}:${p.enh.boost}:${p.enh.ioLevel ?? ''}`).join(',')}`;
+  return `${s.key}|${s.set}|${s.boosts.map((p) => `${p.slot}:${p.enh.boost}:${p.enh.ioLevel ?? ''}`).join(',')}`;
 }
 
 const EMPTY_QUERY: FinderQuery = { goals: [], tags: [], extra: [] };
@@ -385,11 +385,11 @@ export const useFinder = create<FinderStore>((set, get) => {
       const { kept } = get();
       const build = main.build;
       if (!build || !kept.length) return;
-      const pieces = kept.reduce((n, k) => n + k.pieces.length, 0);
-      const replaced = kept.reduce((n, k) => n + k.pieces.filter((p) => (k.before[p.slot] ?? null) !== null).length, 0);
+      const boostCount = kept.reduce((n, k) => n + k.boosts.length, 0);
+      const replaced = kept.reduce((n, k) => n + k.boosts.filter((p) => (k.before[p.slot] ?? null) !== null).length, 0);
       const ok = await main.askConfirm({
         title: 'Apply the kept swaps',
-        text: `This puts ${pieces} set ${pieces === 1 ? 'piece' : 'pieces'} into ${kept.length} ${kept.length === 1 ? 'power' : 'powers'} of this build${replaced ? `, replacing ${replaced} ${replaced === 1 ? 'enhancement' : 'enhancements'} it holds now` : ''}.`,
+        text: `This puts ${boostCount} set ${boostCount === 1 ? 'piece' : 'pieces'} into ${kept.length} ${kept.length === 1 ? 'power' : 'powers'} of this build${replaced ? `, replacing ${replaced} ${replaced === 1 ? 'enhancement' : 'enhancements'} it holds now` : ''}.`,
         okLabel: 'Apply',
       });
       // the build may have changed while the question was up: the kept swaps were cleared with it

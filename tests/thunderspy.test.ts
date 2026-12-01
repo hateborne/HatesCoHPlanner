@@ -390,7 +390,7 @@ describe('Thunderspy set bonuses', () => {
 });
 
 describe('Thunderspy enhancement levels (its client, not the source)', () => {
-  const io = (gd: typeof thunderspyGd) => gd.powerByName.get('boosts.crafted_accuracy.crafted_accuracy')!;
+  const inventionBoost = (gd: typeof thunderspyGd) => gd.powerByName.get('boosts.crafted_accuracy.crafted_accuracy')!;
   const so = (gd: typeof thunderspyGd) => gd.powerByName.get('boosts.magic_accuracy.magic_accuracy')!;
 
   it('works an IO or set piece only at or above its own level (power_MinBoostUseLevel)', () => {
@@ -400,7 +400,7 @@ describe('Thunderspy enhancement levels (its client, not the source)', () => {
       [hc, 1],
       [thunderspyGd, 0],
     ] as const) {
-      const boost = io(gd);
+      const boost = inventionBoost(gd);
       expect(effectiveness(gd, boost, { boost: boost.id, ioLevel: 49 }, 46), gd.server).toBe(at47);
       expect(effectiveness(gd, boost, { boost: boost.id, ioLevel: 49 }, 49), gd.server).toBe(1);
     }

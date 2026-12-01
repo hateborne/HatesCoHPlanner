@@ -27,8 +27,8 @@ function makeBuild(classKey: string, primary: string, secondary: string): Build 
 }
 
 /** Put a power in pick i with the given enhancements (level 50 IOs), one slot each. */
-function put(build: Build, i: number, power: string, enh: string[] = []): void {
-  const slots = (enh.length ? enh : ['']).map((e) => ({
+function put(build: Build, i: number, power: string, boostNames: string[] = []): void {
+  const slots = (boostNames.length ? boostNames : ['']).map((e) => ({
     level: P[i]!,
     enh: e ? { boost: pid(gd, e), ioLevel: 49 } : undefined,
   }));

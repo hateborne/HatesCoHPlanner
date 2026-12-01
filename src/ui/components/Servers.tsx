@@ -135,30 +135,30 @@ function ServerList({
     })),
   );
   const stage = useStage();
-  const n = SERVERS.length;
+  const serverCount = SERVERS.length;
   // the highlight: a tile's index, or n for the Continue button (a return after a long break)
-  const items = resume ? n + 1 : n;
+  const items = resume ? serverCount + 1 : serverCount;
   const first = Math.max(
     0,
     SERVERS.findIndex((s) => s.id === preselect),
   );
-  const [hi, setHi] = useState(resume ? n : first);
+  const [hi, setHi] = useState(resume ? serverCount : first);
   // the server this browser last showed, named in a first visit's list (read once per opening)
   const [last] = useState(() => lastServer()?.id);
   const tiles = useRef<(HTMLDivElement | null)[]>([]);
   const resumeRef = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const pick = (i: number) => {
-    const id = resume && i === n ? CONTINUE_BUILD : SERVERS[i]?.id;
+    const id = resume && i === serverCount ? CONTINUE_BUILD : SERVERS[i]?.id;
     if (!id) return;
     play(SELECT[0]!);
     close(id);
   };
-  useEscape(() => (cancellable ? close(null) : pick(resume ? n : first)));
+  useEscape(() => (cancellable ? close(null) : pick(resume ? serverCount : first)));
   // the keyboard focus follows the highlight
   useEffect(() => {
-    (hi < n ? tiles.current[hi] : resumeRef.current)?.focus();
-  }, [hi, n]);
+    (hi < serverCount ? tiles.current[hi] : resumeRef.current)?.focus();
+  }, [hi, serverCount]);
   // Enter / Space / arrows belong to the list wherever the focus is: caught before anything else
   // (capture on window, ahead of React's handlers) so nothing behind the dialog acts on them
   useEffect(() => {
@@ -185,10 +185,10 @@ function ServerList({
   const textTop = phone ? 76 : 90;
   const textH = phone ? 150 : 104; // ~3 lines of the text
   const labelH = 40; // the name line under each logo
-  const w = phone ? stage.w - 24 : Math.max(760, n * TILE.w + (n - 1) * TILE.gap + 2 * pad);
+  const w = phone ? stage.w - 24 : Math.max(760, serverCount * TILE.w + (serverCount - 1) * TILE.gap + 2 * pad);
   const tileW = phone ? w - 2 * pad : TILE.w;
   const tileH = phone ? PHONE_TILE_H : TILE.h;
-  const rowsH = phone ? n * (tileH + labelH) + (n - 1) * 16 : tileH + labelH;
+  const rowsH = phone ? serverCount * (tileH + labelH) + (serverCount - 1) * 16 : tileH + labelH;
   const buttonH = phone ? 100 : 90; // Cancel when switching, OK on a first visit, Continue after a break
   const h = textTop + textH + rowsH + buttonH;
   const x = (stage.w - w) / 2;
@@ -200,7 +200,7 @@ function ServerList({
       : `The planner covers ${fallbackServer.label} for now. Other servers are added once their game data is in.`
     : `Which server do you play on? Each server has its own powers and enhancements.${resume ? '\nPick one to start a new build, or continue where you left off.' : ''}`;
   const rowTop = y + textTop + textH;
-  const rowLeft = phone ? x + pad : x + (w - (n * TILE.w + (n - 1) * TILE.gap)) / 2;
+  const rowLeft = phone ? x + pad : x + (w - (serverCount * TILE.w + (serverCount - 1) * TILE.gap)) / 2;
   const buttonW = Math.min(170, (w - 72) / 2);
   return (
     <div
@@ -294,13 +294,13 @@ function ServerList({
         ) : resume ? (
           <button
             ref={resumeRef}
-            className={`info-button server-continue${hi === n ? ' on' : ''}`}
+            className={`info-button server-continue${hi === serverCount ? ' on' : ''}`}
             data-testid="server:continue"
             title={`${resume.build} ${resume.server}`}
             aria-label={`${resume.build} ${resume.server}`}
             style={{ position: 'static', maxWidth: w - 2 * pad, padding: '0 28px' }}
-            onFocus={() => setHi(n)}
-            onClick={() => pick(n)}
+            onFocus={() => setHi(serverCount)}
+            onClick={() => pick(serverCount)}
           >
             {/* a long build name is cut short; the server it continues on always shows */}
             <span className="server-continue-build">{resume.build}</span>

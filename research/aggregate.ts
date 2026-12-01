@@ -16,8 +16,8 @@ export const MIN_GROUP = 25;
 export const NEED_SHARE = 0.25;
 
 /** @return A number cut to 4 decimals, so a re-run writes the same file. */
-export function round(v: number): number {
-  return Math.round(v * 1e4) / 1e4;
+export function round(value: number): number {
+  return Math.round(value * 1e4) / 1e4;
 }
 
 /** @return The mean of a list (0 for an empty one). */
@@ -35,7 +35,7 @@ export function spendShares(spend: LineValues): LineValues | null {
   const all = Object.values(spend).reduce((a, v) => a + v, 0);
   if (!all) return null;
   const out: LineValues = {};
-  for (const [key, v] of Object.entries(spend)) out[key] = v / all;
+  for (const [key, value] of Object.entries(spend)) out[key] = value / all;
   return out;
 }
 
@@ -80,8 +80,8 @@ export function summarize(facts: BuildFacts[], offerOf: (atId: number) => Offer)
 export function needsOf(facts: BuildFacts[], keep: (key: string) => boolean): Record<string, FinderNeed> {
   const added = new Map<string, number[]>();
   for (const f of facts) {
-    for (const [key, v] of Object.entries(f.fromIo)) {
-      if (v > 0 && keep(key)) added.set(key, [...(added.get(key) ?? []), v]);
+    for (const [key, value] of Object.entries(f.fromInventions)) {
+      if (value > 0 && keep(key)) added.set(key, [...(added.get(key) ?? []), value]);
     }
   }
   const out: Record<string, FinderNeed> = {};
@@ -110,14 +110,14 @@ export function setUsage(
 ): Record<string, FinderSetUse> {
   const perAt = new Map<number, number>();
   for (const f of facts) perAt.set(f.atId, (perAt.get(f.atId) ?? 0) + 1);
-  const sums = new Map<number, { builds: number; pieces: number[]; byAt: Map<number, number> }>();
+  const sums = new Map<number, { builds: number; byBoostCount: number[]; byAt: Map<number, number> }>();
   for (const f of facts) {
     const seen = new Set<number>();
     for (const u of f.sets) {
-      if (u.pieces < 2) continue;
+      if (u.boostCount < 2) continue;
       let a = sums.get(u.set);
-      if (!a) sums.set(u.set, (a = { builds: 0, pieces: [0, 0, 0, 0, 0], byAt: new Map() }));
-      a.pieces[Math.min(u.pieces, 6) - 2]!++;
+      if (!a) sums.set(u.set, (a = { builds: 0, byBoostCount: [0, 0, 0, 0, 0], byAt: new Map() }));
+      a.byBoostCount[Math.min(u.boostCount, 6) - 2]!++;
       if (seen.has(u.set)) continue;
       seen.add(u.set);
       a.builds++;
@@ -127,9 +127,9 @@ export function setUsage(
   const out: Record<string, FinderSetUse> = {};
   for (const [id, a] of [...sums].sort((x, y) => setName(x[0]).localeCompare(setName(y[0]), 'en'))) {
     const shareByClassKey: Record<string, number> = {};
-    for (const [atId, n] of [...a.byAt].sort((x, y) => classKeyOf(x[0]).localeCompare(classKeyOf(y[0]), 'en')))
-      shareByClassKey[classKeyOf(atId)] = round(n / perAt.get(atId)!);
-    out[setName(id)] = { builds: round(a.builds / facts.length), pieces: a.pieces, at: shareByClassKey };
+    for (const [atId, count] of [...a.byAt].sort((x, y) => classKeyOf(x[0]).localeCompare(classKeyOf(y[0]), 'en')))
+      shareByClassKey[classKeyOf(atId)] = round(count / perAt.get(atId)!);
+    out[setName(id)] = { builds: round(a.builds / facts.length), pieces: a.byBoostCount, at: shareByClassKey };
   }
   return out;
 }
@@ -141,11 +141,11 @@ export function setUsage(
  * @param boostName A boost's internal name by its id.
  * @return By boost name: the share of builds earning the piece's global.
  */
-export function pieceUsage(facts: BuildFacts[], boostName: (id: number) => string): Record<string, number> {
-  const n = new Map<number, number>();
-  for (const f of facts) for (const id of f.globals) n.set(id, (n.get(id) ?? 0) + 1);
+export function boostUsage(facts: BuildFacts[], boostName: (id: number) => string): Record<string, number> {
+  const counts = new Map<number, number>();
+  for (const f of facts) for (const id of f.globals) counts.set(id, (counts.get(id) ?? 0) + 1);
   const out: Record<string, number> = {};
-  for (const [id, c] of [...n].sort((x, y) => boostName(x[0]).localeCompare(boostName(y[0]), 'en')))
+  for (const [id, c] of [...counts].sort((x, y) => boostName(x[0]).localeCompare(boostName(y[0]), 'en')))
     out[boostName(id)] = round(c / facts.length);
   return out;
 }

@@ -9,14 +9,15 @@ import type { HenchmenFile, PetClass, PetCreation, PetKind, PetMake, Power } fro
 
 type Rec = Record<string, unknown>;
 
-const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
-const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-const isString = (v: unknown): v is string => typeof v === 'string';
-const isList = <T>(v: unknown, item: (x: unknown) => x is T): v is T[] => Array.isArray(v) && v.every(item);
-const optional = (v: unknown, test: (x: unknown) => boolean) => v === undefined || test(v);
-const isStrings = (v: unknown): v is string[] => isList(v, isString);
-const isFiniteNumbers = (v: unknown): v is number[] => isList(v, isFiniteNumber);
-const isFiniteNumberOrNumbers = (v: unknown) => isFiniteNumber(v) || isFiniteNumbers(v);
+const isRec = (value: unknown): value is Rec => typeof value === 'object' && value !== null && !Array.isArray(value);
+const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+const isString = (value: unknown): value is string => typeof value === 'string';
+const isList = <T>(value: unknown, item: (x: unknown) => x is T): value is T[] =>
+  Array.isArray(value) && value.every(item);
+const optional = (value: unknown, test: (x: unknown) => boolean) => value === undefined || test(value);
+const isStrings = (value: unknown): value is string[] => isList(value, isString);
+const isFiniteNumbers = (value: unknown): value is number[] => isList(value, isFiniteNumber);
+const isFiniteNumberOrNumbers = (value: unknown) => isFiniteNumber(value) || isFiniteNumbers(value);
 
 // the numeric fields of a pet's power the power info reads
 const POWER_NUMBERS = [
@@ -36,51 +37,51 @@ const POWER_NUMBERS = [
 ] as const;
 
 /** @return Whether a pet's power has every field the power info and the cards read, with the right types. */
-function isPetPower(v: unknown): boolean {
+function isPetPower(value: unknown): boolean {
   return (
-    isRec(v) &&
-    isString(v.dn) &&
-    isString(v.type) &&
-    isString(v.tgt) &&
-    POWER_NUMBERS.every((k) => optional(v[k], isFiniteNumber)) &&
-    optional(v.area, isString) &&
-    optional(v.ea, isStrings) &&
-    optional(v.atk, isFiniteNumbers) &&
-    isEffects(v.eff) &&
-    isEffects(v.act)
+    isRec(value) &&
+    isString(value.dn) &&
+    isString(value.type) &&
+    isString(value.tgt) &&
+    POWER_NUMBERS.every((k) => optional(value[k], isFiniteNumber)) &&
+    optional(value.area, isString) &&
+    optional(value.ea, isStrings) &&
+    optional(value.atk, isFiniteNumbers) &&
+    isEffects(value.eff) &&
+    isEffects(value.act)
   );
 }
 
 /** @return Whether an EntCreate mod's entry is well formed. */
-function isMake(v: unknown): v is PetMake {
+function isMake(value: unknown): value is PetMake {
   return (
-    isRec(v) &&
-    isString(v.pet) &&
-    optional(v.req, (r) => Array.isArray(r) && r.every(isStrings)) &&
-    ['ch', 'dur', 'pseudo', 'del'].every((k) => optional(v[k], isFiniteNumber))
+    isRec(value) &&
+    isString(value.pet) &&
+    optional(value.req, (r) => Array.isArray(r) && r.every(isStrings)) &&
+    ['ch', 'dur', 'pseudo', 'del'].every((k) => optional(value[k], isFiniteNumber))
   );
 }
 
 /** @return Whether a kind of pet is well formed. */
-function isKind(v: unknown): v is PetKind {
+function isKind(value: unknown): value is PetKind {
   return (
-    isRec(v) &&
-    isString(v.dn) &&
-    optional(v.vd, isString) &&
-    optional(v.grp, isString) &&
-    optional(v.cls, isString) &&
-    isStrings(v.p) &&
-    optional(v.def, isFiniteNumber)
+    isRec(value) &&
+    isString(value.dn) &&
+    optional(value.vd, isString) &&
+    optional(value.grp, isString) &&
+    optional(value.cls, isString) &&
+    isStrings(value.p) &&
+    optional(value.def, isFiniteNumber)
   );
 }
 
 /** @return Whether a pseudo-pet creation (the pets file's shape) is well formed. */
-function isCreation(v: unknown): v is PetCreation {
+function isCreation(value: unknown): value is PetCreation {
   return (
-    isRec(v) &&
-    isStrings(v.p) &&
-    ['dur', 'def', 'boosts', 'pseudo', 'hid'].every((k) => optional(v[k], isFiniteNumber)) &&
-    optional(v.cls, isString)
+    isRec(value) &&
+    isStrings(value.p) &&
+    ['dur', 'def', 'boosts', 'pseudo', 'hid'].every((k) => optional(value[k], isFiniteNumber)) &&
+    optional(value.cls, isString)
   );
 }
 

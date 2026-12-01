@@ -131,7 +131,7 @@ function plan(build: Build, rand: () => number): { want: Build; placements: Plac
     g.slots.forEach((i) => {
       const was = enhOf.get(`${g.key}:${i}`)!;
       const { crafted, attuned } = versions(was.boost);
-      const piece = gd.power(crafted);
+      const boost = gd.power(crafted);
       let enh: SlottedEnh;
       let boostFirst: number | undefined;
       if (treatment === 'boost' || attuned === undefined) {
@@ -140,13 +140,13 @@ function plan(build: Build, rand: () => number): { want: Build; placements: Plac
         enh = {
           ...was,
           boost: crafted,
-          ioLevel: was.boost === crafted ? was.ioLevel : defaultLevel(gd, piece),
+          ioLevel: was.boost === crafted ? was.ioLevel : defaultLevel(gd, boost),
           boosters,
         };
-        notes.push(piece.bb ? `+${boosters}` : 'not boostable');
+        notes.push(boost.bb ? `+${boosters}` : 'not boostable');
       } else {
         enh = { boost: attuned };
-        if (treatment === 'boost, then attune' && piece.bb) boostFirst = 1 + Math.floor(rand() * MAX_BOOSTERS);
+        if (treatment === 'boost, then attune' && boost.bb) boostFirst = 1 + Math.floor(rand() * MAX_BOOSTERS);
         notes.push(boostFirst !== undefined ? `+${boostFirst} then attuned` : 'attuned');
       }
       want = setEnh(want, g.key, i, enh, 0);
@@ -173,7 +173,8 @@ test('Symphony / Dark Dominator, enhancements boosted and attuned at random', as
   // dropped by Attuned
   expect(placements).toHaveLength(ENHANCEMENTS);
   const used = new Set(placements.map((p) => p.enh.boosters ?? 0));
-  for (let n = 1; n <= MAX_BOOSTERS; n++) expect(used.has(n), `a piece with +${n}`).toBe(true);
+  for (let boosters = 1; boosters <= MAX_BOOSTERS; boosters++)
+    expect(used.has(boosters), `a piece with +${boosters}`).toBe(true);
   expect(placements.some((p) => gd.power(p.enh.boost).bup && p.boostFirst === undefined)).toBe(true);
   expect(placements.some((p) => (p.boostFirst ?? 0) > 0)).toBe(true);
   // and the game allows every piece of it

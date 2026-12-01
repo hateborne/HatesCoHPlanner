@@ -42,7 +42,7 @@ Conventions that sessions here have tended to miss. They apply on top of AGENTS.
 - Add nothing that wasn't asked for: no extra links, hint text or buttons.
 
 ## Game facts that are easy to get wrong
-- Set bonuses need 2 or more different pieces of one set (`SET_BONUS_MIN_PIECES`). A unique
+- Set bonuses need 2 or more different pieces of one set (`BOOST_SET_BONUS_MIN_BOOSTS`). A unique
   piece's own global (Luck of the Gambler's recharge, procs) is not a set bonus; never "(1)".
 - The live client is the spec. A `build.txt` from the game is valid: if the planner flags it,
   the planner is wrong. Each server's own data decides what is legal there (Hard Life and Pale

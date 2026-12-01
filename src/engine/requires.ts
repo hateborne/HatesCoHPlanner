@@ -100,16 +100,16 @@ export function evalValue(tokens: readonly string[], ctx: EvalContext): number {
   const stack: Value[] = [];
 
   const owns = (s: string): number => (ctx.ownsPower(s) || ctx.ownsSet(s) ? 1 : 0);
-  const asNumber = (v: Value | undefined): number => {
-    if (v === undefined) return 0;
-    if (typeof v === 'number') return v;
-    return owns(v);
+  const asNumber = (value: Value | undefined): number => {
+    if (value === undefined) return 0;
+    if (typeof value === 'number') return value;
+    return owns(value);
   };
   const popNumber = (): number => asNumber(stack.pop());
   const popRaw = (): Value => stack.pop() ?? 0;
   const popString = (): string => {
-    const v = stack.pop();
-    return v === undefined ? '' : String(v);
+    const value = stack.pop();
+    return value === undefined ? '' : String(value);
   };
 
   for (const raw of tokens) {
@@ -200,13 +200,13 @@ export function evalValue(tokens: readonly string[], ctx: EvalContext): number {
       case 'minmax': {
         const hi = popNumber();
         const lo = popNumber();
-        const v = popNumber();
-        stack.push(Math.min(hi, Math.max(lo, v)));
+        const value = popNumber();
+        stack.push(Math.min(hi, Math.max(lo, value)));
         continue;
       }
       case 'dup': {
-        const v = stack[stack.length - 1];
-        stack.push(v ?? 0);
+        const value = stack[stack.length - 1];
+        stack.push(value ?? 0);
         continue;
       }
       case 'drop':

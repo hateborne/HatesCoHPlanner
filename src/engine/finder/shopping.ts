@@ -22,7 +22,7 @@ export interface ShopItem {
 }
 
 /** An item of the list with its place in it. */
-export interface ShopPiece {
+export interface ShopBoost {
   index: number; // the item's index in the list
   item: ShopItem; // the item
   boost: Power; // its enhancement
@@ -31,7 +31,7 @@ export interface ShopPiece {
 /** A set on the list, with every piece of it the list holds. */
 export interface ShopSet {
   set: BoostSet; // the set
-  pieces: ShopPiece[]; // in the list's order
+  boosts: ShopBoost[]; // in the list's order
 }
 
 /** A row of the things to get. */
@@ -76,9 +76,9 @@ export interface ShoppingList {
 export function swapItems(swaps: readonly Swap[]): ShopItem[] {
   const out: ShopItem[] = [];
   for (const s of swaps) {
-    for (const p of s.pieces) {
-      if (s.before[p.slot] !== p.enh.boost)
-        out.push({ boost: p.enh.boost, level: p.enh.ioLevel ?? null, owned: false });
+    for (const swapBoost of s.boosts) {
+      if (s.before[swapBoost.slot] !== swapBoost.enh.boost)
+        out.push({ boost: swapBoost.enh.boost, level: swapBoost.enh.ioLevel ?? null, owned: false });
     }
   }
   return out;
@@ -182,8 +182,8 @@ export function shoppingList(gd: GameData, recipes: RecipeData | null, items: re
       return;
     }
     let group = sets.get(ref.set.id);
-    if (!group) sets.set(ref.set.id, (group = { set: ref.set, pieces: [] }));
-    group.pieces.push({ index, item, boost });
+    if (!group) sets.set(ref.set.id, (group = { set: ref.set, boosts: [] }));
+    group.boosts.push({ index, item, boost });
     if (item.owned) return;
     const made = recipes ? recipeOf(gd, recipes, item) : null;
     if (!made) {

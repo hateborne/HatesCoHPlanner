@@ -7,7 +7,7 @@ import { GameData } from '../data/gamedata.ts';
 import { DEFAULT_SERVER } from '../data/servers.ts';
 import type { Archetype, Power, Powerset } from '../data/types.ts';
 import { toAlignment, type Build, type Pick, type Slot, type SlottedEnh } from './build.ts';
-import { canSlot, ioLevelRange, levelsAbove, madeLevel, shortName } from './enhance.ts';
+import { canSlot, enhLevelRange, levelsAbove, madeLevel, shortName } from './enhance.ts';
 import { aimedAt, nobody, withProps, withSlotted } from './context.ts';
 import { evalRequires, type EvalContext } from './requires.ts';
 import { countAtLevel, countForLevel } from './schedule.ts';
@@ -180,10 +180,10 @@ export function respecOnlyNote(gd: GameData, at: Archetype): { title: string; te
     .map((s) => s.dn.replace(/\s+\S+$/, '') || s.dn);
   const paths =
     names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}` : (names[0] ?? 'a branch');
-  const n = level + 1;
+  const shownLevel = level + 1;
   return {
-    title: `Respec at Level ${n}`,
-    text: `${at.dn}s must Respec at level ${n} to select their archetype path, ${paths}. To avoid confusion, ${at.dn} builds will only be planned as a Respec build.`,
+    title: `Respec at Level ${shownLevel}`,
+    text: `${at.dn}s must Respec at level ${shownLevel} to select their archetype path, ${paths}. To avoid confusion, ${at.dn} builds will only be planned as a Respec build.`,
   };
 }
 
@@ -630,13 +630,13 @@ export class BuildRules {
 
   /** @return Bought (non-free) slots already placed at exactly this level. */
   slotsUsed(level: number): number {
-    let n = 0;
+    let count = 0;
     for (const entry of this.entries()) {
       entry.slots.forEach((s, i) => {
-        if (i > 0 && s.level === level) n++;
+        if (i > 0 && s.level === level) count++;
       });
     }
-    return n;
+    return count;
   }
 
   /**
@@ -740,15 +740,15 @@ export class BuildRules {
         out.push({ key: entry.key, message: 'Too many slots' });
       }
     }
-    for (const [lvl, n] of used) {
-      if (n > this.slotsGranted(lvl)) {
+    for (const [lvl, count] of used) {
+      if (count > this.slotsGranted(lvl)) {
         out.push({
           key: 'build',
-          message: `Level ${lvl + 1} has ${n} slots placed but grants ${this.slotsGranted(lvl)}`,
+          message: `Level ${lvl + 1} has ${count} slots placed but grants ${this.slotsGranted(lvl)}`,
         });
       }
     }
-    out.push(...this.pieceIssues());
+    out.push(...this.boostIssues());
     return out;
   }
 
@@ -760,7 +760,7 @@ export class BuildRules {
   }
 
   /** @return Every slotted enhancement the game would refuse in its slot (see enhRefusal). */
-  private pieceIssues(): Issue[] {
+  private boostIssues(): Issue[] {
     const out: Issue[] = [];
     const last = this.lastLevel();
     for (const entry of this.entries()) {
@@ -807,7 +807,7 @@ export class BuildRules {
    * 50+3 (boost_IsValidCombination, boost_EffectivenessLevel). One 4 or more levels below is
    * outleveled, not impossible: the game keeps it slotted and it gives nothing (effectiveness 0,
    * its level drawn red), so it isn't refused. An IO is made only at its set's levels (a common IO
-   * from 10); a handed-out pre-order piece has no made level (isCraftedIO).
+   * from 10); a handed-out pre-order piece has no made level (isCraftedInvention).
    *
    * @param enh The enhancement as slotted.
    * @param boost Its enhancement power.
@@ -824,7 +824,7 @@ export class BuildRules {
       const hi = be.above.length - 1;
       if ((enh.rel ?? 0) > hi) return `Relative level goes up to +${hi}`;
     }
-    const range = ioLevelRange(this.gd, boost);
+    const range = enhLevelRange(this.gd, boost);
     if (range && enh.ioLevel !== undefined && (enh.ioLevel < range[0] || enh.ioLevel > range[1])) {
       return `Made at levels ${range[0] + 1} to ${range[1] + 1}`;
     }
@@ -849,7 +849,7 @@ export class BuildRules {
   private levelRefusal(boost: Power, ioLevel: number | undefined): string | null {
     const last = this.lastLevel();
     const [minSlot, maxSlot] = boost.slot ?? [-3, MAX_LEVEL];
-    const lvl = boost.bie && !boost.bup ? (ioLevel ?? ioLevelRange(this.gd, boost)?.[0]) : undefined;
+    const lvl = boost.bie && !boost.bup ? (ioLevel ?? enhLevelRange(this.gd, boost)?.[0]) : undefined;
     const from = lvl === undefined ? minSlot : Math.max(minSlot, lvl - levelsAbove(this.gd));
     if (last < from) return `Usable from level ${from + 1}`;
     if (last > maxSlot) return `Usable up to level ${maxSlot + 1}`;
@@ -891,11 +891,11 @@ export class BuildRules {
    * @return Null when allowed, else a short reason.
    */
   slotRefusal(entry: BuildEntry, slot: number, boost: Power, ioLevel?: number): string | null {
-    return this.pieceRefusal(entry, slot, boost) ?? this.levelRefusal(boost, ioLevel);
+    return this.boostRefusal(entry, slot, boost) ?? this.levelRefusal(boost, ioLevel);
   }
 
   /** @return slotRefusal without the level test: one of each piece per power, and the piece's SlotRequires. */
-  private pieceRefusal(entry: BuildEntry, slot: number, boost: Power): string | null {
+  private boostRefusal(entry: BuildEntry, slot: number, boost: Power): string | null {
     const gd = this.gd;
     const ref = gd.boostSetOf.get(boost.id);
     const others = entry.slots.filter((s, i) => i !== slot && s.enh).map((s) => gd.power(s.enh!.boost));

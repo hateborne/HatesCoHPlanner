@@ -58,8 +58,8 @@ const BUILD_TYPES: { id: BuildType; label: string; help: string }[] = [
 
 /** @return A typed respec level as a whole level from `min` to 50 (50 when it isn't a number). */
 const respecLevel = (raw: string, min = 1) => {
-  const n = Math.round(Number(raw));
-  return Number.isFinite(n) && raw.trim() !== '' ? Math.min(50, Math.max(min, n)) : 50;
+  const level = Math.round(Number(raw));
+  return Number.isFinite(level) && raw.trim() !== '' ? Math.min(50, Math.max(min, level)) : 50;
 };
 
 /**

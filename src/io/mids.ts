@@ -15,7 +15,7 @@ import {
   type GameServer,
 } from '../data/servers.ts';
 import { stripHidden, toAlignment, type Build, type Slot, type SlottedEnh } from '../engine/build.ts';
-import { enhKind, ioLevelRange, shortName } from '../engine/enhance.ts';
+import { boostFamily, enhLevelRange, shortName } from '../engine/enhance.ts';
 import { BuildRules, isArchetypeInherent } from '../engine/rules.ts';
 import { defaultOn, defaultsOf, exclusiveGroups, isPetUpgrade } from '../engine/totals.ts';
 import { checkBuild } from '../engine/validate.ts';
@@ -310,7 +310,7 @@ class Translator {
     const direct = this.boostToMids.get(boostId);
     if (direct) return { midsEntry: direct, grade: 'None' };
     const boost = this.gd.power(boostId);
-    const kind = enhKind(this.gd, boost);
+    const kind = boostFamily(this.gd, boost);
     if (kind === 'Training' || kind === 'Origin') {
       const prefix = ORIGIN_PREFIX.exec(shortName(boost))?.[0] ?? '';
       const midsEntry = this.normalBySuffix.get(shortName(boost).slice(prefix.length).toLowerCase());
@@ -330,13 +330,13 @@ class Translator {
    */
   standIn(boostId: number): StandIn | undefined {
     const n = shortName(this.gd.power(boostId));
-    const piece = /^(Superior_Attuned|Superior|Attuned)_(.+)$/.exec(n);
-    if (piece) {
-      const crafted = this.gd.powerByName.get(`boosts.Crafted_${piece[2]}.Crafted_${piece[2]}`.toLowerCase());
+    const prefixed = /^(Superior_Attuned|Superior|Attuned)_(.+)$/.exec(n);
+    if (prefixed) {
+      const crafted = this.gd.powerByName.get(`boosts.Crafted_${prefixed[2]}.Crafted_${prefixed[2]}`.toLowerCase());
       const m = crafted && this.midsFor(crafted.id);
       if (crafted && m) {
-        const ioLevel = ioLevelRange(this.gd, crafted)?.[1] ?? 49;
-        const kind = piece[1] === 'Attuned' ? 'attuned' : 'superior';
+        const ioLevel = enhLevelRange(this.gd, crafted)?.[1] ?? 49;
+        const kind = prefixed[1] === 'Attuned' ? 'attuned' : 'superior';
         const set = this.gd.boostSetOf.get(crafted.id)?.set.dn ?? crafted.dn;
         const tail = `to Mids as crafted at level ${ioLevel + 1}`;
         return {
@@ -761,14 +761,14 @@ const sameSlots = (a: MbdPower, b: MbdPower): boolean =>
 function applyIncluded(gd: GameData, build: Build, included: Map<string, boolean>): void {
   const setOn = (key: string, on: boolean | undefined) => {
     const [kind, raw] = key.split(':');
-    const n = Number(raw);
-    if (kind === 'pick' && build.picks[n]) build.picks[n]!.on = on;
-    if (kind === 'grant' && build.granted[n]) build.granted[n]!.on = on;
+    const keyNumber = Number(raw);
+    if (kind === 'pick' && build.picks[keyNumber]) build.picks[keyNumber]!.on = on;
+    if (kind === 'grant' && build.granted[keyNumber]) build.granted[keyNumber]!.on = on;
   };
   const powerOf = (key: string) => {
     const [kind, raw] = key.split(':');
-    const n = Number(raw);
-    return kind === 'pick' ? build.picks[n]?.power : n;
+    const keyNumber = Number(raw);
+    return kind === 'pick' ? build.picks[keyNumber]?.power : keyNumber;
   };
   let defaults = new Map<string, boolean>();
   try {
@@ -841,7 +841,7 @@ export function exportMbd(
     const c = standIns.get(key);
     standIns.set(key, { one, many, count: (c?.count ?? 0) + 1 });
   };
-  const enh = (s: Slot): MbdEnh | null => {
+  const midsEnh = (s: Slot): MbdEnh | null => {
     if (!s.enh) return null;
     const boostPower = gd.power(s.enh.boost);
     const rel = boostPower.bie ? 4 + (s.enh.boosters ?? 0) : 4 + Math.max(-3, s.enh.rel ?? 0);
@@ -909,7 +909,7 @@ export function exportMbd(
       SlotEntries: slots.map((s) => ({
         Level: s.level + 1,
         IsInherent: false,
-        Enhancement: enh(s),
+        Enhancement: midsEnh(s),
         FlippedEnhancement: null,
       })),
     };
@@ -960,8 +960,8 @@ export function exportMbd(
         `${set ? `${set.dn}: ` : ''}Mids has no ${pids.map((x) => gd.power(x).dn).join(', ')}, so Mids leaves them out with their enhancements (the planner keeps them)`,
       );
   }
-  for (const [key, { one, many, count: n }] of standIns)
-    warn.push(`${key} ${n === 1 ? one : many.replace('#', String(n))}`);
+  for (const [key, { one, many, count: standInCount }] of standIns)
+    warn.push(`${key} ${standInCount === 1 ? one : many.replace('#', String(standInCount))}`);
   return { mbd, warnings: warn, powers };
 }
 
@@ -1228,13 +1228,13 @@ async function mxdzToMbd(
   const originName = r.netString();
   const alignment = MIDS_ALIGNMENTS[r.i32()] ?? 'Hero';
   const name = r.netString();
-  const nSets = r.i32();
-  if (nSets >= LIMITS.sets) throw DAMAGED_CODE();
+  const powerSetCount = r.i32();
+  if (powerSetCount >= LIMITS.sets) throw DAMAGED_CODE();
   const sets: string[] = [];
-  for (let i = 0; i <= nSets; i++) sets.push(r.netString());
+  for (let i = 0; i <= powerSetCount; i++) sets.push(r.netString());
   r.i32(); // last power
-  const nPowers = r.i32();
-  if (nPowers >= LIMITS.powers) throw DAMAGED_CODE();
+  const powerCount = r.i32();
+  if (powerCount >= LIMITS.powers) throw DAMAGED_CODE();
   // Mids added fields as its save format went on (MidsCharacterFileFormat: PriorVersion 3.10,
   // ThisVersion 3.20): a power's ProcInclude from 3.10, a power's InherentSlotsUsed and a slot's
   // IsInherent only from 3.20. A 3.10 code read with the 3.20 fields runs off its data.
@@ -1270,7 +1270,7 @@ async function mxdzToMbd(
   const knownPids = new Set<number>(); // powers the chunk itself identified
   // unidentified powers; text is '' when they'd be left out quietly
   const lost: { midsPower: MbdPower; text: string }[] = [];
-  for (let i = 0; i <= nPowers; i++) {
+  for (let i = 0; i <= powerCount; i++) {
     let powerName = '';
     let level = -1;
     let included = false;
@@ -1297,16 +1297,16 @@ async function mxdzToMbd(
         }
       }
     }
-    const nSlots = r.i8();
-    if (nSlots >= LIMITS.slots) throw DAMAGED_CODE();
+    const slotCount = r.i8();
+    if (slotCount >= LIMITS.slots) throw DAMAGED_CODE();
     const slots: MbdSlot[] = [];
     held = false;
-    for (let k = 0; k <= nSlots; k++) {
+    for (let k = 0; k <= slotCount; k++) {
       const lv = r.i8() + 1;
       if (hasInherent) r.bool(); // IsInherent
-      const enh = readSlot();
+      const midsEnh = readSlot();
       if (r.bool()) readSlot();
-      slots.push({ Level: lv, Enhancement: enh });
+      slots.push({ Level: lv, Enhancement: midsEnh });
     }
     // as importMbd does: past the picks, an unknown power with no enhancements is one the game
     // grants that Mids names its own way (Afterburner) or the data lacks (Fast_Snipe), or one the
@@ -1436,9 +1436,11 @@ const DAMAGED_CODE = () =>
 // counts no real Mids build comes near
 const LIMITS = IMPORT_LIMITS.mids;
 
-const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
-const optionalString = (v: unknown) => v === undefined || v === null || typeof v === 'string';
-const optionalNumber = (v: unknown) => v === undefined || v === null || (typeof v === 'number' && Number.isFinite(v));
+const isObj = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value);
+const optionalString = (value: unknown) => value === undefined || value === null || typeof value === 'string';
+const optionalNumber = (value: unknown) =>
+  value === undefined || value === null || (typeof value === 'number' && Number.isFinite(value));
 
 /** @return Whether a Mids slot entry has the shape importMbd reads. */
 function isMbdSlot(s: unknown): boolean {

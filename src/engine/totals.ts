@@ -597,13 +597,13 @@ export function totalsState(
  * character's real level (character_AccrueBoosts tests boost_Effectiveness at
  * character_CalcExperienceLevel and sets bBonusAttributes; character_ApplyPower attaches the
  * piece's non-boost templates). They stack by replacement, so a piece in two running powers counts
- * once: `pieceApplied` carries the pieces already counted.
+ * once: `boostApplied` carries the pieces already counted.
  *
  * @param gd Game data.
  * @param at The character's archetype.
  * @param state The totals state.
  * @param e The power and its slots.
- * @param pieceApplied Boost ids whose own effects are already counted; this power's are added.
+ * @param boostApplied Boost ids whose own effects are already counted; this power's are added.
  * @param visit Called with each line and the display name of its source (the power, or the piece).
  * @return The power's enhancement strength by attribute (after ED).
  */
@@ -612,7 +612,7 @@ function walkRunning(
   at: Archetype,
   state: TotalsState,
   e: { power: Power; slots: Slot[] },
-  pieceApplied: Set<number>,
+  boostApplied: Set<number>,
   visit: (l: AttribModLine, source: string) => void,
 ): Map<number, number> {
   const power = e.power;
@@ -629,9 +629,9 @@ function walkRunning(
   };
   walkEffects(power.eff, state.ctx, (m) => take(m, power.dn));
   walkEffects(power.act, state.ctx, (m) => take(m, power.dn));
-  for (const id of workingPieces(gd, state, e.slots)) {
-    if (pieceApplied.has(id)) continue;
-    pieceApplied.add(id);
+  for (const id of workingBoosts(gd, state, e.slots)) {
+    if (boostApplied.has(id)) continue;
+    boostApplied.add(id);
     const boost = gd.power(id);
     const enhancing = new Set(boostAttribMods(boost));
     walkEffects(
@@ -652,7 +652,7 @@ function walkRunning(
  * @param slots The power's slots.
  * @return Their enhancement ids, in slot order (a piece slotted twice is listed twice).
  */
-export function workingPieces(gd: GameData, state: TotalsState, slots: readonly Slot[]): number[] {
+export function workingBoosts(gd: GameData, state: TotalsState, slots: readonly Slot[]): number[] {
   const out: number[] = [];
   for (const s of slots) {
     const boost = s.enh && s.level <= state.level ? gd.powerById.get(s.enh.boost) : undefined;
@@ -715,7 +715,7 @@ export function lineCap(tables: ClassTables, key: string, level: number): number
 export interface LineBook {
   lines: Map<string, TotalsLine>;
   lineOf: (key: string, label: string) => TotalsLine; // the line, made on first use
-  add: (key: string, label: string, v: number, source: string) => void; // a nonzero contribution and its source
+  add: (key: string, label: string, value: number, source: string) => void; // a nonzero contribution and its source
 }
 
 /** @return An empty LineBook. */
@@ -729,11 +729,11 @@ export function lineBook(): LineBook {
     }
     return line;
   };
-  const add = (key: string, label: string, v: number, source: string) => {
-    if (!v) return;
+  const add = (key: string, label: string, value: number, source: string) => {
+    if (!value) return;
     const line = lineOf(key, label);
-    line.value += v;
-    line.sources.push({ name: source, value: v });
+    line.value += value;
+    line.sources.push({ name: source, value });
   };
   return { lines, lineOf, add };
 }
@@ -796,11 +796,11 @@ export function computeTotals(
   // running toggles' base cost per second and their own slotted End Reduction; the cost needs the
   // character-wide End Discount too, known once set bonuses are in (below)
   const toggles: { name: string; perSecond: number; slotted: number }[] = [];
-  const pieceApplied = new Set<number>();
+  const boostApplied = new Set<number>();
   for (const entry of entries) {
     if (!isOn(entry)) continue;
     const power = entry.power;
-    const strength = walkRunning(gd, at, state, entry, pieceApplied, (l, source) =>
+    const strength = walkRunning(gd, at, state, entry, boostApplied, (l, source) =>
       add(l.key, l.label, l.value, source),
     );
     if (power.type === 'Toggle' && power.end && power.ap) {
@@ -835,7 +835,7 @@ export function computeTotals(
       continue;
     }
     // a set bonus is named by its set and piece count; a piece's global by the piece itself
-    const label = g ? `${bn.set.dn} (${bn.slotted})` : (bn.piece ?? bn.power).dn;
+    const label = g ? `${bn.set.dn} (${bn.slotted})` : (bn.boost ?? bn.power).dn;
     const take = (attribMod: AttribMod) => {
       apply(bn.power, attribMod, null, label);
       if (!g) return;
@@ -947,7 +947,7 @@ export function finishTotals(gd: GameData, tables: ClassTables, level: number, b
   const regenerationRaw = currentValue('Regeneration', 0.25, 'regen');
   const recoveryRaw = currentValue('Recovery', 1, 'recov');
   // per second: the regeneration or recovery value as a share of max HP or endurance
-  const perSecond = (v: number, max: number) => v * (1 / 0.6) * (max / 100);
+  const perSecond = (value: number, max: number) => value * (1 / 0.6) * (max / 100);
   return {
     level,
     lines,
@@ -995,7 +995,7 @@ function describeBonusAttribMod(
     attribMod.t === 'Duration' ? (attribMod.mag ?? 1) : gd.table(at, attribMod.tbl, level) * attribMod.sc;
   const names = attribMod.a.map((a) => gd.attribName.get(a) ?? '');
   const out: BoostSetBonusFigure[] = [];
-  const pct = (label: string, v = magnitude) => out.push({ label, value: v, unit: '%' });
+  const pct = (label: string, value = magnitude) => out.push({ label, value, unit: '%' });
   const mez = names.filter((n) => MEZ_NAMES.includes(n));
   const damageTypes = names.filter((n) => /^DamageType\d+$/.test(n));
   const defenseTypes = names.filter((n) => /^DefenseType\d+$/.test(n));

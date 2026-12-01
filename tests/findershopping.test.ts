@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { checkRecipes, loadRecipes, RECIPES_FOLDER, type RecipeData } from '../src/data/recipes.ts';
-import { ioLevelRange } from '../src/engine/enhance.ts';
+import { enhLevelRange } from '../src/engine/enhance.ts';
 import type { Swap } from '../src/engine/finder/pending.ts';
 import {
   AUCTION_SEARCH_MAX,
@@ -62,7 +62,7 @@ describe('recipe file', () => {
       const missing: string[] = [];
       for (const set of data.boostSetById.values()) {
         for (const boost of set.slots.flat()) {
-          const range = ioLevelRange(data, data.power(boost));
+          const range = enhLevelRange(data, data.power(boost));
           if (!range) continue;
           for (let level = range[0]; level <= range[1]; level++) {
             if (!recipeOf(data, file_, item(boost, level))) missing.push(`${data.power(boost).n} at ${level + 1}`);
@@ -151,7 +151,7 @@ describe('shopping list', () => {
       freeLevel: 0,
       set: 1,
       count: 3,
-      pieces: [
+      boosts: [
         { slot: 0, enh: { boost: LOTG, ioLevel: 49 } },
         { slot: 1, enh: { boost: LOTG_A, ioLevel: 49 } },
         { slot: 2, enh: { boost: WINTER } },
@@ -196,7 +196,7 @@ describe('shopping list', () => {
       item(999_999_999, 49),
     ]);
     // one bar per set, owned pieces included; an enhancement the data lacks is counted, not shown
-    expect(list.sets.map((s) => [s.set.n, s.pieces.map((p) => p.index)])).toEqual([
+    expect(list.sets.map((s) => [s.set.n, s.boosts.map((p) => p.index)])).toEqual([
       ['Luck_of_the_Gambler', [0, 1, 2, 3]],
       ['Winters_Bite', [4]],
     ]);
@@ -268,7 +268,7 @@ describe('shopping list', () => {
     // nothing else on the list comes along, and a piece marked owned still has its search
     const whole = shoppingList(gd, recipes, [item(LOTG, 49, /*owned=*/ true), item(LOTG_A, 49), item(WINTER, null)]);
     expect(whole.lines.recipes.join(', ')).not.toContain('Recharge Speed');
-    expect(itemSearch(gd, recipes, whole.sets[0]!.pieces[0]!.item)).toEqual(lines);
+    expect(itemSearch(gd, recipes, whole.sets[0]!.boosts[0]!.item)).toEqual(lines);
     // a piece no recipe makes, or with no recipes at hand, is itself
     expect(itemSearch(gd, recipes, { boost: WINTER, level: null })).toEqual(["Winter's Bite: Accuracy/Damage"]);
     expect(itemSearch(gd, null, { boost: LOTG, level: 49 })).toEqual([gd.power(LOTG).dn]);
@@ -311,9 +311,9 @@ describe('shopping list in the browser', () => {
         if (broken) throw new Error('no storage');
         return store.get(k) ?? null;
       },
-      setItem: (k: string, v: string) => {
+      setItem: (k: string, value: string) => {
         if (broken) throw new Error('no storage');
-        store.set(k, v);
+        store.set(k, value);
       },
       removeItem: (k: string) => void store.delete(k),
     });

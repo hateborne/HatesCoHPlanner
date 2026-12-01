@@ -31,7 +31,7 @@ function memory(init: Record<string, string> = {}) {
   const m = new Map(Object.entries(init));
   return {
     getItem: (k: string) => m.get(k) ?? null,
-    setItem: (k: string, v: string) => void m.set(k, v),
+    setItem: (k: string, value: string) => void m.set(k, value),
     removeItem: (k: string) => void m.delete(k),
     m,
   };

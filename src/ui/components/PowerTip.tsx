@@ -659,9 +659,9 @@ export function EnhDetails({
   slot: number;
   level: number;
 }) {
-  const e = slots[slot]?.enh;
-  const boost = e ? gd.powerById.get(e.boost) : undefined;
-  if (!e || !boost) return null;
+  const enh = slots[slot]?.enh;
+  const boost = enh ? gd.powerById.get(enh.boost) : undefined;
+  if (!enh || !boost) return null;
   const ref = gd.boostSetOf.get(boost.id);
   const set = ref?.set;
   const rarity = set ? setRarity(set) : undefined;
@@ -687,7 +687,7 @@ export function EnhDetails({
       <div style={{ color: SMF.infoBlue, fontWeight: 700, fontSize: '1.1em' }}>{boost.dn}</div>
       <div style={{ color: SMF.paragon }}>{boost.sh}</div>
       {!set && boost.cat ? <div style={{ color: SMF.paragon }}>{boost.cat}</div> : null}
-      <div>{smf(boostHelpText(gd, at, e, level))}</div>
+      <div>{smf(boostHelpText(gd, at, enh, level))}</div>
       {notes.length ? (
         <div style={gap}>
           {notes.map((n, i) => (
@@ -720,7 +720,7 @@ export function EnhDetails({
             })}
           </div>
           <div style={gap}>
-            <SetBonusList gd={gd} set={set} pieces={slottedCount} />
+            <SetBonusList gd={gd} set={set} boostCount={slottedCount} />
           </div>
         </>
       ) : null}
@@ -739,16 +739,16 @@ const BONUS_NEW_GLOW = '0 0 5px rgba(255, 255, 255, 0.45), 0 0 12px #00ff7f';
  * bonus with the pieces it takes, green once the power holds that many and grey until then.
  *
  * @param props.set The set.
- * @param props.pieces How many of its pieces the power holds.
+ * @param props.boostCount How many of its pieces the power holds.
  */
-export function SetBonusList({ gd, set, pieces }: { gd: GameData; set: BoostSet; pieces: number }) {
+export function SetBonusList({ gd, set, boostCount }: { gd: GameData; set: BoostSet; boostCount: number }) {
   const lines = set.bon
     .filter((bn) => bn.min > 1)
     .flatMap((bn) =>
       [...bn.auto, ...(bn.bp !== undefined ? [bn.bp] : [])].map((powerId): SetBonusLine => ({
         min: bn.min,
         power: powerId,
-        state: pieces >= bn.min ? 'earned' : 'none',
+        state: boostCount >= bn.min ? 'earned' : 'none',
       })),
     );
   return <BonusLines gd={gd} lines={lines} rest={SMF.gray} />;

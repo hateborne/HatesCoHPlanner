@@ -69,12 +69,12 @@ describe('powerInfo: Controller Crushing Field at level 8', () => {
 
 describe('powerInfo: enhanced values', () => {
   it('prints enhanced(base) once strength differs', () => {
-    const enh = new Map<number, number>([
+    const strength = new Map<number, number>([
       [DMG0, 0.95],
       [RECHARGE, 0.5],
       [IMMOB, 0.5],
     ]);
-    const info = powerInfo(gd, at, power, 7, enh);
+    const info = powerInfo(gd, at, power, 7, strength);
     const s = rows(info.figures);
     expect(s['Average Damage:']).toBe('7.55 (3.87)');
     expect(s['Recharge Time:']).toBe('5.33s (8.00s)');

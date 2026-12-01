@@ -88,12 +88,12 @@ test('phone: slotted bonuses, the scrolling categories and the long presses in t
   await me.press(me.id('tab:Sets'));
   await set.tap();
   await expect(me.id('picker:several')).not.toBeChecked();
-  const pieces = page.locator('[data-testid^="boost:"]');
-  await longPress(pieces.first());
+  const boosts = page.locator('[data-testid^="boost:"]');
+  await longPress(boosts.first());
   await expect(me.id('picker:several')).toBeChecked();
   await expect(me.id('picker:place')).toBeEnabled();
-  await pieces.nth(1).tap();
-  await expect(page.locator('[data-testid^="picker:piece:"]')).toHaveCount(2);
+  await boosts.nth(1).tap();
+  await expect(page.locator('[data-testid^="picker:enh:"]')).toHaveCount(2);
 
   // the set's bonuses now count both chosen pieces: its two-piece bonus is newly earned
   await longPress(set);

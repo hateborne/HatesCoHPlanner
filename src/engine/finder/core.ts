@@ -21,7 +21,7 @@ import {
   lineCap,
   runningLines,
   totalsState,
-  workingPieces,
+  workingBoosts,
   type Totals,
   type TotalsState,
 } from '../totals.ts';
@@ -104,7 +104,7 @@ export class FinderBase {
       const place = this.running.length;
       this.running.push(entry);
       this.place.set(entry.key, place);
-      for (const id of new Set(workingPieces(gd, this.totalsState, entry.slots))) {
+      for (const id of new Set(workingBoosts(gd, this.totalsState, entry.slots))) {
         const list = this.holders.get(id);
         if (list) list.push(place);
         else this.holders.set(id, [place]);
@@ -133,7 +133,7 @@ export class FinderBase {
     const place = this.place.get(entry.key);
     if (place !== undefined) {
       // a piece an earlier running power holds gives its own effects there, not here
-      const earlier = workingPieces(this.gd, this.totalsState, slots).filter(
+      const earlier = workingBoosts(this.gd, this.totalsState, slots).filter(
         (id) => (this.holders.get(id)?.[0] ?? place) < place,
       );
       const run = runningLines(this.gd, this.at, this.totalsState, { power: entry.power, slots }, earlier);
@@ -173,13 +173,13 @@ export class FinderBase {
    */
   delta(entry: BuildEntry, from: EntryState, to: EntryState): LineDelta {
     const lines: Vec = new Map();
-    for (const [key, v] of to.lines) lines.set(key, v);
-    for (const [key, v] of from.lines) lines.set(key, (lines.get(key) ?? 0) - v);
+    for (const [key, value] of to.lines) lines.set(key, value);
+    for (const [key, value] of from.lines) lines.set(key, (lines.get(key) ?? 0) - value);
 
     const place = this.place.get(entry.key);
     if (place !== undefined) {
-      const was = new Set(workingPieces(this.gd, this.totalsState, from.slots));
-      const now = new Set(workingPieces(this.gd, this.totalsState, to.slots));
+      const was = new Set(workingBoosts(this.gd, this.totalsState, from.slots));
+      const now = new Set(workingBoosts(this.gd, this.totalsState, to.slots));
       for (const id of new Set([...was, ...now])) {
         if (was.has(id) === now.has(id)) continue;
         const held = this.holders.get(id) ?? [];
@@ -222,7 +222,7 @@ export class FinderBase {
       // the line holds what the toggles drain, as a negative number
       lines.set('enduse', (lines.get('enduse') ?? 0) - change);
     }
-    for (const [key, v] of lines) if (Math.abs(v) < 1e-12) lines.delete(key);
+    for (const [key, value] of lines) if (Math.abs(value) < 1e-12) lines.delete(key);
     return { lines, wasted, counted };
   }
 

@@ -318,8 +318,8 @@ export class GameData {
           : undefined;
     if (fromPets !== undefined || fromHenchmen !== undefined) {
       if (!Array.isArray(values) || values.length === 0) return 0;
-      const v = values[Math.max(0, Math.min(values.length - 1, level))];
-      return typeof v === 'number' ? v : 0;
+      const value = values[Math.max(0, Math.min(values.length - 1, level))];
+      return typeof value === 'number' ? value : 0;
     }
     const at = this.archetypeByName.get(classKey.toLowerCase());
     if (at) return this.table(at, table, level);
@@ -330,10 +330,10 @@ export class GameData {
 
   /** @return An archetype attribute table value (e.g. at.max.HitPoints) at a 0-based level. */
   static attribAt(tbl: Record<string, number | number[]>, name: string, level: number, fallback = 0): number {
-    const v = tbl[name];
-    if (v === undefined) return fallback;
-    if (typeof v === 'number') return v;
-    return v[Math.max(0, Math.min(v.length - 1, level))] ?? fallback;
+    const byLevel = tbl[name];
+    if (byLevel === undefined) return fallback;
+    if (typeof byLevel === 'number') return byLevel;
+    return byLevel[Math.max(0, Math.min(byLevel.length - 1, level))] ?? fallback;
   }
 }
 

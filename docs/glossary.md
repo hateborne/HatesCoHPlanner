@@ -87,7 +87,7 @@ The list is complete: nothing else is shortened.
 | `id` | an id | 208 | |
 | `at` | the archetype (`Archetype`) | 313 bare | also a string 24, a number 22, a rectangle or point 18: those take other words: `atId` for an archetype's id, `classKey` for its internal name, `anchor` for the rectangle a tooltip keeps clear of; an index, a time or an address says what it is (`codeStart`, `clickedAt`, `address`) |
 | `min`, `max` | minimum, maximum | 153 | |
-| `x`, `y`, `w`, `h` | position and size | 377, 178, 163, 141 | `wd` (16) and `ht` (4) go; `width` and `height` stay where CSS names them. Where `w` or `h` is taken, the name says whose (`frameW`, `drawnH`, `pieceW`). A part's are spelled with the part (`innerX`, `tabW`, `listH`, `detailX`): no `ix`, `twd`, `lh`, `dx` for them |
+| `x`, `y`, `w`, `h` | position and size | 377, 178, 163, 141 | `wd` (16) and `ht` (4) go; `width` and `height` stay where CSS names them. Where `w` or `h` is taken, the name says whose (`frameW`, `drawnH`, `partW`). A part's are spelled with the part (`innerX`, `tabW`, `listH`, `detailX`): no `ix`, `twd`, `lh`, `dx` for them |
 | `dx`, `dy`, `cx`, `cy` | an offset, a centre | 37 | `barCX` becomes `barCx`, `headCX` `headingCx` |
 | `rect` | a rectangle as numbers, the browser's word (`DOMRect`) | `Rect`, `StageRect` | |
 | `attrib` | an attribute, as the game writes it (`AttribMod`) | 41 | `attr` (15 + 6 in Python) goes |
@@ -167,13 +167,13 @@ Everything else in full. The short forms in the code that go:
 
 | Concept | Code word | Prose | Retired |
 |---|---|---|---|
-| An enhancement as the game data defines it (a `Power` of type Boost) | `boost` | "enhancement" (or the game's "boost" where the data is the subject) | `piece` and `io` naming one (about 10) |
-| An enhancement placed in a slot, with its level and boosters (`SlottedEnh`) | `enh` | "slotted enhancement" | `pieces` naming `SlottedEnh[]` (5), `p` (24), `e` (10) |
-| What a power's enhancements add up to, by attribute (the `post` map of `powerStrength()`, type `PowerStrength`; a `Map` named `enh` today, 9) | `strength` | "enhancement strength" | `enh` for it: `enh` may only mean a `SlottedEnh`. Each of the 9 is read before it is renamed |
-| A member of a boost set ("Numina's Convalescence: Heal") | `boost` | "piece" | `piece`, `pieces` (87 / 6): `setPieces` becomes `boostSetBoosts`, `SwapPiece` `SwapBoost`, `ShopPiece` `ShopBoost`, `PieceKind` `BoostKind` |
+| An enhancement as the game data defines it (a `Power` of type Boost) | `boost` | "enhancement" (or the game's "boost" where the data is the subject) | `piece` and `io` naming one (about 10); `Enh` in a longer name that is about a boost: `EnhKind` became `BoostFamily` (the group of the picker a boost is in; `BoostKind` is the set finder's plain, global or proc), `EnhIcon` `BoostIcon`, `enhList` `boostList` |
+| An enhancement placed in a slot, with its level and boosters (`SlottedEnh`) | `enh` | "slotted enhancement" | `pieces` naming `SlottedEnh[]`, `p` and `e` for one (5, 24 and 10 when counted). A longer name about slotted enhancements keeps `Enh` (`EnhContribution`, `enhLines`, `enhRefusal`, `toEnh`); a test's maker of one is `makeEnh`, of an Invention one `makeInventionEnh`; Mids' own record of one is `midsEnh` |
+| What a power's enhancements add up to, by attribute (the `post` map of `powerStrength()`, type `PowerStrength`; a `Map` named `enh` before, 9) | `strength` | "enhancement strength" | `enh` for it: `enh` may only mean a `SlottedEnh`. A number with the enhancements in is `enhanced` beside `base` (`BaseAndEnhanced.enhanced`, `enhancedValue`, `healEnhanced`) |
+| A member of a boost set ("Numina's Convalescence: Heal") | `boost` | "piece" | `piece`, `pieces` (87 / 6): `SwapPiece` became `SwapBoost`, `ShopPiece` `ShopBoost`, `PieceKind` `BoostKind`, `pieceName` `boostName`, `isPieceGlobal` `isBoostGlobal`. A list of them is `boosts`, of their ids `boostIds`, of their names `boostNames`; how many is `boostCount` (`setPieces`, a number, became `boostSetBoostCount`). The statistics file's own key `pieces` is stored (section 8) |
 | A part of a drawn frame (left, middle, right) | `part` | "part" | `piece` for it (4). `part` is also a goal's share in the set finder: both meanings are kept (section 9, the end) |
-| The level of a slotted enhancement | `ioLevel` where a variable holds the stored field; `enhLevel` for any other variable that holds it | "enhancement level" | none |
-| An Invention enhancement | `invention` | "IO", "Invention" | every other `io`, `IO` (`isCraftedIO`, `fromIo`, `ioNames`). The pipeline's salvage type of the same name says whose (`invention_salvage`) |
+| The level of a slotted enhancement | `ioLevel` where a variable holds the stored field; `enhLevel` for any other variable that holds it | "enhancement level" | `ioLevelRange` became `enhLevelRange`, `ioLevelsAbove` `enhLevelsAbove`, the research's `ioLevels` `enhLevelCounts` |
+| An Invention enhancement | `invention` | "IO", "Invention" | every other `io`, `IO`: `isCraftedIO` became `isCraftedInvention`, `fromIo` `fromInventions`, `ioNames` `inventionNames`. The pipeline's salvage type of the same name says whose (`invention_salvage`) |
 | Enhancement boosters (the +1 to +5) | `boosters` | "boosters" | stored (section 8) |
 | Attuned, catalysed, superior | `attuned`, `catalyst`, `superior` | the same | none: as today |
 
@@ -183,7 +183,7 @@ Everything else in full. The short forms in the code that go:
 |---|---|---|---|
 | A set of powers | `powerSet`; the type is `PowerSet` | "power set" | `powerset`, `Powerset`, bare `set` for it (18), `s` (52), `pset` (Python, 2) |
 | A set of enhancements | `boostSet`; the type is `BoostSet` | "enhancement set" | `boostset`, bare `set` for it (29), `s` (22), `st` (2) |
-| A bonus a boost set gives | `boostSetBonus` | "set bonus" | `setBonus`, `bon`, `bn`; `SET_BONUS_MIN_PIECES` becomes `BOOST_SET_BONUS_MIN_BOOSTS` |
+| A bonus a boost set gives | `boostSetBonus` | "set bonus" | `setBonus`, `bon`, `bn`; `SET_BONUS_MIN_PIECES` became `BOOST_SET_BONUS_MIN_BOOSTS` |
 | Primary and secondary power set | `primary`, `secondary` | the same | `pri`, `sec`; the fields are stored (section 8) |
 | A power pool, an epic pool, a patron pool | `pool`, `epic`, `patron` | "power pool", "epic pool", "patron pool" | none: as today |
 
@@ -227,8 +227,8 @@ Bare `sets`: `string[]` 10, `Powerset[]` 5, `BoostSet[]` 2, others 12.
 | A labelled number shown to the player: the power info's top block (`PowerInfo.stats`), one summed number of a boost set's bonuses (`SetBonusStat`) | `figure` | "figure" | `stats` for them: `PowerInfo.stats` becomes `figures`, `SetBonusStat` `BoostSetBonusFigure`, `SetBonusGroup.stats` `figures`. A figure's unit is `'%'`, `'magnitude'` (was `'mag'`) or `'ft'` |
 | The set finder's weights of a goal, by line key (`GoalDefinition.stats`) | `lineWeights` | "weights" | `stats` for it |
 | The build statistics the research gathers (`FinderStatistics`; one line's record in them is a `FinderStatistic`) | `buildStatistics` | "build statistics" | `stats` for it: `FinderStats` became `FinderStatistics`, `loadFinderStats` `loadFinderStatistics`. Never bare `statistics`, a Python standard module (rule 9). The published `stats.json` and its own key `stats` are stored |
-| A count | `count` | "count", "number of" | `n` for a count (81), `nSets`, `nPowers`, `nSlots` |
-| A value | `value` | "value" | `v` (71 as a number), `val` |
+| A count | `count` | "count", "number of" | `n` for a count (81), `nSets`, `nPowers`, `nSlots` (`powerSetCount`, `powerCount`, `slotCount`). A number that is no count says what it is (`offset`, `entryIndex`, `enhLevel`, `hits`); the number in an entry key (`pick:3`, `grant:1234`) is `keyNumber` |
+| A value | `value` | "value" | `v` (71 as a number), `val`; a validator's `v: unknown` is `value` too. A number beside its enhanced one is `baseValue` and `enhancedValue` |
 
 `stat` and `stats` go altogether (26 names, 155 declarations): the word reads like the system's own
 call. That call stays as its library spells it (`statSync`, `Path.stat()`; 4 uses).
@@ -354,7 +354,8 @@ never meet, and the code has both today:
   (`boostsetbonus.ts`), `requires.ts` (`requirement.ts`), `PickTip.tsx`, `PowerTip.tsx`,
   `PhoneTip.tsx` (`...Tooltip.tsx`). `buildtxt.ts` keeps its name. Done with the alignment's
   family: `OriginAlign.tsx` is `OriginAlignment.tsx`; with the totals' family: `finderStats.ts` is
-  `finderstatistics.ts` and `petstats.ts` is `pettotals.ts`.
+  `finderstatistics.ts` and `petstats.ts` is `pettotals.ts`; with the enhancements' family:
+  `pieceeffects.test.ts` is `boosteffects.test.ts`.
 - Rule 9 does not reach file names: `escape.ts` stays, though JavaScript has
   an old global function `escape`.
 

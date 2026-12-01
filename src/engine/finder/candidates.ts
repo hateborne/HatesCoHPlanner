@@ -6,13 +6,13 @@
 import type { GameData } from '../../data/gamedata.ts';
 import type { BoostSet, Effect, Power } from '../../data/types.ts';
 import type { SlottedEnh } from '../build.ts';
-import { boostAttribMods, ioLevelRange, levelsAbove, setRarity, shortName, type RarityKind } from '../enhance.ts';
-import { isPieceGlobal } from '../setbonus.ts';
+import { boostAttribMods, enhLevelRange, levelsAbove, setRarity, shortName, type RarityKind } from '../enhance.ts';
+import { isBoostGlobal } from '../setbonus.ts';
 import type { BonusVecs } from './bonusVec.ts';
 import { depthRange, type Depth, type FinderQuery, type SetTag } from './query.ts';
 
 /** What kind of piece an enhancement is, for the finder. */
-export type PieceKind =
+export type BoostKind =
   | 'plain' // it enhances the power it is in
   | 'global' // it also does something on its own while slotted (Luck of the Gambler's recharge, Miracle's recovery)
   | 'proc'; // it has a chance effect, which the planner has no numbers for
@@ -93,7 +93,7 @@ export function superiorOf(gd: GameData, set: BoostSet): BoostSet | undefined {
  * @param attuned Whether attuned pieces are wanted.
  * @return The enhancement, or undefined when the set has no such piece.
  */
-export function pieceFor(gd: GameData, set: BoostSet, letter: number, attuned: boolean): Power | undefined {
+export function boostFor(gd: GameData, set: BoostSet, letter: number, attuned: boolean): Power | undefined {
   const versions = (set.slots[letter] ?? []).map((id) => gd.powerById.get(id)).filter((p): p is Power => !!p);
   return versions.find((p) => !!p.bup === attuned) ?? versions[0];
 }
@@ -109,7 +109,7 @@ export function pieceFor(gd: GameData, set: BoostSet, letter: number, attuned: b
  * @return The enhancement to slot.
  */
 export function enhFor(gd: GameData, boost: Power, last: number): SlottedEnh {
-  const range = ioLevelRange(gd, boost);
+  const range = enhLevelRange(gd, boost);
   if (!range) return { boost: boost.id };
   return { boost: boost.id, ioLevel: Math.max(range[0], Math.min(range[1], last + levelsAbove(gd))) };
 }
@@ -132,10 +132,10 @@ function someEffect(effects: Effect[] | undefined, test: (effect: Effect) => boo
  * @param boost The enhancement.
  * @return Its kind.
  */
-export function pieceKind(gd: GameData, boost: Power): PieceKind {
+export function boostKind(gd: GameData, boost: Power): BoostKind {
   const ref = gd.boostSetOf.get(boost.id);
   const name = shortName(boost).toLowerCase();
-  if (ref?.set.bon.some((b) => isPieceGlobal(b) && (b.req ?? []).some((t) => t.toLowerCase() === name)))
+  if (ref?.set.bon.some((b) => isBoostGlobal(b) && (b.req ?? []).some((t) => t.toLowerCase() === name)))
     return 'global';
   const enhancing = new Set(boostAttribMods(boost));
   const isChance = (effect: Effect) => effect.ppm !== undefined || (effect.ch !== undefined && effect.ch < 1);
@@ -177,7 +177,7 @@ export function mainOptions(
   const out: MainOption[] = [];
   for (const b of set.bon) {
     if ((b.req ?? []).some((t) => t.toLowerCase() === 'ispvpmap?')) continue;
-    const global = isPieceGlobal(b);
+    const global = isBoostGlobal(b);
     const bonus = b.auto.filter((id) => {
       const power = gd.powerById.get(id);
       return !!power && vecs.of(power, global).some((l) => l.key === main.lineKey && l.value > 0);

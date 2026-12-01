@@ -17,8 +17,8 @@ import type { Archetype, Power, Powerset } from '../../src/data/types.ts';
 import { setEnh, setOn } from '../../src/engine/actions.ts';
 import { damageBoost, type DamageBoost } from '../../src/engine/boost.ts';
 import { newBuild, type Build, type SlottedEnh } from '../../src/engine/build.ts';
-import { boostHelpText, effectiveness, enhKind, enhLines, powerStrength } from '../../src/engine/enhance.ts';
-import { enhFor, pieceFor } from '../../src/engine/finder/candidates.ts';
+import { boostHelpText, effectiveness, boostFamily, enhLines, powerStrength } from '../../src/engine/enhance.ts';
+import { enhFor, boostFor } from '../../src/engine/finder/candidates.ts';
 import { setsOfPower } from '../../src/engine/finder/eligible.ts';
 import { petCards } from '../../src/engine/petcards.ts';
 import { powerInfo } from '../../src/engine/powerinfo.ts';
@@ -217,7 +217,7 @@ export function slotEverything(gd: GameData, start: Build): Build {
   const lastLevel = build.endLevel ?? MAX_LEVEL;
   const commons: CommonBoost[] = [];
   for (const boost of gd.boosts) {
-    const kind = enhKind(gd, boost);
+    const kind = boostFamily(gd, boost);
     if (kind === 'Invention' || kind === 'Origin') commons.push({ boost, isOriginEnhancement: kind === 'Origin' });
   }
   new BuildRules(gd, build).entries().forEach((first, powerIndex) => {
@@ -260,9 +260,9 @@ function* candidates(
 ): Generator<SlottedEnh> {
   const boostsets = setsOfPower(gd, power.id);
   if (boostsets.length > 0 && powerIndex % COMMONS_EVERY !== COMMONS_EVERY - 1) {
-    const pieces = powerIndex % SPLIT_EVERY === 1 ? HALF_BOOSTSET : WHOLE_BOOSTSET;
-    const boostset = boostsets[(powerIndex + Math.floor(slotIndex / pieces)) % boostsets.length]!;
-    const boost = pieceFor(gd, boostset, slotIndex % boostset.slots.length, /*attuned=*/ powerIndex % 2 === 1);
+    const boostCount = powerIndex % SPLIT_EVERY === 1 ? HALF_BOOSTSET : WHOLE_BOOSTSET;
+    const boostset = boostsets[(powerIndex + Math.floor(slotIndex / boostCount)) % boostsets.length]!;
+    const boost = boostFor(gd, boostset, slotIndex % boostset.slots.length, /*attuned=*/ powerIndex % 2 === 1);
     if (boost) {
       const enh = enhFor(gd, boost, lastLevel);
       const boosters = (powerIndex + slotIndex) % (MAX_BOOSTERS + 1);
@@ -430,7 +430,7 @@ function powerRecord(
  */
 export function infoRecord(gd: GameData, at: Archetype, power: Power): Plain {
   const record: Record<string, unknown> = {};
-  for (const level of INFO_LEVELS) record[`level ${level + 1}`] = powerInfo(gd, at, power, level, /*enh=*/ null);
+  for (const level of INFO_LEVELS) record[`level ${level + 1}`] = powerInfo(gd, at, power, level, /*strength=*/ null);
   return plain(record) ?? null;
 }
 

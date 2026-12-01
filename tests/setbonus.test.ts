@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { newBuild, type Build, type SlottedEnh } from '../src/engine/build.ts';
 import { BuildRules, type BuildEntry } from '../src/engine/rules.ts';
-import { earnedBonuses, isPieceGlobal } from '../src/engine/setbonus.ts';
+import { earnedBonuses, isBoostGlobal } from '../src/engine/setbonus.ts';
 import { computeTotals } from '../src/engine/totals.ts';
 import { loadData, loadVersionIndex, pid, sid } from './helpers/data.ts';
 
@@ -46,7 +46,7 @@ const lotgGroup = (build: Build) =>
 describe('one piece of a set earns no set bonus', () => {
   it("stores only unique pieces' globals as one-piece entries, each gated on its piece", () => {
     for (const set of gd.boostSets) {
-      for (const bn of set.bon.filter(isPieceGlobal)) {
+      for (const bn of set.bon.filter(isBoostGlobal)) {
         expect(bn.min, set.n).toBe(1);
         expect(bn.req, set.n).toContain('PowerBoostsSlotted>');
       }
@@ -77,9 +77,9 @@ describe('one piece of a set earns no set bonus', () => {
     // the piece's own effect still counts, under the piece's name: 2 x 7.5%
     const recharge = totals.lines.get('rech')!;
     expect(recharge.value).toBeCloseTo(0.15, 6);
-    const piece = 'Luck of the Gambler: Defense/Increased Global Recharge Speed';
-    expect(recharge.sources.map((s) => s.name)).toEqual([piece, piece]);
-    expect(bon.map((x) => x.piece?.n)).toEqual([
+    const boostDisplayName = 'Luck of the Gambler: Defense/Increased Global Recharge Speed';
+    expect(recharge.sources.map((s) => s.name)).toEqual([boostDisplayName, boostDisplayName]);
+    expect(bon.map((x) => x.boost?.n)).toEqual([
       'Boosts.Crafted_Luck_of_the_Gambler_F.Crafted_Luck_of_the_Gambler_F',
       'Boosts.Crafted_Luck_of_the_Gambler_F.Crafted_Luck_of_the_Gambler_F',
     ]);
@@ -101,7 +101,7 @@ describe('one piece of a set earns no set bonus', () => {
           secondary: sid(vd, 'Blaster_Support.Fire_Manipulation'),
           pickCount: VP.length,
         });
-      const withPiece = (powerId: number, boost?: number): Build => {
+      const withBoost = (powerId: number, boost?: number): Build => {
         const build = blank();
         build.picks[3] = {
           power: powerId,
@@ -117,11 +117,11 @@ describe('one piece of a set earns no set bonus', () => {
         if (!entry)
           entries.set(
             powerId,
-            (entry = new BuildRules(vd, withPiece(powerId)).entries().find((x) => x.key === 'pick:3')!),
+            (entry = new BuildRules(vd, withBoost(powerId)).entries().find((x) => x.key === 'pick:3')!),
           );
         return entry;
       };
-      let pieces = 0;
+      let boostCount = 0;
       const globalSets = new Set<string>(); // sets whose global piece was seen earning its global
       for (const set of vd.boostSets) {
         const powerId = set.elig[0];
@@ -130,7 +130,7 @@ describe('one piece of a set earns no set bonus', () => {
           for (const boost of variants) {
             const one: BuildEntry = { ...entryOf(powerId), slots: [{ level: VP[3]!, enh: { boost, ioLevel: 49 } }] };
             const bon = earnedBonuses(vd, [one]).filter((x) => x.set.id === set.id);
-            pieces++;
+            boostCount++;
             expect(
               bon.filter((x) => !x.global).map((x) => x.power.n),
               `${vd.power(boost).n} alone`,
@@ -138,11 +138,11 @@ describe('one piece of a set earns no set bonus', () => {
             if (bon.length === 0) continue;
             // a global is named after the piece that earns it
             expect(
-              bon.map((x) => x.piece?.id),
+              bon.map((x) => x.boost?.id),
               `${vd.power(boost).n} alone`,
             ).toEqual(bon.map(() => boost));
             globalSets.add(set.n);
-            const build = withPiece(powerId, boost);
+            const build = withBoost(powerId, boost);
             const totals = computeTotals(vd, new BuildRules(vd, build), build);
             expect(
               totals.setGroups.find((g) => g.set.id === set.id),
@@ -151,11 +151,11 @@ describe('one piece of a set earns no set bonus', () => {
           }
         }
       }
-      expect(pieces).toBeGreaterThan(1000);
+      expect(boostCount).toBeGreaterThan(1000);
       // every set with a piece global really earned it from its lone piece (none skipped as ineffective)
       expect([...globalSets].sort()).toEqual(
         vd.boostSets
-          .filter((s) => s.bon.some(isPieceGlobal))
+          .filter((s) => s.bon.some(isBoostGlobal))
           .map((s) => s.n)
           .sort(),
       );
