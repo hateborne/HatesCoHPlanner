@@ -3,7 +3,7 @@
  * uiReSpec.c merges them), the wizard walking it through the store, and the build field in links
  * and checks.
  */
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { rebookRespecSlots } from '../src/engine/actions.ts';
 import { newBuild } from '../src/engine/build.ts';
 import { BuildRules } from '../src/engine/rules.ts';
@@ -12,6 +12,8 @@ import { checkBuild } from '../src/engine/validate.ts';
 import { decodeShare, encodeShare } from '../src/io/share.ts';
 import { currentPick, previewBuild, respecUnfinished, stepsOf, useStore } from '../src/state/store.ts';
 import { loadData, pid, sid } from './helpers/data.ts';
+
+vi.setConfig({ testTimeout: 30_000 }); // the wizard's tests walk a whole respec through the store: 3 to 5 s each
 
 const gd = loadData();
 const steps = levelSteps(gd.core);
