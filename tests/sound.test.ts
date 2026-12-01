@@ -8,18 +8,9 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { startsMuted } from '../src/state/store.ts';
+import { memory } from './helpers/visit.ts';
 
 const SOUNDS = join(process.cwd(), 'public', 'assets', 'sounds');
-
-/** @return A Storage stand-in backed by a map. */
-function memory(init: Record<string, string> = {}) {
-  const m = new Map(Object.entries(init));
-  return {
-    getItem: (k: string) => m.get(k) ?? null,
-    setItem: (k: string, value: string) => void m.set(k, value),
-    removeItem: (k: string) => void m.delete(k),
-  };
-}
 
 afterEach(() => {
   vi.unstubAllGlobals();

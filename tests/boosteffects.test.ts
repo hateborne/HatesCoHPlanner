@@ -6,11 +6,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { GameData } from '../src/data/gamedata.ts';
 import type { Power } from '../src/data/types.ts';
-import { newBuild, type Build, type SlottedEnh } from '../src/engine/build.ts';
+import type { Build, SlottedEnh } from '../src/engine/build.ts';
 import { boostAttribMods } from '../src/engine/enhance.ts';
 import { BuildRules } from '../src/engine/rules.ts';
 import { computeTotals } from '../src/engine/totals.ts';
-import { loadData, loadVersionIndex, pid, sid } from './helpers/data.ts';
+import { loadData, loadVersionIndex, pid } from './helpers/data.ts';
+import { newBuildOf } from './helpers/builds.ts';
 
 vi.setConfig({ testTimeout: 30_000 }); // one test per published version tries every piece with a self effect: ~3 s
 
@@ -19,15 +20,7 @@ const P = gd.core.schedule.power;
 
 /** A new level-50 Fire/Fire Blaster of a data version. */
 function blaster(serverGd: GameData = gd): Build {
-  return newBuild({
-    dataVersion: serverGd.core.manifest.dataVersion,
-    at: serverGd.archetypeByName.get('class_blaster')!.id,
-    origin: serverGd.core.origins[0]!.id,
-    alignment: 'Hero',
-    primary: sid(serverGd, 'Blaster_Ranged.Fire_Blast'),
-    secondary: sid(serverGd, 'Blaster_Support.Fire_Manipulation'),
-    pickCount: serverGd.core.schedule.power.length,
-  });
+  return newBuildOf(serverGd, 'class_blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation');
 }
 /** A piece by its short name ("Crafted_Miracle_F"). */
 const makeInventionEnh = (short: string, ioLevel = 49): SlottedEnh => ({

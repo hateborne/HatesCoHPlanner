@@ -18,6 +18,7 @@ import { hasWork, newBuild, type Build } from '../src/engine/build.ts';
 import { encodeShare } from '../src/io/share.ts';
 import { LAST_USED_KEY, RETURN_AFTER } from '../src/state/lastused.ts';
 import { loadData, pid, sid } from './helpers/data.ts';
+import { memory } from './helpers/visit.ts';
 
 const BASE = import.meta.env.BASE_URL; // the site base the store builds its addresses on ("/" under vitest)
 const hc = loadData();
@@ -25,17 +26,6 @@ const thunderspyGd = loadData(undefined, 'thunderspy');
 const away = Date.now() - RETURN_AFTER - 60_000;
 const LOADED = { timeout: 15_000 }; // a wait for a load that reads a whole server's game data
 vi.setConfig({ testTimeout: 30_000 }); // some tests load both servers' game data
-
-/** @return A Storage stand-in backed by a map. */
-function memory(init: Record<string, string> = {}) {
-  const m = new Map(Object.entries(init));
-  return {
-    getItem: (k: string) => m.get(k) ?? null,
-    setItem: (k: string, value: string) => void m.set(k, value),
-    removeItem: (k: string) => void m.delete(k),
-    m,
-  };
-}
 
 /** @return A Blaster build on a server's data with one power picked (a build with work in it). */
 function blaster(gd: GameData, name: string, power = 'Blaster_Ranged.Fire_Blast.Flares'): Build {

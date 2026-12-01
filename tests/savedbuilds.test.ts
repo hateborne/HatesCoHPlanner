@@ -4,8 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { canonicalJson, isSavedHere, savedName, saveFirstText } from '../src/io/library.ts';
-import { newBuild } from '../src/engine/build.ts';
-import { loadData, sid } from './helpers/data.ts';
+import { loadData } from './helpers/data.ts';
+import { newBuildOf } from './helpers/builds.ts';
 
 const gd = loadData();
 /**
@@ -15,15 +15,8 @@ const gd = loadData();
  * @return The build.
  */
 const makeBuild = (name: string) =>
-  newBuild({
-    dataVersion: gd.core.manifest.dataVersion,
+  newBuildOf(gd, 'class_blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation', {
     name,
-    at: gd.archetypeByName.get('class_blaster')!.id,
-    origin: gd.core.origins[0]!.id,
-    alignment: 'Hero',
-    primary: sid(gd, 'Blaster_Ranged.Fire_Blast'),
-    secondary: sid(gd, 'Blaster_Support.Fire_Manipulation'),
-    pickCount: gd.core.schedule.power.length,
     server: gd.serverId,
   });
 
