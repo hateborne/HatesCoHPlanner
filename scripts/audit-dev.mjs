@@ -9,9 +9,19 @@ import { fileURLToPath } from 'node:url';
 // Advisories the check lets through, by GHSA id: { id, package, added (YYYY-MM-DD), why }, the why
 // saying what uses the package and why the advisory doesn't reach the site (audit-dev.d.mts).
 // Remove an entry once a fixed release is in the lockfile, or the advisory no longer lists the
-// version in use: the check warns when an allowed advisory no longer shows up. None is allowed
-// now (picomatch's GHSA-fc5q-39xc-vjpf, allowed 2026-11-17, stopped showing up for 4.0.7).
-export const ALLOWED = [];
+// version in use: the check warns when an allowed advisory no longer shows up. (picomatch's
+// GHSA-fc5q-39xc-vjpf, allowed 2026-11-17, stopped showing up for 4.0.7.)
+export const ALLOWED = [
+  {
+    id: 'GHSA-ghv9-86vm-4v8m',
+    package: 'cross-spawn',
+    added: '2026-12-01',
+    why:
+      'Only ESLint uses it (7.0.6), in its --init, --mcp, --inspect-config and --env-info commands; npm run ' +
+      'lint (eslint .) and CI run none of them, and nothing of it ships. The fixed 7.1.2 was published ' +
+      '2026-11-29: it goes into the lockfile once it is two weeks old (2026-12-13), and this entry goes.',
+  },
+];
 
 // the severities that fail the check
 const FAILING = new Set(['high', 'critical']);
