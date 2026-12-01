@@ -433,14 +433,14 @@ const petsOf = (c: PetCard): number => c.sources.reduce((t, s) => t + s.count + 
  */
 function combine(cards: readonly PetCard[], sources: PetSource[]): PetCard {
   const first = cards[0]!;
-  const key = (a: PetAttack) => `${a.name}|${a.damage.base}|${a.damage.enh}|${a.recharge.base}|${a.when ?? ''}`;
+  const key = (a: PetAttack) => `${a.name}|${a.damage.base}|${a.damage.enhanced}|${a.recharge.base}|${a.when ?? ''}`;
   const attacks: PetAttack[] = [];
   for (const c of cards) {
-    const n = petsOf(c);
+    const petCount = petsOf(c);
     for (const a of c.attacks) {
       const same = attacks.find((x) => key(x) === key(a));
-      if (same) same.users = (same.users ?? 0) + n;
-      else attacks.push({ ...a, users: n });
+      if (same) same.users = (same.users ?? 0) + petCount;
+      else attacks.push({ ...a, users: petCount });
     }
   }
   const total = sources.reduce((t, s) => t + s.count + s.extra, 0);
@@ -675,7 +675,7 @@ function card(
         damage: powerNumbers.damage,
         cast: powerNumbers.cast,
         recharge: powerNumbers.recharge,
-        dpa: { base: dpa(powerNumbers.damage.base), enh: dpa(powerNumbers.damage.enh) },
+        dpa: { base: dpa(powerNumbers.damage.base), enhanced: dpa(powerNumbers.damage.enhanced) },
         lines: info.effects,
         ...(when ? { when } : {}),
       });
@@ -707,16 +707,16 @@ function card(
  * @return One line per kind of pet it makes (none for a power that makes none).
  */
 function summonLines(file: HenchmenFile, power: string): InfoEffect[] {
-  const byKind = new Map<string, { dn: string; n: number; duration?: number }>();
+  const byKind = new Map<string, { dn: string; count: number; duration?: number }>();
   for (const m of file.makes[power] ?? []) {
     const kind = file.pets[m.pet];
     if (!kind) continue;
-    const k = byKind.get(kind.dn) ?? { dn: kind.dn, n: 0, ...(m.dur ? { duration: m.dur } : {}) };
-    k.n++;
+    const k = byKind.get(kind.dn) ?? { dn: kind.dn, count: 0, ...(m.dur ? { duration: m.dur } : {}) };
+    k.count++;
     byKind.set(kind.dn, k);
   }
   return [...byKind.values()].map((k) => ({
-    line: [{ text: `Summons ${k.n} ${k.dn}${k.duration ? ` for ${prettyDuration(k.duration)}` : ''}` }],
+    line: [{ text: `Summons ${k.count} ${k.dn}${k.duration ? ` for ${prettyDuration(k.duration)}` : ''}` }],
     notes: [],
   }));
 }

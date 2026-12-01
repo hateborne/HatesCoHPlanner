@@ -9,23 +9,24 @@ import type { InfoFile, InfoNode } from './types.ts';
 
 type Rec = Record<string, unknown>;
 
-const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
-const isString = (v: unknown): v is string => typeof v === 'string';
-const isStringMap = (v: unknown): v is Record<string, string> => isRec(v) && Object.values(v).every(isString);
+const isRec = (value: unknown): value is Rec => typeof value === 'object' && value !== null && !Array.isArray(value);
+const isString = (value: unknown): value is string => typeof value === 'string';
+const isStringMap = (value: unknown): value is Record<string, string> =>
+  isRec(value) && Object.values(value).every(isString);
 
 // how deep effect groups may nest (the client's deepest is a few levels)
 const MAX_NESTING = 32;
 
 /** @return Whether a notes node (and every node in it) is well formed. */
-function isNode(v: unknown, depth: number): v is InfoNode {
-  if (v === null) return true;
-  if (!isRec(v) || depth > MAX_NESTING) return false;
-  const notesOk = v.m === undefined || (Array.isArray(v.m) && v.m.every((x) => x === null || isString(x)));
-  const subNodesOk = v.s === undefined || (Array.isArray(v.s) && v.s.every((x) => isNode(x, depth + 1)));
+function isNode(value: unknown, depth: number): value is InfoNode {
+  if (value === null) return true;
+  if (!isRec(value) || depth > MAX_NESTING) return false;
+  const notesOk = value.m === undefined || (Array.isArray(value.m) && value.m.every((x) => x === null || isString(x)));
+  const subNodesOk = value.s === undefined || (Array.isArray(value.s) && value.s.every((x) => isNode(x, depth + 1)));
   return notesOk && subNodesOk;
 }
 
-const isNodes = (v: unknown) => v === undefined || (Array.isArray(v) && v.every((x) => isNode(x, 0)));
+const isNodes = (value: unknown) => value === undefined || (Array.isArray(value) && value.every((x) => isNode(x, 0)));
 
 /** @return A copy of a record without a prototype, so a name like "constructor" finds nothing. */
 function bare<T>(r: Rec): Record<string, T> {

@@ -8,63 +8,70 @@ import type { PetsFile } from './types.ts';
 
 type Rec = Record<string, unknown>;
 
-const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
-const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-const isString = (v: unknown): v is string => typeof v === 'string';
-const isList = <T>(v: unknown, item: (x: unknown) => x is T): v is T[] => Array.isArray(v) && v.every(item);
-const optional = (v: unknown, test: (x: unknown) => boolean) => v === undefined || test(v);
-const isStrings = (v: unknown): v is string[] => isList(v, isString);
-const isFiniteNumbers = (v: unknown): v is number[] => isList(v, isFiniteNumber);
+const isRec = (value: unknown): value is Rec => typeof value === 'object' && value !== null && !Array.isArray(value);
+const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+const isString = (value: unknown): value is string => typeof value === 'string';
+const isList = <T>(value: unknown, item: (x: unknown) => x is T): value is T[] =>
+  Array.isArray(value) && value.every(item);
+const optional = (value: unknown, test: (x: unknown) => boolean) => value === undefined || test(value);
+const isStrings = (value: unknown): value is string[] => isList(value, isString);
+const isFiniteNumbers = (value: unknown): value is number[] => isList(value, isFiniteNumber);
 
 // how deep effect groups may nest (the client's deepest is a few levels)
 const MAX_NESTING = 32;
 
 /** @return Whether a mod has every field the power info reads, with the right types. */
-function isAttribMod(v: unknown): boolean {
-  if (!isRec(v)) return false;
+function isAttribMod(value: unknown): boolean {
+  if (!isRec(value)) return false;
   return (
-    isFiniteNumbers(v.a) &&
-    isString(v.asp) &&
-    isString(v.t) &&
-    isString(v.tbl) &&
-    isFiniteNumber(v.sc) &&
-    optional(v.tg, isString) &&
-    ['dur', 'mag', 'del', 'tc'].every((k) => optional(v[k], isFiniteNumber)) &&
+    isFiniteNumbers(value.a) &&
+    isString(value.asp) &&
+    isString(value.t) &&
+    isString(value.tbl) &&
+    isFiniteNumber(value.sc) &&
+    optional(value.tg, isString) &&
+    ['dur', 'mag', 'del', 'tc'].every((k) => optional(value[k], isFiniteNumber)) &&
     // a tick period divides the duration: none or a damaged one (0, negative) is no period at all
-    optional(v.per, (p) => isFiniteNumber(p) && p > 0) &&
-    ['fl', 'mx', 'pwn'].every((k) => optional(v[k], isStrings)) &&
-    optional(v.pw, isFiniteNumbers) &&
-    optional(v.sup, Array.isArray)
+    optional(value.per, (p) => isFiniteNumber(p) && p > 0) &&
+    ['fl', 'mx', 'pwn'].every((k) => optional(value[k], isStrings)) &&
+    optional(value.pw, isFiniteNumbers) &&
+    optional(value.sup, Array.isArray)
   );
 }
 
 /** @return Whether an effect group (and every group in it) is well formed. */
-function isEffect(v: unknown, depth: number): boolean {
-  if (!isRec(v) || depth > MAX_NESTING) return false;
+function isEffect(value: unknown, depth: number): boolean {
+  if (!isRec(value) || depth > MAX_NESTING) return false;
   return (
-    ['ch', 'ppm', 'del'].every((k) => optional(v[k], isFiniteNumber)) &&
-    ['req', 'tag', 'fl'].every((k) => optional(v[k], isStrings)) &&
-    optional(v.m, (m) => Array.isArray(m) && m.every(isAttribMod)) &&
-    optional(v.sub, (sub) => Array.isArray(sub) && sub.every((e) => isEffect(e, depth + 1)))
+    ['ch', 'ppm', 'del'].every((k) => optional(value[k], isFiniteNumber)) &&
+    ['req', 'tag', 'fl'].every((k) => optional(value[k], isStrings)) &&
+    optional(value.m, (m) => Array.isArray(m) && m.every(isAttribMod)) &&
+    optional(value.sub, (sub) => Array.isArray(sub) && sub.every((e) => isEffect(e, depth + 1)))
   );
 }
 
 /** @return Whether a list of effect groups (or none) is well formed. */
-export const isEffects = (v: unknown) =>
-  optional(v, (effects) => Array.isArray(effects) && effects.every((e) => isEffect(e, 0)));
+export const isEffects = (value: unknown) =>
+  optional(value, (effects) => Array.isArray(effects) && effects.every((e) => isEffect(e, 0)));
 
 /** @return Whether a pet power is well formed. */
-function isPetPower(v: unknown): boolean {
-  return isRec(v) && isString(v.type) && optional(v.ap, isFiniteNumber) && isEffects(v.eff) && isEffects(v.act);
+function isPetPower(value: unknown): boolean {
+  return (
+    isRec(value) &&
+    isString(value.type) &&
+    optional(value.ap, isFiniteNumber) &&
+    isEffects(value.eff) &&
+    isEffects(value.act)
+  );
 }
 
 /** @return Whether a pet creation is well formed. */
-function isCreation(v: unknown): boolean {
+function isCreation(value: unknown): boolean {
   return (
-    isRec(v) &&
-    isStrings(v.p) &&
-    ['dur', 'def', 'boosts', 'pseudo', 'hid'].every((k) => optional(v[k], isFiniteNumber)) &&
-    optional(v.cls, isString)
+    isRec(value) &&
+    isStrings(value.p) &&
+    ['dur', 'def', 'boosts', 'pseudo', 'hid'].every((k) => optional(value[k], isFiniteNumber)) &&
+    optional(value.cls, isString)
   );
 }
 

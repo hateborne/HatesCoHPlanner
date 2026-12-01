@@ -52,7 +52,7 @@ import { useFreshHover, useHover } from '../hover.ts';
 import { pressKeys } from '../press.ts';
 import { S } from '../skin/metrics.ts';
 import { icon, ui, type Skin } from '../skin/skin.ts';
-import { EnhIcon } from './EnhancementPicker.tsx';
+import { BoostIcon } from './EnhancementPicker.tsx';
 import { pickBox } from './finderPick.ts';
 import { ShopNeeds, ShopSets, useShoppingList } from './FinderShopping.tsx';
 
@@ -96,24 +96,24 @@ const PANE_LABEL: Record<string, string> = { endrdx: 'End Discount', stealth: 'S
  * A figure of a gains-and-losses row, written as the totals pane writes that stat.
  *
  * @param key The row's key: a totals line, or one of a power's own figures.
- * @param v The figure.
+ * @param value The figure.
  * @param ofPower Whether the row is a power's own figure ("heal" is hit points there, a percentage in the totals).
  * @return The text.
  */
-function figure(key: string, v: number, ofPower: boolean): string {
+function figure(key: string, value: number, ofPower: boolean): string {
   if (ofPower) {
     // a proc's damage a minute
-    if (key.startsWith('proc:')) return v > 0 && v < 10 ? v.toFixed(1) : v.toFixed(0);
-    if (key === 'accuracy') return `${v.toFixed(2)}x`;
-    if (key === 'recharge') return `${v.toFixed(1)}s`;
-    return v.toFixed(2);
+    if (key.startsWith('proc:')) return value > 0 && value < 10 ? value.toFixed(1) : value.toFixed(0);
+    if (key === 'accuracy') return `${value.toFixed(2)}x`;
+    if (key === 'recharge') return `${value.toFixed(1)}s`;
+    return value.toFixed(2);
   }
-  if (key === 'regen' || key === 'recov' || key === 'enduse') return `${v.toFixed(2)}/s`;
-  if (key === 'run' || key === 'fly' || key === 'jumpspd') return `${(v * MPH).toFixed(2)} mph`;
-  if (key === 'jumph') return `${(v * 4).toFixed(2)} ft`;
-  if (key === 'hp' || key === 'endmax') return v.toFixed(1);
-  if (key === 'perc' || key === 'stealth') return `${v.toFixed(0)} ft`;
-  return lineAmount(key, v);
+  if (key === 'regen' || key === 'recov' || key === 'enduse') return `${value.toFixed(2)}/s`;
+  if (key === 'run' || key === 'fly' || key === 'jumpspd') return `${(value * MPH).toFixed(2)} mph`;
+  if (key === 'jumph') return `${(value * 4).toFixed(2)} ft`;
+  if (key === 'hp' || key === 'endmax') return value.toFixed(1);
+  if (key === 'perc' || key === 'stealth') return `${value.toFixed(0)} ft`;
+  return lineAmount(key, value);
 }
 
 /** A piece of a row's value: a figure or what joins two, and whether it is a figure at its cap. */
@@ -132,7 +132,7 @@ interface ValuePart {
  * @return The value in parts, in reading order.
  */
 function rowParts(r: DiffRow, ofPower: boolean): ValuePart[] {
-  const f = (v: number) => figure(r.key, v, ofPower);
+  const f = (value: number) => figure(r.key, value, ofPower);
   const { rawBefore: rb, rawAfter: ra } = r;
   const before: ValuePart = { text: f(r.before), cap: r.wasAtCap };
   const after: ValuePart = { text: f(r.after), cap: r.atCap };
@@ -158,7 +158,7 @@ const rowText = (r: DiffRow, ofPower: boolean): string =>
  *   the last digit shown would read "1.85/s -> 1.85/s".
  */
 function shows(r: DiffRow, ofPower: boolean): boolean {
-  const f = (v: number | undefined) => (v === undefined ? undefined : figure(r.key, v, ofPower));
+  const f = (value: number | undefined) => (value === undefined ? undefined : figure(r.key, value, ofPower));
   return f(r.before) !== f(r.after) || f(r.rawBefore) !== f(r.rawAfter);
 }
 
@@ -409,11 +409,11 @@ function SwapLine({ gd, swap, phone }: { gd: GameData; swap: Swap; phone: boolea
         </span>
       </div>
       <div style={{ display: 'flex', gap: 2, marginTop: 2 }}>
-        {swap.pieces.map((p) => {
-          const boost = gd.powerById.get(p.enh.boost);
+        {swap.boosts.map((swapBoost) => {
+          const boost = gd.powerById.get(swapBoost.enh.boost);
           return boost ? (
-            <div key={p.slot} title={boost.dn} style={{ flexShrink: 0 }}>
-              <EnhIcon gd={gd} boost={boost} size={phone ? 34 : 28} />
+            <div key={swapBoost.slot} title={boost.dn} style={{ flexShrink: 0 }}>
+              <BoostIcon gd={gd} boost={boost} size={phone ? 34 : 28} />
             </div>
           ) : null;
         })}
@@ -1176,8 +1176,8 @@ function Shopping({
  */
 function PickPowers({ skin, onDone }: { skin: Skin; onDone: () => void }) {
   const stage = useStage();
-  const n = useFinderOpen((s) => s.picked.length);
-  const color = n > 0 ? '#00ff00' : '#ff0000';
+  const pickedCount = useFinderOpen((s) => s.picked.length);
+  const color = pickedCount > 0 ? '#00ff00' : '#ff0000';
   const box = pickBox(stage);
   // the pane that held the keyboard's place is gone: Done takes it, so it is one key away and not
   // behind every power of the build
@@ -1190,7 +1190,7 @@ function PickPowers({ skin, onDone }: { skin: Skin; onDone: () => void }) {
       data-testid="finder:picking"
       className="abs"
       role="status"
-      aria-label={`Select powers to consider: ${n} picked. Done or Escape returns to the set finder.`}
+      aria-label={`Select powers to consider: ${pickedCount} picked. Done or Escape returns to the set finder.`}
       style={{ left: 0, top: 0, zIndex: 60 }}
     >
       {stage.phone ? (

@@ -6,10 +6,10 @@ import type { GameData } from '../src/data/gamedata.ts';
 import type { Archetype, BoostSet, Power } from '../src/data/types.ts';
 import { newBuild, type Build } from '../src/engine/build.ts';
 import { inCombatState } from '../src/engine/context.ts';
-import { enhKind, type EnhKind } from '../src/engine/enhance.ts';
+import { boostFamily, type BoostFamily } from '../src/engine/enhance.ts';
 import { evalRequires, type EvalContext } from '../src/engine/requires.ts';
 import { BuildRules, startingSets } from '../src/engine/rules.ts';
-import { isPieceGlobal } from '../src/engine/setbonus.ts';
+import { isBoostGlobal } from '../src/engine/setbonus.ts';
 import { bonusLines, computeTotals } from '../src/engine/totals.ts';
 
 /** A stat line's value by its totals key ('def.03', 'rech', 'mezprot.Knock'). */
@@ -18,7 +18,7 @@ export type LineValues = Record<string, number>;
 /** One set in one power of a build. */
 export interface SetUse {
   set: number; // BoostSet id
-  pieces: number; // distinct pieces of it in the power
+  boostCount: number; // distinct pieces of it in the power
 }
 
 /** Everything the research keeps about one build. */
@@ -33,16 +33,16 @@ export interface BuildFacts {
   fromBonus: LineValues; // what its set bonuses add (2 or more pieces; rule-of-5 copies left out)
   spend: LineValues; // the same bonuses counted in typical bonuses (bonusSpend), by stat
   fromGlobal: LineValues; // what its unique pieces' own globals add
-  fromIo: LineValues; // everything its enhancements add: bonuses, globals and pieces' own effects
+  fromInventions: LineValues; // everything its enhancements add: bonuses, globals and pieces' own effects
   sets: SetUse[]; // every set in every power, single pieces included
   globals: number[]; // boost ids of the pieces whose global the build earns
   procs: number[]; // boost ids of slotted pieces with a chance effect
   over5: number; // bonus copies lost to the rule of 5
-  kinds: Partial<Record<EnhKind, number>>; // slotted enhancements by family
+  kinds: Partial<Record<BoostFamily, number>>; // slotted enhancements by family
   attuned: number; // slotted set pieces that are attuned
   crafted: number; // slotted set pieces that are crafted at a level
   boosted: number; // slotted enhancements carrying boosters
-  ioLevels: Record<number, number>; // crafted set pieces by level (1-based)
+  enhLevelCounts: Record<number, number>; // crafted set pieces by level (1-based)
   issues: string[]; // rule issues the planner flags, numbers blanked
   signature: string; // equal for two builds with the same powers and slotting
 }
@@ -88,24 +88,25 @@ export function measure(gd: GameData, build: Build, offer: Offer): BuildFacts {
 
   // names computeTotals files an enhancement's contributions under: "Set (pieces)" for a set
   // bonus, the piece's own name for its global and for what the piece itself does
-  const ioNames = new Set<string>();
+  const inventionNames = new Set<string>();
   const fromBonus: LineValues = {};
   const fromGlobal: LineValues = {};
   const spend: LineValues = {};
   const globals = new Set<number>();
   for (const bn of computed.bonuses) {
     if (bn.suppressed) continue;
-    ioNames.add(bn.global ? (bn.piece ?? bn.power).dn : `${bn.set.dn} (${bn.slotted})`);
-    if (bn.global && bn.piece) globals.add(bn.piece.id);
+    inventionNames.add(bn.global ? (bn.boost ?? bn.power).dn : `${bn.set.dn} (${bn.slotted})`);
+    if (bn.global && bn.boost) globals.add(bn.boost.id);
     const lines = bonusLines(gd, rules.at, bn, computed.level, ctx);
     for (const l of lines) addInto(bn.global ? fromGlobal : fromBonus, l.key, l.value);
-    if (!bn.global) for (const [key, v] of Object.entries(bonusSpend(lines, offer.unit))) addInto(spend, key, v);
+    if (!bn.global)
+      for (const [key, value] of Object.entries(bonusSpend(lines, offer.unit))) addInto(spend, key, value);
   }
 
   const sets: SetUse[] = [];
   const procs = new Set<number>();
-  const kinds: Partial<Record<EnhKind, number>> = {};
-  const ioLevels: Record<number, number> = {};
+  const kinds: Partial<Record<BoostFamily, number>> = {};
+  const enhLevelCounts: Record<number, number> = {};
   let slots = 0;
   let filled = 0;
   let attuned = 0;
@@ -118,8 +119,8 @@ export function measure(gd: GameData, build: Build, offer: Offer): BuildFacts {
       const boost = s.enh ? gd.powerById.get(s.enh.boost) : undefined;
       if (!s.enh || !boost) continue;
       filled++;
-      ioNames.add(boost.dn);
-      const kind = enhKind(gd, boost);
+      inventionNames.add(boost.dn);
+      const kind = boostFamily(gd, boost);
       kinds[kind] = (kinds[kind] ?? 0) + 1;
       if (s.enh.boosters) boosted++;
       if (isProc(boost)) procs.add(boost.id);
@@ -129,17 +130,17 @@ export function measure(gd: GameData, build: Build, offer: Offer): BuildFacts {
       else {
         crafted++;
         const lv = (s.enh.ioLevel ?? ref.set.maxL - 1) + 1;
-        ioLevels[lv] = (ioLevels[lv] ?? 0) + 1;
+        enhLevelCounts[lv] = (enhLevelCounts[lv] ?? 0) + 1;
       }
       bySet.set(ref.set.id, (bySet.get(ref.set.id) ?? new Set<number>()).add(ref.letter));
     }
-    for (const [set, letters] of bySet) sets.push({ set, pieces: letters.size });
+    for (const [set, letters] of bySet) sets.push({ set, boostCount: letters.size });
   }
 
-  const fromIo: LineValues = {};
+  const fromInventions: LineValues = {};
   for (const line of computed.lines.values()) {
     if (line.key === 'def.base') continue;
-    for (const s of line.sources) if (ioNames.has(s.name)) addInto(fromIo, line.key, s.value);
+    for (const s of line.sources) if (inventionNames.has(s.name)) addInto(fromInventions, line.key, s.value);
   }
 
   return {
@@ -153,7 +154,7 @@ export function measure(gd: GameData, build: Build, offer: Offer): BuildFacts {
     fromBonus,
     spend,
     fromGlobal,
-    fromIo,
+    fromInventions,
     sets,
     globals: [...globals].sort((x, y) => x - y),
     procs: [...procs].sort((x, y) => x - y),
@@ -162,7 +163,7 @@ export function measure(gd: GameData, build: Build, offer: Offer): BuildFacts {
     attuned,
     crafted,
     boosted,
-    ioLevels,
+    enhLevelCounts,
     issues: rules.issues().map((i) => i.message.replace(/\d+/g, 'N')),
     signature: signature(build),
   };
@@ -263,8 +264,8 @@ export function setsFor(gd: GameData, at: Archetype): BoostSet[] {
     powerBoostsSlotted: () => 0,
   };
   const open = (id: number) => {
-    const piece = gd.powerById.get(id);
-    return !!piece && (!piece.slr?.length || evalRequires(piece.slr, ctx));
+    const boost = gd.powerById.get(id);
+    return !!boost && (!boost.slr?.length || evalRequires(boost.slr, ctx));
   };
   return gd.boostSets.filter((set) => set.slots.some((versions) => versions.some(open)));
 }
@@ -285,7 +286,7 @@ export function offerFor(gd: GameData, at: Archetype, level = 49): Offer {
   const offered: { key: string; value: number }[][] = [];
   for (const set of setsFor(gd, at)) {
     for (const bon of set.bon) {
-      if (isPieceGlobal(bon) || bon.req?.includes('isPVPMap?')) continue;
+      if (isBoostGlobal(bon) || bon.req?.includes('isPVPMap?')) continue;
       for (const pid of bon.auto) {
         const power = gd.powerById.get(pid);
         if (power) offered.push(bonusLines(gd, at, { power, global: false }, level, ctx));
@@ -300,9 +301,9 @@ export function offerFor(gd: GameData, at: Archetype, level = 49): Offer {
   const share: LineValues = {};
   let all = 0;
   for (const lines of offered) {
-    for (const [key, v] of Object.entries(bonusSpend(lines, unit))) {
-      share[key] = (share[key] ?? 0) + v;
-      all += v;
+    for (const [key, value] of Object.entries(bonusSpend(lines, unit))) {
+      share[key] = (share[key] ?? 0) + value;
+      all += value;
     }
   }
   for (const key of Object.keys(share)) share[key] = share[key]! / all;

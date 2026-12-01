@@ -5,7 +5,7 @@
  */
 import type { GameData } from '../../data/gamedata.ts';
 import type { Slot } from '../build.ts';
-import { pieceKind } from './candidates.ts';
+import { boostKind } from './candidates.ts';
 import { isDamageProc } from './procs.ts';
 import type { Aspect, Role } from './roles.ts';
 import type { Scored } from './score.ts';
@@ -36,7 +36,7 @@ export function warningsOf(gd: GameData, scored: Scored, displaced: readonly Slo
   for (const c of scored.crippled) if (c.aspect !== 'recharge') out.push({ kind: 'crippled', ...c });
   for (const s of displaced) {
     const boost = s.enh ? gd.powerById.get(s.enh.boost) : undefined;
-    const kind = boost ? pieceKind(gd, boost) : 'plain';
+    const kind = boost ? boostKind(gd, boost) : 'plain';
     if (boost && kind === 'global') out.push({ kind: 'globalLost', boost: boost.id });
     if (boost && kind === 'proc' && !isDamageProc(gd, boost)) out.push({ kind: 'procLost', boost: boost.id });
   }

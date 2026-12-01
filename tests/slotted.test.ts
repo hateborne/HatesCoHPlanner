@@ -31,11 +31,14 @@ describe('slotted bonuses on the power info', () => {
     expect(figure('Recharge Time:').bonus).toBeCloseTo(0.5874, 3);
     expect(figure('Endurance Cost:').bonus).toBeCloseTo(0.1523, 3);
     // the bonus is the one behind the row's own numbers
-    expect(info.numbers.recharge.enh).toBeCloseTo(
+    expect(info.numbers.recharge.enhanced).toBeCloseTo(
       info.numbers.recharge.base / (1 + figure('Recharge Time:').bonus!),
       9,
     );
-    expect(info.numbers.accuracy.enh).toBeCloseTo(info.numbers.accuracy.base * (1 + figure('Accuracy:').bonus!), 9);
+    expect(info.numbers.accuracy.enhanced).toBeCloseTo(
+      info.numbers.accuracy.base * (1 + figure('Accuracy:').bonus!),
+      9,
+    );
   });
 
   it('leaves the rows nothing slotted changes without one', () => {
@@ -62,8 +65,8 @@ describe('slotted bonuses on the power info', () => {
   });
 
   it('has none for a power with nothing slotted, or shown unenhanced', () => {
-    for (const enh of [powerStrength(gd, at, blind, [], LEVEL).post, null]) {
-      const bare = powerInfo(gd, at, blind, LEVEL, enh);
+    for (const strength of [powerStrength(gd, at, blind, [], LEVEL).post, null]) {
+      const bare = powerInfo(gd, at, blind, LEVEL, strength);
       expect([...bare.figures, ...bare.target].some((r) => r.bonus !== undefined)).toBe(false);
       expect(bare.effects.some((e) => e.bonus !== undefined)).toBe(false);
     }

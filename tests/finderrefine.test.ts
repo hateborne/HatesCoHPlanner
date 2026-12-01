@@ -7,7 +7,7 @@ import { FinderBase } from '../src/engine/finder/core.ts';
 import { damageTypesDealt } from '../src/engine/finder/dealt.ts';
 import { buildDiff, type DiffRow } from '../src/engine/finder/diff.ts';
 import { weightsFor } from '../src/engine/finder/goals.ts';
-import { replacedLines, shortPiece, lineLabel, warningText } from '../src/engine/finder/labels.ts';
+import { replacedLines, shortBoostName, lineLabel, warningText } from '../src/engine/finder/labels.ts';
 import { applySwap } from '../src/engine/finder/pending.ts';
 import { slottedNumbers } from '../src/engine/finder/powernumbers.ts';
 import { areaFactor, isDamageProc, procChance, procFigures } from '../src/engine/finder/procs.ts';
@@ -71,12 +71,12 @@ function tanker(resistance: number): Build {
     secondary: sid(gd, 'Tanker_Melee.Fiery_Melee'),
     pickCount: gd.core.schedule.power.length,
   });
-  const put = (i: number, name: string, pieces: string[]) => {
+  const put = (i: number, name: string, boostNames: string[]) => {
     const level = gd.core.schedule.power[i]!;
     build.picks[i] = {
       power: pid(gd, name),
       level,
-      slots: pieces.map((p): Slot => ({ level, enh: { boost: boost(p), ioLevel: 49 } })),
+      slots: boostNames.map((p): Slot => ({ level, enh: { boost: boost(p), ioLevel: 49 } })),
     };
   };
   const armor = Array.from({ length: resistance }, () => 'Crafted_Res_Damage');
@@ -500,14 +500,14 @@ describe('finder: procs', () => {
     expect(figures[0]!.damage).toBeGreaterThan(figures[0]!.perMin);
     // a proc that heals or gives endurance is no damage proc: it has no row, and losing it still warns
     for (const short of ['Crafted_Panacea_F', 'Crafted_Entropic_Chaos_E', 'Crafted_Performance_Shifter_F']) {
-      const piece = gd.power(boost(short));
-      expect(isDamageProc(gd, piece), short).toBe(false);
+      const boostPower = gd.power(boost(short));
+      expect(isDamageProc(gd, boostPower), short).toBe(false);
       expect(
         procFigures(
           gd,
           at,
           scorch.power,
-          [{ level: 0, enh: { boost: piece.id, ioLevel: 49 } }],
+          [{ level: 0, enh: { boost: boostPower.id, ioLevel: 49 } }],
           49,
           slottedNumbers(gd, at, scorch.power, scorch.slots, 49, 0),
         ),
@@ -556,8 +556,8 @@ describe('finder: procs', () => {
 });
 
 describe('finder: the order of the lists', () => {
-  const swap = (name: string, pieces: number, score: number) =>
-    ({ power: powerNamed(name).id, count: pieces, score }) as unknown as RankedSwap;
+  const swap = (name: string, boostCount: number, score: number) =>
+    ({ power: powerNamed(name).id, count: boostCount, score }) as unknown as RankedSwap;
   const ranked = [
     swap('Tanker_Melee.Fiery_Melee.Scorch', 3, 9),
     swap('Tanker_Defense.Fiery_Aura.Fire_Shield', 2, 8),
@@ -675,12 +675,12 @@ describe('finder: what a swap replaces, in short', () => {
   const impact = ['A', 'B', 'C', 'D', 'E', 'F'].map((l) => `Crafted_Crushing_Impact_${l}`);
 
   it('cuts a piece down to what it enhances', () => {
-    expect(shortPiece('Accuracy/Damage/Endurance')).toBe('Acc/Dmg/End Cost');
-    expect(shortPiece('Endurance Modification/Recharge')).toBe('EndMod/Rech');
-    expect(shortPiece('Recharge (Tanker)')).toBe('Rech');
-    expect(shortPiece('Accuracy/Hold Duration')).toBe('Acc/Hold');
+    expect(shortBoostName('Accuracy/Damage/Endurance')).toBe('Acc/Dmg/End Cost');
+    expect(shortBoostName('Endurance Modification/Recharge')).toBe('EndMod/Rech');
+    expect(shortBoostName('Recharge (Tanker)')).toBe('Rech');
+    expect(shortBoostName('Accuracy/Hold Duration')).toBe('Acc/Hold');
     // a part with no short form stays as it is
-    expect(shortPiece('Chance for Smashing Damage')).toBe('Chance for Smashing Damage');
+    expect(shortBoostName('Chance for Smashing Damage')).toBe('Chance for Smashing Damage');
   });
 
   it('names a whole set by its count, part of a set by its pieces, and the rest on one line', () => {

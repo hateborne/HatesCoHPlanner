@@ -21,9 +21,9 @@ export function wrapTitle(text: string, fits: (s: string) => boolean): [string, 
   if (!fits(first)) {
     // the longest start of the word that fits (at least one character)
     const chars = Array.from(first);
-    let n = 1;
-    while (n < chars.length && fits(chars.slice(0, n + 1).join(''))) n++;
-    return [chars.slice(0, n).join(''), [chars.slice(n).join(''), ...words.slice(1)].join(' ').trim()];
+    let fitCount = 1;
+    while (fitCount < chars.length && fits(chars.slice(0, fitCount + 1).join(''))) fitCount++;
+    return [chars.slice(0, fitCount).join(''), [chars.slice(fitCount).join(''), ...words.slice(1)].join(' ').trim()];
   }
   let line = first;
   let i = 1;

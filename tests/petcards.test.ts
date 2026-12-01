@@ -215,7 +215,7 @@ describe('what a card counts', () => {
     const drone = card(cards(build), 'Battle Drone');
     for (const n of ['Laser Burst', 'Heavy Laser Burst', 'Full Auto Laser']) {
       const a = attack(drone, n)!;
-      expect(a.damage.enh, n).toBeGreaterThan(a.damage.base);
+      expect(a.damage.enhanced, n).toBeGreaterThan(a.damage.base);
     }
   });
 
@@ -572,21 +572,21 @@ describe("what lands on a pet (the pet pane's stats)", () => {
   it('counts every earned copy of a set bonus that reaches pets (Decimation in two attacks)', () => {
     const build = mastermind('Robotics');
     const set = gd.boostSets.find((x) => x.n === 'Decimation')!;
-    const pieces = [set.slots[0]![0]!, set.slots[1]![0]!];
+    const boostIds = [set.slots[0]![0]!, set.slots[1]![0]!];
     for (const power of [
       'Mastermind_Summon.Robotics.Pulse_Rifle_Blast',
       'Mastermind_Summon.Robotics.Pulse_Rifle_Burst',
     ]) {
       const pick = pickOf(build, power);
-      pick.slots = pieces.map((boost, i) => ({ level: pick.level + i, enh: { boost, ioLevel: 49 } }));
+      pick.slots = boostIds.map((boost, i) => ({ level: pick.level + i, enh: { boost, ioLevel: 49 } }));
     }
     const named = sourcesNamed(card(cards(build), 'Battle Drone'), 'Decimation (2)');
     expect(named.length).toBeGreaterThan(0);
     // each line it reaches has two copies, one per power that earns it
     const perLine = new Map<number, number>();
     for (const line of card(cards(build), 'Battle Drone').totals.lines.values()) {
-      const n = line.sources.filter((x) => x.name === 'Decimation (2)').length;
-      if (n) perLine.set(n, (perLine.get(n) ?? 0) + 1);
+      const count = line.sources.filter((x) => x.name === 'Decimation (2)').length;
+      if (count) perLine.set(count, (perLine.get(count) ?? 0) + 1);
     }
     expect([...perLine.keys()]).toEqual([2]);
   });

@@ -4,7 +4,7 @@
  */
 import type { GameData } from '../../data/gamedata.ts';
 import type { Power } from '../../data/types.ts';
-import { enhKind, pieceName } from '../enhance.ts';
+import { boostFamily, boostName } from '../enhance.ts';
 import { MEZ } from '../totals.ts';
 import { familyOf } from './goals.ts';
 import type { Aspect, Role } from './roles.ts';
@@ -87,8 +87,8 @@ const PLAIN = new Set(['hp', 'endmax', 'absorb', 'stealth', 'enduse', 'perc']);
  */
 export function lineAmount(key: string, value: number, signed = false): string {
   const plain = PLAIN.has(key) || familyOf(key) === 'mezprot';
-  const v = plain ? value : value * 100;
-  const text = Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2);
+  const shown = plain ? value : value * 100;
+  const text = Math.abs(shown) >= 10 ? shown.toFixed(1) : shown.toFixed(2);
   return `${signed && value > 0 ? '+' : ''}${text}${plain ? '' : '%'}`;
 }
 
@@ -180,7 +180,7 @@ const KIND: Record<string, string> = { Invention: 'IO', Origin: 'SO', Training: 
  * @param name The name without its set or kind in front ("Accuracy/Damage/Endurance").
  * @return "Acc/Dmg/End Cost"; a part with no short form stays as it is ("Chance for Smashing Damage").
  */
-export function shortPiece(name: string): string {
+export function shortBoostName(name: string): string {
   return name
     .split('/')
     .map((part) => {
@@ -219,20 +219,20 @@ function plainName(boost: Power): string {
  * @return The lines, whole sets first.
  */
 export function replacedLines(gd: GameData, ids: readonly number[]): string[] {
-  const bySet = new Map<number, { name: string; size: number; pieces: string[] }>();
+  const bySet = new Map<number, { name: string; size: number; boostNames: string[] }>();
   for (const id of ids) {
     const boost = gd.powerById.get(id);
     const ref = boost ? gd.boostSetOf.get(id) : undefined;
     if (!boost || !ref) continue;
-    const current = bySet.get(ref.set.id) ?? { name: ref.set.dn, size: ref.set.slots.length, pieces: [] };
-    current.pieces.push(shortPiece(pieceName(boost, ref.set.dn)));
+    const current = bySet.get(ref.set.id) ?? { name: ref.set.dn, size: ref.set.slots.length, boostNames: [] };
+    current.boostNames.push(shortBoostName(boostName(boost, ref.set.dn)));
     bySet.set(ref.set.id, current);
   }
   const whole: string[] = [];
   const part: string[] = [];
   for (const g of bySet.values()) {
-    if (g.pieces.length >= g.size) whole.push(`${g.name}: ${g.pieces.length}/${g.size}`);
-    else if (g.pieces.length > 1) part.push(`${g.name}: ${g.pieces.join(', ')}`);
+    if (g.boostNames.length >= g.size) whole.push(`${g.name}: ${g.boostNames.length}/${g.size}`);
+    else if (g.boostNames.length > 1) part.push(`${g.name}: ${g.boostNames.join(', ')}`);
   }
   // the rest in slot order: a set's only piece, and the enhancements of no set
   const last: string[] = [];
@@ -241,10 +241,10 @@ export function replacedLines(gd: GameData, ids: readonly number[]): string[] {
     const ref = boost ? gd.boostSetOf.get(id) : undefined;
     if (!boost) last.push('an enhancement');
     else if (!ref) {
-      const kind = KIND[enhKind(gd, boost)];
-      last.push(kind ? `${kind}: ${shortPiece(plainName(boost))}` : boost.dn);
-    } else if (bySet.get(ref.set.id)!.pieces.length === 1)
-      last.push(`${ref.set.dn}: ${shortPiece(pieceName(boost, ref.set.dn))}`);
+      const kind = KIND[boostFamily(gd, boost)];
+      last.push(kind ? `${kind}: ${shortBoostName(plainName(boost))}` : boost.dn);
+    } else if (bySet.get(ref.set.id)!.boostNames.length === 1)
+      last.push(`${ref.set.dn}: ${shortBoostName(boostName(boost, ref.set.dn))}`);
   }
   return [...whole, ...part, ...(last.length ? [last.join(', ')] : [])];
 }

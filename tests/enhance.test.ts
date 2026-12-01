@@ -6,11 +6,11 @@ import {
   boostAttribMods,
   canSlot,
   edCurves,
-  enhKind,
+  boostFamily,
   enhLevelLabel,
   enhLines,
   isLegacyDuplicate,
-  pieceName,
+  boostName,
   powerStrength,
 } from '../src/engine/enhance.ts';
 import { BuildRules } from '../src/engine/rules.ts';
@@ -40,7 +40,7 @@ describe('enhancement validity', () => {
   const blaze = gd.power(pid(gd, 'Blaster_Ranged.Fire_Blast.Blaze'));
   it('checks origin and type like power_IsValidBoost', () => {
     const so = gd.power(pid(gd, 'Boosts.Magic_Damage.Magic_Damage'));
-    expect(enhKind(gd, so)).toBe('Origin');
+    expect(boostFamily(gd, so)).toBe('Origin');
     expect(canSlot(gd, blaze, so, originIndexOf('Magic'))).toBe(true);
     expect(canSlot(gd, blaze, so, originIndexOf('Science'))).toBe(false);
     const to = gd.power(pid(gd, 'Boosts.Generic_Damage.Generic_Damage'));
@@ -51,7 +51,7 @@ describe('enhancement validity', () => {
   it('limits set IOs to their eligible powers', () => {
     const lotg = gd.power(pid(gd, 'Boosts.Crafted_Luck_of_the_Gambler_A.Crafted_Luck_of_the_Gambler_A'));
     const weave = gd.power(pid(gd, 'Pool.Fighting.Weave'));
-    expect(enhKind(gd, lotg)).toBe('Set');
+    expect(boostFamily(gd, lotg)).toBe('Set');
     expect(canSlot(gd, weave, lotg, originIndexOf('Magic'))).toBe(true);
     expect(canSlot(gd, blaze, lotg, originIndexOf('Magic'))).toBe(false);
   });
@@ -66,9 +66,9 @@ describe('enhancement values and ED', () => {
     expect(s.post.get(DAMAGE)).toBeCloseTo(0.9499, 3);
   });
   it('uses the level-50 IO curve (42.4%) and boosters (+5 = x1.25)', () => {
-    const io = { boost: pid(gd, 'Boosts.Crafted_Damage.Crafted_Damage'), ioLevel: 49 };
-    expect(powerStrength(gd, blasterAt, blaze, [io], 49).post.get(DAMAGE)).toBeCloseTo(0.4238, 3);
-    const boosted = { ...io, boosters: 5 };
+    const inventionEnh = { boost: pid(gd, 'Boosts.Crafted_Damage.Crafted_Damage'), ioLevel: 49 };
+    expect(powerStrength(gd, blasterAt, blaze, [inventionEnh], 49).post.get(DAMAGE)).toBeCloseTo(0.4238, 3);
+    const boosted = { ...inventionEnh, boosters: 5 };
     expect(powerStrength(gd, blasterAt, blaze, [boosted], 49).post.get(DAMAGE)).toBeCloseTo(0.4238 * 1.25, 3);
   });
   it('scales TO/DO/SO effectiveness by relative level', () => {
@@ -258,11 +258,11 @@ describe('review fixes: enhancement values and text', () => {
   });
   it("gives every set piece its own name without the set's", () => {
     const sbf = byName(/^Boosts\.Superior_Attuned_Superior_Brutes_Fury_E\./);
-    expect(pieceName(sbf, g.boostSetOf.get(sbf.id)!.set.dn)).toBe('Accuracy/Damage/Endurance/Recharge');
+    expect(boostName(sbf, g.boostSetOf.get(sbf.id)!.set.dn)).toBe('Accuracy/Damage/Endurance/Recharge');
     for (const s of g.boostSets)
       for (const v of s.slots)
         for (const id of v) {
-          const n = pieceName(g.power(id), s.dn);
+          const n = boostName(g.power(id), s.dn);
           expect(n.length).toBeGreaterThan(0);
           expect(n.includes(s.dn.replace(/^Superior /, ''))).toBe(false);
         }

@@ -43,14 +43,14 @@ function brute(buildUp?: boolean, embrace?: boolean): Build {
 }
 const boostOf = (build: Build, serverGd: GameData = gd) => damageBoost(serverGd, new BuildRules(serverGd, build), L50);
 /** A power's info in a build: its stats rows as { label: text }, its effect lines and its numbers. */
-function info(build: Build, power: string, enh: Map<number, number> | null = new Map(), serverGd: GameData = gd) {
+function info(build: Build, power: string, strength: Map<number, number> | null = new Map(), serverGd: GameData = gd) {
   const rules = new BuildRules(serverGd, build);
   const pi = powerInfo(
     serverGd,
     rules.at,
     serverGd.powerByName.get(power.toLowerCase())!,
     L50,
-    enh,
+    strength,
     undefined,
     damageBoost(serverGd, rules, L50),
   );
@@ -60,7 +60,7 @@ function info(build: Build, power: string, enh: Map<number, number> | null = new
     numbers: pi.numbers,
   };
 }
-const f2 = (n: number) => n.toFixed(2);
+const f2 = (value: number) => value.toFixed(2);
 
 describe('damageBoost', () => {
   it('counts nothing for clicks left off', () => {
@@ -103,21 +103,23 @@ describe('powerInfo with damage boosts', () => {
   const SCORCH = 'Brute_Melee.Fiery_Melee.Scorch';
 
   it('changes nothing when nothing boosts', () => {
-    const enh = new Map([[FIRE, 0.95]]);
-    const plain = info(brute(), SCORCH, enh);
+    const strength = new Map([[FIRE, 0.95]]);
+    const plain = info(brute(), SCORCH, strength);
     const rules = new BuildRules(gd, brute());
-    const bare = powerInfo(gd, rules.at, gd.powerByName.get(SCORCH.toLowerCase())!, L50, enh);
-    expect(plain.numbers.damageBoosted).toBeCloseTo(plain.numbers.damage.enh, 6);
-    expect(plain.rows['Average Damage:']).toBe(`${f2(plain.numbers.damage.enh)} (${f2(plain.numbers.damage.base)})`);
+    const bare = powerInfo(gd, rules.at, gd.powerByName.get(SCORCH.toLowerCase())!, L50, strength);
+    expect(plain.numbers.damageBoosted).toBeCloseTo(plain.numbers.damage.enhanced, 6);
+    expect(plain.rows['Average Damage:']).toBe(
+      `${f2(plain.numbers.damage.enhanced)} (${f2(plain.numbers.damage.base)})`,
+    );
     expect(plain.lines).toEqual(bare.effects.map((e) => segText(e.line)));
   });
 
   it('Build Up on: the damage rows and the damage lines read base x (1 + enhancement + 0.8)', () => {
-    const enh = new Map([[FIRE, 0.95]]);
-    const plain = info(brute(), SCORCH, enh);
-    const up = info(brute(true), SCORCH, enh);
+    const strength = new Map([[FIRE, 0.95]]);
+    const plain = info(brute(), SCORCH, strength);
+    const up = info(brute(true), SCORCH, strength);
     const base = up.numbers.damage.base;
-    expect(up.numbers.damage.enh).toBeCloseTo(base * 1.95, 4);
+    expect(up.numbers.damage.enhanced).toBeCloseTo(base * 1.95, 4);
     expect(up.numbers.damageBoosted).toBeCloseTo(base * (1 + 0.95 + 0.8), 4);
     // the same rows, the boosted damage in place of the enhanced, and no row naming the boost
     expect(Object.keys(up.rows)).toEqual(Object.keys(plain.rows));
@@ -144,7 +146,7 @@ describe('powerInfo with damage boosts', () => {
     const off = info(brute(), SCORCH);
     const on = info(brute(undefined, true), SCORCH);
     expect(on.numbers.damage.base).toBeGreaterThan(off.numbers.damage.base);
-    expect(on.numbers.damage.enh).toBeCloseTo(on.numbers.damage.base, 6);
+    expect(on.numbers.damage.enhanced).toBeCloseTo(on.numbers.damage.base, 6);
     expect(on.rows['Average Damage:']).toBe(f2(on.numbers.damage.base));
   });
 
@@ -188,7 +190,7 @@ describe('powerInfo with damage boosts', () => {
     expect(boostOf(ss()).modes.has('unleashmight')).toBe(false);
     expect(boostOf(ss(true)).modes.has('unleashmight')).toBe(true);
     expect(on.numbers.damage.base).toBeGreaterThan(off.numbers.damage.base);
-    expect(on.numbers.damageBoosted).toBeGreaterThan(on.numbers.damage.enh);
+    expect(on.numbers.damageBoosted).toBeGreaterThan(on.numbers.damage.enhanced);
     // a build without Rage keeps the client's rule: the Might group counts
     const none = makeBuild(gd, 'Class_Brute', 'Brute_Melee.Super_Strength', 'Brute_Defense.Fiery_Aura');
     put(gd, none, 0, KO);

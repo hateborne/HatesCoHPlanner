@@ -6,7 +6,7 @@ import type { FinderStatistics } from '../src/data/finderstatistics.ts';
 import { truncateAbove } from '../src/engine/actions.ts';
 import { newBuild, type Build, type Slot } from '../src/engine/build.ts';
 import { setRarity } from '../src/engine/enhance.ts';
-import { pieceKind } from '../src/engine/finder/candidates.ts';
+import { boostKind } from '../src/engine/finder/candidates.ts';
 import { DEFENSE_SOFT_CAP, FinderBase } from '../src/engine/finder/core.ts';
 import { buildDiff } from '../src/engine/finder/diff.ts';
 import { BASELINE, groupFor, LOSS_WEIGHT, MAIN_WEIGHT, weightsFor } from '../src/engine/finder/goals.ts';
@@ -73,12 +73,12 @@ function brute(): Build {
     secondary: sid(gd, 'Brute_Defense.Fiery_Aura'),
     pickCount: gd.core.schedule.power.length,
   });
-  const put = (i: number, name: string, pieces: string[]) => {
+  const put = (i: number, name: string, boostNames: string[]) => {
     const level = gd.core.schedule.power[i]!;
     build.picks[i] = {
       power: pid(gd, name),
       level,
-      slots: pieces.map((p): Slot => ({ level, enh: { boost: boost(p), ioLevel: 49 } })),
+      slots: boostNames.map((p): Slot => ({ level, enh: { boost: boost(p), ioLevel: 49 } })),
     };
   };
   put(0, 'Brute_Melee.Radiation_Melee.Contaminated_Strike', [
@@ -146,7 +146,7 @@ describe('finder: what a power is for', () => {
   });
 
   it("tells a unique piece's global and a proc from a plain piece", () => {
-    const kind = (short: string) => pieceKind(gd, gd.power(boost(short)));
+    const kind = (short: string) => boostKind(gd, gd.power(boost(short)));
     expect(kind('Crafted_Luck_of_the_Gambler_F')).toBe('global'); // +7.5% recharge, named by its set's global entry
     expect(kind('Crafted_Miracle_F')).toBe('global'); // +recovery, an effect of its own
     expect(kind('Crafted_Gladiators_Javelin_F')).toBe('proc');
@@ -163,11 +163,11 @@ describe('finder: what a power is for', () => {
     const bare = slottedNumbers(gd, at, flames, [], 49, 0);
     const slotted = slottedNumbers(gd, at, flames, slots, 49, 0.5);
     expect(bare.heal.base).toBeGreaterThan(0);
-    expect(bare.heal.enh).toBe(bare.heal.base);
-    expect(slotted.heal.enh).toBeGreaterThan(slotted.heal.base);
-    expect(slotted.recharge.enh).toBeLessThan(slotted.recharge.base);
+    expect(bare.heal.enhanced).toBe(bare.heal.base);
+    expect(slotted.heal.enhanced).toBeGreaterThan(slotted.heal.base);
+    expect(slotted.recharge.enhanced).toBeLessThan(slotted.recharge.base);
     // the build's global recharge adds to the slotted recharge
-    expect(slotted.rechargeGlobal).toBeLessThan(slotted.recharge.enh);
+    expect(slotted.rechargeGlobal).toBeLessThan(slotted.recharge.enhanced);
     // the damage number is the one the "Average Damage" row prints
     const strike = powerNamed('Brute_Melee.Radiation_Melee.Contaminated_Strike');
     const info = powerInfo(gd, at, strike, 49, null);
@@ -301,7 +301,7 @@ describe('finder: search', () => {
     for (const s of anywhere) expect(new Map(s.lines).get('rech') ?? 0).toBeGreaterThan(0);
     const gambler = anywhere.find((s) => setOf(s).n === 'Luck_of_the_Gambler' && s.count === 1)!;
     expect(gd.power(gambler.power).n).toBe('Pool.Fighting.Weave');
-    expect(gambler.pieces.map((p) => gd.power(p.enh.boost).n)).toEqual([
+    expect(gambler.boosts.map((p) => gd.power(p.enh.boost).n)).toEqual([
       'Boosts.Crafted_Luck_of_the_Gambler_F.Crafted_Luck_of_the_Gambler_F',
     ]);
   });
@@ -316,12 +316,13 @@ describe('finder: search', () => {
   it('places crafted pieces at the highest level that works, or attuned ones when asked', () => {
     const build = corruptor();
     for (const s of findSwaps({ gd, buildStatistics, build, query: query({}) }).swaps) {
-      for (const p of s.pieces) expect(p.enh.ioLevel).toBe(Math.min(setOf(s).maxL - 1, 49 + 3));
+      for (const swapBoost of s.boosts) expect(swapBoost.enh.ioLevel).toBe(Math.min(setOf(s).maxL - 1, 49 + 3));
     }
     const attuned = findSwaps({ gd, buildStatistics, build, query: query({ attuned: true }) }).swaps;
     expect(attuned.length).toBeGreaterThan(0);
     for (const s of attuned)
-      for (const p of s.pieces) expect(gd.power(p.enh.boost).bup, gd.power(p.enh.boost).n).toBeTruthy();
+      for (const swapBoost of s.boosts)
+        expect(gd.power(swapBoost.enh.boost).bup, gd.power(swapBoost.enh.boost).n).toBeTruthy();
   });
 
   it('offers a level 35 build sets it can use: pieces up to level 38, no level 50 sets', () => {
@@ -333,7 +334,7 @@ describe('finder: search', () => {
     for (const [i, s] of found.entries()) {
       expect(setRarity(setOf(s))?.kind).not.toBe('veryRare');
       expect(setOf(s).n.startsWith('Superior_')).toBe(false);
-      for (const p of s.pieces) expect(p.enh.ioLevel ?? 0).toBeLessThanOrEqual(37); // 0-based: level 38
+      for (const swapBoost of s.boosts) expect(swapBoost.enh.ioLevel ?? 0).toBeLessThanOrEqual(37); // 0-based: level 38
       // the rule check is slow: every tenth swap
       if (i % 10 === 0) expectNoNewIssue(issues, rules.reslotted(applySwap(build, s)));
     }
@@ -567,9 +568,9 @@ describe('finder: review fixes', () => {
     }).swaps.filter((x) => x.key === 'pick:4' && x.set === set);
     expect(found.length).toBe(1);
     // the count is what the build holds at its stop level: piece A and the new ones, not piece B
-    expect(found[0]!.count).toBe(1 + found[0]!.pieces.length);
-    expect(found[0]!.pieces.some((p) => p.enh.boost === boost('Crafted_Miracle_B'))).toBe(false);
-    expect(found[0]!.pieces.every((p) => p.slot !== 3)).toBe(true);
+    expect(found[0]!.count).toBe(1 + found[0]!.boosts.length);
+    expect(found[0]!.boosts.some((p) => p.enh.boost === boost('Crafted_Miracle_B'))).toBe(false);
+    expect(found[0]!.boosts.every((p) => p.slot !== 3)).toBe(true);
   });
 });
 
@@ -591,7 +592,7 @@ describe('finder: kept swaps', () => {
     const after = applySwaps(build, kept);
     expect(build).toEqual(copy);
     const entry = new BuildRules(gd, after).entries().find((e) => e.key === first.key)!;
-    for (const p of again.pieces) expect(entry.slots[p.slot]!.enh).toEqual(p.enh);
+    for (const swapBoost of again.boosts) expect(entry.slots[swapBoost.slot]!.enh).toEqual(swapBoost.enh);
   });
 
   it('offers a power with a kept swap a replacement worked out from its own slots', () => {
@@ -658,7 +659,7 @@ describe('finder: swaps together', () => {
         freeLevel: entry.level,
         set,
         count: 1,
-        pieces: [{ slot: 0, enh: { boost: boost('Crafted_Steadfast_Protection_B'), ioLevel: 29 } }],
+        boosts: [{ slot: 0, enh: { boost: boost('Crafted_Steadfast_Protection_B'), ioLevel: 29 } }],
         before: slotIds(entry.slots),
       };
     };
@@ -685,7 +686,7 @@ describe('finder: gains and losses', () => {
       freeLevel: flames.level,
       set: gd.boostSets.find((s) => s.n === 'Miracle')!.id,
       count: 4,
-      pieces: ['A', 'B', 'C', 'D'].map((l, slot) => ({
+      boosts: ['A', 'B', 'C', 'D'].map((l, slot) => ({
         slot,
         enh: { boost: boost(`Crafted_Miracle_${l}`), ioLevel: 39 },
       })),

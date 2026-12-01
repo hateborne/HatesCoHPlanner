@@ -3,42 +3,42 @@ import { IMPORT_LIMITS } from './limits.ts';
 
 export class ByteWriter {
   private buf = new Uint8Array(1024);
-  private n = 0;
+  private offset = 0;
 
   private grow(k: number): void {
-    if (this.n + k <= this.buf.length) return;
-    const nb = new Uint8Array(Math.max(this.buf.length * 2, this.n + k));
+    if (this.offset + k <= this.buf.length) return;
+    const nb = new Uint8Array(Math.max(this.buf.length * 2, this.offset + k));
     nb.set(this.buf);
     this.buf = nb;
   }
-  u8(v: number): void {
+  u8(value: number): void {
     this.grow(1);
-    this.buf[this.n++] = v & 0xff;
+    this.buf[this.offset++] = value & 0xff;
   }
-  i8(v: number): void {
-    this.u8(v < 0 ? v + 256 : v);
+  i8(value: number): void {
+    this.u8(value < 0 ? value + 256 : value);
   }
-  bool(v: boolean): void {
-    this.u8(v ? 1 : 0);
+  bool(value: boolean): void {
+    this.u8(value ? 1 : 0);
   }
-  i32(v: number): void {
+  i32(value: number): void {
     this.grow(4);
-    new DataView(this.buf.buffer).setInt32(this.n, v, true);
-    this.n += 4;
+    new DataView(this.buf.buffer).setInt32(this.offset, value, true);
+    this.offset += 4;
   }
-  f32(v: number): void {
+  f32(value: number): void {
     this.grow(4);
-    new DataView(this.buf.buffer).setFloat32(this.n, v, true);
-    this.n += 4;
+    new DataView(this.buf.buffer).setFloat32(this.offset, value, true);
+    this.offset += 4;
   }
   bytes(b: Uint8Array): void {
     this.grow(b.length);
-    this.buf.set(b, this.n);
-    this.n += b.length;
+    this.buf.set(b, this.offset);
+    this.offset += b.length;
   }
   /** Unsigned LEB128 (also .NET's 7-bit encoded int). */
-  varint(v: number): void {
-    let x = v >>> 0;
+  varint(value: number): void {
+    let x = value >>> 0;
     while (x >= 0x80) {
       this.u8((x & 0x7f) | 0x80);
       x >>>= 7;
@@ -52,7 +52,7 @@ export class ByteWriter {
     this.bytes(b);
   }
   done(): Uint8Array {
-    return this.buf.slice(0, this.n);
+    return this.buf.slice(0, this.offset);
   }
 }
 
@@ -65,57 +65,57 @@ export class EndOfData extends Error {
 }
 
 export class ByteReader {
-  private n = 0;
+  private offset = 0;
   private dv: DataView;
   constructor(private buf: Uint8Array) {
     this.dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   }
   get pos(): number {
-    return this.n;
+    return this.offset;
   }
   get left(): number {
-    return this.buf.length - this.n;
+    return this.buf.length - this.offset;
   }
   u8(): number {
-    if (this.n >= this.buf.length) throw new EndOfData();
-    return this.buf[this.n++]!;
+    if (this.offset >= this.buf.length) throw new EndOfData();
+    return this.buf[this.offset++]!;
   }
   i8(): number {
-    const v = this.u8();
-    return v > 127 ? v - 256 : v;
+    const value = this.u8();
+    return value > 127 ? value - 256 : value;
   }
   bool(): boolean {
     return this.u8() !== 0;
   }
   /** @raise EndOfData when fewer than `k` bytes are left. */
   private need(k: number): void {
-    if (k < 0 || this.n + k > this.buf.length) throw new EndOfData();
+    if (k < 0 || this.offset + k > this.buf.length) throw new EndOfData();
   }
   i32(): number {
     this.need(4);
-    const v = this.dv.getInt32(this.n, true);
-    this.n += 4;
-    return v;
+    const value = this.dv.getInt32(this.offset, true);
+    this.offset += 4;
+    return value;
   }
   f32(): number {
     this.need(4);
-    const v = this.dv.getFloat32(this.n, true);
-    this.n += 4;
-    return v;
+    const value = this.dv.getFloat32(this.offset, true);
+    this.offset += 4;
+    return value;
   }
   bytes(k: number): Uint8Array {
     this.need(k);
-    const b = this.buf.slice(this.n, this.n + k);
-    this.n += k;
+    const b = this.buf.slice(this.offset, this.offset + k);
+    this.offset += k;
     return b;
   }
   varint(): number {
-    let v = 0;
+    let value = 0;
     let shift = 0;
     for (;;) {
       const b = this.u8();
-      v |= (b & 0x7f) << shift;
-      if (!(b & 0x80)) return v >>> 0;
+      value |= (b & 0x7f) << shift;
+      if (!(b & 0x80)) return value >>> 0;
       shift += 7;
     }
   }

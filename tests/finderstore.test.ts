@@ -76,7 +76,7 @@ beforeEach(async () => {
   noRecipes = false;
   vi.stubGlobal('localStorage', {
     getItem: (k: string) => stored.get(k) ?? null,
-    setItem: (k: string, v: string) => void stored.set(k, v),
+    setItem: (k: string, value: string) => void stored.set(k, value),
     removeItem: (k: string) => void stored.delete(k),
   });
   vi.stubGlobal('location', { origin: 'https://example.test', pathname: '/', search: '', hash: '' });
@@ -303,7 +303,7 @@ describe('finder store', () => {
     const build = useStore.getState().build!;
     const rules = new BuildRules(gd, build);
     const bite = gd.boostSets.find((s) => s.n === 'Winters_Bite')!.id;
-    const piece = pid(gd, 'Boosts.Attuned_Winters_Bite_A.Attuned_Winters_Bite_A');
+    const boostId = pid(gd, 'Boosts.Attuned_Winters_Bite_A.Attuned_Winters_Bite_A');
     const into = (name: string): RankedSwap => {
       const entry = rules.entries().find((x) => x.power.n === name)!;
       return {
@@ -312,7 +312,7 @@ describe('finder store', () => {
         freeLevel: entry.level,
         set: bite,
         count: 1,
-        pieces: [{ slot: 0, enh: { boost: piece } }],
+        boosts: [{ slot: 0, enh: { boost: boostId } }],
         before: slotIds(entry.slots),
         score: 0,
         lines: [],
@@ -353,7 +353,7 @@ describe('finder store', () => {
     expect(link.startsWith(`https://example.test${import.meta.env.BASE_URL}`)).toBe(true);
     const opened = await decodeShare(link.split('#b=')[1]!);
     const entry = new BuildRules(gd, opened).entries().find((e) => e.key === first.key)!;
-    for (const p of first.pieces) expect(entry.slots[p.slot]!.enh?.boost).toBe(p.enh.boost);
+    for (const swapBoost of first.boosts) expect(entry.slots[swapBoost.slot]!.enh?.boost).toBe(swapBoost.enh.boost);
     expect(opened.name).toBe(build.name);
     // letting it go empties the list and the link
     useFinder.getState().drop(first.key);
@@ -414,12 +414,12 @@ describe('finder store: shopping list', () => {
 
   it("shows the kept swaps' pieces, and keeps them in the browser only once the swaps are applied", async () => {
     const first = await kept();
-    const pieces = swapItems([first]);
-    expect(pieces.length).toBeGreaterThan(0);
-    expect(shopItems(useFinder.getState())).toEqual(pieces);
+    const items = swapItems([first]);
+    expect(items.length).toBeGreaterThan(0);
+    expect(shopItems(useFinder.getState())).toEqual(items);
     // marking a piece of a kept swap as owned is remembered, not stored
     useFinder.getState().setOwned([0], /*owned=*/ true);
-    expect(shopItems(useFinder.getState())[0]).toEqual({ ...pieces[0]!, owned: true });
+    expect(shopItems(useFinder.getState())[0]).toEqual({ ...items[0]!, owned: true });
     expect(stored.has(SHOPPING_KEY)).toBe(false);
     // letting the swap go takes its pieces off the list
     useFinder.getState().drop(first.key);
@@ -431,7 +431,7 @@ describe('finder store: shopping list', () => {
     useFinder.getState().setOwned([0], /*owned=*/ true);
     await useFinder.getState().apply();
     // applied: the pieces are the browser's now, with the mark, and the list still shows them
-    const saved = pieces.map((p, i) => ({ ...p, owned: i === 0 }));
+    const saved = items.map((p, i) => ({ ...p, owned: i === 0 }));
     expect(readShopping('homecoming')).toEqual(saved);
     expect(useFinder.getState()).toMatchObject({ kept: [], shop: saved, shopOwned: {}, settled: [] });
     expect(shopItems(useFinder.getState())).toEqual(saved);
@@ -443,17 +443,17 @@ describe('finder store: shopping list', () => {
     ];
     writeShopping('homecoming', before);
     const first = await kept();
-    const pieces = swapItems([first]);
+    const items = swapItems([first]);
     // the changed build is opened in a new tab (twice), then applied here: its pieces go on once
     useFinder.getState().openedNewBuild();
-    expect(readShopping('homecoming')).toEqual([...before, ...pieces]);
-    expect(shopItems(useFinder.getState())).toEqual([...before, ...pieces]);
+    expect(readShopping('homecoming')).toEqual([...before, ...items]);
+    expect(shopItems(useFinder.getState())).toEqual([...before, ...items]);
     useFinder.getState().openedNewBuild();
     await useFinder.getState().apply();
-    expect(readShopping('homecoming')).toEqual([...before, ...pieces]);
+    expect(readShopping('homecoming')).toEqual([...before, ...items]);
     // a build edited without applying leaves the list as it is
     useStore.getState().setBuild({ ...useStore.getState().build!, name: 'Edited' });
-    expect(readShopping('homecoming')).toEqual([...before, ...pieces]);
+    expect(readShopping('homecoming')).toEqual([...before, ...items]);
   });
 
   it('declined: nothing is applied and nothing is kept in the browser', async () => {
@@ -578,15 +578,15 @@ describe('finder store: shopping list', () => {
 
   it('after a clear, shows the kept swaps as not on the list yet, a swap opened as a new build included', async () => {
     const first = await kept();
-    const pieces = swapItems([first]);
+    const items = swapItems([first]);
     useFinder.getState().openedNewBuild();
-    expect(readShopping('homecoming')).toEqual(pieces);
+    expect(readShopping('homecoming')).toEqual(items);
     await useFinder.getState().clearShopping();
     expect(readShopping('homecoming')).toEqual([]);
     // as the question said: the kept swap's pieces stay on the list shown
-    expect(shopItems(useFinder.getState())).toEqual(pieces);
+    expect(shopItems(useFinder.getState())).toEqual(items);
     await useFinder.getState().apply();
-    expect(readShopping('homecoming')).toEqual(pieces);
+    expect(readShopping('homecoming')).toEqual(items);
   });
 
   it('says so when the browser will not store the list, and keeps it for as long as the tab lives', async () => {
@@ -611,7 +611,7 @@ describe('finder store: shopping list', () => {
     // once the browser stores it again, the stored list is the one that counts
     vi.stubGlobal('localStorage', {
       getItem: (k: string) => stored.get(k) ?? null,
-      setItem: (k: string, v: string) => void stored.set(k, v),
+      setItem: (k: string, value: string) => void stored.set(k, value),
       removeItem: (k: string) => void stored.delete(k),
     });
     useFinder.getState().setOwned([0], /*owned=*/ true);

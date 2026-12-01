@@ -71,7 +71,7 @@ describe('decompression has a ceiling', () => {
 
   it('refuses counts no build has, even in a small link', async () => {
     const w = new ByteWriter();
-    for (const v of [1, 0, 0, 0, 0, 0, 0, 0]) w.u8(v);
+    for (const byte of [1, 0, 0, 0, 0, 0, 0, 0]) w.u8(byte);
     w.varint(100_000); // picks
     await problem(decodeShare(toBase64Url(deflateSync(w.done()))));
   });

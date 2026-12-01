@@ -19,7 +19,7 @@ import { rarityStyle } from '../components/PowerTip.tsx';
 import { listenCopy } from '../copyenh.ts';
 import { useHover } from '../hover.ts';
 import { icon, type Skin } from '../skin/skin.ts';
-import { EnhIcon } from './EnhancementPicker.tsx';
+import { BoostIcon } from './EnhancementPicker.tsx';
 
 const TEXT = '#cfe8ff';
 const MUTED = '#8fa1b8';
@@ -130,7 +130,7 @@ function SetBar({
   width: number;
 }) {
   const setOwned = useFinder((s) => s.setOwned);
-  const all = group.pieces.every((p) => p.item.owned);
+  const all = group.boosts.every((p) => p.item.owned);
   const scale = phone ? 1.3 : 1.2;
   const barH = Math.round(38 * scale) + 10;
   const ring = phone ? 50 : 46;
@@ -140,7 +140,7 @@ function SetBar({
   const ringsX = phone ? 4 : barX + barW + 26;
   const ringsY = phone ? barH : (barH - step) / 2;
   const perRow = Math.max(1, Math.floor((width - ringsX) / step));
-  const rows = Math.ceil(group.pieces.length / perRow);
+  const rows = Math.ceil(group.boosts.length / perRow);
   const height = (phone ? barH + rows * step : Math.max(barH, ringsY + rows * step)) + 8;
   return (
     <div data-testid={`shop:set:${group.set.id}`} style={{ position: 'relative', height }}>
@@ -157,39 +157,48 @@ function SetBar({
         title={all ? 'You have all of these: click to mark them as still needed' : 'Click to mark every piece as owned'}
         onClick={() =>
           setOwned(
-            group.pieces.map((p) => p.index),
+            group.boosts.map((p) => p.index),
             /*owned=*/ !all,
           )
         }
       />
-      {group.pieces.map((p, i) => (
+      {group.boosts.map((shopBoost, i) => (
         // a box of no size around the ring, to grey out an owned piece without moving it
         <div
-          key={p.index}
+          key={shopBoost.index}
           className="abs"
           style={{
             left: 0,
             top: 0,
             width: 0,
             height: 0,
-            opacity: p.item.owned ? 0.35 : 1,
-            filter: p.item.owned ? 'grayscale(1)' : undefined,
+            opacity: shopBoost.item.owned ? 0.35 : 1,
+            filter: shopBoost.item.owned ? 'grayscale(1)' : undefined,
           }}
         >
           <SlotRing
-            testId={`shop:piece:${p.index}`}
+            testId={`shop:boost:${shopBoost.index}`}
             skin={skin}
             x={ringsX + (i % perRow) * step + step / 2}
             y={ringsY + Math.floor(i / perRow) * step + step / 2}
             size={ring}
-            enhIcon={icon('enh', p.boost.icon)}
-            frames={p.boost.bf}
-            pog={boostPog(gd, p.boost)}
-            level={enhLevelLabel(gd, p.boost, { boost: p.boost.id, ioLevel: p.item.level ?? undefined }, LAST_LEVEL)}
-            title={`${p.boost.dn}${p.item.owned ? ' (owned: click to mark it as still needed)' : ' (click to mark it as owned)'}`}
+            enhIcon={icon('enh', shopBoost.boost.icon)}
+            frames={shopBoost.boost.bf}
+            pog={boostPog(gd, shopBoost.boost)}
+            level={enhLevelLabel(
+              gd,
+              shopBoost.boost,
+              { boost: shopBoost.boost.id, ioLevel: shopBoost.item.level ?? undefined },
+              LAST_LEVEL,
+            )}
+            title={`${shopBoost.boost.dn}${shopBoost.item.owned ? ' (owned: click to mark it as still needed)' : ' (click to mark it as owned)'}`}
             // phones have no hover and no copy keys
-            onHover={phone ? undefined : (on) => hoverShop(on ? { boost: p.boost.id, level: p.item.level } : null)}
-            onClick={() => setOwned([p.index], /*owned=*/ !p.item.owned)}
+            onHover={
+              phone
+                ? undefined
+                : (on) => hoverShop(on ? { boost: shopBoost.boost.id, level: shopBoost.item.level } : null)
+            }
+            onClick={() => setOwned([shopBoost.index], /*owned=*/ !shopBoost.item.owned)}
           />
         </div>
       ))}
@@ -290,7 +299,7 @@ function NeedRow({ gd, row, phone, recipe }: { gd: GameData; row: ShopRow; phone
         {row.boost && recipe ? (
           <img src={icon('enh', row.boost.icon)} width={size} height={size} alt="" />
         ) : row.boost ? (
-          <EnhIcon gd={gd} boost={row.boost} size={size} />
+          <BoostIcon gd={gd} boost={row.boost} size={size} />
         ) : row.icon ? (
           <img src={icon('salvage', row.icon)} width={size} height={size} alt="" />
         ) : null}

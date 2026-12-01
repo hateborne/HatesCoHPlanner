@@ -211,7 +211,7 @@ export class Scorer {
       if (!moved || typical <= 0) continue;
       const before = base.value(lineKey);
       const after = before + moved;
-      const held = (v: number) => Math.min(Math.max(v, 0), typical);
+      const held = (value: number) => Math.min(Math.max(value, 0), typical);
       score += (NEED_WEIGHT * (held(after) - held(before))) / typical;
       if (after < before && after < typical) needs.push({ lineKey, before, after, typical });
     }

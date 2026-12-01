@@ -104,8 +104,8 @@ export function CheckBar(props: CheckBarProps) {
   // bulb; everything else is placed relative to its snapped corner.
   const boxLeft = snap(x - 22 * s);
   const boxTop = snap(y - 19 * s);
-  const rx = (v: number) => snap(v) - boxLeft;
-  const ry = (v: number) => snap(v) - boxTop;
+  const rx = (value: number) => snap(value) - boxLeft;
+  const ry = (value: number) => snap(value) - boxTop;
 
   // shared snapped column edges: [left end, end of the left cap, start of the right cap, right end]
   const capW = noBox ? 20 * s : 0;
@@ -189,53 +189,53 @@ export function CheckBar(props: CheckBarProps) {
   }
 
   // a meat group (base, highlight, shadow, Praetorian underlight) between two snapped columns
-  const meat = (piece: 'l' | 'mid' | 'r', l: number, r: number) => {
-    const h = piece === 'mid' ? 32 * s : 24 * s;
+  const meat = (part: 'l' | 'mid' | 'r', l: number, r: number) => {
+    const h = part === 'mid' ? 32 * s : 24 * s;
     // phones: the end caps' meat runs to its box's top and bottom edge, which the browser draws
     // part see-through, leaving a black sliver under the frame's border where a cap begins; there
     // the cap meat grows two device px each way, under the frame's border
-    const grow = phone && piece !== 'mid' ? 2 * getDevPx() : 0;
+    const grow = phone && part !== 'mid' ? 2 * getDevPx() : 0;
     const t = ry(y - h / 2) - grow;
     const hh = ry(y + h / 2) - ry(y - h / 2) + 2 * grow;
-    const pieceW = r - l;
-    if (pieceW <= 0) return null;
-    const uT = piece === 'mid' ? ry(y - 12 * s) - t : 0;
-    const uH = piece === 'mid' ? ry(y + 12 * s) - ry(y - 12 * s) : hh;
+    const partW = r - l;
+    if (partW <= 0) return null;
+    const uT = part === 'mid' ? ry(y - 12 * s) - t : 0;
+    const uH = part === 'mid' ? ry(y + 12 * s) - ry(y - 12 * s) : hh;
     return (
-      <div className="layer" style={{ left: l, top: t, width: pieceW, height: hh, zIndex: 0, isolation: 'isolate' }}>
+      <div className="layer" style={{ left: l, top: t, width: partW, height: hh, zIndex: 0, isolation: 'isolate' }}>
         <Sprite
-          source={ui(`${directory}/checkbar_meat_base_${piece}`, skin)}
+          source={ui(`${directory}/checkbar_meat_base_${part}`, skin)}
           x={0}
           y={0}
-          w={pieceW}
+          w={partW}
           h={hh}
           z={0}
           tint={base}
         />
         <Sprite
-          source={ui(`${directory}/checkbar_meat_highlight_${piece}`, skin)}
+          source={ui(`${directory}/checkbar_meat_highlight_${part}`, skin)}
           x={0}
           y={0}
-          w={pieceW}
+          w={partW}
           h={hh}
           z={1}
           tint={colors.highlight}
         />
         <Sprite
-          source={ui(`${directory}/checkbar_meat_shadow_${piece}`, skin)}
+          source={ui(`${directory}/checkbar_meat_shadow_${part}`, skin)}
           x={0}
           y={0}
-          w={pieceW}
+          w={partW}
           h={hh}
           z={2}
           tint={CLR_SHADOW}
         />
         {under ? (
           <Sprite
-            source={ui(`${directory}/checkbar_meat_base_underlight_${piece}`, skin)}
+            source={ui(`${directory}/checkbar_meat_base_underlight_${part}`, skin)}
             x={0}
             y={uT}
-            w={pieceW}
+            w={partW}
             h={uH}
             z={3}
           />

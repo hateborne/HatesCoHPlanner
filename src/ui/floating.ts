@@ -202,7 +202,7 @@ export function placePopOut(
   h: number,
   top: number,
 ): StageRect {
-  const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+  const clamp = (value: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, value));
   const x = row ? row.x - w - POP_GAP : (stage.w - w) / 2;
   const y = row ? row.y + row.h / 2 - h / 2 : top;
   return { x: clamp(x, 8, stage.w - w - 8), y: clamp(y, top, stage.h - BOTTOM_BAR - h), w, h };

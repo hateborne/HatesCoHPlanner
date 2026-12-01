@@ -33,7 +33,7 @@ export function Segs({ segs }: { segs: readonly Seg[] }) {
 const BONUS_COLOR = '#58e849';
 
 /** @return A bonus as the picker writes enhancement strength: "58.74%". */
-const bonusText = (v: number): string => `${(v * 100).toFixed(2)}%`;
+const bonusText = (value: number): string => `${(value * 100).toFixed(2)}%`;
 
 /**
  * A "Label: value" table (the stats and target blocks).

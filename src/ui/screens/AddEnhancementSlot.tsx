@@ -661,7 +661,7 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
         {...box}
       />
     ) : (
-      <SlotsAvailable n={remaining} {...box} />
+      <SlotsAvailable count={remaining} {...box} />
     );
   const finishText = respec && level.mode === 'wizard' ? 'Next' : 'Finish';
   // a swap's freed slots: Cancel undoes the swap already confirmed

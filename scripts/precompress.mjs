@@ -98,7 +98,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exit(1);
   }
   const formats = named.length ? named : FORMATS;
-  const mb = (n) => (n / 1048576).toFixed(2);
+  const mb = (byteCount) => (byteCount / 1048576).toFixed(2);
   precompress(directory, formats).then(
     (t) =>
       console.log(

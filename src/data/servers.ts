@@ -23,7 +23,7 @@ export interface GameServer {
   versionPrefix?: string;
   // how far an IO or set piece's level may be above the character's and still work; omitted: the
   // boost effect table's length - 1 (3, Homecoming's client)
-  ioLevelsAbove?: number;
+  enhLevelsAbove?: number;
   // its client's power info lists PvP-only effect groups too (it tests no group flags:
   // Thunderspy.exe power_AddEffects 0x1404da680); the version's info file carries those groups
   infoPvp?: 'listed';
@@ -81,7 +81,7 @@ export const SERVERS: readonly GameServer[] = [
     logo: 'servers/thunderspy.webp',
     buildSave: false,
     versionPrefix: 'ts',
-    ioLevelsAbove: 0,
+    enhLevelsAbove: 0,
     tagModes: 'ownTag',
     infoRequires: 'ownGroup',
     infoPvp: 'listed',

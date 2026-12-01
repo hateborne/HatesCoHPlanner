@@ -43,8 +43,8 @@ function ghsaOf(url) {
 export function sortAdvisories(report, allowed = ALLOWED) {
   const ids = new Set(allowed.map((a) => a.id));
   const seen = new Map();
-  for (const v of Object.values(report?.vulnerabilities ?? {})) {
-    for (const via of v.via ?? []) {
+  for (const vulnerability of Object.values(report?.vulnerabilities ?? {})) {
+    for (const via of vulnerability.via ?? []) {
       // a string names another vulnerable package; its own entry carries the advisory
       if (typeof via !== 'object' || !FAILING.has(via.severity)) continue;
       const id = ghsaOf(via.url) ?? `${via.source}`;

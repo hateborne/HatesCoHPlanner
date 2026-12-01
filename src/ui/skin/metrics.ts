@@ -20,11 +20,11 @@ export const REF_SCREEN_SCALE = 2160 / 768;
 export const TOP_LABEL_RIGHT = 1930;
 
 /** Virtual-x to stage px. */
-export const vx = (v: number) => v * SX;
+export const vx = (value: number) => value * SX;
 /** Virtual-y to stage px. */
-export const vy = (v: number) => v * SY;
+export const vy = (value: number) => value * SY;
 /** Uniform sprite/text size: virtual px x s. */
-export const vs = (v: number) => v * S;
+export const vs = (value: number) => value * S;
 
 /** A client font context (sprite_font.c loadFonts). */
 export interface GameFont {
@@ -66,8 +66,8 @@ let canvas2d: CanvasRenderingContext2D | null = null;
 // text offsets are native screen pixels, so they shrink in stage units as the stage is scaled up.
 let devPx = 1;
 /** Set by Stage whenever the stage scale or devicePixelRatio changes. */
-export function setDevPx(v: number): void {
-  devPx = v > 0 && Number.isFinite(v) ? v : 1;
+export function setDevPx(value: number): void {
+  devPx = value > 0 && Number.isFinite(value) ? value : 1;
 }
 /** @return Stage px per device pixel. */
 export function getDevPx(): number {
@@ -80,11 +80,11 @@ export function getDevPx(): number {
  * Piece edges snapped this way tile like the client's quads: two pieces that meet on the same
  * snapped edge cover each pixel exactly once instead of both anti-aliasing it.
  *
- * @param v Stage px.
+ * @param value Stage px.
  * @return Stage px on a device-pixel boundary.
  */
-export function snap(v: number): number {
-  return Math.round(v / devPx) * devPx;
+export function snap(value: number): number {
+  return Math.round(value / devPx) * devPx;
 }
 
 /**

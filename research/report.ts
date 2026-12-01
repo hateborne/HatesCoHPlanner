@@ -69,15 +69,15 @@ const FAMILY: Record<string, string> = {
 
 export { lineLabel };
 
-const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
-const formatNumber = (v: number) => (Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2));
+const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
+const formatNumber = (value: number) => (Math.abs(value) >= 10 ? value.toFixed(1) : value.toFixed(2));
 
 // stats the totals keep as plain amounts (hit points, endurance points, protection magnitude, feet)
 const PLAIN = new Set(['hp', 'endmax', 'absorb', 'stealth', 'enduse']);
 
 /** @return A stat's value as the totals show it: a plain amount, or a percentage. */
-function amount(key: string, v: number): string {
-  return PLAIN.has(key) || family(key) === 'mezprot' ? formatNumber(v) : pct(v);
+function amount(key: string, value: number): string {
+  return PLAIN.has(key) || family(key) === 'mezprot' ? formatNumber(value) : pct(value);
 }
 
 /** @return A markdown table. */
@@ -316,19 +316,19 @@ export function reportText(gd: GameData, run: Run): string {
       Object.entries(run.buildStatistics.pieces)
         .sort((a, b) => b[1] - a[1])
         .slice(0, 30)
-        .map(([n, v]) => [gd.powerByName.get(n.toLowerCase())?.dn ?? n, pct(v)]),
+        .map(([n, value]) => [gd.powerByName.get(n.toLowerCase())?.dn ?? n, pct(value)]),
     ),
   );
 
   out.push('## Slotting habits\n');
   const sum = (f: (x: BuildFacts) => number) => run.facts.reduce((a, x) => a + f(x), 0);
   const filled = sum((f) => f.filled);
-  const setPieces = sum((f) => f.attuned + f.crafted);
+  const boostSetBoostCount = sum((f) => f.attuned + f.crafted);
   const kinds = new Map<string, number>();
   const levels = new Map<string, number>();
   for (const f of run.facts) {
-    for (const [k, v] of Object.entries(f.kinds)) kinds.set(k, (kinds.get(k) ?? 0) + (v ?? 0));
-    for (const [l, v] of Object.entries(f.ioLevels)) levels.set(l, (levels.get(l) ?? 0) + v);
+    for (const [k, value] of Object.entries(f.kinds)) kinds.set(k, (kinds.get(k) ?? 0) + (value ?? 0));
+    for (const [l, value] of Object.entries(f.enhLevelCounts)) levels.set(l, (levels.get(l) ?? 0) + value);
   }
   out.push(
     table(
@@ -336,7 +336,7 @@ export function reportText(gd: GameData, run: Run): string {
       [
         ['Slots per build (mean)', (sum((f) => f.slots) / run.facts.length).toFixed(1)],
         ['Slots left empty', pct(1 - filled / sum((f) => f.slots))],
-        ['Set pieces that are attuned', pct(sum((f) => f.attuned) / setPieces)],
+        ['Set pieces that are attuned', pct(sum((f) => f.attuned) / boostSetBoostCount)],
         ['Enhancements carrying boosters', pct(sum((f) => f.boosted) / filled)],
         ['Bonus copies lost to the rule of 5, per build (mean)', (sum((f) => f.over5) / run.facts.length).toFixed(2)],
         ['Builds slotting at least one proc', pct(run.facts.filter((f) => f.procs.length).length / run.facts.length)],
@@ -348,14 +348,14 @@ export function reportText(gd: GameData, run: Run): string {
   out.push(
     table(
       ['Family', 'Share'],
-      tallyRows(kinds).map(([k, v]) => [k, pct(v / filled)]),
+      tallyRows(kinds).map(([k, value]) => [k, pct(value / filled)]),
     ),
   );
   out.push('Crafted set pieces by level (the 8 most used):\n');
   out.push(
     table(
       ['Level', 'Share'],
-      tallyRows(levels, 8).map(([l, v]) => [l, pct(v / sum((f) => f.crafted))]),
+      tallyRows(levels, 8).map(([l, value]) => [l, pct(value / sum((f) => f.crafted))]),
     ),
   );
 

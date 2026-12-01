@@ -19,17 +19,17 @@ import {
   costOf,
   enhFor,
   mainOptions,
-  pieceFor,
-  pieceKind,
+  boostFor,
+  boostKind,
   setWanted,
   superiorOf,
   type MainOption,
-  type PieceKind,
+  type BoostKind,
 } from './candidates.ts';
 import { FinderBase, type EntryState } from './core.ts';
 import { setsOfPower } from './eligible.ts';
 import { weightsFor } from './goals.ts';
-import { applySwaps, isStale, slotIds, type Swap, type SwapPiece } from './pending.ts';
+import { applySwaps, isStale, slotIds, type Swap, type SwapBoost } from './pending.ts';
 import { depthRange, queryProblem, type FinderQuery } from './query.ts';
 import { needsFor, Scorer, type Scored } from './score.ts';
 import { warningsOf, type Warning } from './warnings.ts';
@@ -111,7 +111,7 @@ export function swapsLegal(
   const entries = new Map(r.entries().map((x) => [x.key, x]));
   return swaps.every((s) => {
     const entry = entries.get(s.key);
-    return !!entry && entry.power.id === s.power && s.pieces.every((p) => r.enhRefusal(entry, p.slot, p.enh) === null);
+    return !!entry && entry.power.id === s.power && s.boosts.every((p) => r.enhRefusal(entry, p.slot, p.enh) === null);
   });
 }
 
@@ -119,7 +119,7 @@ export function swapsLegal(
 interface Offer {
   letter: number; // the piece's index in its set
   enh: SlottedEnh; // how it goes in: its version and level
-  kind: PieceKind; // plain, a unique piece's global, or a proc
+  kind: BoostKind; // plain, a unique piece's global, or a proc
 }
 
 /** The best swap of one set into one power. */
@@ -127,7 +127,7 @@ interface Found {
   entry: BuildEntry; // the power
   set: BoostSet; // the set
   count: number; // pieces of the set the power holds afterwards
-  pieces: SwapPiece[]; // what goes where
+  boosts: SwapBoost[]; // what goes where
   displaced: Slot[]; // the slots it empties first, as they were
   before: (number | null)[]; // the power's slots as the swap found them
   scored: Scored; // its score and what that was made from
@@ -180,10 +180,10 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
   const [lo, hi] = depthRange(q.main?.depth);
   const attuned = !!q.attuned;
 
-  const kinds = new Map<number, PieceKind>();
-  const kindOf = (boost: Power): PieceKind => {
+  const kinds = new Map<number, BoostKind>();
+  const kindOf = (boost: Power): BoostKind => {
     let k = kinds.get(boost.id);
-    if (!k) kinds.set(boost.id, (k = pieceKind(gd, boost)));
+    if (!k) kinds.set(boost.id, (k = boostKind(gd, boost)));
     return k;
   };
   // what a swap pays for taking a slot's enhancement out, beyond what the totals lose
@@ -309,7 +309,7 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
     const tester = rulesFor(entry.key);
     const offers: Offer[] = [];
     for (let letter = 0; letter < set.slots.length; letter++) {
-      const boost = have.has(letter) ? undefined : pieceFor(gd, set, letter, attuned);
+      const boost = have.has(letter) ? undefined : boostFor(gd, set, letter, attuned);
       if (!boost || !canSlot(gd, entry.power, boost, originIndex)) continue;
       const enh = enhFor(gd, boost, base.last);
       // no slot is named: the piece may not already be in the power, nor a unique piece in the build
@@ -342,13 +342,13 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
         chosen = [single];
       }
       const slots = from.slice();
-      const pieces: SwapPiece[] = [];
+      const boosts: SwapBoost[] = [];
       const displaced: Slot[] = [];
       chosen.forEach((o, j) => {
         const i = free[j]!;
         if (from[i]!.enh) displaced.push(from[i]!);
         slots[i] = { level: from[i]!.level, enh: o.enh };
-        pieces.push({ slot: i, enh: o.enh });
+        boosts.push({ slot: i, enh: o.enh });
       });
       const scored = scorer.score(entry, now, base.state(entry, slots));
       if (q.main) {
@@ -362,7 +362,7 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
       const score = scored.score - displaced.reduce((n, s) => n + keepValue(s), 0) - COST_STEP * costOf(set);
       const asked = !!q.main || scored.asked > 1e-9;
       if (!best || (asked && !bestAsked) || (asked === bestAsked && score > best.score)) {
-        best = { entry, set, count, pieces, displaced, before: slotIds(from), scored, score };
+        best = { entry, set, count, boosts, displaced, before: slotIds(from), scored, score };
         bestAsked = asked;
       }
     }
@@ -376,8 +376,8 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
     (e) => e.level <= base.last && rules.slottable(e.power) && (!named || named.has(`${e.key}|${e.power.id}`)),
   );
   const found: Found[] = [];
-  for (let n = 0; n < entries.length; n++) {
-    const entry = entries[n]!;
+  for (let entryIndex = 0; entryIndex < entries.length; entryIndex++) {
+    const entry = entries[entryIndex]!;
     const from = keptKeys.has(entry.key) ? ownEntries.get(entry.key)!.slots : entry.slots;
     const usable = from.map((_, i) => i).filter((i) => from[i]!.level <= base.last);
     const sets = usable.length ? setsOfPower(gd, entry.power.id).filter(wanted) : [];
@@ -389,7 +389,7 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
         if (f) found.push(f);
       }
     }
-    yield (n + 1) / entries.length;
+    yield (entryIndex + 1) / entries.length;
   }
 
   found.sort(
@@ -414,7 +414,7 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
       freeLevel: f.entry.level,
       set: f.set.id,
       count: f.count,
-      pieces: f.pieces,
+      boosts: f.boosts,
       before: f.before,
     };
     if (!legal(swap)) continue;

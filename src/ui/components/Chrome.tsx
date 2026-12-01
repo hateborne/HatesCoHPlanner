@@ -302,7 +302,7 @@ function TitleField({
   color: string;
   edit: TitleEdit;
   draft: string;
-  setDraft: (v: string | null) => void;
+  setDraft: (value: string | null) => void;
 }) {
   const f = FONTS.title_18;
   const d = useStage().devPx;
@@ -745,9 +745,9 @@ export function MenuBar({
   // snapped columns: left, end of L meat, start of R meat, right; frames abut at L/R frame edges
   const left = snap(x - w / 2);
   const right = snap(x + w / 2);
-  const rx = (v: number) => snap(v) - left;
+  const rx = (value: number) => snap(value) - left;
   const top = snap(y - 15 * scale);
-  const ry = (v: number) => snap(v) - top;
+  const ry = (value: number) => snap(value) - top;
   const m0 = rx(x - w / 2 + 20 * scale);
   const m1 = rx(x + w / 2 - 20 * scale);
   const f0 = rx(x - w / 2 + 22 * scale);
@@ -782,17 +782,17 @@ export function MenuBar({
         />
       </div>
     ));
-  const meat = (piece: 'l' | 'mid' | 'r', l: number, r: number) => {
-    const h = piece === 'mid' ? 32 * scale : 24 * scale;
-    const grow = phone && piece !== 'mid' ? 2 * getDevPx() : 0;
+  const meat = (part: 'l' | 'mid' | 'r', l: number, r: number) => {
+    const h = part === 'mid' ? 32 * scale : 24 * scale;
+    const grow = phone && part !== 'mid' ? 2 * getDevPx() : 0;
     const t = ry(y - h / 2) - grow;
     const hh = ry(y + h / 2) - ry(y - h / 2) + 2 * grow;
-    const uT = piece === 'mid' ? ry(y - 12 * scale) - t : 0;
-    const uH = piece === 'mid' ? ry(y + 12 * scale) - ry(y - 12 * scale) : hh;
+    const uT = part === 'mid' ? ry(y - 12 * scale) - t : 0;
+    const uH = part === 'mid' ? ry(y + 12 * scale) - ry(y - 12 * scale) : hh;
     return (
       <div className="abs" style={{ left: l, top: t, width: r - l, height: hh, isolation: 'isolate' }}>
         <Sprite
-          source={ui(`${directory}/checkbar_meat_base_${piece}`, skin)}
+          source={ui(`${directory}/checkbar_meat_base_${part}`, skin)}
           x={0}
           y={0}
           w={r - l}
@@ -801,7 +801,7 @@ export function MenuBar({
           tint={base}
         />
         <Sprite
-          source={ui(`${directory}/checkbar_meat_highlight_${piece}`, skin)}
+          source={ui(`${directory}/checkbar_meat_highlight_${part}`, skin)}
           x={0}
           y={0}
           w={r - l}
@@ -810,7 +810,7 @@ export function MenuBar({
           tint={CLR_HIGH}
         />
         <Sprite
-          source={ui(`${directory}/checkbar_meat_shadow_${piece}`, skin)}
+          source={ui(`${directory}/checkbar_meat_shadow_${part}`, skin)}
           x={0}
           y={0}
           w={r - l}
@@ -820,7 +820,7 @@ export function MenuBar({
         />
         {under ? (
           <Sprite
-            source={ui(`${directory}/checkbar_meat_base_underlight_${piece}`, skin)}
+            source={ui(`${directory}/checkbar_meat_base_underlight_${part}`, skin)}
             x={0}
             y={uT}
             w={r - l}
@@ -949,7 +949,7 @@ export function InfoButton({
     ) * press;
   const directory = 'hud/common/select_buttons/genericbutton';
   const pressState = lit && down ? 'press' : 'rest';
-  const piece = (side: 'l' | 'mid' | 'r', px0: number, pw: number) => (
+  const part = (side: 'l' | 'mid' | 'r', px0: number, pw: number) => (
     <>
       <Sprite
         source={ui(`${directory}_${pressState}_${side}_dropshadow`, skin)}
@@ -1003,9 +1003,9 @@ export function InfoButton({
         zIndex: 12,
       }}
     >
-      {piece('l', 0, cap)}
-      {piece('mid', cap, Math.max(0, drawnW - 2 * cap))}
-      {piece('r', drawnW - cap, cap)}
+      {part('l', 0, cap)}
+      {part('mid', cap, Math.max(0, drawnW - 2 * cap))}
+      {part('r', drawnW - cap, cap)}
       <GameText
         font="game_12"
         scale={textScale}
@@ -1268,20 +1268,20 @@ export function FlatFrame({
 
 /** "Slots Available: N": game_12 at s in red (slots left) or green (done), centered in a flat frame. */
 export function SlotsAvailable({
-  n,
+  count,
   x = vx(412),
   y = vy(695),
   w = vx(200),
   h = vy(30),
 }: {
-  n: number;
+  count: number;
   x?: number;
   y?: number;
   w?: number;
   h?: number;
 }) {
   useFontsReady();
-  const color = n > 0 ? '#ff0000' : '#00ff00';
+  const color = count > 0 ? '#ff0000' : '#00ff00';
   return (
     <>
       <FlatFrame x={x} y={y} w={w} h={h} scale={S} border={color} back="#000" />
@@ -1293,7 +1293,7 @@ export function SlotsAvailable({
         centerY
         align="center"
         colors={[color, color]}
-        text={`Slots Available: ${Math.max(0, n)}`}
+        text={`Slots Available: ${Math.max(0, count)}`}
         z={2}
       />
     </>
@@ -1350,7 +1350,7 @@ export function RespecCounter({
 // EnhncTray_Ring is 70 px across; a slotted piece is drawn at 1.1x the ring's scale
 // (drawMenuEnhancement, uiCombineSpec.c)
 const RING_PX = 70;
-const PIECE_SCALE = 1.1;
+const ENH_SCALE = 1.1;
 
 // drawEnhancementOriginLevelEx's level number: game_9 at text scale 1.1 (uiEnhancementDraw's
 // textScale from drawMenuEnhancement), colored by font_color
@@ -1482,7 +1482,7 @@ export function SlotRing({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useGrowIn(ref, born);
-  const k = (size / RING_PX) * PIECE_SCALE; // stage px per texture px of the piece
+  const k = (size / RING_PX) * ENH_SCALE; // stage px per texture px of the piece
   const c = size / 2;
   return (
     <div

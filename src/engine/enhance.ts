@@ -10,7 +10,7 @@ import type { SlottedEnh } from './build.ts';
 
 export const ORIGIN_COUNT = 5;
 
-export type EnhKind =
+export type BoostFamily =
   | 'Training'
   | 'Origin'
   | 'Invention'
@@ -24,7 +24,7 @@ export type EnhKind =
   | 'Other';
 
 /** @return The picker family of an enhancement power. */
-export function enhKind(gd: GameData, boost: Power): EnhKind {
+export function boostFamily(gd: GameData, boost: Power): BoostFamily {
   if (gd.boostSetOf.has(boost.id)) return 'Set';
   const short = boost.n.split('.')[1] ?? '';
   // Generic_* covers Training enhancements and a few event pieces; only the plain-framed
@@ -159,7 +159,7 @@ export function setLevelRange(set: { minL: number; maxL: number }): [number, num
  * @param boost Enhancement power.
  * @return True for a crafted (non-attuned) set piece or common IO.
  */
-export function isCraftedIO(gd: GameData, boost: Power): boolean {
+export function isCraftedInvention(gd: GameData, boost: Power): boolean {
   if (!boost.bie || boost.bup) return false;
   return gd.boostSetOf.has(boost.id) || shortName(boost).startsWith('Crafted_');
 }
@@ -170,11 +170,11 @@ export function isCraftedIO(gd: GameData, boost: Power): boolean {
  * @param gd Game data.
  * @param boost Enhancement power.
  * @return A set piece's set range, a common IO's 10 to its maximum; null for attuned pieces (they
- *   follow the character), for the handed-out pre-order pieces (see isCraftedIO) and for
+ *   follow the character), for the handed-out pre-order pieces (see isCraftedInvention) and for
  *   enhancements without an IO level (TO/DO/SO, HOs, ...).
  */
-export function ioLevelRange(gd: GameData, boost: Power): [number, number] | null {
-  if (!isCraftedIO(gd, boost)) return null;
+export function enhLevelRange(gd: GameData, boost: Power): [number, number] | null {
+  if (!isCraftedInvention(gd, boost)) return null;
   const ref = gd.boostSetOf.get(boost.id);
   return ref ? setLevelRange(ref.set) : [9, Math.min(49, (boost.maxBL ?? 50) - 1)];
 }
@@ -187,11 +187,11 @@ export function ioLevelRange(gd: GameData, boost: Power): [number, number] | nul
  *
  * @param gd Game data.
  * @param boost Enhancement power.
- * @param level The wanted level (0-based), already within ioLevelRange.
+ * @param level The wanted level (0-based), already within enhLevelRange.
  * @return The highest level it is made at that is no higher, kept within its range.
  */
 export function madeLevel(gd: GameData, boost: Power, level: number): number {
-  const r = ioLevelRange(gd, boost);
+  const r = enhLevelRange(gd, boost);
   if (!r || gd.boostSetOf.has(boost.id)) return level;
   return Math.max(r[0], Math.floor((level + 1) / 5) * 5 - 1);
 }
@@ -201,13 +201,13 @@ export function madeLevel(gd: GameData, boost: Power, level: number): number {
  *
  * Homecoming's client takes the boost effect table's length (3 levels). Thunderspy's client gives
  * these pieces none (its table has 50 flat entries, which only TO/DO/SO-style pieces use), so its
- * server entry says so (`ioLevelsAbove`).
+ * server entry says so (`enhLevelsAbove`).
  *
  * @param gd Game data (its server and boost effect tables).
  * @return The number of levels.
  */
 export function levelsAbove(gd: GameData): number {
-  return serverById(gd.server)?.ioLevelsAbove ?? gd.core.boostEffect.above.length - 1;
+  return serverById(gd.server)?.enhLevelsAbove ?? gd.core.boostEffect.above.length - 1;
 }
 
 /** Default enhancement level for a newly placed enhancement (0-based). */
@@ -215,8 +215,8 @@ export function defaultLevel(gd: GameData, boost: Power): number | undefined {
   if (boost.bup) return undefined; // attuned: scales with the character
   const ref = gd.boostSetOf.get(boost.id);
   if (ref) return setLevelRange(ref.set)[1];
-  // a handed-out pre-order piece comes at level 1 (isCraftedIO)
-  if (boost.bie) return isCraftedIO(gd, boost) ? Math.min(49, (boost.maxBL ?? 50) - 1) : 0;
+  // a handed-out pre-order piece comes at level 1 (isCraftedInvention)
+  if (boost.bie) return isCraftedInvention(gd, boost) ? Math.min(49, (boost.maxBL ?? 50) - 1) : 0;
   return undefined;
 }
 
@@ -225,31 +225,31 @@ export function defaultLevel(gd: GameData, boost: Power): number | undefined {
  *
  * @param gd Game data (boost effect tables).
  * @param boost Enhancement power.
- * @param e Slotted enhancement settings.
+ * @param enh Slotted enhancement settings.
  * @param charLevel 0-based character (combat) level.
  * @return Multiplier, 0 when the enhancement does nothing at this level.
  */
-export function effectiveness(gd: GameData, boost: Power, e: SlottedEnh, charLevel: number): number {
+export function effectiveness(gd: GameData, boost: Power, enh: SlottedEnh, charLevel: number): number {
   const be = gd.core.boostEffect;
-  const boosters = Math.max(0, Math.min(be.boosters.length - 1, e.boosters ?? 0));
+  const boosters = Math.max(0, Math.min(be.boosters.length - 1, enh.boosters ?? 0));
   if (boost.bie) {
     // power_MinBoostUseLevel / power_MaxBoostUseLevel
     const [minSlot, maxSlot] = boost.slot ?? [-3, 49];
-    const lvl = boostLevel(boost, e, charLevel);
+    const lvl = boostLevel(boost, enh, charLevel);
     const minUse = boost.bup ? minSlot : Math.max(minSlot, lvl - levelsAbove(gd));
     if (charLevel < minUse || charLevel > maxSlot) return 0;
     return boost.bb ? (be.boosters[boosters] ?? 1) : 1;
   }
-  const rel = boostLevel(boost, e, charLevel) + boosters - charLevel;
+  const rel = boostLevel(boost, enh, charLevel) + boosters - charLevel;
   const tbl = rel < 0 ? be.below : be.above;
   return tbl[Math.abs(rel)] ?? 0;
 }
 
 /** Level used to look up an enhancement's table value (character_mods.c iLevelBoost). */
-export function boostLevel(boost: Power, e: SlottedEnh, charLevel: number): number {
+export function boostLevel(boost: Power, enh: SlottedEnh, charLevel: number): number {
   if (boost.bup) return Math.min(charLevel, (boost.maxBL ?? 50) - 1);
-  if (boost.bie) return e.ioLevel ?? Math.min(49, (boost.maxBL ?? 50) - 1);
-  return charLevel + (e.rel ?? 0);
+  if (boost.bie) return enh.ioLevel ?? Math.min(49, (boost.maxBL ?? 50) - 1);
+  return charLevel + (enh.rel ?? 0);
 }
 
 /**
@@ -277,15 +277,20 @@ export interface EnhLevelLabel {
  *
  * @param gd Game data (boost effect tables).
  * @param boost Enhancement power.
- * @param e Slotted enhancement settings.
+ * @param enh Slotted enhancement settings.
  * @param charLevel 0-based character level (character_CalcExperienceLevel, not an exemplar level).
  * @return The label, or undefined when the game prints none.
  */
-export function enhLevelLabel(gd: GameData, boost: Power, e: SlottedEnh, charLevel: number): EnhLevelLabel | undefined {
+export function enhLevelLabel(
+  gd: GameData,
+  boost: Power,
+  enh: SlottedEnh,
+  charLevel: number,
+): EnhLevelLabel | undefined {
   if (boost.bup || boost.bhl) return undefined;
-  const level = boostLevel(boost, e, charLevel) + 1;
-  const boosters = boost.bb ? (e.boosters ?? 0) : 0;
-  const factor = effectiveness(gd, boost, e, charLevel);
+  const level = boostLevel(boost, enh, charLevel) + 1;
+  const boosters = boost.bb ? (enh.boosters ?? 0) : 0;
+  const factor = effectiveness(gd, boost, enh, charLevel);
   const tone: EnhLevelTone =
     factor === 0 ? 'unusable' : boost.bie ? 'paragon' : factor < 1 ? 'below' : factor > 1 ? 'above' : 'even';
   return { text: boosters > 0 ? `${level}+${boosters}` : String(level), top: !!boost.bie, tone };
@@ -304,28 +309,28 @@ export interface EnhContribution {
  * @param gd Game data.
  * @param at Character archetype (mod tables).
  * @param power Power the enhancement sits in (its BoostsAllowed gates BoostModAllowed mods).
- * @param e Slotted enhancement.
+ * @param enh Slotted enhancement.
  * @param charLevel 0-based character level.
  */
 export function enhValues(
   gd: GameData,
   at: Archetype,
   power: Power,
-  e: SlottedEnh,
+  enh: SlottedEnh,
   charLevel: number,
 ): EnhContribution[] {
-  const boost = gd.powerById.get(e.boost);
+  const boost = gd.powerById.get(enh.boost);
   if (!boost) return [];
-  const factor = effectiveness(gd, boost, e, charLevel);
+  const factor = effectiveness(gd, boost, enh, charLevel);
   if (factor <= 0) return [];
-  const lvl = boostLevel(boost, e, charLevel);
+  const lvl = boostLevel(boost, enh, charLevel);
   const pba = power.ba ?? [];
   const out: EnhContribution[] = [];
   for (const attribMod of boostAttribMods(boost)) {
     if (attribMod.bma && !pba.includes(attribMod.bma)) continue;
-    const v = gd.table(at, attribMod.tbl, lvl) * attribMod.sc * factor;
+    const value = gd.table(at, attribMod.tbl, lvl) * attribMod.sc * factor;
     const ignoreED = attribMod.fl?.includes('BoostIgnoreDiminishing') ?? false;
-    for (const attrib of attribMod.a) out.push({ attrib, value: v, ignoreED });
+    for (const attrib of attribMod.a) out.push({ attrib, value, ignoreED });
   }
   return out;
 }
@@ -399,7 +404,7 @@ const BOOST_LINES: { attrib: string; type1: string; type2?: string; label1: stri
  * @param gd Game data.
  * @param at The character's archetype (its tables scale the values).
  * @param power The power the enhancement goes in.
- * @param e The enhancement as slotted (level, boosters).
+ * @param enh The enhancement as slotted (level, boosters).
  * @param charLevel 0-based character level (attuned pieces follow it).
  * @return Lines in the game's order, each label once.
  */
@@ -407,11 +412,11 @@ export function enhLines(
   gd: GameData,
   at: Archetype,
   power: Power,
-  e: SlottedEnh,
+  enh: SlottedEnh,
   charLevel: number,
 ): { label: string; value: number }[] {
   const byAttrib = new Map<number, number>();
-  for (const c of enhValues(gd, at, power, e, charLevel))
+  for (const c of enhValues(gd, at, power, enh, charLevel))
     byAttrib.set(c.attrib, (byAttrib.get(c.attrib) ?? 0) + c.value);
   return strengthLines(gd, power, byAttrib);
 }
@@ -436,19 +441,19 @@ export function strengthLines(
     (power.ba ?? []).filter((v) => v >= ORIGIN_COUNT).map((v) => gd.core.attribNames.Boost[v - ORIGIN_COUNT]?.n),
   );
   const byName = new Map<string, number>();
-  for (const [attrib, v] of byAttrib) {
+  for (const [attrib, value] of byAttrib) {
     const n = gd.attribName.get(attrib) ?? '';
-    byName.set(n, (byName.get(n) ?? 0) + v); // the engine adds every mod on an attribute
+    byName.set(n, (byName.get(n) ?? 0) + value); // the engine adds every mod on an attribute
   }
   const out: { label: string; value: number }[] = [];
   const add = (label: string, value: number) => {
     if (!out.some((o) => o.label === label)) out.push({ label, value });
   };
   for (const line of BOOST_LINES) {
-    const v = byName.get(line.attrib);
-    if (v === undefined) continue;
-    if (allowed.has(line.type1)) add(line.label1, v);
-    if (line.type2 && line.label2 && allowed.has(line.type2)) add(line.label2, v);
+    const value = byName.get(line.attrib);
+    if (value === undefined) continue;
+    if (allowed.has(line.type1)) add(line.label1, value);
+    if (line.type2 && line.label2 && allowed.has(line.type2)) add(line.label2, value);
   }
   return out;
 }
@@ -490,7 +495,7 @@ export function isLegacyDuplicate(gd: GameData, boost: Power): boolean {
  * @param boost The piece.
  * @param setName Its set's display name.
  */
-export function pieceName(boost: Power, setName: string): string {
+export function boostName(boost: Power, setName: string): string {
   if (boost.dn.startsWith(`${setName}:`)) return boost.dn.slice(setName.length + 1).trim();
   const i = boost.dn.lastIndexOf(': ');
   return i >= 0 ? boost.dn.slice(i + 2).trim() : boost.dn;
@@ -522,17 +527,17 @@ function makeCurve(ret: { start: number; h: number }[]): DimCurve {
 }
 
 /** Apply a diminishing-returns curve to a summed enhancement value (AggregateStrength). */
-export function applyED(v: number, c: DimCurve | undefined): number {
-  if (!c || c.start.length === 0) return v;
+export function applyED(value: number, c: DimCurve | undefined): number {
+  if (!c || c.start.length === 0) return value;
   const s0 = c.start[0] ?? 0;
-  if (v <= s0) return v;
+  if (value <= s0) return value;
   for (let i = 0; i < c.start.length; i++) {
     const next = c.start[i + 1];
-    if (next === undefined || v < next) {
-      return (c.basis[i] ?? 0) + (v - (c.start[i] ?? 0)) * (c.h[i] ?? 1);
+    if (next === undefined || value < next) {
+      return (c.basis[i] ?? 0) + (value - (c.start[i] ?? 0)) * (c.h[i] ?? 1);
     }
   }
-  return v;
+  return value;
 }
 
 /**
@@ -590,9 +595,9 @@ export function powerStrength(
   const pre = new Map<number, number>();
   const raw = new Map<number, number>();
   const noED = new Map<number, number>();
-  for (const e of slots) {
-    if (!e) continue;
-    for (const c of enhValues(gd, at, power, e, charLevel)) {
+  for (const enh of slots) {
+    if (!enh) continue;
+    for (const c of enhValues(gd, at, power, enh, charLevel)) {
       pre.set(c.attrib, (pre.get(c.attrib) ?? 0) + c.value);
       const target = c.ignoreED ? noED : raw;
       target.set(c.attrib, (target.get(c.attrib) ?? 0) + c.value);
@@ -609,8 +614,8 @@ export function powerStrength(
 /** @return The power's slot-able enhancement types in the game's order (BoostsAllowed). */
 export function allowedTypes(gd: GameData, power: Power): string[] {
   const out: string[] = [];
-  for (const v of power.ba ?? []) {
-    const n = v >= 5 ? gd.core.attribNames.Boost[v - 5]?.dn : undefined;
+  for (const allowed of power.ba ?? []) {
+    const n = allowed >= 5 ? gd.core.attribNames.Boost[allowed - 5]?.dn : undefined;
     if (n && !out.includes(n)) out.push(n);
   }
   return out;
@@ -645,18 +650,18 @@ const HELP_GROUPS: Record<string, string[]> = {
  * (character_BoostGetHelpText): the enhancement's own value for that attribute group at its
  * level, as a percentage with one decimal ("Increases flight speed by 42.4%.").
  *
- * @param e The slotted enhancement (level, boosters).
+ * @param enh The slotted enhancement (level, boosters).
  * @param charLevel 0-based character level (attuned pieces follow it).
  */
-export function boostHelpText(gd: GameData, at: Archetype, e: SlottedEnh, charLevel: number): string {
-  const boost = gd.powerById.get(e.boost);
+export function boostHelpText(gd: GameData, at: Archetype, enh: SlottedEnh, charLevel: number): string {
+  const boost = gd.powerById.get(enh.boost);
   if (!boost) return '';
-  const factor = Math.max(0, effectiveness(gd, boost, e, charLevel)) || 1;
-  const lvl = boostLevel(boost, e, charLevel);
+  const factor = Math.max(0, effectiveness(gd, boost, enh, charLevel)) || 1;
+  const lvl = boostLevel(boost, enh, charLevel);
   const value = (attribMod: AttribMod) =>
     attribMod.tbl ? gd.table(at, attribMod.tbl, lvl) * attribMod.sc * factor : attribMod.sc;
   const named = (attribMods: AttribMod[]) =>
-    attribMods.flatMap((m) => m.a.map((a) => ({ name: (gd.attribName.get(a) ?? '').toLowerCase(), v: value(m) })));
+    attribMods.flatMap((m) => m.a.map((a) => ({ name: (gd.attribName.get(a) ?? '').toLowerCase(), value: value(m) })));
   // The game looks the placeholder up by template name among all of the piece's effects
   // (commonLangUtil.c formatHandlerP, basepower_GetAttribByName). The data keeps no template
   // names, so: the piece's enhancement values first, then its other effects, then the "Null"
@@ -678,9 +683,9 @@ export function boostHelpText(gd: GameData, at: Archetype, e: SlottedEnh, charLe
   return (boost.lh || '').replace(/\{Boost\.Attrib\.([A-Za-z]+)\.Scale\}/g, (_, g: string) => {
     const key = g.toLowerCase();
     const names = HELP_GROUPS[key] ?? [key];
-    const match = (list: { name: string; v: number }[]) => list.find((x) => names.some((n) => x.name.includes(n)));
+    const match = (list: { name: string; value: number }[]) => list.find((x) => names.some((n) => x.name.includes(n)));
     const hit = match(values) ?? match(others);
-    if (hit) return (hit.v * 100).toFixed(1);
+    if (hit) return (hit.value * 100).toFixed(1);
     const holder = holders[nextHolder++];
     // nothing carries it: say so rather than borrow another effect's number
     return holder ? (value(holder) * 100).toFixed(1) : '?';
@@ -695,7 +700,7 @@ export function boostHelpText(gd: GameData, at: Archetype, e: SlottedEnh, charLe
  * @return Texture name (no extension), or undefined when it allows no type.
  */
 export function boostPog(gd: GameData, boost: Power): string | undefined {
-  const v = (boost.ba ?? []).find((x) => x >= ORIGIN_COUNT);
-  const name = v !== undefined ? gd.core.attribNames.Boost[v - ORIGIN_COUNT]?.icon : undefined;
+  const allowed = (boost.ba ?? []).find((x) => x >= ORIGIN_COUNT);
+  const name = allowed !== undefined ? gd.core.attribNames.Boost[allowed - ORIGIN_COUNT]?.icon : undefined;
   return name ? name.replace(/\.tga$/i, '') : undefined;
 }

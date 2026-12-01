@@ -12,7 +12,7 @@ import { checkBuild } from '../src/engine/validate.ts';
 import { ImportProblem } from '../src/io/importproblem.ts';
 import { importParsed, parseMidsText } from '../src/io/mids.ts';
 import { loadData, loadMidsMapFile } from '../tests/helpers/data.ts';
-import { groupBy, MIN_GROUP, needsOf, pieceUsage, setUsage, summarize } from './aggregate.ts';
+import { groupBy, MIN_GROUP, needsOf, boostUsage, setUsage, summarize } from './aggregate.ts';
 import { corpusPaths, readCorpus } from './corpus.ts';
 import { measure, offerFor, type BuildFacts, type Offer } from './measure.ts';
 import { reportText, warningKind, type Run, type Tally } from './report.ts';
@@ -153,7 +153,7 @@ describe('build research', () => {
       groups,
       needs,
       sets: setUsage(facts, (id) => gd.boostSetById.get(id)!.n, classKeyOf),
-      pieces: pieceUsage(facts, (id) => gd.power(id).n),
+      pieces: boostUsage(facts, (id) => gd.power(id).n),
     };
 
     const statisticsDirectory = join(process.cwd(), 'public', 'data', 'finder');

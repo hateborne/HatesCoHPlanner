@@ -161,14 +161,14 @@ const NAMED: Record<string, string> = {
 };
 
 /** sm_GetColor for one value. */
-export function smfColor(v: string): string {
-  const s = v.trim().replace(/^['"]|['"]$/g, '');
+export function smfColor(value: string): string {
+  const s = value.trim().replace(/^['"]|['"]$/g, '');
   if (s.startsWith('#')) {
     const hex = s.slice(1);
     if (!/^[0-9a-fA-F]+$/.test(hex)) return '#000000';
     if (hex.length <= 6) return `#${hex.padStart(6, '0')}`;
-    const n = parseInt(hex.slice(0, 8), 16) >>> 0;
-    return `rgba(${(n >>> 24) & 255},${(n >>> 16) & 255},${(n >>> 8) & 255},${((n & 255) / 255).toFixed(3)})`;
+    const rgba = parseInt(hex.slice(0, 8), 16) >>> 0;
+    return `rgba(${(rgba >>> 24) & 255},${(rgba >>> 16) & 255},${(rgba >>> 8) & 255},${((rgba & 255) / 255).toFixed(3)})`;
   }
   return NAMED[s.toLowerCase()] ?? '#000000';
 }

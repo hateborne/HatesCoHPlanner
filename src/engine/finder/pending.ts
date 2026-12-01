@@ -6,7 +6,7 @@ import type { Build, Slot, SlottedEnh } from '../build.ts';
 import { setEnh } from '../actions.ts';
 
 /** One enhancement a swap places. */
-export interface SwapPiece {
+export interface SwapBoost {
   slot: number; // index into the power's slots
   enh: SlottedEnh; // the piece, with the level it goes in at
 }
@@ -18,7 +18,7 @@ export interface Swap {
   freeLevel: number; // 0-based level of the power's free slot
   set: number; // BoostSet id
   count: number; // pieces of the set the power holds afterwards
-  pieces: SwapPiece[]; // what goes where
+  boosts: SwapBoost[]; // what goes where
   before: (number | null)[]; // the enhancement id in each of the power's slots when the swap was made (null: empty)
 }
 
@@ -54,7 +54,7 @@ export function isStale(swap: Swap, slots: readonly Slot[]): boolean {
  */
 export function applySwap(build: Build, swap: Swap): Build {
   let out = build;
-  for (const p of swap.pieces) out = setEnh(out, swap.key, p.slot, p.enh, swap.freeLevel);
+  for (const swapBoost of swap.boosts) out = setEnh(out, swap.key, swapBoost.slot, swapBoost.enh, swap.freeLevel);
   return out;
 }
 

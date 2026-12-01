@@ -77,7 +77,7 @@ export function walkTo50(
   const entries = r.entries();
   const count = new Map(entries.map((e) => [e.key, e.slots.length]));
   for (let level = 0; level <= 49; level++) {
-    for (let n = r.slotsGranted(level); n > 0; n--) {
+    for (let remaining = r.slotsGranted(level); remaining > 0; remaining--) {
       const entry = entries.find(
         (entry) =>
           entry.level <= level &&

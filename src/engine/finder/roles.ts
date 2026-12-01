@@ -79,8 +79,8 @@ function findAttribMod(power: Power, test: (attribMod: AttribMod) => boolean): A
 /** @return The names of the enhancement types a power accepts ("Damage_Boost", "Accuracy_Boost"). */
 export function boostTypes(gd: GameData, power: Power): Set<string> {
   const out = new Set<string>();
-  for (const v of power.ba ?? []) {
-    const n = v >= ORIGIN_COUNT ? gd.core.attribNames.Boost[v - ORIGIN_COUNT]?.n : undefined;
+  for (const allowed of power.ba ?? []) {
+    const n = allowed >= ORIGIN_COUNT ? gd.core.attribNames.Boost[allowed - ORIGIN_COUNT]?.n : undefined;
     if (n) out.add(n);
   }
   return out;

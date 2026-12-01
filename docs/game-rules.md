@@ -22,7 +22,7 @@ Read from the two clients' compiled code (Ghidra, functions found from the boost
 - `power_MinBoostUseLevel` for `BoostIgnoreEffectiveness` pieces (IOs, set pieces) differs.
   Homecoming (and the source) take `MAX(MinSlotLevel, level - (above table length - 1))`, so an IO
   works from 3 levels below its own. Thunderspy's takes `MAX(MinSlotLevel, level)`: an IO works only
-  at or above its own level. The planner takes this from the server entry (`ioLevelsAbove: 0` in
+  at or above its own level. The planner takes this from the server entry (`enhLevelsAbove: 0` in
   `src/data/servers.ts`, read by `levelsAbove` in `src/engine/enhance.ts`).
 - `power_MaxBoostUseLevel`: the same in both (`MaxSlotLevel` for IOs; for TO/DO/SO-style pieces
   `MIN(MaxSlotLevel, level) + below table length - 1`).
@@ -253,7 +253,7 @@ Evaluator: `libs/UtilitiesLib/src/utils/eval.c` + `Common/entity/character_eval.
   piece being in the power (`PowerBoostsSlotted>`). It applies like the others, rule of 5
   included, but it is the piece's own effect and not a set bonus. The game's enhancement info
   lists only the two-piece-and-up bonuses, and the totals panel shows the global in its stat under
-  the piece's name, never as a "(1)" in Set Bonuses (`isPieceGlobal`, setbonus.ts).
+  the piece's name, never as a "(1)" in Set Bonuses (`isBoostGlobal`, setbonus.ts).
 
 ## Current values (totals)
 

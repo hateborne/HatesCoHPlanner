@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { groupBy, needsOf, pieceUsage, setUsage, spendShares, summarize } from '../research/aggregate.ts';
+import { groupBy, needsOf, boostUsage, setUsage, spendShares, summarize } from '../research/aggregate.ts';
 import { corpusPaths, htmlToText, shareCodes, tagsOf } from '../research/corpus.ts';
 import {
   bonusContext,
@@ -38,7 +38,7 @@ function facts(over: Partial<BuildFacts>): BuildFacts {
     fromBonus: {},
     spend: {},
     fromGlobal: {},
-    fromIo: {},
+    fromInventions: {},
     sets: [],
     globals: [],
     procs: [],
@@ -47,7 +47,7 @@ function facts(over: Partial<BuildFacts>): BuildFacts {
     attuned: 0,
     crafted: 0,
     boosted: 0,
-    ioLevels: {},
+    enhLevelCounts: {},
     issues: [],
     signature: '',
     ...over,
@@ -100,11 +100,11 @@ describe('what set bonuses add', () => {
     const got = new Map<string, number>();
     for (const line of totals.lines.values()) {
       if (line.key === 'def.base') continue;
-      const v = line.sources.filter((s) => labels.has(s.name)).reduce((a, s) => a + s.value, 0);
-      if (v) got.set(line.key, v);
+      const value = line.sources.filter((s) => labels.has(s.name)).reduce((a, s) => a + s.value, 0);
+      if (value) got.set(line.key, value);
     }
     expect([...want.keys()].sort()).toEqual([...got.keys()].sort());
-    for (const [key, v] of want) expect(got.get(key)).toBeCloseTo(v, 9);
+    for (const [key, value] of want) expect(got.get(key)).toBeCloseTo(value, 9);
   });
 
   it('measures a build: bonuses are part of what its enhancements add, and the same build signs the same', async () => {
@@ -113,9 +113,9 @@ describe('what set bonuses add', () => {
     expect(f.picks).toBe(24);
     expect(f.filled).toBeGreaterThan(60);
     expect(Object.keys(f.fromBonus).length).toBeGreaterThan(3);
-    for (const [key, v] of Object.entries(f.fromBonus))
-      expect(f.fromIo[key] ?? 0).toBeGreaterThanOrEqual(v + (f.fromGlobal[key] ?? 0) - 1e-9);
-    expect(f.sets.some((s) => s.pieces >= 2)).toBe(true);
+    for (const [key, value] of Object.entries(f.fromBonus))
+      expect(f.fromInventions[key] ?? 0).toBeGreaterThanOrEqual(value + (f.fromGlobal[key] ?? 0) - 1e-9);
+    expect(f.sets.some((s) => s.boostCount >= 2)).toBe(true);
     expect(f.signature).toBe(signature({ ...build, name: 'another name' }));
     expect(signature({ ...build, picks: [...build.picks.slice(0, 5), null, ...build.picks.slice(6)] })).not.toBe(
       f.signature,
@@ -215,10 +215,10 @@ describe('aggregating builds', () => {
 
   it('lists what a group raises with enhancements, at a quarter of its builds and up', () => {
     const list = [
-      facts({ fromIo: { 'mezprot.Knock': 4, rech: 0.1 } }),
-      facts({ fromIo: { 'mezprot.Knock': 8 } }),
+      facts({ fromInventions: { 'mezprot.Knock': 4, rech: 0.1 } }),
+      facts({ fromInventions: { 'mezprot.Knock': 8 } }),
       facts({}),
-      facts({ fromIo: { 'mezprot.Held': 1 } }),
+      facts({ fromInventions: { 'mezprot.Held': 1 } }),
       facts({}),
     ];
     expect(needsOf(list, (k) => k.startsWith('mezprot.'))).toEqual({ 'mezprot.Knock': { share: 0.4, typical: 6 } });
@@ -229,13 +229,13 @@ describe('aggregating builds', () => {
       facts({
         atId: 1,
         sets: [
-          { set: 7, pieces: 6 },
-          { set: 7, pieces: 2 },
-          { set: 9, pieces: 1 },
+          { set: 7, boostCount: 6 },
+          { set: 7, boostCount: 2 },
+          { set: 9, boostCount: 1 },
         ],
         globals: [100],
       }),
-      facts({ atId: 2, sets: [{ set: 7, pieces: 2 }], globals: [100, 200] }),
+      facts({ atId: 2, sets: [{ set: 7, boostCount: 2 }], globals: [100, 200] }),
       facts({ atId: 2 }),
       facts({ atId: 2 }),
     ];
@@ -245,7 +245,7 @@ describe('aggregating builds', () => {
       (id) => `Class_${id}`,
     );
     expect(sets).toEqual({ Set_7: { builds: 0.5, pieces: [2, 0, 0, 0, 1], at: { Class_1: 1, Class_2: 0.3333 } } });
-    expect(pieceUsage(list, (id) => `Boost_${id}`)).toEqual({ Boost_100: 0.5, Boost_200: 0.25 });
+    expect(boostUsage(list, (id) => `Boost_${id}`)).toEqual({ Boost_100: 0.5, Boost_200: 0.25 });
     expect([...groupBy(list, (f) => [`at${f.atId}`])].map(([k, v]) => [k, v.length])).toEqual([
       ['at1', 1],
       ['at2', 3],

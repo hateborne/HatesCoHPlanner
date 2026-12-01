@@ -76,7 +76,7 @@ function makeBuild(
   primary: string,
   secondary: string,
   powers: string[],
-  pieces: string[] = [],
+  boostNames: string[] = [],
   originName = 'Science',
 ): Build {
   const at = gd.archetypeByName.get(classKey.toLowerCase())!;
@@ -92,7 +92,7 @@ function makeBuild(
   powers.forEach((n, i) => {
     const level = gd.core.schedule.power[i]!;
     const slots: Slot[] =
-      i === 0 && pieces.length ? pieces.map((x) => ({ level, enh: { boost: pid(gd, x) } })) : [{ level }];
+      i === 0 && boostNames.length ? boostNames.map((x) => ({ level, enh: { boost: pid(gd, x) } })) : [{ level }];
     build.picks[i] = { power: pid(gd, n), level, slots };
   });
   return build;

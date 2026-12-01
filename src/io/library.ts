@@ -57,11 +57,11 @@ export async function listBuilds(): Promise<SavedBuild[]> {
  * A build as plain JSON with its keys sorted, so two copies of one build read the same whichever
  * order their fields were set in (a copy from IndexedDB, one rebuilt by an edit).
  *
- * @param v The build, or a part of it.
+ * @param value The build, or a part of it.
  * @return The text.
  */
-export function canonicalJson(v: unknown): string {
-  return JSON.stringify(v, (_k, x: unknown) =>
+export function canonicalJson(value: unknown): string {
+  return JSON.stringify(value, (_k, x: unknown) =>
     x && typeof x === 'object' && !Array.isArray(x)
       ? Object.fromEntries(
           Object.entries(x as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),

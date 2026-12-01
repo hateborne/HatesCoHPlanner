@@ -22,8 +22,8 @@ export interface Checked {
   fixes: string[]; // what was repaired (for a notice / the console)
 }
 
-const isInt = (v: unknown, lo: number, hi: number): v is number =>
-  typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi;
+const isInt = (value: unknown, lo: number, hi: number): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= lo && value <= hi;
 
 // a pet power's full name ("Mastermind_Pets.Protector.Force_Shield"): dotted words
 const PET_POWER_NAME = /^[A-Za-z0-9_']{1,64}(\.[A-Za-z0-9_']{1,64}){1,3}$/;
@@ -71,12 +71,12 @@ export function checkBuild(gd: GameData, raw: unknown): Checked {
   // an enhancement's level, relative level and boosters: a value that isn't a whole number can't
   // come from the app or an import and is dropped; whole numbers out of range are kept, and the
   // build flags them (BuildRules.enhRefusal)
-  const enhOk = (e: SlottedEnh, where: string): SlottedEnh => {
-    const out: SlottedEnh = { boost: e.boost };
+  const enhOk = (enh: SlottedEnh, where: string): SlottedEnh => {
+    const out: SlottedEnh = { boost: enh.boost };
     for (const k of ['ioLevel', 'rel', 'boosters'] as const) {
-      const v: unknown = e[k];
-      if (v === undefined) continue;
-      if (isInt(v, -1000, 1000)) out[k] = v;
+      const value: unknown = enh[k];
+      if (value === undefined) continue;
+      if (isInt(value, -1000, 1000)) out[k] = value;
       else fixes.push(`${where}: dropped a bad enhancement ${k}`);
     }
     return out;
@@ -89,11 +89,11 @@ export function checkBuild(gd: GameData, raw: unknown): Checked {
         fixes.push(`${where}: dropped a bad slot`);
         continue;
       }
-      const e = s.enh;
-      if (e && (!isInt(e.boost, 1, 1e9) || gd.powerById.get(e.boost)?.type !== 'Boost')) {
+      const enh = s.enh;
+      if (enh && (!isInt(enh.boost, 1, 1e9) || gd.powerById.get(enh.boost)?.type !== 'Boost')) {
         fixes.push(`${where}: removed an unknown enhancement`);
         out.push({ level: s.level });
-      } else out.push(e ? { level: s.level, enh: enhOk(e, where) } : { level: s.level });
+      } else out.push(enh ? { level: s.level, enh: enhOk(enh, where) } : { level: s.level });
     }
     return out.slice(0, 6);
   };
