@@ -227,6 +227,13 @@ export function readBuildTxt(gd: GameData, text: string): BuildTxtImport {
     ...(level < 49 ? { endLevel: level } : {}),
   };
 
+  /**
+   * Turn one slotted enhancement of the file into the planner's, or drop it with a warning.
+   *
+   * @param s The file's enhancement.
+   * @param where The power it is in, as the warning names it.
+   * @return The slotted enhancement, or undefined when the game data has no such enhancement.
+   */
   const toEnh = (s: BuildTxtEnhancement, where: string): SlottedEnh | undefined => {
     const boostPower = gd.powerByName.get(`boosts.${s.name}.${s.name}`.toLowerCase());
     if (!boostPower || boostPower.type !== 'Boost') {
@@ -245,7 +252,16 @@ export function readBuildTxt(gd: GameData, text: string): BuildTxtImport {
     if (s.boosters) out.boosters = s.boosters;
     return out;
   };
-  // every slot at the power's level for now: finishBuildTxt gives the bought ones their levels
+  /**
+   * Turn a power's slots in the file into build slots, every one at the power's level for now.
+   *
+   * finishBuildTxt gives the bought ones their levels.
+   *
+   * @param p The file's power.
+   * @param level The power's level (0-based).
+   * @param where The power, as a warning names it.
+   * @return One slot per slot of the file, empty where the file's slot is empty or unknown.
+   */
   const toSlots = (p: BuildTxtPower, level: number, where: string): Slot[] =>
     p.slots.map((s) => {
       const enh = s ? toEnh(s, where) : undefined;

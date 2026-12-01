@@ -71,6 +71,7 @@ export function Rows({ rows, bonus }: { rows: InfoRow[]; bonus?: boolean }) {
   );
 }
 
+// the rule drawn between two blocks of the power info
 const Divider = () => <div style={{ borderTop: '1px solid #5a6aa8', margin: `${TOOLTIP_PX * 0.6}px 0` }} />;
 
 /**

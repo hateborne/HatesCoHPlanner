@@ -55,6 +55,7 @@ export function barState(o: PowerOption, pending?: number): { state: BarState; d
   return { state: 'standard', down: false };
 }
 
+/** The props of PowerColumn: its geometry, the power sets to list, and the pick and hover callbacks. */
 interface PowerColumnProps {
   skin: Skin;
   g: ColumnGeometry;

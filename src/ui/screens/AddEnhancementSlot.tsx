@@ -73,6 +73,7 @@ interface NewSlot {
   clickedAt: number; // performance.now() of the click
 }
 
+/** The owned, slottable entries of one power set, listed under one heading in a panel. */
 interface Group {
   powerSet: PowerSet | null;
   title: string;
@@ -363,6 +364,7 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
   // a respec (uiReSpec.c respec_assignment) draws every power, greying the ones bought later
   // (not the screen for slots a power swap freed, which holds just those: store.finishSwap)
   const respec = !!level.flow && !level.freed;
+  // whether the entry's power is bought after this level
   const later = (entry: BuildEntry) => entry.level > L;
   // a respec's slot level reopened from the overview (a Respec build's, or one an Arachnos build
   // had on training to 24): its slots may still go on any power
@@ -390,8 +392,15 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
   const anyPlaceable = entries.some((e) => rules.slotBlock(e, L, levels) === null && fitsFreed(e));
   const visiting = visit?.base === level.base;
   const added = visiting ? visit.added : [];
+  // how many slots are pending (clicked in, not yet finished) on the entry with this key
   const pendingOf = (key: string) => level.pendingSlots.filter((k) => k === key).length;
 
+  /**
+   * Adds a pending slot to a power, or says why it cannot (the bar flashes "FULL!", "Slot Levels Too
+   * Low!" or the "No slots to assign!" text).
+   *
+   * @param entry The clicked power's entry.
+   */
   const click = (entry: BuildEntry) => {
     // specLevel's order: no slots left beats a full power
     const noSlots = remaining <= 0;
@@ -441,6 +450,12 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
         />
       ),
     );
+  /**
+   * Takes back the newest pending slot of a power (a right-click on its bar or a click on the ring).
+   *
+   * @param key The power entry's key. With no pending slot, it flashes why if the power's slots at
+   *   this level hold enhancements.
+   */
   const unclick = (key: string) => {
     const index = level.pendingSlots.lastIndexOf(key);
     if (index < 0) {
@@ -460,6 +475,15 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
     removePendingSlot(index);
   };
 
+  /**
+   * One panel of the screen: each power set's frame, heading and power bars with their slot rings,
+   * pending slots, flashes and "FULL!" fades, in a scroll area.
+   *
+   * @param g The panel's geometry.
+   * @param list The power sets (groups) to list.
+   * @param key React key of the panel.
+   * @return The panel's scroll area.
+   */
   const renderPanel = (g: PanelGeometry, list: Group[], key: number) => {
     const items: ReactElement[] = [];
     const u = g.unit;
@@ -647,6 +671,7 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
   const panelGroups = (column: number) => {
     const list = groups(rules, entries, column);
     if (!respec || column !== 2) return list;
+    // the order of a power set in the respec's third panel: Inherent.Inherent, other inherents, the rest
     const rank = (g: Group) =>
       g.powerSet?.n === 'Inherent.Inherent' ? 0 : g.powerSet?.n.startsWith('Inherent.') ? 1 : 2;
     // within a set, powers in the set's own order (granted in that order)
@@ -680,10 +705,18 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
       if (ok && useStore.getState().level === level) finishLevel();
     });
   };
-  // which level the slots belong to: a planner extra on the slot screen; in a respec the game's own
-  // line, placed and sized as the power screens draw it (ChooseNewPower: prnt(450 sx, 30 sy) at the
-  // screen's height scale, measured in game) -- drawn as unscaled 4K pixels it came out tiny, over
-  // the title bar; this screen's longer title pushes it right of the bar
+  /**
+   * The line saying which level the slots belong to: a planner extra on the slot screen; in a
+   * respec the game's own line.
+   *
+   * In a respec it is placed and sized as the power screens draw it (ChooseNewPower: prnt(450 sx,
+   * 30 sy) at the screen's height scale, measured in game) -- drawn as unscaled 4K pixels it came
+   * out tiny, over the title bar; this screen's longer title pushes it right of the bar.
+   *
+   * @param x Right edge of the line, for the phone and the non-respec text (stage px).
+   * @param y Baseline of the same lines (stage px).
+   * @return The text.
+   */
   const levelLine = (x: number, y: number) =>
     respecWords && phone ? (
       <GameText

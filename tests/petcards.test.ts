@@ -23,6 +23,7 @@ import { dataDirectory, loadData, loadVersionIndex, pid, sid, withHenchmen } fro
 
 const gd = withHenchmen(loadData());
 const P = gd.core.schedule.power;
+// Reads the version's real pets file as plain JSON.
 const raw = (): Record<string, unknown> =>
   JSON.parse(
     readFileSync(join(dataDirectory(), 'henchmen', `${gd.core.manifest.dataVersion}.json`), 'utf-8'),
@@ -59,9 +60,13 @@ const bareData = () =>
     boosts: { boosts: gd.boosts, bonusPowers: gd.bonusPowers, sets: gd.boostSets },
   });
 
+// The pet cards of a build at a combat level (0-based, 49 is level 50).
 const cards = (build: Build, level = 49) => petCards(gd, new BuildRules(gd, build), build, level);
+// The card with a name; fails the test when there is none.
 const card = (cs: readonly PetCard[], name: string) => cs.find((c) => c.name === name)!;
+// The attack of a card with a name, if it has one.
 const attack = (c: PetCard, name: string) => c.attacks.find((a) => a.name === name);
+// The pick holding a power.
 const pickOf = (build: Build, power: string) => build.picks.find((p) => p?.power === pid(gd, power))!;
 /** @return A henchman minion's maximum hit points at level 50, from its class. */
 const minionHp = () => GameData.attribAt(gd.henchmen!.classes['Class_Henchman_Minion']!.max!, 'HitPoints', 49);
@@ -83,6 +88,7 @@ const sourceNames = (c: PetCard, key: string) => (c.totals.lines.get(key)?.sourc
 describe('which pets a build makes', () => {
   it('spawns as many as the combat level allows (Battle Drones: 1, 2 from level 6, 3 from 18)', () => {
     const build = mastermind('Robotics');
+    // How many Battle Drones the build spawns at a combat level.
     const drones = (level: number) => card(cards(build, level), 'Battle Drone').sources[0]!.count;
     expect(drones(0)).toBe(1);
     expect(drones(4)).toBe(1);
@@ -134,6 +140,7 @@ describe('which pets a build makes', () => {
   });
 
   it('asks for the real pets file only for a build that makes a pet', () => {
+    // A build's entries, as the pets-file check reads them.
     const rules = (build: Build) => new BuildRules(gd, build).entries();
     expect(makesPets(gd, rules(mastermind('Robotics')))).toBe(true);
     const scrapper = newBuild({
@@ -270,6 +277,7 @@ describe('what a card counts', () => {
     expect(power.eff![0]!.m![0]).toMatchObject({ t: 'Expression', tbl: 'Ones' });
     expect(gd.classTable('Class_Minion_Pets', 'Ones', 49)).toBe(1); // the class lacks it
     const at = gd.archetypeByName.get('class_controller')!;
+    // The effect lines of Gravitational Pull's power info, as the Singularity's creator sees them.
     const lines = () =>
       powerInfo(gd, at, power, 49, null, { classKey: 'Class_Minion_Pets', creator: 'Class_Controller' }).effects.map(
         (e) => segText(e.line),
@@ -309,6 +317,7 @@ describe('the real pets file', () => {
   });
 
   it('refuses a file with any part malformed or naming what it lacks', () => {
+    // Reads the real pets file after `edit` has damaged a copy of it.
     const bad = (edit: (r: Record<string, unknown>) => void) => {
       const r = raw();
       edit(r);
@@ -396,6 +405,7 @@ describe('what the wiki check found (Homecoming i28p4)', () => {
   });
 
   it("counts the max hit points a pet's own powers give or take", () => {
+    // A Necromancy Mastermind's Zombie maximum hit points, with the named powers left out of its picks.
     const zombies = (skip: string[] = []) => card(cards(mastermind('Necromancy', skip)), 'Zombie').totals.hpMax;
     const base = minionHp();
     expect(
@@ -522,6 +532,7 @@ describe("what lands on a pet (the pet pane's stats)", () => {
 
   it("counts the Mastermind's toggles that reach its pets, and a click only once switched on", () => {
     const build = withPick(mastermind('Robotics'), 'Pool.Leadership.Defense');
+    // The Battle Drone's card, made again from the build as it is now.
     const drone = () => card(cards(build), 'Battle Drone');
     expect(defenseLine(drone(), 'Melee')?.sources.map((s) => s.name)).toContain('Maneuvers (yours)');
     withPick(build, 'Mastermind_Buff.Force_Field.Deflection_Shield');
@@ -544,6 +555,7 @@ describe("what lands on a pet (the pet pane's stats)", () => {
 
   it("counts a pet's click buff it can keep up until switched off, and a collective one once whoever casts it", () => {
     const build = mastermind('Robotics');
+    // How many Force Shield (Protector Bot) sources a card has, single and doubled together.
     const named = (c: PetCard) =>
       sourcesNamed(c, 'Force Shield (Protector Bot)').length +
       sourcesNamed(c, 'Force Shield (Protector Bot x2)').length;
@@ -636,6 +648,7 @@ describe("a buff its data gives to the others, not its caster (Grant Cover's def
       );
       const striker = petCards(data, new BuildRules(data, build), build, 49).find((c) => c.name === 'Mu Striker')!;
       const melee = [...striker.totals.lines.values()].find((l) => l.key.startsWith('def.') && l.label === 'Melee');
+      // The value a named source gives the Mu Striker's Melee defense line, 0 when it has none.
       const from = (name: string) => melee?.sources.find((s) => s.name === name)?.value ?? 0;
       expect(from('Maneuvers (yours)')).toBeGreaterThan(0);
       expect(from('Grant Cover (yours)')).toBeGreaterThan(0);

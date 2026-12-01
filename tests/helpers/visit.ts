@@ -38,6 +38,7 @@ export interface Visit {
 /** @return A promise that fails, as a fetch does, once a download's signal says it was given up. */
 function givenUp(signal: AbortSignal | undefined): Promise<never> {
   return new Promise<never>((_, reject) => {
+    // reject with the abort error a given-up fetch raises
     const fail = (): void => reject(new DOMException('The operation was aborted.', 'AbortError'));
     if (signal?.aborted) fail();
     else signal?.addEventListener('abort', fail);

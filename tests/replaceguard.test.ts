@@ -136,6 +136,7 @@ async function visit(
     () => expect(useStore.getState().serverAsk !== null || useStore.getState().screenId !== 'loading').toBe(true),
     LOADED,
   );
+  // Calls every listener the page added for an event type on the stubbed window.
   const fire = (type: string) => handlers.get(type)?.forEach((f) => f());
   return { ...storeModule, loc, history, local, session, net, done, fire };
 }
@@ -173,6 +174,7 @@ describe("the dialog's three-way question", () => {
   it('answers ok or alt by its buttons, cancel by Escape, and replaced when a newer dialog takes its place', async () => {
     const { useStore } = await visit({ path: `${BASE}Homecoming/` });
     const q = { title: 'Q', text: 'T', okLabel: 'Start new', altLabel: 'Open it' };
+    // Asks the three-way question, closes its dialog with `closeDialog` and returns the answer.
     const answer = async (closeDialog: (store: ReturnType<typeof useStore.getState>) => void) => {
       const p = useStore.getState().askThreeWay(q);
       await vi.waitFor(() => expect(useStore.getState().confirmDialog?.altLabel).toBe('Open it'));
@@ -197,6 +199,7 @@ describe("the dialog's three-way question", () => {
 describe('a build the browser still remembers while none is open', () => {
   it('is asked about before something replaces it: Cancel keeps it, Open it opens it, Replace goes ahead', async () => {
     const v = await afterTile('thunderspy');
+    // Asks whether to replace the remembered build with "Other".
     const ask = () => v.askOverRemembered('Replace your last build?', 'Loading "Other"', 'Replace');
     // Cancel (and Escape, and Enter: Cancel has the focus) stays on New Build and keeps it
     let p = ask();

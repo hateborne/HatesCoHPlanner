@@ -45,6 +45,7 @@ describe('game patches', () => {
   });
 
   it('opens a build on its own patch, else offers the nearest newer one, else the newest', () => {
+    // The id of the version a build made on a patch opens on, and whether that move is offered.
     const t = (m: Parameters<typeof importTarget>[1]) => {
       const r = importTarget(VS, m);
       return [r.version.id, r.move];
@@ -148,6 +149,7 @@ describe('Issue 28, Page 3 data (the December 16, 2025 client)', () => {
     expect(p3.setByName.has('stalker_defense.sonic_aura')).toBe(false);
     expect(p4.setByName.has('stalker_defense.sonic_aura')).toBe(true);
     const powerSet = p3.setByName.get('tanker_melee.super_strength')!;
+    // The level shown (1-based) at which a Tanker Super Strength power is available in Page 3.
     const levelOf = (n: string) => powerSet.av[powerSet.p.indexOf(pid(p3, `Tanker_Melee.Super_Strength.${n}`))]! + 1;
     expect([levelOf('Hand_Clap'), levelOf('Knockout_Blow'), levelOf('Rage')]).toEqual([16, 20, 24]);
   });

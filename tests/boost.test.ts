@@ -41,6 +41,7 @@ function brute(buildUp?: boolean, embrace?: boolean): Build {
   put(gd, build, 3, 'Brute_Defense.Fiery_Aura.Fiery_Embrace', embrace);
   return build;
 }
+// the damage boost the totals count for a build at level 50
 const boostOf = (build: Build, serverGd: GameData = gd) => damageBoost(serverGd, new BuildRules(serverGd, build), L50);
 /** A power's info in a build: its stats rows as { label: text }, its effect lines and its numbers. */
 function info(build: Build, power: string, strength: Map<number, number> | null = new Map(), serverGd: GameData = gd) {
@@ -60,6 +61,7 @@ function info(build: Build, power: string, strength: Map<number, number> | null 
     numbers: pi.numbers,
   };
 }
+// a number to two decimals, as text
 const f2 = (value: number) => value.toFixed(2);
 
 describe('damageBoost', () => {
@@ -177,6 +179,7 @@ describe('powerInfo with damage boosts', () => {
   });
 
   it("Rage: Super Strength's Might damage counts only while Rage is switched on", () => {
+    // a Super Strength Brute with Knockout Blow and Rage, Rage switched as given
     const ss = (rage?: boolean): Build => {
       const build = makeBuild(gd, 'Class_Brute', 'Brute_Melee.Super_Strength', 'Brute_Defense.Fiery_Aura');
       put(gd, build, 0, 'Brute_Melee.Super_Strength.Knockout_Blow');
@@ -217,6 +220,7 @@ describe('powerInfo with damage boosts', () => {
   });
 
   it("a pet that copies its creator's mods by its villain def takes the boost (Rain of Fire); one that doesn't takes none (Caltrops)", () => {
+    // a Fire Blast Blaster with Aim switched as given (Gadgets is the secondary for Caltrops)
     const blaster = (aim?: boolean): Build => {
       const build = makeBuild(gd, 'Class_Blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Gadgets');
       put(gd, build, 2, 'Blaster_Ranged.Fire_Blast.Aim', aim);
@@ -257,6 +261,7 @@ describe('powerInfo with damage boosts', () => {
     for (let off = 0; off < 80; off += 4) bo.strength.set(off, 0.8);
     const at = gd.archetypeByName.get('class_tanker')!;
     const power = gd.powerByName.get('tanker_defense.fiery_aura.healing_flames')!;
+    // the effect lines of Healing Flames, read with the given boost or none
     const lines = (b?: typeof bo) =>
       powerInfo(gd, at, power, L50, new Map(), undefined, b).effects.map((e) => segText(e.line));
     expect(lines(bo)).toEqual(lines());
@@ -264,6 +269,7 @@ describe('powerInfo with damage boosts', () => {
   });
 
   it("a pseudo-pet that copies its creator's mods takes the boost (Burn), by base x (1 + 0.7)", () => {
+    // a Fiery Aura Tanker with Burn and Build Up, Build Up switched as given
     const tanker = (buildUp?: boolean): Build => {
       const build = makeBuild(gd, 'Class_Tanker', 'Tanker_Defense.Fiery_Aura', 'Tanker_Melee.Fiery_Melee');
       put(gd, build, 1, 'Tanker_Defense.Fiery_Aura.Burn');

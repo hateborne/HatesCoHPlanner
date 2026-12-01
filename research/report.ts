@@ -69,7 +69,9 @@ const FAMILY: Record<string, string> = {
 
 export { lineLabel };
 
+// a fraction as a percentage with one decimal
 const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
+// a plain amount with one decimal from 10 up, two below
 const formatNumber = (value: number) => (Math.abs(value) >= 10 ? value.toFixed(1) : value.toFixed(2));
 
 // stats the totals keep as plain amounts (hit points, endurance points, protection magnitude, feet)
@@ -119,7 +121,9 @@ function familyRows(g: FinderGroup): { family: string; share: number; offered: n
 export function reportText(gd: GameData, run: Run): string {
   const out: string[] = [];
   const all = run.buildStatistics.groups.all!;
+  // an archetype's display name from its internal class name (the class name itself if unknown)
   const atDisplayName = (classKey: string) => gd.archetypeByName.get(classKey.toLowerCase())?.dn ?? classKey;
+  // a stat family's heading, from the fixed names or else the line label
   const familyName = (f: string) => FAMILY[f] ?? lineLabel(gd, f);
   const failed = [...run.failures.values()].reduce((a, v) => a + v, 0);
 
@@ -272,8 +276,10 @@ export function reportText(gd: GameData, run: Run): string {
   out.push(
     "Share of a group's builds whose enhancements (set bonuses, globals or the pieces themselves) add protection, where at least half do.\n",
   );
+  // a group's display name: an archetype's or an enhancement set's, else the key as it is
   const groupDisplayName = (n: string) =>
     gd.archetypeByName.get(n.toLowerCase())?.dn ?? gd.setByName.get(n.toLowerCase())?.dn ?? n;
+  // what a group key names: an archetype, or the enhancement set category from the key's first part
   const kind = (n: string) =>
     gd.archetypeByName.has(n.toLowerCase()) ? 'Archetype' : (n.split('.')[0] ?? '').replace(/_/g, ' ');
   out.push(
@@ -288,7 +294,9 @@ export function reportText(gd: GameData, run: Run): string {
   );
 
   out.push('## Sets\n');
+  // the enhancement set with a full internal name
   const setOf = (fullName: string) => gd.boostSets.find((s) => s.n === fullName)!;
+  // the rarity name of an enhancement set ('?' when it has none)
   const tier = (fullName: string) => setRarity(setOf(fullName))?.name ?? '?';
   const sets = Object.entries(run.buildStatistics.sets).sort((a, b) => b[1].builds - a[1].builds);
   out.push('The 40 sets most often slotted for a bonus (2 or more pieces in one power).\n');
@@ -328,6 +336,7 @@ export function reportText(gd: GameData, run: Run): string {
   );
 
   out.push('## Slotting habits\n');
+  // the total of one measured value over every counted build
   const sum = (f: (x: BuildFacts) => number) => run.facts.reduce((a, x) => a + f(x), 0);
   const filled = sum((f) => f.filled);
   const boostSetBoostCount = sum((f) => f.attuned + f.crafted);

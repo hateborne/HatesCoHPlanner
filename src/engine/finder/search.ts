@@ -185,6 +185,7 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
   const attuned = !!q.attuned;
 
   const kinds = new Map<number, BoostKind>();
+  // an enhancement's kind, worked out once each
   const kindOf = (boost: Power): BoostKind => {
     let k = kinds.get(boost.id);
     if (!k) kinds.set(boost.id, (k = boostKind(gd, boost)));
@@ -197,12 +198,14 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
     return kind === 'proc' ? PROC_VALUE : kind === 'global' ? GLOBAL_KEEP : 0;
   };
   const mains = new Map<number, MainOption[]>();
+  // the ways a set gives the wanted bonus, worked out once per set (none when no bonus is wanted)
   const mainsOf = (boostSet: BoostSet): MainOption[] => {
     let m = mains.get(boostSet.id);
     if (!m) mains.set(boostSet.id, (m = q.main ? mainOptions(gd, boostSet, base.vecs, q.main) : []));
     return m;
   };
   const superiors = new Map<number, BoostSet | null>();
+  // whether a set is worth searching: it passes the filters and, when a bonus is wanted, can give it
   const wanted = (boostSet: BoostSet): boolean => {
     if (!setWanted(boostSet, q)) return false;
     // at 50 the Superior version of an archetype or winter set stands in for the plain one
@@ -214,6 +217,12 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
   // the rules a power's offers are tested against: for a power with a kept swap, the build with
   // every other kept swap in and this power as it was, since a new swap replaces the kept one
   const probes = new Map<string, BuildRules>();
+  /**
+   * The rules to test a power's offers against.
+   *
+   * @param key The power's entry key.
+   * @return The build's rules, or the probe rules when the power has a kept swap.
+   */
   const rulesFor = (key: string): BuildRules => {
     if (!keptKeys.has(key)) return rules;
     let probe = probes.get(key);
@@ -229,6 +238,7 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
       );
     return probe;
   };
+  // a slot with its enhancement taken out, level kept
   const emptied = (slot: Slot): Slot => ({ level: slot.level });
 
   /**
@@ -359,6 +369,7 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
         // the wanted bonus must really arrive: the stat rises under its cap, through a bonus of the
         // asked depth that this swap newly earns and the rule of five still counts
         if (!(base.cappedChange(q.main.lineKey, scored.lines.get(q.main.lineKey) ?? 0) > 1e-9)) continue;
+        // whether this swap newly earns that way of getting the bonus (its piece, or enough pieces)
         const earns = (o: MainOption) =>
           o.letter !== undefined ? chosen.some((c) => c.letter === o.letter) : have.size < o.min && count >= o.min;
         if (!mainsOf(boostSet).some((o) => earns(o) && o.bonus.some((id) => (scored.counted.get(id) ?? 0) > 0)))

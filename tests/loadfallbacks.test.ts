@@ -116,6 +116,7 @@ describe('a stored build the check cannot read', () => {
 
 describe('a share link pasted into the address while the page still loads', () => {
   it('is read once the load is done, as a link pasted into an open planner', async () => {
+    // Lets the held game data download answer.
     let release = (): void => undefined;
     const held = new Promise<void>((r) => (release = r));
     // the remembered build's game data is still downloading
@@ -169,6 +170,7 @@ describe('a build the player asked to continue', () => {
 
 describe('two quick picks of a game version on New Build', () => {
   it('ends on the one picked last, however slowly the first one loads', async () => {
+    // Lets the held i28p3 downloads answer.
     let release = (): void => undefined;
     const held = new Promise<void>((r) => (release = r));
     const page = await visit({
@@ -177,6 +179,7 @@ describe('two quick picks of a game version on New Build', () => {
     });
     await page.done;
     const { useStore } = page;
+    // The game version of the data the page holds now.
     const shown = () => useStore.getState().gd?.core.manifest.dataVersion;
     expect([useStore.getState().screenId, shown()]).toEqual(['setup', 'i28p4']);
     const older = useStore.getState().selectVersion('i28p3'); // still downloading...
@@ -194,6 +197,7 @@ describe('two quick picks of a game version on New Build', () => {
 describe('a download that stalls', () => {
   const POWERS = /[/]powers[.]json$/;
   const FOUR = /[/](core|powersets|powers|boosts)[.]json$/;
+  /** What `visit` returns: the opened page's store, its recorded downloads and its hooks. */
   type Page = Awaited<ReturnType<typeof visit>>;
 
   /**
@@ -225,8 +229,10 @@ describe('a download that stalls', () => {
   function inTwoHalves(text: string, signal: AbortSignal | undefined): { answer: Response; rest: () => void } {
     const bytes = new TextEncoder().encode(text);
     const half = bytes.length >> 1;
+    // Lets the second half of the body through (set once the stream starts).
     let rest = (): void => undefined;
     const body = new ReadableStream<Uint8Array>({
+      // Sends the first half at once and holds the second back until rest() is called.
       start(to) {
         to.enqueue(bytes.subarray(0, half));
         rest = () => {
@@ -246,8 +252,17 @@ describe('a download that stalls', () => {
    * @return The answer hook for `visit`, and what lets the rest of that first download through.
    */
   function stallingHalfWay(file: RegExp) {
+    // Lets the rest of the stalled download through (set once it has stalled).
     let rest = (): void => undefined;
     let first = true;
+    /**
+     * The answer hook: the first download of the file arrives in two halves, every other one is left alone.
+     *
+     * @param rel The downloaded file's path.
+     * @param text The file's text.
+     * @param signal The download's signal.
+     * @return The half-way answer, or undefined to let the download answer as usual.
+     */
     const answer = (rel: string, text: string, signal: AbortSignal | undefined): Response | undefined => {
       if (!file.test(rel) || !first) return undefined;
       first = false;
@@ -275,6 +290,7 @@ describe('a download that stalls', () => {
 
   describe('and Try again', () => {
     it('gives up downloads gone quiet and fetches them afresh, past the browser cache; only the newest load shows what it loaded', async () => {
+      // Lets the held downloads answer.
       let release = (): void => undefined;
       const held = new Promise<void>((r) => (release = r));
       const state = { hold: true };
@@ -307,6 +323,7 @@ describe('a download that stalls', () => {
     });
 
     it('keeps a download with no answer yet that has not gone quiet: its place in line is not thrown away', async () => {
+      // Lets the held powers.json download answer.
       let release = (): void => undefined;
       const held = new Promise<void>((r) => (release = r));
       // one file has no answer yet; the others have arrived
@@ -373,6 +390,7 @@ describe('a download that stalls', () => {
     it('is asked for again alongside while it has no answer, twice at most, and nothing is cancelled; the first answer opens the page', async () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
       try {
+        // Lets the held powers.json download answer.
         let release = (): void => undefined;
         const held = new Promise<void>((r) => (release = r));
         // one file gets no answer; the others arrive
@@ -414,6 +432,7 @@ describe('a download that stalls', () => {
     it('in a blackout every file is asked for again at the same pace, and the first Try again gives them all up', async () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
       try {
+        // Lets the held downloads answer.
         let release = (): void => undefined;
         const held = new Promise<void>((r) => (release = r));
         const state = { hold: true };
@@ -424,6 +443,7 @@ describe('a download that stalls', () => {
           settle: false,
         });
         const { useStore, fetched, signals, caches } = page;
+        // The places in `fetched` where any of the four data files was asked for.
         const four = (): number[] => fetched.flatMap((f, i) => (FOUR.test(f) ? [i] : []));
         await vi.waitFor(() => expect(four().length).toBe(4));
         // each is asked for a second time after the limit, and a third after another: no file
@@ -480,6 +500,7 @@ describe('a download that stalls', () => {
       const stall = stallingHalfWay(OLDER);
       const page = await visit({ path: `${import.meta.env.BASE_URL}Homecoming/`, answer: stall.answer });
       await page.done;
+      // The game version of the data the page holds now.
       const shown = (): string | undefined => page.useStore.getState().gd?.core.manifest.dataVersion;
       expect([page.useStore.getState().screenId, shown()]).toEqual(['setup', 'i28p4']);
       const first = page.useStore.getState().selectVersion('i28p3');

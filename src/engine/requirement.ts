@@ -42,12 +42,9 @@ export interface EvalContext {
   boostsSlotted?(name: string): number;
   /** @return How many of the named enhancement are slotted in the power being evaluated: `PowerBoostsSlotted>`. */
   powerBoostsSlotted?(name: string): number;
-  /** Entity type of the target for effect requires ('critter' in PvE). */
+  // entity type of the target for effect requires ('critter' in PvE)
   targetEntType?: string;
-  /**
-   * The target is the character itself (the totals: what lands on the character), so
-   * `entref target> entref source> eq` holds; absent: the two differ (an effect on someone else).
-   */
+  // the target is the character itself (the totals), so `entref target> entref source> eq` holds; absent: it differs
   targetIsSource?: boolean;
   /**
    * Whether the target is the named villain def (`MastermindPets_Droid target.VillainName>`: Equip
@@ -72,6 +69,7 @@ export interface EvalContext {
   suppressed?(sup: unknown, attribs?: readonly number[]): boolean;
 }
 
+/** A value on the requirement stack: a number, or a name or text that reads as 1 or 0 by ownership. */
 type Value = number | string;
 
 const LITERAL_INT = /^[+-]?\d+$/;
@@ -99,14 +97,19 @@ export function evalRequirement(tokens: readonly string[] | undefined, ctx: Eval
 export function evalValue(tokens: readonly string[], ctx: EvalContext): number {
   const stack: Value[] = [];
 
+  // 1 when the character owns the power or the power set of that name, else 0
   const owns = (s: string): number => (ctx.ownsPower(s) || ctx.ownsSet(s) ? 1 : 0);
+  // a stack value as a number: a name counts by ownership, nothing is 0
   const asNumber = (value: Value | undefined): number => {
     if (value === undefined) return 0;
     if (typeof value === 'number') return value;
     return owns(value);
   };
+  // pops the top as a number
   const popNumber = (): number => asNumber(stack.pop());
+  // pops the top as it is (0 for an empty stack)
   const popRaw = (): Value => stack.pop() ?? 0;
+  // pops the top as text ('' for an empty stack)
   const popString = (): string => {
     const value = stack.pop();
     return value === undefined ? '' : String(value);
@@ -353,7 +356,9 @@ export function infoRequirement(
   pvp = false,
 ): boolean {
   const stack: number[] = [];
+  // pops the top (0 for an empty stack)
   const pop = (): number => (stack.length ? stack.pop()! : 0);
+  // whether two names are both given and equal, any case
   const is = (a: string | undefined, b: string | null): boolean =>
     a !== undefined && b !== null && a.toLowerCase() === b.toLowerCase();
   for (let i = 0; i < tokens.length;) {

@@ -17,11 +17,20 @@ import {
 } from './build.ts';
 import { BuildRules, isArchetypeInherent } from './rules.ts';
 
+/** What checkBuild returns: the build made safe to use (or none) and what was repaired in it. */
 export interface Checked {
   build: Build | null; // null: unusable, start a new build
   fixes: string[]; // what was repaired (for a notice / the console)
 }
 
+/**
+ * Whether a value is a whole number within a range.
+ *
+ * @param value The value to test.
+ * @param lo The lowest allowed (inclusive).
+ * @param hi The highest allowed (inclusive).
+ * @return True for an integer from lo to hi.
+ */
 const isInt = (value: unknown, lo: number, hi: number): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= lo && value <= hi;
 
@@ -81,6 +90,13 @@ export function checkBuild(gd: GameData, raw: unknown): Checked {
     }
     return out;
   };
+  /**
+   * A power's slots from outside: a bad slot is dropped, an unknown enhancement removed, at most 6 kept.
+   *
+   * @param slots The slots as they came.
+   * @param where Where they are, for the repair notes.
+   * @return The usable slots.
+   */
   const slotsOk = (slots: unknown, where: string): Slot[] => {
     if (!Array.isArray(slots)) return [];
     const out: Slot[] = [];

@@ -19,6 +19,12 @@ const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 // an item as compared between two copies of the file (as release-notes.mjs compares them)
 const same = (item) => item.replace(/\s+/g, ' ').trim();
 
+/**
+ * A release's date as its changelog heading writes it.
+ *
+ * @param when The release's time.
+ * @return "November 20, 2026", in TIME_ZONE.
+ */
 export function releaseDate(when) {
   return new Intl.DateTimeFormat('en-US', {
     timeZone: TIME_ZONE,
@@ -66,6 +72,20 @@ function render(group, items, text) {
   return [...(group.title ? [group.title, ''] : []), ...body].join('\n');
 }
 
+/**
+ * Move the lines a release shipped from "## Unreleased" to a heading of their own.
+ *
+ * main may have moved on since the release's commit, so only the lines that commit held in its
+ * upcoming section move (counted, rewraps ignored); lines merged since stay upcoming. A version that
+ * has its heading already is never stamped twice.
+ *
+ * @param current CHANGELOG.md as main has it now.
+ * @param released CHANGELOG.md as the release's commit has it.
+ * @param version The release's version ("1.3.0", no "v").
+ * @param date The release's date, as `releaseDate` writes it.
+ * @return What was done ("stamped", "already" or "empty") and the file's text.
+ * @raise Error when the version is malformed or main's file has no upcoming section.
+ */
 export function stampChangelog(current, released, version, date) {
   if (!VERSION.test(version)) throw new Error(`"${version}" is not a release's version (X.Y.Z).`);
   const lines = current.replace(/\r\n?/g, '\n').split('\n');
@@ -78,6 +98,7 @@ export function stampChangelog(current, released, version, date) {
     })
   )
     return { outcome: 'already', text: current };
+  // whether a line is the "## Unreleased" heading
   const isUpcoming = (l) => new RegExp(`^##\\s+${UPCOMING}\\s*$`, 'i').test(l);
   const start = lines.findIndex(isUpcoming);
   if (start < 0) throw new Error(`${CHANGELOG} on main has no "## ${UPCOMING}" section.`);

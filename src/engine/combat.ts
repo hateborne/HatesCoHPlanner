@@ -233,6 +233,7 @@ export function combatHooks(
 ): CombatHooks {
   const names = VERSION_EVENTS[versionId] ?? SERVER_EVENTS[serverId];
   const out = state === true;
+  // whether a suppression event name is a fight event that applies in the current combat state
   const fought = (name: string | undefined) => !out && !!name && COMBAT_EVENTS.has(name.toLowerCase());
   return {
     sinceEvent: (event) => {

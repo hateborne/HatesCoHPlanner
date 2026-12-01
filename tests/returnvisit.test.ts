@@ -31,6 +31,7 @@ function sample(name: string, power = 'Blaster_Ranged.Fire_Blast.Flares'): Build
 
 describe('returning / markUsed', () => {
   const now = 1_800_000_000_000;
+  // A storage reader whose remembered last-use time is `t`.
   const lastUsedAt = (t: number | string) => () => memory({ [LAST_USED_KEY]: String(t) });
 
   it('counts 4 hours or more without a use as a return', () => {

@@ -170,6 +170,7 @@ describe("tag modes on Thunderspy (its client reads a group's own first tag only
   });
 
   it("doesn't read a parent's tag (Homecoming's does)", () => {
+    // A made-up effect group tagged FieryEmbrace whose sub-group is tagged SentCrit.
     const groups = (serverGd: GameData): Effect[] => [
       { tag: ['FieryEmbrace'], sub: [fireGroup(serverGd, { tag: ['SentCrit'] })] },
     ];

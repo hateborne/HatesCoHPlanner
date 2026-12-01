@@ -42,6 +42,7 @@ export function usePointer(): React.MutableRefObject<{ x: number; y: number }> {
   const stage = useStage();
   const mouse = useRef({ x: 0, y: 0 });
   useEffect(() => {
+    // records the pointer's position, converted from window px to stage px
     const on = (e: MouseEvent) => {
       const wrap = document.querySelector('.stage')?.parentElement;
       if (!wrap) return;

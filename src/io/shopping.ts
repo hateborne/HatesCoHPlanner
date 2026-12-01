@@ -30,6 +30,7 @@ type StoredItem = [number, number, number];
  */
 function itemsOf(list: unknown): ShopItem[] {
   if (!Array.isArray(list)) return [];
+  // a whole number (any sign)
   const whole = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value);
   const out: ShopItem[] = [];
   // from the newest back, so a list longer than any this app writes costs no more to read

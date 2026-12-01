@@ -7,6 +7,11 @@ import { loadData, pid, sid } from './helpers/data.ts';
 
 const gd = loadData();
 
+/**
+ * A new Hero Blaster build (Fire Blast, Fire Manipulation) with no picks.
+ *
+ * @return The build.
+ */
 function blaster(): Build {
   const at = gd.archetypeByName.get('class_blaster')!;
   return newBuild({
@@ -20,6 +25,13 @@ function blaster(): Build {
   });
 }
 
+/**
+ * Puts a power in a pick, at the level the schedule grants that pick, with no slots.
+ *
+ * @param build The build to change.
+ * @param i The pick's index.
+ * @param name The power's internal name.
+ */
 function choosePower(build: Build, i: number, name: string): void {
   build.picks[i] = { power: pid(gd, name), level: gd.core.schedule.power[i]!, slots: [] };
 }
@@ -36,6 +48,7 @@ describe('schedule', () => {
 });
 
 describe('requires evaluator', () => {
+  // A requirement context for a level 10 character of an archetype that owns the given powers (lower case).
   const ctx = (owned: string[], classKey = 'Class_Blaster'): EvalContext => ({
     ownsPower: (fullName) => owned.includes(fullName.toLowerCase()),
     ownsSet: () => false,

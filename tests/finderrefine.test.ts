@@ -41,8 +41,11 @@ const gd = loadData();
 const buildStatistics = JSON.parse(
   readFileSync(join(process.cwd(), 'public', 'data', 'finder', 'stats.json'), 'utf-8'),
 ) as FinderStatistics;
+// a power by its full name
 const powerNamed = (name: string) => gd.power(pid(gd, name));
+// the id of an enhancement power by its short name, such as 'Crafted_Damage'
 const boost = (short: string) => pid(gd, `Boosts.${short}.${short}`);
+// a finder query for high-importance resistance, with the given fields laid over it
 const query = (q: Partial<FinderQuery>): FinderQuery => ({
   goals: [{ goal: 'resistance', importance: 'high' }],
   tags: [],
@@ -71,6 +74,13 @@ function tanker(resistance: number): Build {
     secondary: sid(gd, 'Tanker_Melee.Fiery_Melee'),
     pickCount: gd.core.schedule.power.length,
   });
+  /**
+   * Put a power in pick i with one slot per boost, each an IO at level 50.
+   *
+   * @param i Pick index.
+   * @param name Full name of the power.
+   * @param boostNames Short names of the boosts, one per slot.
+   */
   const put = (i: number, name: string, boostNames: string[]) => {
     const level = gd.core.schedule.power[i]!;
     build.picks[i] = {
@@ -186,6 +196,7 @@ describe('finder: labels of the gains and losses', () => {
 });
 
 describe('finder: caps in the gains and losses', () => {
+  // the fire resistance row (res.02) of a list of diff rows
   const fire = (rows: DiffRow[]) => rows.find((r) => r.key === 'res.02');
 
   it('carries what a stat holds past its cap, into, above and out of the cap', () => {
@@ -193,6 +204,7 @@ describe('finder: caps in the gains and losses', () => {
     const some = tanker(3);
     const full = tanker(4);
     const cap = computeTotals(gd, new BuildRules(gd, full), full).lines.get('res.02')!.cap!;
+    // the build's fire resistance total, before its cap
     const value = (build: Build) => computeTotals(gd, new BuildRules(gd, build), build).lines.get('res.02')!.value;
     // the fixture must straddle the Tanker's cap for the three cases below
     expect(value(none)).toBeLessThan(cap);
@@ -310,6 +322,7 @@ describe('finder: caps in the gains and losses', () => {
     const circle = build.picks.findIndex((p) => p?.power === pid(gd, 'Tanker_Melee.Fiery_Melee.Fire_Sword_Circle'));
     // five Obliteration pieces into Fire Sword Circle's (emptied) slots: a recharge set bonus for the build
     const level = build.picks[circle]!.level;
+    // a copy of the build with the given slots in Fire Sword Circle's pick
     const withSlots = (slots: Slot[]): Build => ({
       ...build,
       picks: build.picks.map((p, i) => (p && i === circle ? { ...p, slots } : p)),
@@ -340,6 +353,7 @@ describe('finder: caps in the gains and losses', () => {
 });
 
 describe('finder: damage types a build deals', () => {
+  // the index of a damage type, by its display name
   const type = (name: string) => gd.core.attribNames.Damage.findIndex((d) => d.dn === name);
 
   it("reads them from the build's own powers", () => {
@@ -556,6 +570,14 @@ describe('finder: procs', () => {
 });
 
 describe('finder: the order of the lists', () => {
+  /**
+   * A ranked swap with only the fields the sort reads.
+   *
+   * @param name Full name of the power.
+   * @param boostCount Number of pieces the swap puts in.
+   * @param score Rank score.
+   * @return The partial swap, cast to a ranked swap.
+   */
   const swap = (name: string, boostCount: number, score: number) =>
     ({ power: powerNamed(name).id, count: boostCount, score }) as unknown as RankedSwap;
   const ranked = [
@@ -564,6 +586,7 @@ describe('finder: the order of the lists', () => {
     swap('Tanker_Melee.Fiery_Melee.Fire_Sword_Circle', 5, 7),
     swap('Tanker_Defense.Fiery_Aura.Fire_Shield', 4, 6),
   ];
+  // the scores of the ranked swaps in the given sort order
   const scores = (sort: FinderSort) => sortSwaps(gd, ranked, sort).map((s) => s.score);
 
   it('steps Default, Power up and down, Slots up and down, and back', () => {
@@ -671,6 +694,7 @@ describe('finder: picking powers on the overview', () => {
 });
 
 describe('finder: what a swap replaces, in short', () => {
+  // the ids of enhancement powers, by short name
   const ids = (shorts: string[]) => shorts.map(boost);
   const impact = ['A', 'B', 'C', 'D', 'E', 'F'].map((l) => `Crafted_Crushing_Impact_${l}`);
 
@@ -711,6 +735,7 @@ describe('finder: what a swap replaces, in short', () => {
 
 describe('finder: what is a warning', () => {
   it('does not warn about a power slotted for less recharge', () => {
+    // a scored swap whose only fault is a crippled single-target role in the given aspect
     const scored = (aspect: 'output' | 'recharge' | 'accuracy') =>
       ({
         needs: [],

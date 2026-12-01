@@ -15,6 +15,14 @@ import {
 
 // the desktop stage, and the Advanced power tooltip (SlotTooltip: 760 wide, 34 under the pointer)
 const STAGE = { w: 2000, h: 1125 };
+/**
+ * The request for an Advanced power tooltip: 760 wide, starting 30 right of the pointer and 34 under it.
+ *
+ * @param x Pointer x, in stage px.
+ * @param y Pointer y, in stage px.
+ * @param h Height of the tooltip.
+ * @return The pointer and box argument of placeFloating.
+ */
 const tooltipAt = (x: number, y: number, h: number) => ({ x, y, w: 760, h, gap: 34, left: 30, pad: 0 });
 
 /** @return Whether the box at `position` (w x h) overlaps the rectangle. */
@@ -93,6 +101,7 @@ describe('wheelStep (a tall tooltip scrolls with the wheel)', () => {
 });
 
 describe('wheelScrollsBox (which turns a tall tooltip takes)', () => {
+  // the scroll state of a 1053-tall box holding 2000 of content, scrolled to the given top
   const box = (scrollTop: number) => ({ scrollTop, clientHeight: 1053, scrollHeight: 2000 });
   const down = { deltaY: 100, ctrlKey: false };
   const up = { deltaY: -100, ctrlKey: false };
@@ -133,6 +142,7 @@ describe('placePopOut (the pet pane pops out of its row in the totals)', () => {
 });
 
 describe("lockedTurn (a locked box cut short takes every turn: the pet pane's power cards)", () => {
+  // the scroll state of a 1053-tall box holding 2000 of content, scrolled to the given top
   const tall = (top: number) => ({ scrollTop: top, clientHeight: 1053, scrollHeight: 2000 });
   const down = { deltaY: 100, ctrlKey: false };
 
@@ -155,8 +165,10 @@ describe("lockedTurn (a locked box cut short takes every turn: the pet pane's po
 });
 
 describe('routeWheel (a wheel gesture stays with what it started on)', () => {
+  // the scroll state of a 1053-tall box holding 2000 of content, scrolled to the given top
   const scrollAt = (scrollTop: number) => ({ scrollTop, clientHeight: 1053, scrollHeight: 2000 });
   const down = { deltaY: 100, ctrlKey: false };
+  // a box check that finds every box still shown
   const shown = () => true;
   const A = 'tooltip A';
   const B = 'tooltip B';

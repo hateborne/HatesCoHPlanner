@@ -106,6 +106,7 @@ export function TitleBar({
   const f = FONTS.title_18;
   // phones: shrunk to end before the menu button at the top right (and `reserve` more stage px)
   const phoneEnd = stage.w - PHONE_TITLE_END - reserve;
+  // the largest scale at which the longest title still ends before phoneEnd
   const fitPhone = () => Math.min(...titles.map((t) => (phoneEnd - x) / (textWidth(f, f.size * TITLE_SCALE, t) + 45)));
   const s = scaleIn ?? (stage.phone ? Math.min(S * 0.8, fitPhone()) : S);
   const y = stage.phone ? phoneGeometry(stage).titleY : vy(30);
@@ -307,6 +308,7 @@ function TitleField({
   const f = FONTS.title_18;
   const d = useStage().devPx;
   const done = useRef(false); // Enter / Escape already ended it (the blur that follows must not commit again)
+  // ends the edit once: commits the draft when `keep` and it changed, then closes the field
   const finish = (keep: boolean) => {
     if (done.current) return;
     done.current = true;
@@ -745,8 +747,10 @@ export function MenuBar({
   // snapped columns: left, end of L meat, start of R meat, right; frames abut at L/R frame edges
   const left = snap(x - w / 2);
   const right = snap(x + w / 2);
+  // an x in stage px as a device-pixel-snapped offset from the button's left edge
   const rx = (value: number) => snap(value) - left;
   const top = snap(y - 15 * scale);
+  // a y in stage px as a device-pixel-snapped offset from the button's top edge
   const ry = (value: number) => snap(value) - top;
   const m0 = rx(x - w / 2 + 20 * scale);
   const m1 = rx(x + w / 2 - 20 * scale);
@@ -754,6 +758,7 @@ export function MenuBar({
   const f1 = rx(x + w / 2 - 22 * scale);
   const W = right - left;
   const fH = ry(y + 15 * scale);
+  // a click: plays the select sound, then calls onClick
   const press = () => {
     play('powerselect2');
     onClick?.();
@@ -764,6 +769,14 @@ export function MenuBar({
   const phone = useStage().phone;
   const ov = phone ? Math.max(2 * getDevPx(), snap(2 * scale)) : 0;
   const band = snap(2 * scale);
+  /**
+   * The middle frame's top and bottom border rows over [l, r), a bridge under an end frame (phones).
+   *
+   * @param key Key prefix, unique per bridge.
+   * @param l Left edge, relative to the button.
+   * @param r Right edge, relative to the button.
+   * @return The two border-row layers.
+   */
   const frameBridge = (key: string, l: number, r: number) =>
     // keyed by place, not by offset: at a height no taller than the band both rows sit at 0
     [0, fH - band].map((t, row) => (
@@ -782,6 +795,14 @@ export function MenuBar({
         />
       </div>
     ));
+  /**
+   * A meat group (base, highlight, shadow, Praetorian underlight) between two snapped columns.
+   *
+   * @param part Which piece of the button: the left cap, the middle or the right cap.
+   * @param l Left edge, relative to the button.
+   * @param r Right edge, relative to the button.
+   * @return The layer for that piece.
+   */
   const meat = (part: 'l' | 'mid' | 'r', l: number, r: number) => {
     const h = part === 'mid' ? 32 * scale : 24 * scale;
     const grow = phone && part !== 'mid' ? 2 * getDevPx() : 0;
@@ -949,6 +970,14 @@ export function InfoButton({
     ) * press;
   const directory = 'hud/common/select_buttons/genericbutton';
   const pressState = lit && down ? 'press' : 'rest';
+  /**
+   * One third of the generic button (drop shadow, meat, shadow and highlight sprites) in its press state.
+   *
+   * @param side Which third: left cap, middle or right cap.
+   * @param px0 Left edge of the third, in stage px.
+   * @param pw Width of the third, in stage px.
+   * @return The sprites for that third.
+   */
   const part = (side: 'l' | 'mid' | 'r', px0: number, pw: number) => (
     <>
       <Sprite
@@ -1193,6 +1222,14 @@ export function FlatFrame({
   const middleW = frameW - 2 * w * xScale;
   const middleH = frameH - 2 * w * yScale;
   const directory = `hud/common/frame/frame_flat_${size}px`;
+  /**
+   * One rounded corner sprite of the flat frame.
+   *
+   * @param c Which corner: upper or lower, left or right.
+   * @param l Left edge of the corner, in stage px.
+   * @param t Top edge of the corner, in stage px.
+   * @return The corner sprite.
+   */
   const corner = (c: 'ul' | 'ur' | 'll' | 'lr', l: number, t: number) => (
     <Sprite
       source={ui(`${directory}/frame_flat_${size}px_${radius}r_${c}`)}

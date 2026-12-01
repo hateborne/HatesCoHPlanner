@@ -9,6 +9,7 @@ import { canSlot, enhLevelRange, levelsAbove, madeLevel } from './enhance.ts';
 import { BuildRules, MAX_BOUGHT_SLOTS, MAX_LEVEL, type BuildEntry, type PowerOption } from './rules.ts';
 import { lowestFreeLevels } from './schedule.ts';
 
+// Index of the build's origin in the game data's origin list (-1 when it is not there).
 function originIndexOf(gd: GameData, build: Build): number {
   return gd.core.origins.findIndex((o) => o.id === build.origin);
 }
@@ -306,6 +307,7 @@ export function moveLater(
  */
 export function raiseToCap(gd: GameData, build: Build): Build {
   const last = build.endLevel ?? MAX_LEVEL;
+  // one slot at the cap level when it holds a crafted enhancement below it, else the slot itself
   const raise = (slot: Slot): Slot => {
     const boost = slot.enh ? gd.powerById.get(slot.enh.boost) : undefined;
     const cap = boost ? capLevel(gd, boost, last) : null;
@@ -314,6 +316,7 @@ export function raiseToCap(gd: GameData, build: Build): Build {
       : slot;
   };
   let moved = false;
+  // raises each slot, noting that something moved
   const mapSlots = (slots: Slot[]) => {
     const out = slots.map(raise);
     if (out.some((s, k) => s !== slots[k])) moved = true;
@@ -386,6 +389,7 @@ export function addSlot(build: Build, key: string, level: number, freeLevel: num
 export function rebookRespecSlots(gd: GameData, build: Build): Build {
   const top = build.respecTo;
   if (top === undefined) return build;
+  // an empty slot the respec may re-book: not the power's first slot, at or below the respec level
   const movable = (slot: Slot, i: number) => i > 0 && slot.level <= top && !slot.enh;
   const held: { key: string; owned: number; level: number }[] = [];
   for (const entry of new BuildRules(gd, build).entries()) {

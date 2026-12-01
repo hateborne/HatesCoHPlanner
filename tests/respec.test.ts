@@ -19,6 +19,11 @@ const gd = loadData();
 const steps = levelSteps(gd.core);
 const SLOTS = gd.core.schedule.slot.length;
 
+/**
+ * Starts a new Blaster (Fire Blast, Fire Manipulation) in the store, from an empty setup screen.
+ *
+ * @param respecTo The level the Respec build is made for (0-based), or undefined for a leveling build.
+ */
 const start = (respecTo: number | undefined) => {
   useStore.setState({ gd, steps, build: undefined, level: undefined, screenId: 'setup' });
   useStore.getState().startBuild({
@@ -313,6 +318,7 @@ describe('the respec wizard', () => {
     const after = useStore.getState().build!;
     expect(useStore.getState().screenId).toBe('overview');
     expect(new BuildRules(gd, after).issues()).toEqual([]);
+    // How many of the last pick's bought slots are booked at `level`.
     const atLevelOnLast = (build: typeof done) =>
       build.picks[last]!.slots.filter((sl, i) => i > 0 && sl.level === level).length;
     if (before < 6) expect(atLevelOnLast(after)).toBe(atLevelOnLast(done) + 1);
@@ -392,6 +398,7 @@ describe('a respec to a lower level', () => {
 });
 
 describe('the build type in links and checks', () => {
+  // A Respec Blaster build made for level 35 (respecTo 34, 0-based), with no picks.
   const base = () =>
     newBuild({
       dataVersion: gd.core.manifest.dataVersion,

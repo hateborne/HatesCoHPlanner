@@ -8,6 +8,7 @@ import { SwitchBox } from './CheckBar.tsx';
 import { TitleText } from './GameText.tsx';
 import { PetRow } from './PetCard.tsx';
 
+// a fraction as a percentage with two decimals (0.25 -> "25.00%")
 const pct = (value: number) => `${(value * 100).toFixed(2)}%`;
 // Smash, Lethal, Fire, Cold, Energy, Neg, Psi, Toxic, Melee, Ranged, AoE
 const DEFENSE_ORDER = [3, 4, 5, 6, 7, 8, 9, 10, 1, 0, 2];
@@ -25,6 +26,7 @@ const EPS = 1e-6;
 /** @return A #rrggbb color darkened to `k` of its brightness. */
 function darken(hex: string, k = 0.8): string {
   const rgb = parseInt(hex.slice(1), 16);
+  // the colour channel at bit offset `sh`, darkened, as two hex digits
   const c = (sh: number) =>
     Math.round(((rgb >> sh) & 255) * k)
       .toString(16)
@@ -38,6 +40,7 @@ function toneColor(tone: number | undefined, plain: string): string {
   return tone > 0 ? GOOD : BAD;
 }
 
+// a data key as words: underscores become spaces
 function nice(s: string): string {
   return s.replace(/_/g, ' ');
 }
@@ -61,6 +64,7 @@ function chanceText(c: ChanceSource, percent: boolean): string {
 }
 const MARK_W = 20; // the +/- column (a little wider than the + so it never touches the label)
 
+/** The props of a totals row: its label, its collapsed and expanded values, and where its sources come from. */
 interface RowProps {
   label: string;
   value: ReactNode; // collapsed value (the set finder marks a figure at its cap inside it)
@@ -85,6 +89,12 @@ export function TotalsRow(props: RowProps) {
   return <Row {...props} />;
 }
 
+/**
+ * One totals row: a +/- marker, the label, and the value, coloured by its tone and shown as
+ * "cap (actual)" when past its cap. A click expands the row into the sources of its line.
+ *
+ * @param props See RowProps.
+ */
 function Row({
   label,
   value,
@@ -333,6 +343,7 @@ export const TotalsPanel = memo(function TotalsPanel({
 }) {
   const mem = memory ?? { key: OPEN_KEY, fallback: OPEN_DEFAULT };
   const [openSections, setOpenSections] = useState(() => readOpen(mem.key, mem.fallback));
+  // opens or closes a section and remembers that in localStorage
   const toggle = (id: string) => {
     const next = { ...openSections, [id]: !openSections[id] };
     setOpenSections(next);
@@ -342,8 +353,11 @@ export const TotalsPanel = memo(function TotalsPanel({
       /* storage unavailable: the state just isn't remembered */
     }
   };
+  // the totals line for a key, if the build has one
   const lineOf = (k: string) => totals.lines.get(k);
+  // a line's value after its cap (0 when it has none)
   const v = (k: string) => lineOf(k)?.capped ?? 0;
+  // whether a line's value is past its cap
   const capped = (k: string) => {
     const line = lineOf(k);
     return !!line && line.cap !== undefined && line.value > line.cap;
@@ -357,6 +371,14 @@ export const TotalsPanel = memo(function TotalsPanel({
     const { key, ...rest } = props;
     return <Row key={key ?? props.label} {...rest} />;
   };
+  /**
+   * A collapsible section: a clickable heading and, when open, its rows.
+   *
+   * @param id The section's key in the remembered open state.
+   * @param title The heading text.
+   * @param rows Builds the rows; called only when the section is open (or for a pet's stats).
+   * @return The section, or null when only nonzero rows show and none is left.
+   */
   const section = (id: string, title: string, rows: () => ReactNode) => {
     // a closed section's rows are not built; a pet's stats build them all the same, as they show
     // no section with nothing in it
@@ -381,6 +403,14 @@ export const TotalsPanel = memo(function TotalsPanel({
   const regeneration = `${totals.regenerationPerSecond.toFixed(2)}/s`;
   const recovery = `${totals.recoveryPerSecond.toFixed(2)}/s`;
   const bal = totals.recoveryPerSecond - totals.enduranceUsePerSecond;
+  /**
+   * The uncapped figure to show beside a capped value.
+   *
+   * @param raw The value before its cap.
+   * @param shown The value after its cap.
+   * @param text The raw value as text.
+   * @return `text` when the raw value is past the shown one, else undefined.
+   */
   const past = (raw: number, shown: number, text: string) => (raw > shown + 1e-6 ? text : undefined);
   const hpOver = past(totals.hpRaw, totals.hpMax, totals.hpRaw.toFixed(1));
   const regenerationOver = past(
@@ -393,7 +423,16 @@ export const TotalsPanel = memo(function TotalsPanel({
     totals.recoveryPerSecond,
     `${totals.recoveryPerSecondRaw.toFixed(2)}/s`,
   );
+  // a distance in feet with one decimal
   const ft = (x: number) => `${x.toFixed(1)} ft`;
+  /**
+   * A speed row, shown in mph and (expanded) as a percentage of base speed.
+   *
+   * @param label The row's label.
+   * @param key The totals line's key.
+   * @param mult The speed as a multiple of the base speed (1.0 = 21 ft/s).
+   * @return The row, or null when it reads zero and only nonzero rows show.
+   */
   const speed = (label: string, key: string, mult: number) =>
     row(mult, {
       label,
@@ -409,6 +448,7 @@ export const TotalsPanel = memo(function TotalsPanel({
       if (prefix.test(line.key) && (!best || line.value > best.value)) best = line;
     return best;
   };
+  // a percentage row for a resistance line; it shows when the line has a value or a chance source
   const resistanceRow = (label: string, line: TotalsLine | undefined) =>
     row(line?.value || (line?.chances?.length ?? 0), {
       label,

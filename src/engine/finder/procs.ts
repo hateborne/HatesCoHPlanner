@@ -84,6 +84,12 @@ function damageProcs(gd: GameData, boost: Power): DamageProc[] {
   const hp = gd.attribByName.get('HitPoints') ?? 80;
   const heal = gd.attribByName.get('DamageType07');
   const out: DamageProc[] = [];
+  /**
+   * Collects the damage mods under each PPM group, sub-effects included.
+   *
+   * @param effects The effects to read.
+   * @param ppm The enclosing group's procs per minute (undefined outside one).
+   */
   const walk = (effects: Effect[] | undefined, ppm: number | undefined): void => {
     for (const effect of effects ?? []) {
       const rate = effect.ppm ?? ppm;

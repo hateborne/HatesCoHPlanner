@@ -42,6 +42,15 @@ function count(r: ByteReader, max: number): number {
   return value;
 }
 
+/**
+ * Write a power's slots into a share code: each slot's level and its enhancement, if any.
+ *
+ * The layout is the one in this file's header; an old link must keep decoding, so it only grows by
+ * optional trailing fields.
+ *
+ * @param w The writer.
+ * @param slots The power's slots.
+ */
 function writeSlots(w: ByteWriter, slots: Slot[]): void {
   w.varint(slots.length);
   for (const slot of slots) {
@@ -58,6 +67,13 @@ function writeSlots(w: ByteWriter, slots: Slot[]): void {
   }
 }
 
+/**
+ * Read a power's slots from a share code (the inverse of writeSlots).
+ *
+ * @param r The reader.
+ * @return The slots.
+ * @raise RangeError when the slot count is past what a real build has.
+ */
 function readSlots(r: ByteReader): Slot[] {
   const slotCount = count(r, LIMITS.slots);
   const out: Slot[] = [];
@@ -81,7 +97,9 @@ function readSlots(r: ByteReader): Slot[] {
 // v1 alignment codes, kept from before Vigilante / Rogue / Loyalist / Resistance were folded in
 const SHARE_ALIGNMENTS = ['Hero', 'Vigilante', 'Villain', 'Rogue', 'Praetorian', 'Resistance'];
 
+// a power's on/off switch as its code byte: 0 default (undefined), 1 on, 2 off
 const onCode = (on: boolean | undefined) => (on === undefined ? 0 : on ? 1 : 2);
+// a code byte back to the switch (the inverse of onCode)
 const onValue = (c: number) => (c === 0 ? undefined : c === 1);
 
 /** Encode a build as the share fragment payload (without '#b='). */
@@ -148,6 +166,18 @@ export async function decodeShare(shareCode: string): Promise<Build> {
   }
 }
 
+/**
+ * Inflate and read a share code field by field, without catching anything: decodeShare turns what
+ * this throws into a plain-words problem.
+ *
+ * Links made before the optional trailer (end level, game version, respec level, pet switches)
+ * simply end early, and read as LEGACY_GAME_VERSION and no extras.
+ *
+ * @param shareCode The code after '#b='.
+ * @return The build, not yet checked against its game data (checkBuild).
+ * @raise ImportProblem when the code is from a newer planner.
+ * @raise Error (any) when the code is too long, will not inflate, runs out or holds absurd counts.
+ */
 async function readShare(shareCode: string): Promise<Build> {
   if (shareCode.length > LIMITS.payload) throw new RangeError(`link ${shareCode.length} characters long`);
   const r = new ByteReader(await streamBytes(fromBase64Url(shareCode), 'deflate', false));

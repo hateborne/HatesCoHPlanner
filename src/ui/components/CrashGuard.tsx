@@ -9,10 +9,12 @@ import { APP_COMMIT, versionLabel } from '../../version.ts';
 export class CrashGuard extends Component<{ children: ReactNode }, { error: Error | null }> {
   state = { error: null as Error | null };
 
+  // React calls this when a child throws while rendering: keeps the error so render shows the fallback
   static getDerivedStateFromError(error: Error) {
     return { error };
   }
 
+  // logs the error to the console (the details stay out of the page's message)
   componentDidCatch(error: Error) {
     console.error('planner crashed:', error);
   }
@@ -32,6 +34,12 @@ export class CrashGuard extends Component<{ children: ReactNode }, { error: Erro
     location.replace(here.href);
   };
 
+  /**
+   * Draws the children, or the crash page once one of them has thrown.
+   *
+   * @return The children; or a page with the error message, Reload, Clear remembered build and the
+   *   release's version.
+   */
   render() {
     if (!this.state.error) return this.props.children;
     return (

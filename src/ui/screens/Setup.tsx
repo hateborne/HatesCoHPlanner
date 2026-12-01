@@ -191,6 +191,10 @@ export function Setup() {
     ? `${problem ?? "Level 1's powers can't be picked with these sets"}. Choose another primary or secondary power set.`
     : undefined;
   const ROW = 47;
+  /**
+   * Starts the new build from the chosen archetype, power sets and origin, after asking first
+   * when it would replace a build with work in it or one the browser still remembers.
+   */
   const finish = async () => {
     if (atId === undefined || primaryId === undefined || secondaryId === undefined || originId === undefined) return;
     // a new build replaces the current one (and this tab's address): ask first when it has any work
@@ -220,6 +224,7 @@ export function Setup() {
       respecTo: type === 'respec' ? respecLevel(respecTo, lowest) - 1 : undefined,
     });
   };
+  // chooses an archetype: clears the power sets and lifts a too-low respec level
   const pickAt = (at: Archetype) => {
     if (at.id === atId) return;
     setAtId(at.id);
@@ -374,6 +379,7 @@ export function Setup() {
     if (tab === 0) {
       // Origin, Alignment and Build Type, each under its heading
       let y = 12;
+      // adds a heading and moves down past it
       const heading = (text: string) => {
         bars.push(<SetTitle key={`h-${text}`} skin={skin} x={18} y={y} text={text} />);
         y += 56;

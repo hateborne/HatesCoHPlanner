@@ -123,6 +123,7 @@ const PICK_OK = '[data-testid^="bar:"], [data-testid="tabs"]';
  * @param props.on Whether powers are being picked.
  */
 function PickGuard({ on, children }: { on: boolean; children: ReactNode }) {
+  // swallows an event unless powers aren't being picked or it came from something PICK_OK allows
   const stopEvent = (e: SyntheticEvent) => {
     if (!on || (e.target as Element).closest(PICK_OK)) return;
     e.stopPropagation();
@@ -178,6 +179,7 @@ function LevelLog({
   const end = build.endLevel ?? 49;
   const panelTop = g.line + 6;
   const panelW = stage.w - 16;
+  // closes the log and reopens pick k's power screen, to swap that power
   const swap = (k: number) => {
     setLogOpen(false);
     editPick(k);
@@ -239,6 +241,7 @@ function LevelLog({
       const left = step.slots - [...placed.values()].reduce((a, b) => a + b, 0);
       const lines = [...placed].map(([n, c]) => ({ text: `${n} +${c}`, red: false }));
       if (left > 0) lines.push({ text: `${left} slot${left > 1 ? 's' : ''} to place`, red: true });
+      // closes the log and reopens this level's slot screen
       const reopen = () => {
         setLogOpen(false);
         editSlots(step.level);
@@ -271,6 +274,7 @@ function LevelLog({
     y += 10;
   }
   const panelH = Math.min(y + 8, stage.h - panelTop - 50);
+  // opens or closes the level log
   const toggle = () => setLogOpen(!logOpen);
   return (
     <>
@@ -310,6 +314,7 @@ function LevelLog({
   );
 }
 
+/** The entries of one power set, listed under one heading in a panel. */
 interface Group {
   powerSet: PowerSet | null;
   title: string;
@@ -622,6 +627,14 @@ export function Overview({ skin }: { skin: Skin }) {
     return [...by.values()];
   };
 
+  /**
+   * Handles the pointer entering or leaving a power's bar (desktop only): the tooltip, and the
+   * level orb of the pick blinks.
+   *
+   * @param entry The bar's entry.
+   * @param on True when the pointer enters, false when it leaves.
+   * @param anchor The bar's outline in window px, when entering.
+   */
   const hoverOn = (entry: BuildEntry, on: boolean, anchor?: DOMRect) => {
     if (phone) return;
     useHover.setState((h) => ({
@@ -634,6 +647,17 @@ export function Overview({ skin }: { skin: Skin }) {
     }));
   };
 
+  /**
+   * One panel of the overview: each power set's frame, heading and power bars with their switches,
+   * slot rings and rule notes, in a scroll area.
+   *
+   * @param view The scroll viewport (stage px).
+   * @param bar The scrollbar's place.
+   * @param g The panel's row geometry.
+   * @param list The power sets (groups) to list.
+   * @param key React key of the panel.
+   * @return The panel's scroll area.
+   */
   const renderPanel = (
     view: { left: number; top: number; width: number; height: number },
     bar: { x: number; top: number; height: number },
@@ -677,6 +701,11 @@ export function Overview({ skin }: { skin: Skin }) {
           ? (pt: { x: number; y: number }) =>
               useHover.setState({ press: { kind: 'power', entry, notes: flagged.map((f) => f.message), ...pt } })
           : undefined;
+        /**
+         * Handles a click on the power's on/off switch: turns the power on or off (an inherent
+         * stays on, and nothing moves while powers are being picked); switching on one of several
+         * toggles that exclude each other switches the others off.
+         */
         const toggleOn = () => {
           // the archetype's inherent always runs: its switch stays on (and no switch moves while
           // the set finder's powers are picked)
@@ -1026,6 +1055,7 @@ export function Overview({ skin }: { skin: Skin }) {
     );
   };
 
+  // a desktop column's panel, from the column's place on the stage
   const desktopPanel = (c: (typeof COLUMNS)[number]) =>
     renderPanel(
       { left: c.x + 2, top: TOP + 6, width: c.w - 4, height: H - 12 },
@@ -1053,6 +1083,16 @@ export function Overview({ skin }: { skin: Skin }) {
       ? [...placed].map(([n, c]) => `${n} +${c} slot${c > 1 ? 's' : ''}`).join('\n')
       : `Level ${s.level + 1}: ${s.slots} enhancement slots`;
   };
+  /**
+   * The level orbs, one per shown step, in rows from (x0, y0); a click reopens that level's power
+   * or slot screen. A step not finished shows red.
+   *
+   * @param x0 Left edge of the first orb.
+   * @param y0 Top edge of the first row.
+   * @param perRow How many orbs go in a row.
+   * @param size The orb's diameter.
+   * @return The orbs.
+   */
   const levelStrip = (x0: number, y0: number, perRow: number, size: number) =>
     shown.map((s, i) => {
       const isPick = s.picks.length > 0;
@@ -1138,6 +1178,16 @@ export function Overview({ skin }: { skin: Skin }) {
    * three-quarter scale.
    */
   const oaCenter = (cx: number, w: number) => (canContinue ? cx - w / 2 - 8 : cx);
+  /**
+   * The Origin / Alignment button (and Continue Leveling or Continue Respec, when it applies) with
+   * the Origin / Alignment popout it opens.
+   *
+   * @param cx Centre x of the buttons as a group.
+   * @param cy Centre y of the buttons.
+   * @param w Width of a button.
+   * @param h Height of a button.
+   * @return The buttons and, when open, the popout.
+   */
   const topButtons = (cx: number, cy: number, w: number, h: number) => {
     const oaX = oaCenter(cx, w);
     const PW = 470; // the pane at full size, drawn at POP scale

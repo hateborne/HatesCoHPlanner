@@ -50,6 +50,7 @@ test('a tall power tooltip scrolls with the wheel, then lets the screen have it'
     w.wheelTaken = [];
     window.addEventListener('wheel', (e) => w.wheelTaken.push(e.defaultPrevented), { passive: true });
   });
+  // the recorded wheel turns (true = the box took it), emptied as they are read
   const taken = () => page.evaluate(() => (window as unknown as { wheelTaken: boolean[] }).wheelTaken.splice(0));
 
   await bar.hover();

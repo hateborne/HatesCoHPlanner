@@ -173,6 +173,7 @@ export function smfColor(value: string): string {
   return NAMED[s.toLowerCase()] ?? '#000000';
 }
 
+// decodes the few HTML entities SMF text uses (&nbsp;, &lt;, &gt;, &quot;, &amp;)
 function entities(s: string): string {
   return s
     .replace(/&nbsp;/g, '\u00a0')
@@ -195,6 +196,11 @@ export function smf(text: string | undefined): ReactNode {
   const re = /<\s*(\/?)\s*([a-zA-Z0-9]+)([^>]*)>/g;
   let last = 0;
   let k = 0;
+  /**
+   * Adds a run of text to the output, in the innermost open colour (plain when none is open).
+   *
+   * @param s The raw text between two tags (entities are decoded here).
+   */
   const push = (s: string) => {
     if (!s) return;
     const t = entities(s);

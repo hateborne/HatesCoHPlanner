@@ -52,6 +52,7 @@ const DEBUFF: Record<string, string> = {
  */
 export function lineLabel(gd: GameData, key: string): string {
   const [family, rest = ''] = key.split('.');
+  // a type's display name by the key's index, underscores as spaces
   const named = (list: { dn: string }[]) => (list[Number(rest)]?.dn ?? rest).replace(/_/g, ' ');
   switch (family) {
     case 'def':

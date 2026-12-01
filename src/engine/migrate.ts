@@ -39,6 +39,7 @@ function pickIssues(gd: GameData, build: Build): Set<number> {
  */
 function swapPicks(gd: GameData, build: Build, i: number, j: number): Build {
   const updated = cloneBuild(build);
+  // the pick as it stands at pick index k: its level from the schedule, its first slot at that level
   const movedTo = (k: number, pick: BuildPick | null): BuildPick | null => {
     if (!pick) return null;
     const level = gd.core.schedule.power[k] ?? pick.level;

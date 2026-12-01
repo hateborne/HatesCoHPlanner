@@ -7,8 +7,10 @@ import { GameText, useFontsReady } from './GameText.tsx';
 import { Sprite } from './Sprite.tsx';
 import { useStage } from './Stage.tsx';
 
+/** How a check bar is coloured: normal, chosen, or grayed out (cannot be picked). */
 export type BarState = 'standard' | 'selected' | 'unselectable';
 
+/** The props of CheckBar: where it sits on the stage, what it says, how it looks and what it does. */
 interface CheckBarProps {
   skin: Skin;
   x: number; // check box center (stage px), like drawCheckBarEx's x
@@ -104,7 +106,9 @@ export function CheckBar(props: CheckBarProps) {
   // bulb; everything else is placed relative to its snapped corner.
   const boxLeft = snap(x - 22 * s);
   const boxTop = snap(y - 19 * s);
+  // an x in stage px as a device-pixel-snapped offset from the box's left edge
   const rx = (value: number) => snap(value) - boxLeft;
+  // a y in stage px as a device-pixel-snapped offset from the box's top edge
   const ry = (value: number) => snap(value) - boxTop;
 
   // shared snapped column edges: [left end, end of the left cap, start of the right cap, right end]
@@ -188,7 +192,14 @@ export function CheckBar(props: CheckBarProps) {
     );
   }
 
-  // a meat group (base, highlight, shadow, Praetorian underlight) between two snapped columns
+  /**
+   * A meat group (base, highlight, shadow, Praetorian underlight) between two snapped columns.
+   *
+   * @param part Which piece of the bar: the left cap, the middle or the right cap.
+   * @param l Left edge, relative to the box.
+   * @param r Right edge, relative to the box.
+   * @return The layer, or null when the columns leave no width.
+   */
   const meat = (part: 'l' | 'mid' | 'r', l: number, r: number) => {
     const h = part === 'mid' ? 32 * s : 24 * s;
     // phones: the end caps' meat runs to its box's top and bottom edge, which the browser draws

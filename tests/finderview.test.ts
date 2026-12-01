@@ -110,6 +110,7 @@ describe('finder: lists for the screens', () => {
   });
 
   it('lists a bonus of several stats under one key, and carries a search over to the key a list has', () => {
+    // the "label: key" texts of an archetype's bonus choices that stand for several keys
     const grouped = (classKey: string) =>
       bonusChoices(gd, buildStatistics, classKey)
         .flatMap((s) => s.choices)
@@ -156,6 +157,14 @@ describe('finder: lists for the screens', () => {
   });
 
   it('groups ranked swaps by set, best placement first', () => {
+    /**
+     * A ranked swap with only the fields the grouping reads.
+     *
+     * @param set Id of the enhancement set.
+     * @param key Entry key of the power's pick.
+     * @param score Rank score.
+     * @return The partial swap, cast to a ranked swap.
+     */
     const swap = (set: number, key: string, score: number) => ({ set, key, score }) as RankedSwap;
     const grouped = bySet([swap(7, 'pick:1', 9), swap(3, 'pick:2', 8), swap(7, 'pick:4', 5), swap(7, 'pick:5', 2)]);
     expect(grouped.map((g) => [g.set, g.best.key, g.others.map((o) => o.key)])).toEqual([

@@ -53,7 +53,9 @@ function peacebringer(respecTo?: number): Build {
   return build;
 }
 
+// Waits one timer turn so the store's pending work can finish.
 const tick = () => new Promise((r) => setTimeout(r, 0));
+// The store's current state.
 const store = () => useStore.getState();
 
 /** Open the overview on a build and reopen one of its picks with another power chosen. */
@@ -286,10 +288,12 @@ describe('taking a power the build has later at an earlier pick', () => {
 
   it("a Respec build's freed slots placed on a later power are booked at or after its level when they can be", async () => {
     const orig = makeBuild(49);
+    // Every slot after each entry's first, with the level it is booked at and its entry's level.
     const all = (given: Build) =>
       new BuildRules(gd, given)
         .entries()
         .flatMap((e) => e.slots.slice(1).map((s) => ({ owned: e.level, level: s.level })));
+    // How many of those slots are booked below their entry's level.
     const below = (given: Build) => all(given).filter((s) => s.level < s.owned).length;
     expect(below(orig)).toBe(0);
     // Quantum Acceleration takes no bought slots: Incandescence's two (at an early level) are freed

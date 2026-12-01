@@ -36,6 +36,7 @@ function makeBuild(classKey: string, primary: string, secondary: string): Build 
     pickCount: P.length,
   });
 }
+// A new level-50 Blaster build (Fire Blast, Fire Manipulation) with no picks.
 const blaster = () => makeBuild('Class_Blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation');
 
 /** Put a power in pick i, its pieces in its free slot and slots gained at its own level. */
@@ -44,9 +45,11 @@ function put(build: Build, i: number, power: string, enhs: SlottedEnh[] = [], on
 }
 /** A set piece or IO by its short name ("Crafted_Luck_of_the_Gambler_A"), at level 50 when it has levels. */
 const makeInventionEnh = (short: string): SlottedEnh => ({ boost: pid(gd, `Boosts.${short}.${short}`), ioLevel: 49 });
+// The build's totals at level 50.
 const totalsOf = (build: Build) => computeTotals(gd, new BuildRules(gd, build), build);
 // out of combat: a travel power's speed stops for a moment after each attack (src/engine/combat.ts)
 const moving = (build: Build) => computeTotals(gd, new BuildRules(gd, build), build, 49, /*outOfCombat=*/ true);
+// The build's rule issues that sit on a slot.
 const boostIssues = (build: Build) => new BuildRules(gd, build).issues().filter((x) => x.slot !== undefined);
 
 describe('current values are the class base x (1 + mods), capped (character_attribs.c CalcCur; character_mods.c ClampMax, ClampCur)', () => {
@@ -107,6 +110,7 @@ describe('current values are the class base x (1 + mods), capped (character_attr
 });
 
 describe('set bonuses count distinct pieces that work at the level (boostset.c boostset_FindBonuses)', () => {
+  // The build's earned Luck of the Gambler set bonuses at a level (0-based).
   const lotgBonuses = (build: Build, level = 49) =>
     earnedBonuses(gd, new BuildRules(gd, build).entries(), level).filter((x) => x.boostSet.n === 'Luck_of_the_Gambler');
   const twoBoostBonus = 'Set_Bonus.Set_Bonus.Improved_Regeneration_4';
@@ -178,6 +182,7 @@ describe('enhancement slot rules (boost.c power_ValidBoostSlotRequired; powers.c
     put(build, 2, 'Tanker_Defense.Invulnerability.Temp_Invulnerability', [
       makeInventionEnh('Attuned_Steadfast_Protection_B'),
     ]);
+    // A power's display name by its internal name.
     const displayNameOf = (fullName: string) => gd.power(pid(gd, fullName)).dn;
     expect(boostIssues(build).map((x) => [x.key, x.message])).toEqual([
       ['pick:0', `Unique, also slotted in ${displayNameOf('Tanker_Defense.Invulnerability.Temp_Invulnerability')}`],
@@ -230,6 +235,7 @@ describe('what a slotted enhancement may be (boost.c power_IsValidBoost, boost_I
     put(build, 3, 'Pool.Leaping.Combat_Jumping', enhs);
     return boostIssues({ ...build, endLevel }).map((x) => x.message);
   };
+  // A single-origin enhancement by its short name, at a relative level when given.
   const so = (short: string, rel?: number): SlottedEnh => ({ boost: pid(gd, `Boosts.${short}.${short}`), rel });
 
   it("flags an enhancement the power can't take, and an origin enhancement of another origin", () => {
@@ -285,6 +291,7 @@ describe('what a slotted enhancement may be (boost.c power_IsValidBoost, boost_I
 
   it('gives the handed-out pre-order pieces no made level: level 1 as /build_save lists them, usable from 1 (MinSlotLevel 0)', () => {
     const mote = pid(gd, 'Boosts.Generic_Might_of_the_Empire.Generic_Might_of_the_Empire');
+    // The slot issues of a Blaster with these enhancements in Flares, planned to stop at an end level.
     const flares = (enhs: SlottedEnh[], endLevel?: number) => {
       const build = blaster();
       put(build, 0, 'Blaster_Ranged.Fire_Blast.Flares', enhs);
@@ -316,6 +323,7 @@ describe('what a slotted enhancement may be (boost.c power_IsValidBoost, boost_I
     const build = blaster();
     put(build, 3, 'Pool.Leaping.Combat_Jumping');
     const dbuff = gd.power(makeInventionEnh('Crafted_Defense_Buff').boost);
+    // Why the Defense Buff IO is refused in Combat Jumping's slot when the build stops at an end level (0-based).
     const refusalAt = (endLevel: number) => {
       const rules = new BuildRules(gd, { ...build, endLevel });
       return rules.slotRefusal(
@@ -346,6 +354,7 @@ describe('New Build', () => {
 });
 
 describe('requirement evaluator', () => {
+  // A requirement context with `all` enhancements slotted in the character and `inPower` in the power.
   const ctx = (all: number, inPower: number): EvalContext => ({
     ownsPower: () => false,
     ownsSet: () => false,
@@ -380,6 +389,7 @@ describe('rules pinned from the data', () => {
   });
 
   it('keeps the archetype limits at 50', () => {
+    // An archetype by its lower-case internal name.
     const atNamed = (classKey: string) => gd.archetypeByName.get(classKey)!;
     expect(GameData.attribAt(atNamed('class_blaster').maxMax, 'HitPoints', 49)).toBeCloseTo(1847.3, 1);
     expect(GameData.attribAt(atNamed('class_blaster').resMax, 'DamageType00', 49)).toBeCloseTo(0.75, 6);

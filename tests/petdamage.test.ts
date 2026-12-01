@@ -200,6 +200,7 @@ describe("pseudo-pet effect lines (the client's power_AddPetEffects)", () => {
   });
 
   it("shows a villain-def pet enhanced whenever the power is, and the mod's own powers only with CopyBoosts", () => {
+    // A pets-file change that strips the boosts from every entry of the named pet.
     const noBoosts = (name: string) => (f: PetsFile) => ({
       ...f,
       pets: { ...f.pets, [name]: f.pets[name]!.map(({ boosts: _b, ...c }) => c) },
@@ -295,7 +296,9 @@ describe("ExecutePower (the client's getTotalDamage counts what a power executes
     }));
   const HAYMAKER = gd.powerByName.get('brute_melee.super_strength.haymaker')!;
   const SMASH = gd.powerByName.get('redirects.super_strength.smash')!;
+  // The base figure of a damage text such as "8.95 (4.59)": the number in brackets, else the whole number.
   const base = (s: string) => Number(s.replace(/^.*\(|\)$/g, ''));
+  // The enhanced figure of a damage text such as "8.95 (4.59)": the first number.
   const enhanced = (s: string) => Number(s.split(' ')[0]);
 
   it("adds the executed power's own total, whatever the executing group's requirements", () => {
@@ -312,6 +315,7 @@ describe("ExecutePower (the client's getTotalDamage counts what a power executes
   });
 
   it('counts its base damage only without CopyBoosts', () => {
+    // Copies an executing mod without its CopyBoosts flag.
     const noCopy = (attribMod: AttribMod): AttribMod => ({
       ...attribMod,
       fl: attribMod.fl?.filter((f) => f !== 'CopyBoosts'),
@@ -346,6 +350,12 @@ describe("ExecutePower (the client's getTotalDamage counts what a power executes
     // Blaster's Ranged_Damage, so the total says which of them counted: E1-E4 is 15 x 0.01
     const PROC = 'Redirects.Storm_Blast.Lightning_Proc';
     const RANGED = 62.5631; // Blaster Ranged_Damage at 50
+    /**
+     * One link of the made-up chain: a Ranged_Damage hit that executes the next link (none after the fifth).
+     *
+     * @param i The link's number, 1 to 5; its hit scales as 2^(i-1) x 0.01.
+     * @return The link's effect groups.
+     */
     const step = (i: number): Effect[] => [
       {
         m: [
@@ -381,6 +391,7 @@ describe("ExecutePower (the client's getTotalDamage counts what a power executes
         const chain = Object.fromEntries(
           [1, 2, 3, 4, 5].map((i) => [`T.Chain.E${i}`, { type: 'Click', eff: step(i) }]),
         );
+        // Points an executing mod at the first link of the chain.
         const first = (attribMod: AttribMod): AttribMod => ({ ...attribMod, pwn: ['T.Chain.E1'] });
         return {
           ...f,
@@ -436,8 +447,10 @@ describe("ExecutePower (the client's getTotalDamage counts what a power executes
 });
 
 describe('the pets file is taken only whole and well formed', () => {
+  // Reads i28p4's pets file as plain JSON.
   const raw = (): Record<string, unknown> =>
     JSON.parse(readFileSync(join(dataDirectory(), PETS_FOLDER, 'i28p4.json'), 'utf-8'));
+  // Builds a GameData from i28p4's parts, so it holds no pets file of its own.
   const fresh = () => {
     const gd = loadData('i28p4');
     return new GameData({
@@ -524,6 +537,7 @@ describe('pseudo-pet damage on other clients', () => {
 });
 
 describe('source.owner> in requirements', () => {
+  // A requirement context for a pet, whose owner (when given) is of the archetype `owner`.
   const ctx = (owner?: string): EvalContext => ({
     ownsPower: () => false,
     ownsSet: () => false,
@@ -547,6 +561,7 @@ describe('source.owner> in requirements', () => {
 describe('loading the pet file never holds up a build', () => {
   const server = serverById('homecoming')!;
   const version = loadVersionIndex().versions.find((v) => v.id === 'i28p4')!;
+  // Stubs fetch to serve the data files from disk, with `pets` answering the pets-file requests.
   const serve = (pets: (url: string) => Promise<Response>) =>
     vi.stubGlobal('fetch', async (url: string) => {
       const path = String(url)

@@ -119,12 +119,14 @@ async function settle(page: Page): Promise<void> {
  *   three seconds of frames, whatever still moves then).
  */
 function scrolledOut(): Promise<void> {
+  // every element's scroll position, joined into one string to compare between frames
   const places = () =>
     [...document.querySelectorAll('*')].map((element) => `${element.scrollLeft}:${element.scrollTop}`).join();
   return new Promise((done) => {
     let last = places();
     let same = 0;
     let frame = 0;
+    // one frame's check: count frames with no scroll change, and stop at four or at the frame limit
     const next = () => {
       const now = places();
       same = now === last ? same + 1 : 0;

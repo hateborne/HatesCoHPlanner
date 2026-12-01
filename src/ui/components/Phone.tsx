@@ -277,6 +277,7 @@ export function PhoneTabs({
   const cell = rowW / perRow;
   const s = 1.3;
   const bulb = 22 * s + 4; // the check box's center from the cell's left edge
+  // the check bar's centre and width for tab i in the row
   const cellAt = (i: number) => ({ cx: x + i * cell + bulb, cy: y0, w: cell - bulb - 8 });
   if (labels.length > 3)
     return (

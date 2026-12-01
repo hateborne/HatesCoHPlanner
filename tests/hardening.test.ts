@@ -49,9 +49,12 @@ function peacebringer(): Build {
   };
   return build;
 }
+// the id of the common IO damage enhancement
 const DAMAGE_BOOST = () => pid(gd, 'Boosts.Crafted_Damage.Crafted_Damage');
 
+// the id of the common IO recharge enhancement
 const RECHARGE_BOOST = () => pid(gd, 'Boosts.Crafted_Recharge.Crafted_Recharge');
+// the id of the Peacebringer's Bright Nova Bolt power
 const NOVA_BOLT = () => pid(gd, 'Peacebringer_Offensive.Luminous_Blast.Bright_Nova_Bolt');
 
 describe('swapping a pick that holds enhancements', () => {
@@ -99,7 +102,9 @@ describe('swapping a pick that holds enhancements', () => {
 });
 
 describe('Build Level or Set Max Level', () => {
+  // the id of the Titanium Coating piece A enhancement
   const TC = () => pid(gd, 'Boosts.Crafted_Titanium_Coating_A.Crafted_Titanium_Coating_A');
+  // the id of the Steadfast Protection piece A enhancement
   const SP = () => pid(gd, 'Boosts.Crafted_Steadfast_Protection_A.Crafted_Steadfast_Protection_A');
   it('caps a piece at the build level plus 3, or its set top', () => {
     expect(capLevel(gd, gd.power(TC()), 31)).toBe(34); // a level 32 build: Titanium Coating at 35

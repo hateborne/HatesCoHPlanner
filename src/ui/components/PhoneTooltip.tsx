@@ -60,6 +60,16 @@ export function PhoneBoostSetTooltipLayer({ gd, skin }: { gd: GameData; skin: Sk
   );
 }
 
+/**
+ * Phones: the long-press tooltip for a power, a slotted enhancement, a pet power or a plain text.
+ *
+ * @param props.gd Game data.
+ * @param props.skin UI skin.
+ * @param props.at The build's archetype.
+ * @param props.level The build's level (0-based).
+ * @param props.rules The build's rules.
+ * @param props.press The long press, saying what was pressed and where.
+ */
 function PhoneTooltip({
   gd,
   skin,

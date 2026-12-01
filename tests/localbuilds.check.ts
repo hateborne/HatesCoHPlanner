@@ -84,6 +84,7 @@ function dumpDirectory(): string | undefined {
 
 /** @return The commit the planner is at, with "+ changes" when files are changed besides. */
 function commitNow(): string {
+  // Runs git with the arguments and returns its trimmed output.
   const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf-8' }).trim();
   return `${git('rev-parse', '--short', 'HEAD')}${git('status', '--porcelain') ? ' + changes' : ''}`;
 }

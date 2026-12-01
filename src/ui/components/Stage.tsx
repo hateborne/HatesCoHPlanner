@@ -5,7 +5,11 @@ import { DESKTOP, stageLayout, type StageSize } from '../stagelayout.ts';
 
 export { DESKTOP, PHONE_BREAKPOINT, type StageSize } from '../stagelayout.ts';
 
-// devPx: stage px per device pixel; scale: CSS zoom from stage px to window px
+/**
+ * The stage's size and layout (StageSize) plus its device-pixel step and scale.
+ *
+ * devPx: stage px per device pixel; scale: CSS zoom from stage px to window px.
+ */
 export type StageInfo = StageSize & { devPx: number; scale: number };
 
 const StageContext = createContext<StageInfo>({ ...DESKTOP, devPx: 1, scale: 1 });
@@ -21,6 +25,7 @@ export function useStage(): StageInfo {
  *   pixels), and whether a sideways phone should be asked to turn upright.
  */
 export function useStageScale(): { size: StageSize; scale: number; left: number; top: number; rotate: boolean } {
+  // works out the layout, scale and snapped corner for the window's current size
   const calculate = () => {
     const touch = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
     const { size, scale, rotate } = stageLayout(window.innerWidth, window.innerHeight, touch);
@@ -31,6 +36,7 @@ export function useStageScale(): { size: StageSize; scale: number; left: number;
   };
   const [s, setS] = useState(calculate);
   useEffect(() => {
+    // recalculates the layout when the window is resized
     const on = () => setS(calculate());
     window.addEventListener('resize', on);
     return () => window.removeEventListener('resize', on);

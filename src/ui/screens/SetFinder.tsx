@@ -127,6 +127,7 @@ interface ValuePart {
  * @return The value in parts, in reading order.
  */
 function rowParts(r: DiffRow, ofPower: boolean): ValuePart[] {
+  // a value as the row's figure is written
   const f = (value: number) => figure(r.key, value, ofPower);
   const { rawBefore: rb, rawAfter: ra } = r;
   const before: ValuePart = { text: f(r.before), cap: r.wasAtCap };
@@ -153,12 +154,14 @@ const rowText = (r: DiffRow, ofPower: boolean): string =>
  *   the last digit shown would read "1.85/s -> 1.85/s".
  */
 function shows(r: DiffRow, ofPower: boolean): boolean {
+  // a value as the row's figure is written (undefined stays undefined)
   const f = (value: number | undefined) => (value === undefined ? undefined : figure(r.key, value, ofPower));
   return f(r.before) !== f(r.after) || f(r.rawBefore) !== f(r.rawAfter);
 }
 
 /** @return A change's gains and losses without the rows whose change is too small to show (shows). */
 function shownDiff(d: BuildDiff): BuildDiff {
+  // the rows whose change shows in their figures
   const keep = (rows: DiffRow[], ofPower: boolean) => rows.filter((r) => shows(r, ofPower));
   return {
     gains: keep(d.gains, /*ofPower=*/ false),
@@ -203,6 +206,12 @@ function RowValue({ r, ofPower }: { r: DiffRow; ofPower: boolean }) {
 function DiffRows({ gd, rows, gain, ofPower }: { gd: GameData; rows: DiffRow[]; gain: boolean; ofPower: boolean }) {
   // the damage bonuses of types the build's powers don't deal are folded into one row
   const [unusedOpen, setUnusedOpen] = useState(false);
+  /**
+   * One gain or loss as a totals row.
+   *
+   * @param r The row.
+   * @return The row, with its figure coloured by gain or loss.
+   */
   const row = (r: DiffRow) => (
     // a proc's row carries two figures: say which is which
     <div key={r.key} title={ofPower && r.key.startsWith('proc:') ? PROC_TITLE : undefined}>
@@ -218,6 +227,7 @@ function DiffRows({ gd, rows, gain, ofPower }: { gd: GameData; rows: DiffRow[]; 
   );
   const unused = rows.filter((r) => r.unused);
   const values = new Set(unused.map((r) => rowText(r, ofPower)));
+  // shows or hides the folded Unused Damage rows
   const fold = () => setUnusedOpen(!unusedOpen);
   return (
     <>
@@ -320,6 +330,7 @@ function Diff({
     !others.some((p) => p.gains.length || p.losses.length)
   )
     return <div className="description-text">No change in the totals.</div>;
+  // one side's rows for the powers the swap does not slot into, under each power's name
   const afar = (side: 'gains' | 'losses') =>
     others
       .filter((p) => p[side].length)
@@ -329,6 +340,7 @@ function Diff({
           <DiffRows gd={gd} rows={p[side]} gain={side === 'gains'} ofPower />
         </div>
       ));
+  // "None." when a side has no rows at all
   const none = (side: 'gains' | 'losses') =>
     diff[side].length || others.some((p) => p[side].length) ? null : <div style={{ color: MUTED }}>None.</div>;
   return (
@@ -509,6 +521,7 @@ function SearchForm({
     minWidth: 0,
   };
   const option: CSSProperties = { background: skin.select[1] };
+  // a heading for a group of the query's controls
   const heading = (text: string) => (
     <TitleText style={{ fontSize: 18, marginTop: 14, marginBottom: 4 }}>{text}</TitleText>
   );
@@ -516,12 +529,14 @@ function SearchForm({
   /** Set, change or clear priority `i`, or its importance; a goal another row holds moves here. */
   const setGoal = (i: number, patch: { goal?: GoalId | null; importance?: Importance }) =>
     setQuery({ goals: setGoalAt(query.goals, i, patch) });
+  // sets extra line i to a totals line (an empty key removes it); the main line is kept out of the list
   const setExtra = (i: number, lineKey: string) => {
     const extra = query.extra.slice();
     if (!lineKey) extra.splice(i, 1);
     else extra[i] = lineKey;
     setQuery({ extra: [...new Set(extra)].filter((k) => k !== query.main?.lineKey) });
   };
+  // the totals lines to choose from, by section; lines already `taken` are greyed out
   const lineOptions = (taken: (string | undefined)[]) =>
     sections.map((section) => (
       <optgroup key={section.title} label={section.title} style={option}>
@@ -891,6 +906,12 @@ function ResultList({ gd, phone, hasSlots }: { gd: GameData; phone: boolean; has
     else keep(s);
     if (useFinder.getState().kept !== before) useHover.setState({ swap: null });
   };
+  /**
+   * One swap as a result row, with its Keep box and select handler.
+   *
+   * @param s The ranked swap.
+   * @return The row.
+   */
   const row = (s: RankedSwap) => {
     const id = swapId(s);
     const isKept = keptIds.has(id);
@@ -908,6 +929,7 @@ function ResultList({ gd, phone, hasSlots }: { gd: GameData; phone: boolean; has
       />
     );
   };
+  // shows or hides a set's further swaps in the list
   const fold = (set: number) => setMore(new Set(more.has(set) ? [...more].filter((x) => x !== set) : [...more, set]));
   const small: CSSProperties = { fontSize: phone ? 16 : 13 };
   let results: ReactNode;
@@ -1037,6 +1059,7 @@ function Detail({
   const shown = useMemo(() => {
     if (summary) return null;
     const all = [...kept, ...(result?.swaps ?? [])];
+    // the swap with this id among the kept and the found ones
     const find = (id: string | null) => (id ? all.find((s) => swapId(s) === id) : undefined);
     // a hover left over from a list that has since changed falls back to the selection
     return find(hovered) ?? find(selected) ?? null;
@@ -1334,10 +1357,12 @@ export default function SetFinder({ skin }: { skin: Skin }) {
   if (picking) return <ChoosePowers skin={skin} onDone={donePicking} />;
 
   const hasSlots = rules.entries().some((e) => e.slots.length > 0);
+  // starts the search; a phone then moves to the results tab
   const runSearch = () => {
     search();
     if (phone) setTab(1);
   };
+  // the Close button, of the given width
   const closeButton = (width: number | string): ReactNode => (
     <button
       data-testid="finder:close"
@@ -1348,6 +1373,14 @@ export default function SetFinder({ skin }: { skin: Skin }) {
       Close
     </button>
   );
+  /**
+   * The "Apply to this build" and "Open as new build" buttons (the second is a link in a new tab
+   * once the changed build's share link is ready).
+   *
+   * @param width Width of each button.
+   * @param short Use the short labels (phones).
+   * @return The two buttons.
+   */
   const applyButtons = (width: number | string, short = false): ReactNode => (
     <>
       <button
@@ -1398,6 +1431,12 @@ export default function SetFinder({ skin }: { skin: Skin }) {
     </>
   );
 
+  /**
+   * The button that empties the shopping list this browser keeps (disabled when the list is empty).
+   *
+   * @param width Width of the button.
+   * @return The button.
+   */
   const clearButton = (width: number | string): ReactNode => (
     <button
       data-testid="shop:clear"

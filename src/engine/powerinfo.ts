@@ -83,6 +83,11 @@ function parseMarkup(s: string, startColor?: string): Seg[] {
   let italic = false;
   const re = /<([^>]*)>/g;
   let last = 0;
+  /**
+   * Adds text in the current color and italic, joining it to the last run when they match.
+   *
+   * @param t The text (`&nbsp;` becomes a space).
+   */
   const push = (t: string) => {
     const text = t.replace(/&nbsp;/g, ' ');
     if (!text) return;
@@ -110,7 +115,9 @@ function parseMarkup(s: string, startColor?: string): Seg[] {
   return out;
 }
 
+// a number with two decimals
 const f2 = (value: number): string => value.toFixed(2);
+// a number with two decimals and its sign, "+" or "-"
 const sf2 = (value: number): string => (value < 0 ? '-' : '+') + Math.abs(value).toFixed(2);
 
 /** getPrettyDuration (uiPowerInfo.c), including its day/hour branch order. */
@@ -415,16 +422,19 @@ const ATTRIB_FALLBACK: Record<string, number> = {
   ToHit: 100,
 };
 
+/** Attribute offsets by attribute name. */
 interface Offsets {
   [k: string]: number;
 }
 
+// the attribute offsets from the game data, falling back to ATTRIB_FALLBACK for a name it lacks
 function offsets(gd: GameData): Offsets {
   const o: Offsets = {};
   for (const [k, value] of Object.entries(ATTRIB_FALLBACK)) o[k] = gd.attribByName.get(k) ?? value;
   return o;
 }
 
+/** The aspect of a mod: current, maximum, strength, resistance or absolute. */
 type AType = 'Cur' | 'Max' | 'Str' | 'Res' | 'Abs';
 
 const ASPECT: Record<string, AType> = {
@@ -578,7 +588,9 @@ function requirementNotes(requirements: readonly string[][], assumeDefaults: boo
   const notes: string[] = [];
   for (const requirement of requirements) {
     const s = requirement.join('').toLowerCase();
+    // whether the requirement's tokens, joined, contain the text (any case)
     const has = (t: string) => s.includes(t.toLowerCase());
+    // adds a note once
     const add = (t: string) => {
       if (!notes.includes(t)) notes.push(t);
     };
@@ -620,6 +632,7 @@ function requirementNotes(requirements: readonly string[][], assumeDefaults: boo
     if (has('kDD_DebuffMode_2source.mode?')) add('Only when Weaken combo is completed');
     if (has('kDD_BonusAoEMode_2source.mode?')) add('Only when Sweep combo is completed');
     if (has('kDD_StatusMode_2source.mode?')) add('Only when Empower combo is completed');
+    // the tokens of the requirement that the character has Combo Level n
     const combo = (comboLevel: number) => `Temporary_Powers.Temporary_Powers.Combo_Level_${comboLevel}source.ownPower?`;
     const noCombo =
       has(combo(1) + '!' + combo(2) + '!&&' + combo(3) + '!&&') ||
@@ -629,6 +642,13 @@ function requirementNotes(requirements: readonly string[][], assumeDefaults: boo
     } else {
       for (const comboLevel of [1, 2, 3]) if (has(combo(comboLevel))) add(`Only at Combo Level ${comboLevel}`);
     }
+    /**
+     * Adds the note for a temporary power the target is, or is not, affected by.
+     *
+     * @param power The temporary power's name.
+     * @param off The note when the requirement needs the power off (skipped when assuming defaults).
+     * @param on The note when the requirement needs the power on.
+     */
     const toggled = (power: string, off: string, on: string) => {
       const base = `Temporary_Powers.Temporary_Powers.${power}target.ownPower?`;
       if (has(base + '!')) {
@@ -786,9 +806,11 @@ export function powerInfo(
 ): PowerInfo {
   const O = offsets(gd);
   const showBoth = strength !== null;
+  // the build's strength for an attribute offset (0 when unknown or unslotted)
   const strengthAt = (off: number | undefined): number =>
     strength && off !== undefined ? (strength.get(off) ?? 0) : 0;
 
+  // a requirement property that reads the class (archetype, rank or class)
   const isClassProp = (name: string) => name.startsWith('arch') || name.startsWith('rank') || name === 'class';
   /**
    * The requirement context of a power run by a class: the character's own powers (no creator),
@@ -1023,8 +1045,10 @@ export function powerInfo(
    */
   const modesHold = (t: Tmpl): boolean => {
     if (!boost?.switchModes.size) return true;
+    // a mode some power of the build can switch
     const known = (name: string) =>
       boost.switchModes.has(name) || (name.startsWith('k') && boost.switchModes.has(name.slice(1)));
+    // a mode that is switched on
     const set = (name: string) => boost.modes.has(name) || (name.startsWith('k') && boost.modes.has(name.slice(1)));
     for (const requirement of t.requirements) {
       const toks = requirement.map((x) => x.toLowerCase());
@@ -1211,6 +1235,11 @@ export function powerInfo(
   const copiesAttribMods = (source: { eff?: Effect[]; act?: Effect[] }, c: PetCreation): boolean => {
     if (c.mods) return true;
     const found: AttribMod[] = [];
+    /**
+     * Collects the EntCreate mods that match the creation, sub-groups included.
+     *
+     * @param effects The groups to read.
+     */
     const walk = (effects: Effect[] | undefined): void => {
       for (const effect of effects ?? []) {
         for (const attribMod of effect.m ?? []) {
@@ -1320,6 +1349,7 @@ export function powerInfo(
   // the heal it gives its caster (the "heal ... on self" sentences), counted as getTotalDamage
   // counts damage: effects that need a condition left out, chances and ticks by expectedHits
   const HEAL = gd.attribByName.get('DamageType07') ?? 28;
+  // whether a mod lands on the caster (directly, or on an affected target the power can aim at itself)
   const healsCaster = (attribMod: AttribMod) =>
     attribMod.tg === 'Caster' || (attribMod.tg === 'Affected' && (power.ea ?? [power.tgt]).includes('Caster'));
   let healBase = 0;
@@ -1350,6 +1380,14 @@ export function powerInfo(
     showBoth && ownStrength && enhancedValue !== baseValue ? ownStrength : undefined;
 
   const figures: InfoRow[] = [];
+  /**
+   * One figures row.
+   *
+   * @param label The row's label.
+   * @param markup The value, in the client's markup.
+   * @param bonus The stat's bonus from its own enhancements, when shown.
+   * @return The row.
+   */
   const row = (label: string, markup: string, bonus?: number): InfoRow =>
     bonus === undefined ? { label, value: parseMarkup(markup) } : { label, value: parseMarkup(markup), bonus };
   /** "enh (base)" when they differ and enhanced values are shown, else the base. */
@@ -1477,12 +1515,16 @@ export function powerInfo(
 
   // ---- effects (power_AddEffects) ----
   const effects: InfoEffect[] = [];
+  // whether an attribute offset is a status effect (mez) or knock
   const isStatus = (o: number) =>
     (o >= (O['Confused'] ?? 256) && o <= (O['OnlyAffectsSelf'] ?? 304)) ||
     (o >= (O['Knockup'] ?? 324) && o <= (O['Repel'] ?? 332));
+  // whether an attribute offset is a damage type (before hit points)
   const isDamageOff = (o: number) => o >= 0 && o < hp;
 
+  // the sentence's "N% chance for" lead-in with the chance filled in
   const chanceText = (pct: number) => TEXT.chanceForMiss.replace('{chance}', f2(pct));
+  // whether a percentage is anything but 100
   const off100 = (pct: number) => Math.abs(pct - 100) > 1e-6;
 
   /**
@@ -1704,6 +1746,7 @@ export function powerInfo(
       const own = damageLine ? strengthAt(offset) : boosted;
       // the sentence starts in the default (white) color unless the markup says otherwise
       const notes: Seg[][] = [];
+      // adds an italic note line
       const note = (text: string) => notes.push([{ text, color: NOTE_COLOR, italic: true }]);
       // the client's order: the tag mode, the requirement notes, the effect's own note, the flags
       if (t.mode) note(t.mode);
@@ -1756,6 +1799,7 @@ export function powerInfo(
       powers.forEach(([pn, pp], i) => {
         if (!pp) return;
         const shown = both && (i < (c.def ?? 0) || !!c.boosts);
+        // a table value for the pet's class at the level
         const table = (tableName: string) => gd.classTable(petClassKey, tableName, level);
         effectLines(
           pn,

@@ -23,6 +23,7 @@ import { loadData, loadMidsMapFile } from './helpers/data.ts';
 
 const gd = loadData();
 const map = loadMidsMapFile(gd.core.manifest.dataVersion);
+// Reads a forum-post build file from tests/fixtures/builds.
 const fixture = (name: string) => readFileSync(join(process.cwd(), 'tests', 'fixtures', 'builds', name), 'utf-8');
 
 /** A build's facts with everything empty but what a test sets. */
@@ -136,6 +137,7 @@ describe("the game's offer", () => {
   });
 
   it("offers an archetype every open set and its own archetype sets, not another archetype's", () => {
+    // The internal names of the sets offered to an archetype.
     const names = (classKey: string) => setsFor(gd, gd.archetypeByName.get(classKey)!).map((s) => s.n);
     const blaster = names('class_blaster');
     expect(blaster).toEqual(
@@ -195,6 +197,7 @@ describe("the game's offer", () => {
 
 describe('aggregating builds', () => {
   const offer: Offer = { unit: { rech: 0.05, acc: 0.09 }, share: { rech: 0.25, acc: 0.75 } };
+  // Gives every group the same offer.
   const offerOf = () => offer;
 
   it('turns spend into shares and lift', () => {

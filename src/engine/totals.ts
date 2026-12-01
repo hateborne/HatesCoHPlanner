@@ -18,6 +18,7 @@ import { evalRequirement, type EvalContext } from './requirement.ts';
 import type { BuildEntry, BuildRules } from './rules.ts';
 import { earnedBonuses, type EarnedBonus } from './boostsetbonus.ts';
 
+/** One contribution to a totals line: the power or bonus that gives it, and how much. */
 export interface Source {
   name: string; // display name of the contributing power or bonus
   value: number;
@@ -31,6 +32,7 @@ export interface ChanceSource {
   duration?: number; // seconds it lasts once it lands
 }
 
+/** One stat's total: its summed and capped value, its cap, the sources that add up to it and its chance sources. */
 export interface TotalsLine {
   key: string; // e.g. 'def.Smashing', 'res.Fire', 'rech'
   label: string;
@@ -55,6 +57,7 @@ export interface BoostSetBonusGroup {
   figures: BoostSetBonusFigure[];
 }
 
+/** A build's finished totals at a level: the totals lines, hit points, regeneration, recovery, speeds, set bonuses. */
 export interface Totals {
   level: number;
   lines: Map<string, TotalsLine>;
@@ -112,6 +115,7 @@ const EMERGENCY = new Set(['Untouchable', 'Intangible', 'OnlyAffectsSelf']);
  */
 export function isEmergencyToggle(gd: GameData, power: Power): boolean {
   if (power.type !== 'Toggle') return false;
+  // whether any mod, sub-groups included, gives the caster an emergency state
   const gives = (effects: Effect[] | undefined): boolean =>
     (effects ?? []).some(
       (effect) =>
@@ -138,6 +142,7 @@ export function exclusiveGroups(entries: BuildEntry[]): BuildEntry[][] {
     (e) => e.power.type === 'Toggle' && (e.power.gm?.length ?? 0) > 0 && !isExclusiveToggle(e.power),
   );
   const parent = toggles.map((_, i) => i);
+  // the group a toggle belongs to (union-find root, shortening the path as it goes)
   const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i]!)));
   const byGroup = new Map<string, number>(); // membership -> first toggle holding it
   toggles.forEach((entry, i) => {
@@ -149,6 +154,7 @@ export function exclusiveGroups(entries: BuildEntry[]): BuildEntry[][] {
   });
   const groups = new Map<number, BuildEntry[]>();
   toggles.forEach((e, i) => groups.set(root(i), [...(groups.get(root(i)) ?? []), e]));
+  // sort key: earliest level first, then pick index
   const order = (entry: BuildEntry) => entry.level * 1000 + (entry.pickIndex ?? 999);
   return [...groups.values()].filter((g) => g.length > 1).map((g) => g.sort((a, b) => order(a) - order(b)));
 }
@@ -169,6 +175,7 @@ export function isPetUpgrade(gd: GameData, power: Power): boolean {
       .map((n) => gd.attribByName.get(n))
       .filter((a): a is number => a !== undefined),
   );
+  // whether a mod grants or revokes a power in a group that names a pet (itself or an enclosing one)
   const walk = (effects: Effect[] | undefined, named: boolean): boolean =>
     (effects ?? []).some((effect) => {
       const here = named || (effect.req ?? []).some((t) => t.toLowerCase() === 'target.villainname>');
@@ -346,7 +353,9 @@ export interface AttribModLine {
   value: number; // in the line's unit (fractions: 0.05 = 5%)
 }
 
+// a damage type's display name
 const damageNameOf = (gd: GameData, i: number) => gd.core.attribNames.Damage[i]?.dn ?? `Type ${i}`;
+// a defense type's display name
 const defenseNameOf = (gd: GameData, i: number) => gd.core.attribNames.Defense[i]?.dn ?? `Type ${i}`;
 
 /**
@@ -394,6 +403,13 @@ export function attribLines(
 ): AttribModLine[] {
   if (attribMod.t !== 'Magnitude' && attribMod.t !== 'Duration') return [];
   const out: AttribModLine[] = [];
+  /**
+   * Adds one line to the result.
+   *
+   * @param key The line's key.
+   * @param label The line's label.
+   * @param value The value, in the line's unit.
+   */
   const add = (key: string, label: string, value: number) => out.push({ key, label, value });
   for (const attrib of attribMod.a) {
     const name = gd.attribName.get(attrib) ?? '';
@@ -512,6 +528,7 @@ export function bonusLines(
  */
 function lineSum(gd: GameData): { add: (l: AttribModLine) => void; lines: () => AttribModLine[] } {
   const sum = new Map<string, AttribModLine>();
+  // adds a line's value to the sum under its key
   const put = (l: AttribModLine) => {
     const current = sum.get(l.key);
     if (current) current.value += l.value;
@@ -564,6 +581,7 @@ export function totalsState(
   // the level the totals are worked out at
   const defaults = defaultsOf(gd, rules.entries());
   const entries: BuildEntry[] = rules.entries().filter((e) => e.level <= level);
+  // whether a power counts as running: its own switch, else the build's default for it
   const isOn = (entry: BuildEntry) => entry.on ?? defaults.get(entry.key) ?? defaultOn(entry.power);
 
   // Power modes the running powers set (SetMode, e.g. Bio Armor's Adaptations): other powers'
@@ -628,6 +646,7 @@ function walkRunning(
     slots.map((s) => s.enh),
     state.level,
   ).post;
+  // visits the lines of one mod at the power's slotted strength
   const take = (attribMod: AttribMod, source: string) => {
     for (const l of attribModLines(gd, at, state.level, power, attribMod, strength)) visit(l, source);
   };
@@ -725,6 +744,7 @@ export interface LineBook {
 /** @return An empty LineBook. */
 export function lineBook(): LineBook {
   const lines = new Map<string, TotalsLine>();
+  // the line for a key, made on first use
   const lineOf = (key: string, label: string): TotalsLine => {
     let line = lines.get(key);
     if (!line) {
@@ -733,6 +753,14 @@ export function lineBook(): LineBook {
     }
     return line;
   };
+  /**
+   * Adds a contribution to a line, with its source; a zero value is dropped.
+   *
+   * @param key The line's key.
+   * @param label The line's label (used when the line is made).
+   * @param value The value, in the line's unit.
+   * @param source The display name of the power or bonus giving it.
+   */
   const add = (key: string, label: string, value: number, source: string) => {
     if (!value) return;
     const line = lineOf(key, label);
@@ -763,17 +791,34 @@ export function computeTotals(
   const at: Archetype = rules.at;
   const { lines, lineOf, add } = lineBook();
 
+  // a damage type's display name
   const damageName = (i: number) => damageNameOf(gd, i);
+  // a defense type's display name
   const defenseName = (i: number) => defenseNameOf(gd, i);
 
   const state = totalsState(gd, rules, build, level, outOfCombat);
   const { ctx, entries, isOn } = state;
 
+  /**
+   * Adds the lines one mod gives the character.
+   *
+   * @param power The power the mod belongs to.
+   * @param attribMod The mod.
+   * @param strength The power's enhancement strength by attribute, or null for none.
+   * @param sourceName The display name the lines are listed under.
+   */
   const apply = (power: Power, attribMod: AttribMod, strength: Map<number, number> | null, sourceName: string) => {
     for (const l of attribModLines(gd, at, level, power, attribMod, strength)) add(l.key, l.label, l.value, sourceName);
   };
-  // a chance status effect (walkChanceStatus) on the protection or resistance line it would
-  // raise, listed apart: the line's value counts only what is always there
+  /**
+   * Lists a chance status effect (walkChanceStatus) on the protection or resistance line it would
+   * raise, apart: the line's value counts only what is always there.
+   *
+   * @param power The power the mod belongs to.
+   * @param attribMod The mod.
+   * @param chance The chance it lands, 0 to 1.
+   * @param sourceName The display name the chance is listed under.
+   */
   const addChance = (power: Power, attribMod: AttribMod, chance: number, sourceName: string) => {
     if (!affectsSelf(power, attribMod) || attribMod.t !== 'Magnitude') return;
     const magnitude = gd.table(at, attribMod.tbl, level) * attribMod.sc;
@@ -823,11 +868,13 @@ export function computeTotals(
   const bonuses = earnedBonuses(gd, entries, level);
   type Group = { boostSet: BoostSet; counts: Map<string, number>; figures: Map<string, BoostSetBonusFigure> };
   const groups = new Map<number, Group>();
+  // the set's group in the breakdown, made on first use
   const groupOf = (boostSet: BoostSet): Group => {
     let g = groups.get(boostSet.id);
     if (!g) groups.set(boostSet.id, (g = { boostSet, counts: new Map(), figures: new Map() }));
     return g;
   };
+  // the readable figures of one bonus mod, in this build's terms
   const bonusFigures = (power: Power, attribMod: AttribMod): BoostSetBonusFigure[] =>
     describeBonusAttribMod(gd, at, power, attribMod, level, hpBase0, damageName, defenseName);
   let bonusesOver5 = 0;
@@ -842,6 +889,7 @@ export function computeTotals(
     const label = g
       ? `${earnedBonus.boostSet.dn} (${earnedBonus.slotted})`
       : (earnedBonus.boost ?? earnedBonus.power).dn;
+    // adds a bonus mod to the lines and, for a set bonus, to its set's figures
     const take = (attribMod: AttribMod) => {
       apply(earnedBonus.power, attribMod, null, label);
       if (!g) return;
@@ -907,6 +955,7 @@ export type FinishedTotals = Omit<Totals, 'setGroups' | 'bonusesOver5' | 'endura
  */
 export function finishTotals(gd: GameData, tables: ClassTables, level: number, book: LineBook): FinishedTotals {
   const { lines, lineOf } = book;
+  // a defense type's display name
   const defenseName = (i: number) => defenseNameOf(gd, i);
   // Fold the "all types" defense into each typed defense, apply caps.
   const allDefense = lines.get('def.base');
@@ -935,7 +984,14 @@ export function finishTotals(gd: GameData, tables: ClassTables, level: number, b
   hpLine.capped = hpMax;
   // a class's maximum endurance (every archetype's is 100) and what its powers add
   const enduranceMax = GameData.attribAt(tables.max, 'Endurance', level, 100) + (lines.get('endmax')?.value ?? 0);
-  // CalcCur: the class base times (1 + the summed mods), e.g. Fly's 1.5 x (1 + 1.61)
+  /**
+   * CalcCur: the class base times (1 + the summed mods), e.g. Fly's 1.5 x (1 + 1.61).
+   *
+   * @param attribName The attribute's name in the class tables.
+   * @param fallback The base when the class table has none.
+   * @param key The totals line holding the summed mods.
+   * @return The value before any cap.
+   */
   const currentValue = (attribName: string, fallback: number, key: string) =>
     GameData.attribAt(tables.base, attribName, level, fallback) * (1 + (lines.get(key)?.value ?? 0));
   // ClampCur against attrMax: the class maximum plus Maximum-aspect raises, which ClampMax holds
@@ -948,6 +1004,14 @@ export function finishTotals(gd: GameData, tables: ClassTables, level: number, b
   // ClampCur against attrMin too: the class minimum (one it doesn't list is 0), so a class that
   // can't regenerate (the Maintenance Drone's -999999 regeneration) shows none, not a loss
   const floorOf = (attribName: string) => GameData.attribAt(tables.min, attribName, level, 0);
+  /**
+   * The value held between the class minimum and its cap.
+   *
+   * @param attribName The attribute's name in the class tables.
+   * @param fallback The base when the class table has none.
+   * @param key The totals line holding the summed mods.
+   * @return The value after the cap and the floor.
+   */
   const capped = (attribName: string, fallback: number, key: string) =>
     Math.max(floorOf(attribName), Math.min(currentValue(attribName, fallback, key), capOf(attribName, key)));
   const regenerationRaw = currentValue('Regeneration', 0.25, 'regen');
@@ -1001,15 +1065,19 @@ function describeBonusAttribMod(
     attribMod.t === 'Duration' ? (attribMod.mag ?? 1) : gd.table(at, attribMod.tbl, level) * attribMod.sc;
   const names = attribMod.a.map((a) => gd.attribName.get(a) ?? '');
   const out: BoostSetBonusFigure[] = [];
+  // adds a percentage figure (the mod's magnitude unless another value is given)
   const pct = (label: string, value = magnitude) => out.push({ label, value, unit: '%' });
   const mez = names.filter((n) => MEZ_NAMES.includes(n));
   const damageTypes = names.filter((n) => /^DamageType\d+$/.test(n));
   const defenseTypes = names.filter((n) => /^DefenseType\d+$/.test(n));
   const other = names.filter((n) => !mez.includes(n) && !damageTypes.includes(n) && !defenseTypes.includes(n));
+  // a damage type attribute's display name, underscores as spaces
   const damageLabel = (attribName: string) =>
     damageName(Number(attribName.slice('DamageType'.length))).replace(/_/g, ' ');
+  // a defense type attribute's display name, underscores as spaces
   const defenseLabel = (attribName: string) =>
     defenseName(Number(attribName.slice('DefenseType'.length))).replace(/_/g, ' ');
+  // an attribute's label: its table name, else its name split into words
   const nice = (attribName: string) => BONUS_LABEL[attribName] ?? attribName.replace(/([a-z])([A-Z])/g, '$1 $2');
   switch (attribMod.asp) {
     case 'Resistance':

@@ -39,6 +39,7 @@ import { HeadingMark, TotalsRow } from '../components/TotalsPanel.tsx';
 import { useEscape } from '../escape.ts';
 import { smf } from '../smf.tsx';
 
+/** A tab of the enhancement picker. */
 type Tab = 'Training' | 'Origin' | 'Invention' | 'Sets' | 'Special';
 const TABS: Tab[] = ['Training', 'Origin', 'Invention', 'Sets', 'Special'];
 const SPECIAL: BoostFamily[] = ['Hamidon', 'Hydra', 'Titan', 'DSync', 'Synthetic', 'Talisman'];
@@ -57,6 +58,7 @@ const SPECIAL_GROUPS: { kind: BoostFamily; title: string }[] = [
 // the Sets and Special groups the player closed ("Sets:Defense Sets", "Special:Hydra"), per browser
 const CLOSED_KEY = 'hcp.pickerClosed';
 
+// reads the closed groups from localStorage (none when it is unavailable or holds something else)
 function readClosed(): Set<string> {
   try {
     const raw = localStorage.getItem(CLOSED_KEY);
@@ -67,6 +69,7 @@ function readClosed(): Set<string> {
   }
 }
 
+// remembers the closed groups in localStorage
 function writeClosed(closedGroups: Set<string>): void {
   try {
     localStorage.setItem(CLOSED_KEY, JSON.stringify([...closedGroups]));
@@ -78,12 +81,14 @@ function writeClosed(closedGroups: Set<string>): void {
 // the last enhancement placed (remembered per browser): an empty slot opens on its tab and set,
 // and a newly chosen piece starts at its level (e.g. the next Steadfast Protection piece at 30)
 const LAST_KEY = 'hcp.lastEnh';
+/** What is remembered of the last enhancement placed: its tab, and its set or level where they apply. */
 interface LastEnh {
   tab: Tab;
   set?: number; // boost set id when placed from the Sets tab
   ioLevel?: number; // 0-based
 }
 
+// reads the last enhancement placed from localStorage (null when there is none or it can't be read)
 function readLast(): LastEnh | null {
   try {
     const raw = localStorage.getItem(LAST_KEY);
@@ -93,6 +98,7 @@ function readLast(): LastEnh | null {
   }
 }
 
+// remembers the last enhancement placed in localStorage
 function writeLast(last: LastEnh): void {
   try {
     localStorage.setItem(LAST_KEY, JSON.stringify(last));
@@ -101,6 +107,7 @@ function writeLast(last: LastEnh): void {
   }
 }
 
+// the tab an enhancement kind is listed on (null for a kind the picker does not list)
 function tabOf(k: BoostFamily): Tab | null {
   if (k === 'Training' || k === 'Origin' || k === 'Invention') return k;
   if (k === 'Set') return 'Sets';
@@ -111,6 +118,7 @@ function tabOf(k: BoostFamily): Tab | null {
 /** A piece to put in one of the power's slots when Place is pressed (undefined: empty the slot). */
 export type { Placement };
 
+/** The props of EnhancementPicker: the power's entry and slot being filled, and the place and close callbacks. */
 interface Props {
   gd: GameData;
   skin: Skin;
@@ -125,7 +133,7 @@ interface Props {
   refusal: (boost: Power) => string | null; // BuildRules.slotRefusal for this slot
   lastLevel: number; // the build's last level (0-based): an IO works from 3 levels below its own
   onPlace: (p: Placement[]) => void;
-  /** @return Why several pieces can't go in together as placed (the game's refusal for one of them), or null. */
+  // why several pieces can't go in together as placed (the game's refusal for one of them), or null
   checkPlace?: (p: Placement[]) => string | null;
   onClose: () => void;
 }
@@ -316,6 +324,7 @@ export function EnhancementPicker({
   // order several pieces fill the slots in
   const order = useMemo(() => {
     const m = new Map<number, number>();
+    // gives an enhancement the next position, unless it already has one
     const add = (id: number) => m.has(id) || m.set(id, m.size);
     for (const t of TABS) {
       if (t === 'Sets') for (const boostSet of boostSets) for (const v of boostSet.slots) v.forEach(add);
@@ -393,6 +402,10 @@ export function EnhancementPicker({
   /** @return Where Place would put the chosen pieces: each with its slot (none while nothing is chosen). */
   const placing = (): Placement[] =>
     placements(chosenEnhs, { slot, targets, current, order: (id) => order.get(id) ?? Infinity, row: rowOf });
+  /**
+   * Handles Place: remembers the chosen level, checks that several pieces fit together, and hands
+   * the placements to onPlace (a refusal is shown instead when they don't).
+   */
   const place = () => {
     if (!chosenEnhs.length) return;
     // remember a level only when it was chosen (a pre-order piece's fixed level 1 doesn't count)
@@ -421,6 +434,7 @@ export function EnhancementPicker({
   const mixedLevels = new Set(ranged.map((p) => p.ioLevel ?? rangeOf(gd.power(p.boost))![1])).size > 1;
   // only common IOs chosen: the box's arrows step by 5, the levels they are made at (madeLevel)
   const levelStep = ranged.length && ranged.every((p) => !gd.boostSetOf.has(p.boost)) ? 5 : 1;
+  // gives every chosen piece that has a level range this level (0-based), clamped to its range
   const setLevel = (enhLevel: number) =>
     setChosenEnhs(
       chosenEnhs.map((enh) => {
@@ -434,6 +448,7 @@ export function EnhancementPicker({
   const boosted = chosenEnhs.find((p) => gd.power(p.boost).bb);
   const withAlt = chosenEnhs.filter((p) => altOf(gd.power(p.boost)) !== undefined);
   const attuned = withAlt.some((p) => gd.power(p.boost).bup);
+  // swaps the chosen pieces that have an attuned or crafted twin to the other form
   const toggleAttuned = () =>
     setChosenEnhs(
       chosenEnhs.map((enh) => {
@@ -441,6 +456,7 @@ export function EnhancementPicker({
         return alt !== undefined && !!gd.power(enh.boost).bup === attuned ? make(gd.power(alt), enh) : enh;
       }),
     );
+  // flips the level switch; turning it on raises the chosen pieces to the build's highest usable level
   const toggleCap = () => {
     setAtCap(!atCap);
     // the slot's own piece, only looked at, keeps its level (Place would otherwise change it)
@@ -605,6 +621,12 @@ export function EnhancementPicker({
 
   // Desktop: list beside details. Phone: the whole screen, the tabs in one scrolling row, the list above the details.
   const tabList = TABS.filter((t) => byTab.has(t));
+  /**
+   * The phone layout's boxes (frame, title, tabs, list, details, buttons), in stage px.
+   *
+   * @return The boxes as number lists (frame, det and list are [x, y, w, h]; title is [x, y]; tab is
+   *   [x, y, step, w]; detIn is [x, y, w]), plus the buttons' row y and button width.
+   */
   const phoneG = () => {
     const W = stage.w;
     const bottom = stage.h - 36; // clear of the not-affiliated line

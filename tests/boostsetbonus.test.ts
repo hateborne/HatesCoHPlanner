@@ -29,6 +29,7 @@ function blaster(): Build {
 
 /** Put a power in pick i with Luck of the Gambler pieces by letter, at level 50. */
 function put(build: Build, i: number, power: string, letters: string): void {
+  // the slotted Luck of the Gambler piece with the given letter
   const enh = (l: string): SlottedEnh => ({
     boost: pid(gd, `Boosts.Crafted_Luck_of_the_Gambler_${l}.Crafted_Luck_of_the_Gambler_${l}`),
     ioLevel: 49,
@@ -40,6 +41,7 @@ function put(build: Build, i: number, power: string, letters: string): void {
   };
 }
 
+// the Luck of the Gambler group of a build's totals, if it has one
 const lotgGroup = (build: Build) =>
   computeTotals(gd, new BuildRules(gd, build), build).setGroups.find((g) => g.boostSet.n === 'Luck_of_the_Gambler');
 
@@ -91,6 +93,7 @@ describe('one piece of a set earns no set bonus', () => {
     it(`no lone piece of any set earns a set bonus or a listing (${id})`, () => {
       const vd = loadData(id);
       const VP = vd.core.schedule.power;
+      // a new level-50 Fire Blast / Fire Manipulation Blaster build on this game version
       const blank = () =>
         newBuild({
           dataVersion: vd.core.manifest.dataVersion,
@@ -101,6 +104,7 @@ describe('one piece of a set earns no set bonus', () => {
           secondary: sid(vd, 'Blaster_Support.Fire_Manipulation'),
           pickCount: VP.length,
         });
+      // a blank build with the power in pick 3 and one slot, holding the boost when given
       const withBoost = (powerId: number, boost?: number): Build => {
         const build = blank();
         build.picks[3] = {
@@ -112,6 +116,7 @@ describe('one piece of a set earns no set bonus', () => {
       };
       // the power's build entry, made once per power; each piece then swaps in its one slot
       const entries = new Map<number, BuildEntry>();
+      // the cached build entry of a power in pick 3
       const entryOf = (powerId: number): BuildEntry => {
         let entry = entries.get(powerId);
         if (!entry)
@@ -190,6 +195,7 @@ describe('one piece of a set earns no set bonus', () => {
 describe('chance globals and list order', () => {
   /** Shield Wall pieces by letter in pick i, at level 50. */
   const shieldWall = (build: Build, i: number, power: string, letters: string) => {
+    // the slotted Shield Wall piece with the given letter
     const enh = (l: string): SlottedEnh => ({
       boost: pid(gd, `Boosts.Crafted_Shield_Wall_${l}.Crafted_Shield_Wall_${l}`),
       ioLevel: 49,
@@ -233,6 +239,7 @@ describe('chance globals and list order', () => {
     put(build, 5, 'Pool.Leadership.Defense', 'ABF'); // Maneuvers' internal name
     shieldWall(build, 6, 'Pool.Fighting.Tough', 'AB');
     const totals = computeTotals(gd, new BuildRules(gd, build), build);
+    // labels in the alphabetical order the totals list uses (base letters, numbers by value)
     const sorted = (xs: string[]) =>
       [...xs].sort((x, y) => x.localeCompare(y, 'en', { sensitivity: 'base', numeric: true }));
     expect(totals.setGroups.map((g) => g.boostSet.dn)).toEqual(['Luck of the Gambler', 'Shield Wall']);

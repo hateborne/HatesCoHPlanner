@@ -42,6 +42,7 @@ function put(build: Build, i: number, power: string, enhs: SlottedEnh[], on?: bo
 function inHealth(build: Build, enhs: SlottedEnh[]): void {
   build.granted[pid(gd, 'Inherent.Fitness.Health')] = { slots: enhs.map((enh) => ({ level: 0, enh })) };
 }
+// the totals of a build on the given game data
 const totalsOf = (build: Build, serverGd: GameData = gd) =>
   computeTotals(serverGd, new BuildRules(serverGd, build), build);
 /** @return The named sources of a totals line. */
@@ -110,6 +111,7 @@ describe("a slotted piece's own effects count in the totals", () => {
 /** @return Whether a piece has any self-targeted mod besides its enhancement values. */
 function hasOwnEffect(serverGd: GameData, boost: Power): boolean {
   const enhancing = new Set(boostAttribMods(boost));
+  // whether any effect, or any effect nested under one, has a caster-targeted mod of its own
   const walk = (effects: Power['eff']): boolean =>
     (effects ?? []).some(
       (effect) =>
@@ -124,6 +126,7 @@ function hasOwnEffect(serverGd: GameData, boost: Power): boolean {
 for (const { id } of loadVersionIndex().versions) {
   it(`only the always-on unique pieces add their own effects (${id})`, () => {
     const serverGd = loadData(id);
+    // the set family of a boost's full name, without its Crafted/Attuned/Superior prefix
     const family = (fullName: string) =>
       fullName.split('.')[1]!.replace(/^(Crafted|Attuned|Superior_Attuned|Superior)_/, '');
     // out of combat, and in combat (a fight stops the travel pieces' stealth)

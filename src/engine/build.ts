@@ -130,6 +130,10 @@ export interface GrantedState {
   on?: boolean;
 }
 
+/**
+ * One planned character: archetype, power sets, picks, slotted enhancements and the game version
+ * whose data it was made with. It is what share links, saved builds and imports all become.
+ */
 export interface Build {
   v: 1;
   server?: string; // the game server it is for (servers.ts); absent: Homecoming (every build before servers)

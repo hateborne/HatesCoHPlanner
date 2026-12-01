@@ -37,8 +37,17 @@ function arachnos(classKey: string, respecTo?: number): Build {
   });
 }
 
+/**
+ * A power's option (its state and reason) at a pick of a build.
+ *
+ * @param build The build to read.
+ * @param power The power's internal name.
+ * @param pickIndex The pick the power would be taken at.
+ * @return The power option.
+ */
 const state = (build: Build, power: string, pickIndex: number) =>
   new BuildRules(gd, build).powerOption(pid(gd, power), pickIndex);
+// The internal names of the power sets offered at a pick.
 const listed = (rules: BuildRules, pickIndex: number) => rules.setOptions(pickIndex).map((o) => o.powerSet.n);
 // a build that has trained to 24: it holds the level-24 pick (a trunk power)
 const trained = (build: Build) =>
@@ -72,6 +81,7 @@ describe('Arachnos branches (open at level 24)', () => {
   it('name the same paths on every published version (each path is its primary branch set, less its last word)', () => {
     for (const version of loadVersionIndex().versions) {
       const vgd = loadData(version.id);
+      // The text of the note that says an archetype is planned as a Respec.
       const note = (classKey: string) => respecOnlyNote(vgd, vgd.archetypeByName.get(classKey)!)!.text;
       expect(note('class_arachnos_soldier'), version.id).toContain('path, Bane Spider or Crab Spider.');
       expect(note('class_arachnos_widow'), version.id).toContain('path, Night Widow or Fortunata.');
@@ -79,6 +89,13 @@ describe('Arachnos branches (open at level 24)', () => {
   });
 
   it('start every build of those archetypes as a Respec, to 24 at least', () => {
+    /**
+     * Starts a new Villain build of an archetype in the store, from an empty setup screen.
+     *
+     * @param classKey The archetype's lower-case internal name.
+     * @param respecTo The 0-based level to respec to, if the build is asked for as a Respec.
+     * @return The store's state after the start.
+     */
     const start = (classKey: string, respecTo?: number) => {
       const at = gd.archetypeByName.get(classKey)!;
       useStore.setState({ gd, steps, build: undefined, level: undefined, screenId: 'setup', confirmDialog: null });
@@ -202,6 +219,7 @@ describe('Arachnos branches (open at level 24)', () => {
 });
 
 describe('a power offered again', () => {
+  /** Starts a new Hero Blaster build in the store, from an empty setup screen, on its first sets. */
   const blaster = () => {
     useStore.setState({ gd, steps, build: undefined, level: undefined, screenId: 'setup', confirmDialog: null });
     const at = gd.archetypeByName.get('class_blaster')!;

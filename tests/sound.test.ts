@@ -157,6 +157,7 @@ describe('the interface sounds', () => {
     // each download waits to be let through, so the switch can be flipped between them
     const waiting: (() => void)[] = [];
     const { sound, useStore, asked } = await page({}, { fetch: () => new Promise<void>((go) => waiting.push(go)) });
+    // Answers the first `count` held sound downloads and lets the loader move on.
     const letThrough = async (count: number) => {
       for (const go of waiting.splice(0, count)) go();
       await new Promise((r) => setTimeout(r, 0));

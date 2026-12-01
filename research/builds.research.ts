@@ -23,6 +23,13 @@ const setting = process.env.HCP_BUILD_CORPUS;
 const MIN_PICKS = 12;
 const MIN_ENHANCEMENTS = 20;
 
+/**
+ * Add to a named count in a tally.
+ *
+ * @param t The tally.
+ * @param key The count's name.
+ * @param by The amount to add (1 by default).
+ */
 const bump = (t: Tally, key: string, by = 1) => t.set(key, (t.get(key) ?? 0) + by);
 
 /** @return Why an import stopped, for the report: the importer's own reason, or a planner fault. */
@@ -40,6 +47,7 @@ describe('build research', () => {
     const { items, skips } = readCorpus(corpusPaths(setting));
 
     const offers = new Map<number, Offer>();
+    // an archetype's offer (what it can be given), worked out once and kept
     const offerOf = (atId: number): Offer => {
       let o = offers.get(atId);
       if (!o) offers.set(atId, (o = offerFor(gd, gd.archetype(atId))));
@@ -131,10 +139,13 @@ describe('build research', () => {
     }
     if (!facts.length) throw new Error('no builds could be counted: check what HCP_BUILD_CORPUS names');
 
+    // the archetype's internal name, which keys its group
     const classKeyOf = (id: number) => gd.archetype(id).n;
     const groups: FinderStatistics['groups'] = { all: summarize(facts, offerOf) };
     const needs: FinderStatistics['needs'] = {};
+    // whether a need's key is a status protection (mezprot.*)
     const protection = (key: string) => key.startsWith('mezprot.');
+    // record a group's needs, leaving out a group that has none
     const keepNeeds = (name: string, n: Record<string, FinderNeed>) => {
       if (Object.keys(n).length) needs[name] = n;
     };

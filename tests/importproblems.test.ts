@@ -27,6 +27,7 @@ import { loadData, loadMidsMapFile, loadVersionIndex, pid, sid } from './helpers
 
 const gd = loadData();
 const map = loadMidsMapFile(gd.core.manifest.dataVersion);
+// Reads a forum-post build file from tests/fixtures/builds.
 const fixture = (name: string) => readFileSync(join(process.cwd(), 'tests', 'fixtures', 'builds', name), 'utf-8');
 const MBD_POST = fixture('archery-traps-corruptor.txt'); // a forum post with a |MBD; chunk
 const MXDZ_POST = fixture('symphony-dark-dominator.txt'); // a forum post with a legacy |MxDz; chunk
@@ -95,6 +96,7 @@ describe('import problems: what the user gave the planner', () => {
     expect(
       await reason(parseMidsText(editChunk(MXDZ_POST, (d) => [d[0]!.replace(/[0-9A-F]/, 'G'), ...d.slice(1)]))),
     ).toBe("the Mids share code has characters a share code can't have");
+    // Changes one hex digit of the chunk's second data line (0 <-> 1) so the code stays well formed but wrong.
     const flipped = (d: string[]) => [
       d[0]!,
       d[1]!.slice(0, 20) + (d[1]![20] === '0' ? '1' : '0') + d[1]!.slice(21),

@@ -30,6 +30,7 @@ const direct = new Set<string>();
 const LOAD_AT_ONCE = 4;
 let loading = false; // a loadSounds run is under way
 
+// the address of a sound's file under the site's assets
 function url(name: string): string {
   return `${import.meta.env.BASE_URL}assets/sounds/${name.toLowerCase()}.ogg`;
 }
@@ -56,6 +57,12 @@ export function loadSounds(): Promise<void> {
   if (loading || useStore.getState().muted || !playsOgg()) return Promise.resolve();
   loading = true;
   const queue = UI_SOUNDS.filter((n) => !loaded.has(n) && !direct.has(n));
+  /**
+   * One download worker: takes sounds off the queue and fetches them one after another.
+   *
+   * It stops when the queue is empty or Sound is switched off. A sound that fails to download is
+   * skipped (it is fetched on its first play instead).
+   */
   const fetchNext = async (): Promise<void> => {
     // a name is taken only while Sound is on, so switching it off part way loses none
     while (queue.length && !useStore.getState().muted) {
@@ -159,6 +166,7 @@ export function setMusicSkin(skin: SkinName | null): void {
 // on pointerdown left them silent until the Music switch was flipped.
 const GESTURES = ['pointerup', 'touchend', 'click', 'keydown'] as const;
 
+// starts or stops waiting for the first user gesture, which unlocks the music
 function listenForGesture(on: boolean): void {
   for (const g of GESTURES) {
     if (on) window.addEventListener(g, unlock, true);
@@ -166,6 +174,7 @@ function listenForGesture(on: boolean): void {
   }
 }
 
+// the first user gesture: stops listening for more and lets the music start
 function unlock(): void {
   if (unlocked) return;
   unlocked = true;

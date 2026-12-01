@@ -36,6 +36,16 @@ const NOT_THE_SITE = [
   /^(\.prettierrc\.json|\.prettierignore|ruff\.toml|\.git-blame-ignore-revs)$/,
 ];
 
+/**
+ * Whether a change to a file can change the published site.
+ *
+ * Docs, tests, CI and deploy workflows, the data pipeline's code and other tooling are not the
+ * application. src/ and public/ always count, and so does any path not listed, so the doubt goes
+ * toward a new version.
+ *
+ * @param path The file's path from the repository root ("src/App.tsx", "docs/releases.md").
+ * @return False only for a path the site is known not to be built from.
+ */
 export function affectsSite(path) {
   const p = path.replace(/\\/g, '/').replace(/^\.\//, '');
   return ALWAYS_THE_SITE.test(p) || !NOT_THE_SITE.some((r) => r.test(p));
@@ -72,6 +82,25 @@ function readRemote(lsRemote) {
 // newest first, by number (v1.10.0 above v1.9.0)
 const newestFirst = (a, b) => b.parts[0] - a.parts[0] || b.parts[1] - a.parts[1] || b.parts[2] - a.parts[2];
 
+/**
+ * Pick the version a deploy of one commit publishes.
+ *
+ * A commit that already carries a version tag keeps it, whatever bump was picked (a redeploy).
+ * Otherwise the commit must be main's tip, so re-running an old run that failed before tagging
+ * can't give older code the next number. If nothing the site is built from changed since the
+ * newest version (affectsSite), the commit deploys under that version again. Otherwise the newest
+ * version tag is bumped, each bump resetting the parts after it.
+ *
+ * @param lsRemote The output of `git ls-remote --heads --tags origin`.
+ * @param head The commit being deployed (its full sha).
+ * @param bump "major", "minor" or "patch".
+ * @param changedSince Lists every path that differs between a release (its tag and commit) and the
+ *   commit being deployed; asked only for main's tip without a tag of its own. Left out, every
+ *   untagged commit counts as changed.
+ * @return The version, whether it is new, and the tag before it.
+ * @throws When no version tag exists yet, or a new version is needed and the commit isn't main's
+ *   tip or the bump is none of the three.
+ */
 export function nextRelease(lsRemote, head, bump, changedSince) {
   const { tags, main } = readRemote(lsRemote);
   tags.sort(newestFirst);
@@ -101,8 +130,17 @@ export function nextRelease(lsRemote, head, bump, changedSince) {
   return { version: next.join('.'), fresh: true, previous: tags[0].name };
 }
 
+// runs git in the checkout and returns its output (a large buffer, for a long list of changed paths)
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 
+/**
+ * Make a release's tag readable in this checkout, fetching it from origin when it is missing (the
+ * deploy's checkout holds main's tip only).
+ *
+ * @param tag The release's tag ("v1.1.0").
+ * @return Its full ref name ("refs/tags/v1.1.0").
+ * @throws When the name is no release tag, or origin doesn't have it.
+ */
 export function fetchTag(tag) {
   const ref = `refs/tags/${tag}`;
   if (!TAG.test(ref) || ref.endsWith('}')) throw new Error(`"${tag}" is not a release's tag (vX.Y.Z).`);

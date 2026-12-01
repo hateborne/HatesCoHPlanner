@@ -202,6 +202,14 @@ export function placePopOut(
   h: number,
   top: number,
 ): StageRect {
+  /**
+   * Keeps a coordinate inside a range.
+   *
+   * @param value The coordinate.
+   * @param lo The lowest it may be.
+   * @param hi The highest it may be (`lo` wins over it when the range is empty).
+   * @return The coordinate, moved into [lo, hi].
+   */
   const clamp = (value: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, value));
   const x = row ? row.x - w - POP_GAP : (stage.w - w) / 2;
   const y = row ? row.y + row.h / 2 - h / 2 : top;

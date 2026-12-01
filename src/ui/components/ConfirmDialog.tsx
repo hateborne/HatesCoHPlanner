@@ -86,6 +86,15 @@ function y0(stageH: number, h: number): number {
   return (stageH - h) / 2;
 }
 
+/**
+ * The in-app question and message dialog (askConfirm, askChoices, askThreeWay, tell), drawn from the
+ * store's `confirmDialog`.
+ *
+ * It closes with Escape, and a message with a countdown keeps OK locked (showing the seconds left)
+ * until the wait is over.
+ *
+ * @return The dialog, or null when none is open.
+ */
 export function ConfirmDialog() {
   const { confirmDialog, closeConfirm, setConfirmChoice, build } = useStore(
     useShallow((s) => ({

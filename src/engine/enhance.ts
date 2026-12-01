@@ -10,6 +10,7 @@ import type { SlottedEnh } from './build.ts';
 
 export const ORIGIN_COUNT = 5;
 
+/** The picker family an enhancement belongs to: its group of tabs and sections in the enhancement picker. */
 export type BoostFamily =
   | 'Training'
   | 'Origin'
@@ -56,6 +57,12 @@ export function shortName(power: Power): string {
  */
 export function boostAttribMods(boost: Power): AttribMod[] {
   const out: AttribMod[] = [];
+  /**
+   * Collects the Strength mods that count, through nested sub-effects.
+   *
+   * @param effects The effects to read.
+   * @param inProc Whether an enclosing effect is a proc (PPM) group.
+   */
   const walk = (effects: Power['eff'], inProc: boolean) => {
     for (const effect of effects ?? []) {
       if (effect.ch !== undefined && effect.ch < 1) continue;
@@ -446,6 +453,7 @@ export function strengthLines(
     byName.set(attribName, (byName.get(attribName) ?? 0) + value); // the engine adds every mod on an attribute
   }
   const out: { label: string; value: number }[] = [];
+  // adds a line once per label
   const add = (label: string, value: number) => {
     if (!out.some((o) => o.label === label)) out.push({ label, value });
   };
@@ -508,6 +516,13 @@ export interface DimCurve {
   basis: number[];
 }
 
+/**
+ * Precomputes a diminishing-returns curve's basis: the enhanced total at the start of each segment,
+ * from the slopes of the segments before it.
+ *
+ * @param ret The curve's segments: where each starts and its slope (h) from there.
+ * @return The curve with its basis values (the enhanced total at each segment start).
+ */
 function makeCurve(ret: { start: number; h: number }[]): DimCurve {
   const start: number[] = [];
   const h: number[] = [];
@@ -629,6 +644,7 @@ export function allowedSetCategories(gd: GameData, power: Power): string[] {
   const seen: string[] = [];
   for (const boostSet of gd.boostSets)
     if (boostSet.elig.includes(power.id) && !seen.includes(boostSet.grp)) seen.push(boostSet.grp);
+  // sort rank of a category: archetype sets, then universal sets, then the rest
   const rank = (g: string) => (/archetype/i.test(g) ? 0 : /universal/i.test(g) ? 1 : 2);
   const rest = seen.filter((g) => rank(g) === 2).reverse();
   return [...seen.filter((g) => rank(g) === 0), ...seen.filter((g) => rank(g) === 1), ...rest];
@@ -659,8 +675,10 @@ export function boostHelpText(gd: GameData, at: Archetype, enh: SlottedEnh, char
   if (!boost) return '';
   const factor = Math.max(0, effectiveness(gd, boost, enh, charLevel)) || 1;
   const level = boostLevel(boost, enh, charLevel);
+  // an effect's number: its table value at the level times scale and effectiveness, else its flat scale
   const value = (attribMod: AttribMod) =>
     attribMod.tbl ? gd.table(at, attribMod.tbl, level) * attribMod.sc * factor : attribMod.sc;
+  // the effects' values tagged with their lowercase attribute names
   const named = (attribMods: AttribMod[]) =>
     attribMods.flatMap((m) => m.a.map((a) => ({ name: (gd.attribName.get(a) ?? '').toLowerCase(), value: value(m) })));
   // The game looks the placeholder up by template name among all of the piece's effects
@@ -670,6 +688,7 @@ export function boostHelpText(gd: GameData, at: Archetype, enh: SlottedEnh, char
   // Protection's 3% defense, Gift of the Ancients' 7.5% run speed), in order.
   const values = named(boostAttribMods(boost));
   const all: AttribMod[] = [];
+  // collects every effect's mods, sub-effects included
   const walk = (effects: Power['eff']) => {
     for (const effect of effects ?? []) {
       all.push(...(effect.m ?? []));
@@ -677,6 +696,7 @@ export function boostHelpText(gd: GameData, at: Archetype, enh: SlottedEnh, char
     }
   };
   walk(boost.eff);
+  // a mod that only carries a number for the help text (every attribute is "Null")
   const isNull = (attribMod: AttribMod) => attribMod.a.every((a) => gd.attribName.get(a) === 'Null');
   const others = named(all.filter((m) => !isNull(m)));
   const holders = all.filter(isNull);
@@ -684,6 +704,7 @@ export function boostHelpText(gd: GameData, at: Archetype, enh: SlottedEnh, char
   return (boost.lh || '').replace(/\{Boost\.Attrib\.([A-Za-z]+)\.Scale\}/g, (_, g: string) => {
     const key = g.toLowerCase();
     const names = HELP_GROUPS[key] ?? [key];
+    // the first value whose attribute name contains one of the group's names
     const match = (list: { name: string; value: number }[]) => list.find((x) => names.some((n) => x.name.includes(n)));
     const hit = match(values) ?? match(others);
     if (hit) return (hit.value * 100).toFixed(1);

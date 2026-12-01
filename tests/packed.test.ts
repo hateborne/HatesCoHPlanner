@@ -165,6 +165,7 @@ describe('fetchJson', () => {
       const hanging = (first: Uint8Array | null) => (signal?: AbortSignal | null) =>
         new Response(
           new ReadableStream<Uint8Array>({
+            // Sends the first bytes, if any, then nothing until the download is given up.
             start(to) {
               if (first) to.enqueue(first);
               signal?.addEventListener('abort', () =>
@@ -348,6 +349,7 @@ describe('fetchJson under a watch', () => {
   /** @return A body that arrives in `partCount` parts. */
   const inParts = (text: string, partCount: number): ReadableStream<Uint8Array> =>
     new ReadableStream<Uint8Array>({
+      // Queues the whole text in `partCount` parts, then ends the body.
       start(to) {
         const bytes = new TextEncoder().encode(text);
         const size = Math.ceil(bytes.length / partCount);
@@ -366,6 +368,7 @@ describe('fetchJson under a watch', () => {
     vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
       asked.push(String(url));
       return new Promise<Response>((_, reject) => {
+        // Fails the request the way a browser does when its download is given up.
         const fail = (): void => reject(new DOMException('The operation was aborted.', 'AbortError'));
         if (init?.signal?.aborted) fail();
         else init?.signal?.addEventListener('abort', fail);
@@ -415,6 +418,7 @@ describe('fetchJson under a watch', () => {
 
   it("never calls a download quiet whose body it can't hear arriving (an older browser), until its JSON is read", async () => {
     const watch = new Watch();
+    // Lets the answer's JSON be read.
     let finish = (): void => undefined;
     const reading = new Promise<void>((r) => (finish = r));
     // an answer with no body to read in parts (an older browser, the tests' own stand-ins)
@@ -451,6 +455,7 @@ describe('fetchJson under a watch', () => {
     vi.stubGlobal('fetch', (_url: string, init?: RequestInit) => {
       // half the file, then nothing more until the download is given up
       const body = new ReadableStream<Uint8Array>({
+        // Sends half the text, then nothing until the download is given up.
         start(to) {
           to.enqueue(new TextEncoder().encode(TEXT.slice(0, TEXT.length >> 1)));
           init?.signal?.addEventListener('abort', () =>
@@ -483,6 +488,7 @@ describe('a download given up, asked for again', () => {
       if (seen.has(String(url))) return Promise.resolve(answer(String(url)));
       seen.add(String(url));
       return new Promise<Response>((_, reject) => {
+        // Fails the request the way a browser does when its download is given up.
         const fail = (): void => reject(new DOMException('The operation was aborted.', 'AbortError'));
         if (init?.signal?.aborted) fail();
         else init?.signal?.addEventListener('abort', fail);

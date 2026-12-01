@@ -8,6 +8,7 @@ import { powerInfo, segText } from '../src/engine/powerinfo.ts';
 import { infoRequirement } from '../src/engine/requirement.ts';
 import { loadData } from './helpers/data.ts';
 
+// Splits a requirement string into the tokens infoRequirement reads.
 const r = (s: string) => s.split(' ');
 
 describe('infoRequirement', () => {
@@ -51,6 +52,7 @@ describe('infoRequirement', () => {
 
 describe('the lines the client lists for requirements', () => {
   const gd = loadData('i28p4');
+  // A power's effect lines at level 50, each joined with its notes by " / ".
   const lines = (classKey: string, name: string) =>
     powerInfo(gd, gd.archetypeByName.get(classKey)!, gd.powerByName.get(name)!, 49, null).effects.map((e) =>
       [segText(e.line), ...e.notes.map(segText)].join(' / '),
@@ -111,8 +113,16 @@ describe("Thunderspy's client checks an effect's own group only", () => {
 });
 
 describe("each client's notes read the requirements its check reads", () => {
-  // a hit under a parent group gated on being hidden: Homecoming's client notes it from the parent
-  // and leaves it out of the damage; Thunderspy's reads only the hit's own group, so neither
+  /**
+   * A made-up Fire Blast power whose one hit sits under a parent group gated on being hidden, read on a server.
+   *
+   * Homecoming's client notes the hit from the parent and leaves it out of the damage; Thunderspy's reads only
+   * the hit's own group, so neither.
+   *
+   * @param serverId The server whose data and client rules to read the power with.
+   * @return The power's effect lines (each joined with its notes by " / ") and its "Average Damage:" value, or
+   *   null when it has none.
+   */
   const lines = (serverId: 'homecoming' | 'thunderspy') => {
     const gd = serverId === 'homecoming' ? loadData('i28p4') : loadData('ts9-6', 'thunderspy');
     const base = gd.powerByName.get('blaster_ranged.fire_blast.flares')!;
@@ -149,6 +159,14 @@ describe("each client's notes read the requirements its check reads", () => {
 
 describe('Thunderspy\'s "Applies to" note (the owner\'s screenshots, Thunderspy, level 50, November 17, 2026)', () => {
   const thunderspyGd = loadData('ts9-6', 'thunderspy');
+  /**
+   * A power's effect lines and average damage at level 50.
+   *
+   * @param gd Game data.
+   * @param classKey The archetype's lower-case internal name.
+   * @param name The power's lower-case internal name.
+   * @return The effect lines (each joined with its notes by " / ") and the "Average Damage:" value, or null.
+   */
   const show = (gd: typeof thunderspyGd, classKey: string, name: string) => {
     const pi = powerInfo(gd, gd.archetypeByName.get(classKey)!, gd.powerByName.get(name)!, 49, null);
     const avg = pi.figures.find((s) => s.label === 'Average Damage:');

@@ -52,7 +52,9 @@ const ICON_NAME = /^[a-z0-9_]*$/;
  */
 export function checkRecipes(raw: unknown): RecipeData | null {
   const d = raw as Partial<RecipeData> | null;
+  // a non-negative integer
   const whole = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0;
+  // a rarity the shopping list has a colour for (1 to MAX_RARITY)
   const rarity = (value: unknown): boolean => whole(value) && value >= 1 && value <= MAX_RARITY;
   if (
     !d ||

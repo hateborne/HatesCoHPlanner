@@ -66,6 +66,13 @@ export function damageTypesDealt(gd: GameData, rules: BuildRules): Set<number> |
     }
     return made;
   };
+  /**
+   * Reads one power, the powers it grants, redirects to and summons, once each, down to MAX_DEPTH.
+   *
+   * @param name The power's full name (the key of the walked set).
+   * @param p The power, or a pet's power.
+   * @param depth How many powers away from the build's own it is.
+   */
   const walkPower = (name: string, p: Walked, depth: number): void => {
     if (depth > MAX_DEPTH || seen.has(name)) return;
     seen.add(name);
@@ -75,6 +82,7 @@ export function damageTypesDealt(gd: GameData, rules: BuildRules): Set<number> |
       const to = gd.powerById.get(r.p);
       if (to) walkPower(to.n, to, depth + 1);
     }
+    // walks a pet's powers by full name, noting when one is not in the files at hand
     const run = (names: readonly string[]) => {
       for (const fullName of names) {
         const q = gd.pets?.powers[fullName] ?? gd.henchmen?.powers[fullName];

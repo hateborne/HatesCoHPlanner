@@ -14,6 +14,7 @@ describe('IO set rarity', () => {
 
   it('names each tier the way the game and the wiki do', () => {
     const gd = loadData();
+    // The rarity of an enhancement set by its internal name; fails the test when there is no such set.
     const rarity = (name: string) => {
       const boostSet = gd.boostSets.find((s) => s.n === name);
       if (!boostSet) throw new Error(`no set ${name}`);

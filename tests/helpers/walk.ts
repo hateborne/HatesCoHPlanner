@@ -40,6 +40,7 @@ export function walkTo50(
   });
   for (let i = 0; i < gd.core.schedule.power.length; i++) {
     const rules = new BuildRules(gd, build);
+    // the first listed power that is not auto-granted and may be taken at this pick
     const first = (ids: readonly number[]) =>
       ids.find((p) => !gd.power(p).auto && rules.powerOption(p, i).state === 'available');
     const owned = rules.ownedSets(rules.ownedAt(rules.pickLevel(i), i));

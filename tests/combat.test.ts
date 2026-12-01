@@ -150,6 +150,7 @@ describe('Issue 28 Page 3 (one event fewer than Page 4)', () => {
 /** @return The names of the events a power's suppressions name, by a version's numbers ("#n": none). */
 function supNames(serverGd: GameData, fullName: string, names: readonly string[]): Set<string> {
   const out = new Set<string>();
+  // collects the event names of every suppression under the effects, nested ones included
   const walk = (effects: Effect[] | undefined) => {
     for (const effect of effects ?? []) {
       for (const attribMod of effect.m ?? [])
@@ -204,6 +205,7 @@ describe('what reads the totals', () => {
       pickCount: hc.core.schedule.power.length,
     });
     build.picks[0] = { power: pid(hc, 'Mastermind_Summon.Ninjas.Call_Genin'), level: 0, slots: [{ level: 0 }] };
+    // the Genin's total stealth, in or out of combat
     const stealth = (out: boolean) => {
       const genin = petEntries(hc, new BuildRules(hc, build), build, 49, out)
         .find((e) => e.name === 'Genin')!
@@ -240,10 +242,12 @@ describe('what reads the totals', () => {
 });
 
 describe('the requirement context', () => {
+  // the space-separated words of a requirement string, as the evaluator takes them
   const tokens = (s: string) => s.split(' ');
   it("reads the time since a fight's event, and leaves the rest as before", () => {
     const inFight = { ...combatHooks('homecoming', 'i28p4', false) } as never;
     const outOfIt = { ...combatHooks('homecoming', 'i28p4', true) } as never;
+    // a requirement context that owns nothing, with the combat hooks laid over it
     const ctx = (h: object) => ({ ownsPower: () => false, ownsSet: () => false, prop: () => 0, ...h });
     expect(evalRequirement(tokens('Attacked source.EventTimeSince> 10 >'), ctx(inFight))).toBe(false);
     expect(evalRequirement(tokens('Attacked source.EventTimeSince> 10 >'), ctx(outOfIt))).toBe(true);
@@ -253,6 +257,7 @@ describe('the requirement context', () => {
   });
 
   it("a suppression stops a mod only for a fight's event, numbered by the version", () => {
+    // Homecoming's i28p4 combat hooks, in or out of combat
     const hc = (out: CombatState) => combatHooks('homecoming', 'i28p4', out);
     // Homecoming 21 is Damaged, 38 MissionObjectClick; Thunderspy 21 is Held
     expect(hc(false).suppressed([{ Event: 21, Seconds: 8, Always: 1 }])).toBe(true);

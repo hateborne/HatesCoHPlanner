@@ -112,6 +112,7 @@ const SPREAD_MIN = 5;
  */
 export function makesPets(gd: GameData, entries: readonly BuildEntry[]): boolean {
   const ent = gd.attribByName.get('EntCreate') ?? 469;
+  // EntCreate mods in the effect groups, sub-groups included
   const count = (effects: Effect[] | undefined): number =>
     (effects ?? []).reduce((n, e) => n + (e.m ?? []).filter((m) => m.a.includes(ent)).length + count(e.sub), 0);
   return entries.some((entry) => {
@@ -120,6 +121,7 @@ export function makesPets(gd: GameData, entries: readonly BuildEntry[]): boolean
   });
 }
 
+/** The requirements of the effect groups around a mod, outermost first (a group with none adds nothing). */
 type Chain = readonly (readonly string[])[];
 
 /**
@@ -212,6 +214,7 @@ function petCtxOf(
   modes: ReadonlySet<string>,
   combat: EvalContext,
 ): EvalContext {
+  // a property name the pet reads as its class (archetype, rank or class)
   const isClass = (name: string) => name.startsWith('arch') || name.startsWith('rank') || name === 'class';
   const pet = nobody((name) => (isClass(name) ? classKey : name === 'level' ? level + 1 : 0));
   // until a card aims it (petTotals: at the pet itself, or at another), its powers land on a foe
@@ -297,6 +300,7 @@ export function petEntries(
   const upgrades = ordered.filter((e) => state.isOn(e));
   // an upgrade is aimed at a pet: its target is a critter, and not its caster (the totals' context says it is)
   const upgradeCtx = aimedAt(state.ctx, { type: 'critter', isSource: false });
+  // the display name of a villain def, or the def itself when no pet has it
   const nameOfVillain = (vd: string) =>
     Object.values(file.pets).find((k) => k.vd?.toLowerCase() === vd.toLowerCase())?.dn ?? vd;
 
@@ -304,6 +308,7 @@ export function petEntries(
   // what every card's stats read, worked out when the first card is: the build's pets, the
   // creator's running powers and its pet aura IOs
   let input: PetTotalsInput | null = null;
+  /** @return What every card's stats read, worked out the first time and kept. */
   const inputOf = (): PetTotalsInput =>
     (input ??= {
       gd,
@@ -351,6 +356,7 @@ export function petEntries(
       kinds.set(same, k);
     }
     for (const k of kinds.values()) {
+      // a spawn that only happens on a chance
       const maybe = (m: PetMake) => m.ch !== undefined && m.ch < 1;
       // spread out when the spawns' delays differ by more than an animation's: over the last one's
       const dels = k.makes.map((m) => m.del ?? 0);
@@ -433,6 +439,7 @@ const petsOf = (c: PetCard): number => c.sources.reduce((t, s) => t + s.count + 
  */
 function combine(cards: readonly PetCard[], sources: PetSource[]): PetCard {
   const first = cards[0]!;
+  // what makes two attacks the same one across cards
   const key = (a: PetAttack) => `${a.name}|${a.damage.base}|${a.damage.enhanced}|${a.recharge.base}|${a.when ?? ''}`;
   const attacks: PetAttack[] = [];
   for (const c of cards) {
@@ -667,6 +674,7 @@ function card(
     const powerNumbers = info.numbers;
     // an attack hurts foes (the Maintenance Drone's Repair takes its own hit points to heal a friend)
     if (powerNumbers.damage.base > 0 && (power.ea ?? [power.tgt]).includes('Foe')) {
+      // a damage figure per second of cast time (0 for an instant power)
       const dpa = (x: number) => (powerNumbers.cast > 0 ? x / powerNumbers.cast : 0);
       attacks.push({
         power,

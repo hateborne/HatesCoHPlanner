@@ -30,6 +30,7 @@ const ENHANCEMENTS = 91;
 // the highest booster level (Enhancement Booster +5)
 const MAX_BOOSTERS = 5;
 
+/** What is done to the enhancements of one set in a power: boosted, attuned, or boosted first and then attuned. */
 type Treatment = 'boost' | 'attune' | 'boost, then attune';
 const TREATMENTS: Treatment[] = ['boost', 'attune', 'boost, then attune'];
 
@@ -101,7 +102,9 @@ function plan(build: Build, rand: () => number): { want: Build; placements: Plac
     });
     groups.push(...byName.values());
   }
+  // the crafted and attuned versions of the enhancement a group holds in slot i
   const versionsAt = (g: Group, i: number) => versions(enhOf.get(`${g.key}:${i}`)!.boost);
+  // whether the crafted version in slot i can take boosters
   const boostable = (g: Group, i: number) => !!gd.power(versionsAt(g, i).crafted).bb;
   // only sets with an attuned version can take every treatment; the rest are boosted (when they can
   // be). Those with a boostable piece are dealt first, so boost and boost-then-attune both get some

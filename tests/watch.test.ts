@@ -29,6 +29,7 @@ function slowSite(): Asked[] {
   const asked: Asked[] = [];
   vi.stubGlobal('fetch', (url: string, init: RequestInit = {}) => {
     const signal = init.signal!;
+    // The error a browser fails a given-up request with.
     const gone = (): Error => new DOMException('The operation was aborted.', 'AbortError');
     if (signal.aborted) return Promise.reject(gone()); // refused before it goes out
     return new Promise<Response>((answer, fail) => {

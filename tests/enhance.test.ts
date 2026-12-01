@@ -20,10 +20,17 @@ import { loadData, pid, sid } from './helpers/data.ts';
 
 const gd = loadData();
 const blasterAt = gd.archetypeByName.get('class_blaster')!;
+// the index of the origin with the given name
 const originIndexOf = (name: string) => gd.core.origins.findIndex((o) => o.n === name);
 const DAMAGE = gd.attribByName.get('DamageType02')!; // fire damage strength
 const DEFENSE = gd.attribByName.get('DefenseType00')!;
 
+/**
+ * A new Fire Blast / Fire Manipulation Blaster build with 24 picks.
+ *
+ * @param originName Name of the origin the build takes.
+ * @return The new build.
+ */
 function blaster(originName = 'Magic'): Build {
   return newBuild({
     dataVersion: gd.core.manifest.dataVersion,
@@ -145,6 +152,7 @@ describe('enhancement value labels (uiCombineSpec.c boostLines)', () => {
     ...flares,
     ba: types.map((n) => gd2.core.attribNames.Boost.findIndex((b) => b.n === n) + 5),
   });
+  // the effect lines of a boost slotted at level 50 in a power accepting only the given types
   const lines = (name: string, ...types: string[]) =>
     enhLines(gd2, at, accepting(...types), { boost: pid(gd2, name), ioLevel: 49 }, 49);
   it('shows damage once as "Damage", not DamageType00 ... 09', () => {
@@ -197,6 +205,7 @@ describe('legacy duplicate enhancements', () => {
 describe('review fixes: enhancement values and text', () => {
   const g = loadData();
   const at = g.archetypeByName.get('class_blaster')!;
+  // the first power whose full name matches the pattern
   const byName = (re: RegExp) => [...g.powerById.values()].find((p) => re.test(p.n))!;
   const allTypes = {
     ...g.power(pid(g, 'Blaster_Ranged.Fire_Blast.Flares')),
@@ -271,6 +280,7 @@ describe('review fixes: enhancement values and text', () => {
 
 /** The level number printed on a slotted piece (drawEnhancementOriginLevelEx, uiCombineSpec.c). */
 describe('enhancement level labels', () => {
+  // the enhancement power of a boost, by its internal name
   const boost = (name: string) => gd.power(pid(gd, `Boosts.${name}.${name}`));
   const lotg = boost('Crafted_Luck_of_the_Gambler_A');
   const so = boost('Magic_Damage');

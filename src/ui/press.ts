@@ -47,6 +47,7 @@ export function touchPress(): boolean {
   return lastPointer === 'touch' || lastPointer === 'pen';
 }
 
+// drops the long press in progress, if any, and its timer
 function cancel(): void {
   if (press) window.clearTimeout(press.timer);
   press = null;

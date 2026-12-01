@@ -25,6 +25,7 @@ import { TotalsPanel, type SectionMemory } from './TotalsPanel.tsx';
 import { useCombat } from '../../state/combat.ts';
 
 const NONE: readonly PetEntry[] = [];
+// a subscribe function that never fires, for a store read that has nothing to watch
 const noSubscribe = () => () => undefined;
 const NOTE = '#aaaa88'; // its note color
 const W = 760; // a pet power's tooltip width (the Advanced tooltip's)
@@ -171,6 +172,18 @@ export function PetPanelLayer({
   return <PetPanel gd={gd} skin={skin} petEntry={petEntry} build={build} onSwitch={onSwitch} />;
 }
 
+/**
+ * The pet panel: one pet's card (its totals, and its making powers with their switches) in a pop-out
+ * beside the clicked row, or filling the phone's stage.
+ *
+ * It closes with Escape or a click outside, takes the focus while open and gives it back on close.
+ *
+ * @param props.gd Game data.
+ * @param props.skin UI skin.
+ * @param props.petEntry The pet to show.
+ * @param props.build The build the pet belongs to.
+ * @param props.onSwitch Called when a power's switch is clicked (only the overview passes it).
+ */
 function PetPanel({
   gd,
   skin,
@@ -316,12 +329,15 @@ function PowerName({ card, power, children }: { card: PetCard; power: Power; chi
     const y = r && r.height ? ((cy - r.top) / r.height) * stage.h : 0;
     useHover.setState({ petPower: { card, power, x, y, anchor } });
   };
+  // shows the card at the pointer
   const show = (e: React.MouseEvent<HTMLElement>) =>
     showAt(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect());
+  // shows the card at the name's own bottom-left corner when it takes keyboard focus
   const onPanelFocus = (e: React.FocusEvent<HTMLElement>) => {
     const anchor = e.currentTarget.getBoundingClientRect();
     showAt(anchor.left, anchor.bottom, anchor);
   };
+  // hides this power's card (another power's card is left alone)
   const hide = () => useHover.setState((h) => (h.petPower?.power === power ? { petPower: null } : h));
   // a name that goes (the section closed, the build changed) takes its card with it
   useEffect(() => () => useHover.setState((h) => (h.petPower?.power === power ? { petPower: null } : h)), [power]);
@@ -385,6 +401,7 @@ function PetSwitch({
     );
   }
   const on = petPowerOn(gd, build, power);
+  // turns the power's switch the other way
   const flip = () => onSwitch(power, !on);
   return (
     <span

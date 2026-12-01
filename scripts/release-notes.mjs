@@ -54,12 +54,28 @@ function read(text) {
   return sections;
 }
 
+/**
+ * The players' lines a release announces: the changelog's upcoming section, without the lines the
+ * release before it already had.
+ *
+ * The notes are read before the deploy moves the released lines under their version's heading, and
+ * a stamp can fail or come late, so its lines are compared with the previous release's copy of the
+ * file: a line that copy holds anywhere was announced then and is left out. Lines are counted, so
+ * one that repeats an earlier release's word for word is new when the file holds it once more than
+ * that copy did. A group left with no lines is left out too.
+ *
+ * @param current CHANGELOG.md as the commit being released has it.
+ * @param previous CHANGELOG.md as the release before it had it ("" when it had none).
+ * @return The lines as Markdown, under their "### " group headings and ending in a line break, or
+ *   "" when nothing is new or the file has no upcoming section.
+ */
 export function releaseNotes(current, previous) {
   const upcoming = read(current).find((s) => s.title.toLowerCase() === UPCOMING.toLowerCase());
   if (!upcoming) return '';
   // how many more times the file holds each line now than the previous release's copy did: counted,
   // not just looked up, so a line that repeats an earlier release's ("Small fixes.") is still new
   const extra = new Map();
+  // add `by` to the count of each line a copy of the file holds
   const count = (text, by) => {
     for (const s of read(text))
       for (const g of s.groups) for (const i of g.items) extra.set(same(i), (extra.get(same(i)) ?? 0) + by);
@@ -84,6 +100,7 @@ function main() {
   const previous = process.argv[2] ?? '';
   if (!TAG.test(previous))
     throw new Error(`Name the release before this one (vX.Y.Z) to read the changelog since (got "${previous}").`);
+  // runs git in the checkout and returns its output
   const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
   // the deploy's checkout holds main's tip only: the previous release's commit is fetched to read
   // its copy of the file

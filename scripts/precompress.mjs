@@ -24,6 +24,13 @@ const COPY = /\.(br|gz)$/;
 // the kinds of copy
 export const FORMATS = ['br', 'gz'];
 
+/**
+ * Whether a file gets pre-compressed copies.
+ *
+ * @param name The file's name or path.
+ * @param size Its size in bytes.
+ * @return True for a compressible kind of file that is large enough to gain from it.
+ */
 export function wantsCopies(name, size) {
   return COMPRESSIBLE.test(name) && size >= MIN_BYTES;
 }
@@ -44,6 +51,20 @@ async function filesUnder(directory) {
   return out;
 }
 
+/**
+ * Write a brotli copy (name.br) and a gzip copy (name.gz) beside every file under a folder that
+ * wants them, each at its format's best setting.
+ *
+ * A copy that would be no smaller than its file is not written. Copies left by an earlier run are
+ * removed first, so running it again leaves exactly the copies the files as they are now call for.
+ *
+ * @param directory The built site's folder.
+ * @param formats The kinds of copy to write (both when omitted).
+ * @return How many files were compressed, and their bytes as they are, as gzip and as brotli (0 for
+ *   a kind not asked for). A copy that came out no smaller is not written: its file still counts,
+ *   at its own size.
+ * @raise Error for a kind of copy other than "br" or "gz", or none at all.
+ */
 export async function precompress(directory, formats = FORMATS) {
   const odd = formats.filter((f) => !FORMATS.includes(f));
   if (odd.length || !formats.length)
@@ -61,6 +82,11 @@ export async function precompress(directory, formats = FORMATS) {
     if (wantsCopies(p, size)) todo.push(p);
   }
   const total = { files: 0, bytes: 0, br: 0, gz: 0 };
+  /**
+   * Compress one file into the kinds of copy asked for and add it to the totals.
+   *
+   * @param p The file's path.
+   */
   const one = async (p) => {
     const data = await readFile(p);
     const [b, g] = await Promise.all([
@@ -83,6 +109,7 @@ export async function precompress(directory, formats = FORMATS) {
     if (g) total.gz += Math.min(g.length, data.length);
   };
   let next = 0;
+  // takes the next file to do until none is left; AT_ONCE of them run side by side
   const worker = async () => {
     while (next < todo.length) await one(todo[next++]);
   };
@@ -98,6 +125,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exit(1);
   }
   const formats = named.length ? named : FORMATS;
+  // a byte count as megabytes with two decimals
   const mb = (byteCount) => (byteCount / 1048576).toFixed(2);
   precompress(directory, formats).then(
     (t) =>

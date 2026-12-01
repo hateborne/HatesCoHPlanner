@@ -304,6 +304,12 @@ describe('finder store', () => {
     const rules = new BuildRules(gd, build);
     const bite = gd.boostSets.find((s) => s.n === 'Winters_Bite')!.id;
     const boostId = pid(gd, 'Boosts.Attuned_Winters_Bite_A.Attuned_Winters_Bite_A');
+    /**
+     * A ranked swap of Winter's Bite's attuned piece A into the named power's slot 0.
+     *
+     * @param name Full name of the power.
+     * @return The swap, one piece strong, with no score or lines.
+     */
     const into = (name: string): RankedSwap => {
       const entry = rules.entries().find((x) => x.power.n === name)!;
       return {

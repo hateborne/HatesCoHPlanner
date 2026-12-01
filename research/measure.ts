@@ -180,6 +180,7 @@ export function measure(gd: GameData, build: Build, offer: Offer): BuildFacts {
  * @return The signature (its name and on/off switches left out).
  */
 export function signature(build: Build): string {
+  // one slot as boost id, level and boosters, or '-' when empty
   const slot = (s: { enh?: { boost: number; ioLevel?: number; boosters?: number } }) =>
     s.enh ? `${s.enh.boost}@${s.enh.ioLevel ?? ''}+${s.enh.boosters ?? 0}` : '-';
   const picks = build.picks.map((p) => (p ? `${p.power}:${p.slots.map(slot).join(',')}` : ''));
@@ -267,6 +268,7 @@ export function setsFor(gd: GameData, at: Archetype): BoostSet[] {
     boostsSlotted: () => 0,
     powerBoostsSlotted: () => 0,
   };
+  // whether an enhancement's slot requirement passes for the blank level-50 character
   const open = (id: number) => {
     const boost = gd.powerById.get(id);
     return !!boost && (!boost.slr?.length || evalRequirement(boost.slr, ctx));

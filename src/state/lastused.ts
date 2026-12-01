@@ -66,6 +66,7 @@ const WRITE_EVERY = 60 * 1000;
  */
 export function trackUse(target: Pick<Window, 'addEventListener'>, clock: () => number = Date.now): void {
   let written = -Infinity;
+  // an input arrived: records the use, unless one was recorded within WRITE_EVERY
   const used = () => {
     const now = clock();
     if (now - written < WRITE_EVERY) return;
