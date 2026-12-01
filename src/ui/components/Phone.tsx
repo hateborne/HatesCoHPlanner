@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Skin } from '../skin/skin.ts';
 import { CheckBar } from './CheckBar.tsx';
-import type { Rect } from '../stagelayout.ts';
+import type { Rect, Size } from '../stagelayout.ts';
 import { useStage } from './Stage.tsx';
 
 export type { Rect } from '../stagelayout.ts';
@@ -30,6 +30,8 @@ export const PHONE_SET_GAP = 36;
 export const PHONE_TAB_ROW = 58;
 // the description box's height
 export const PHONE_DESCRIPTION_H = 150;
+// the counter row's height (Slots Available, the respec counter) between what is above and Back / Next
+export const PHONE_COUNTER_H = 52;
 // the not-affiliated line's room along the bottom edge
 const FOOT = 16;
 // the skyline backdrop's bottom frame line (texture rows 711-715 of 768) tops the black tray that
@@ -51,7 +53,7 @@ export const PHONE_NEXT_X = 46;
  * @param label Leave room for a top-right label line (LEVEL N) above the tabs.
  * @return The bands.
  */
-export function phoneGeometry(stage: { w: number; h: number }, label = true): PhoneGeometry {
+export function phoneGeometry(stage: Size, label = true): PhoneGeometry {
   const vy = stage.h / 768;
   const line = Math.round(39 * vy);
   // Back / Next centered in the black tray between the backdrop's bottom frame line and the
@@ -87,18 +89,26 @@ export function phoneMenuButton(g: PhoneGeometry): Rect {
   return { x: g.w - b.right - b.w, y: phoneTopRowY(g) - h / 2, w: b.w, h };
 }
 
+/** The props of PhoneTabStrip. */
+interface PhoneTabStripProps {
+  skin: Skin; // the skin its check bars are drawn with
+  labels: string[]; // the tabs' words, in order
+  active: number; // the index of the chosen tab
+  onChange: (i: number) => void; // called with a tab's index when it is tapped
+  y: number; // center of the row
+  x: number; // left edge of the row
+  width: number; // width of the row
+  disabled?: boolean[]; // tabs shown grey and not tappable (nothing to choose there yet), by index
+  flash?: number; // the index of a tab that blinks green twice as it appears (it just became available)
+  clickSounds?: string[]; // the sounds a tap plays (default: n_select)
+  testId?: string; // the row's data-testid (the picker's is "tabstrip")
+}
+
 /**
  * One row of tabs that scrolls sideways (a drag, or the wheel), for more tabs than fit a row: the
  * enhancement picker's categories, and any screen's four tabs (PhoneTabs). Each tab is as wide as
  * three and a bit fit the row, so the next one always peeks in; the chosen tab is brought into
  * view.
- *
- * @param props.y Center of the row.
- * @param props.x Left edge of the row.
- * @param props.width Width of the row.
- * @param props.disabled Tabs shown grey and not tappable (nothing to choose there yet).
- * @param props.flash A tab that blinks green twice as it appears (it just became available).
- * @param props.testId The row's data-testid (the picker's is "tabstrip").
  */
 export function PhoneTabStrip({
   skin,
@@ -112,19 +122,7 @@ export function PhoneTabStrip({
   flash,
   clickSounds = ['n_select'],
   testId = 'tabstrip',
-}: {
-  skin: Skin;
-  labels: string[];
-  active: number;
-  onChange: (i: number) => void;
-  y: number;
-  x: number;
-  width: number;
-  disabled?: boolean[];
-  flash?: number;
-  clickSounds?: string[];
-  testId?: string;
-}) {
+}: PhoneTabStripProps) {
   const ref = useRef<HTMLDivElement>(null);
   const s = 1.3;
   const bulb = 22 * s + 4; // the check box's center from the cell's left edge
@@ -227,18 +225,35 @@ export function phoneDescription(g: PhoneGeometry, above = 0): Rect {
 }
 
 /**
+ * The counter box (Slots Available, the respec counter), right above Back / Next.
+ *
+ * @param g Phone bands.
+ * @return The box.
+ */
+export function phoneCounter(g: PhoneGeometry): Rect {
+  return { x: (g.w - 290) / 2, y: g.navTop - 8 - PHONE_COUNTER_H, w: 290, h: PHONE_COUNTER_H };
+}
+
+/** The props of PhoneTabs. */
+interface PhoneTabsProps {
+  skin: Skin; // the skin its check bars are drawn with
+  labels: string[]; // the tabs' words, in order
+  active: number; // the index of the chosen tab
+  onChange: (i: number) => void; // called with a tab's index when it is tapped
+  y?: number; // center of the row (default: the phone's tab band)
+  x?: number; // left edge of the row (default: the phone margin)
+  width?: number; // width of the row (default: the stage less both margins)
+  disabled?: boolean[]; // tabs shown grey and not tappable (nothing to choose there yet), by index
+  flash?: number; // the index of a tab that blinks green twice as it appears (it just became available)
+  clickSounds?: string[]; // the sounds a tap plays (default: n_select)
+  testId?: string; // the sliding row's data-testid (default "tabs"; a pane over a screen with tabs of its own names another)
+}
+
+/**
  * A row of in-game check bars used as tabs to switch the visible panel on phones: up to three
  * share the row; more than three are one row that slides sideways (PhoneTabStrip), never a second
  * row. Switching plays the character creator's tab sound (drawHybridTab: N_Select) unless
  * `clickSounds` says otherwise.
- *
- * @param props.y Center of the row (default: the phone's tab band).
- * @param props.x Left edge of the row (default: the phone margin).
- * @param props.width Width of the row (default: the stage less both margins).
- * @param props.disabled Tabs shown grey and not tappable (nothing to choose there yet).
- * @param props.flash A tab that blinks green twice as it appears (it just became available).
- * @param props.testId The sliding row's data-testid (default "tabs"; a pane over a screen with tabs
- *   of its own names another).
  */
 export function PhoneTabs({
   skin,
@@ -252,19 +267,7 @@ export function PhoneTabs({
   flash,
   clickSounds = ['n_select'],
   testId = 'tabs',
-}: {
-  skin: Skin;
-  labels: string[];
-  active: number;
-  onChange: (i: number) => void;
-  y?: number;
-  x?: number;
-  width?: number;
-  disabled?: boolean[];
-  flash?: number;
-  clickSounds?: string[];
-  testId?: string;
-}) {
+}: PhoneTabsProps) {
   const stage = useStage();
   const y0 = y ?? phoneGeometry(stage).tabsY;
   const rowW = width ?? stage.w - 2 * PHONE_PAD;

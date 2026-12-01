@@ -15,9 +15,9 @@
  *   finder, a power reopened from the overview, and a level's slot screen reopened from the
  *   overview, with the totals pane at its side and its info box (desktop);
  * - with the villain build: New Build (every tab on a phone), its "start a new build?" question,
- *   the saved builds and import menu, the Support box, the set finder with a swap kept and its
- *   shopping list, the first power and slot screens of a leveling build, and the first power and the
- *   slot screens of a respec;
+ *   the saved builds and import menu, the Support box, the Origin / Alignment pop-out (desktop; a
+ *   phone's is in its menu), the set finder with a swap kept and its shopping list, the first power
+ *   and slot screens of a leveling build, and the first power and the slot screens of a respec;
  * - in a respec of the villain build: Choose a Pool Power Set and Choose an Epic Power Set (with the
  *   patron pools), at the first pick that offers each, before and after a set is chosen;
  * - with a Mastermind: the totals' Pets and Minions and a pet's pane;
@@ -387,7 +387,9 @@ for (const { skin, build } of SKINS) {
   });
 }
 
-test('New Build, its question, the saved builds menu and the Support box', async ({ page }, info) => {
+test('the Support box, the Origin / Alignment pop-out, New Build, its question and the saved builds menu', async ({
+  page,
+}, info) => {
   const me = new Player(page, info.project.name === 'phone');
   await openBuild(me, shareLink(VILLAIN));
 
@@ -398,6 +400,17 @@ test('New Build, its question, the saved builds menu and the Support box', async
   await shot(page, 'support');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'Support HateCoHPlanner' })).toHaveCount(0);
+
+  if (!me.phone) {
+    // the Origin / Alignment pop-out, dropped from its button at the top of the overview (a phone has
+    // the same panel in its menu, pictured with it)
+    const alignment = page.getByText('Alignment', { exact: true }).first();
+    await me.press(me.button('Origin / Alignment'));
+    await expect(alignment).toBeVisible();
+    await shot(page, 'origin-alignment');
+    await page.keyboard.press('Escape');
+    await expect(alignment).toHaveCount(0);
+  }
 
   await me.press(me.button('New Build'));
   await expect(page.getByPlaceholder('Build name')).toBeVisible();

@@ -20,9 +20,8 @@ import { listenCopy } from '../copyenh.ts';
 import { useHover } from '../hover.ts';
 import { icon, type Skin } from '../skin/skin.ts';
 import { BoostIcon } from './EnhancementPicker.tsx';
+import { MUTED_TEXT, PLAIN_TEXT } from '../skin/palette.ts';
 
-const TEXT = '#cfe8ff';
-const MUTED = '#8fa1b8';
 // the game's last level (0-based): a crafted piece's level number is drawn as it is there
 const LAST_LEVEL = 49;
 // recipe and salvage rarity -> the colour its set rarity is written in (1, common, stays white)
@@ -111,24 +110,21 @@ function useCopyHovered(gd: GameData, recipes: RecipeData | null, onCopied: (nam
   useEffect(() => () => hoverShop(null), []);
 }
 
+/** The props of SetBar. */
+interface SetBarProps {
+  gd: GameData; // the game data
+  skin: Skin; // the skin of the set's bar
+  group: ShopSet; // the set and its pieces on the list
+  phone: boolean; // the phone layout: larger rows, with the bar filling the width
+  width: number; // the room the row has (stage px)
+}
+
 /**
  * One set on the list, drawn like a power on the build overview: a bar with the set's name, then
  * its pieces. Clicking the bar marks every piece owned (or none, when all are); clicking a piece
  * marks that one. An owned piece is greyed out.
  */
-function SetBar({
-  gd,
-  skin,
-  group,
-  phone,
-  width,
-}: {
-  gd: GameData;
-  skin: Skin;
-  group: ShopSet;
-  phone: boolean;
-  width: number;
-}) {
+function SetBar({ gd, skin, group, phone, width }: SetBarProps) {
   const setOwned = useFinder((s) => s.setOwned);
   const all = group.boosts.every((p) => p.item.owned);
   const scale = phone ? 1.3 : 1.2;
@@ -206,27 +202,21 @@ function SetBar({
   );
 }
 
+/** The props of ShopSets. */
+interface ShopSetsProps {
+  gd: GameData; // the game data
+  skin: Skin; // the skin of the set bars
+  list: ShoppingList; // the shopping list whose sets are drawn
+  phone: boolean; // the phone layout
+  width: number; // the room the bars have (stage px)
+  recipes: RecipeData | null; // the game version's recipes, once in (useShoppingList's `data`); null before
+}
+
 /**
  * The sets on the list, one bar each. It also hears the copy keys for the enhancement under the
  * pointer, here or among the rows of what is needed (useCopyHovered), and says what was copied.
- *
- * @param props.recipes The game version's recipes, once in (useShoppingList's `data`).
  */
-export function ShopSets({
-  gd,
-  skin,
-  list,
-  phone,
-  width,
-  recipes,
-}: {
-  gd: GameData;
-  skin: Skin;
-  list: ShoppingList;
-  phone: boolean;
-  width: number;
-  recipes: RecipeData | null;
-}) {
+export function ShopSets({ gd, skin, list, phone, width, recipes }: ShopSetsProps) {
   // the enhancement whose search was just copied: said for two seconds
   const [copied, setCopied] = useState<string | null>(null);
   useCopyHovered(gd, recipes, setCopied);
@@ -249,7 +239,7 @@ export function ShopSets({
         <SetBar key={g.boostSet.id} gd={gd} skin={skin} group={g} phone={phone} width={width} />
       ))}
       {list.unknown ? (
-        <div className="body-text" style={{ color: MUTED, fontSize: phone ? 16 : 13 }}>
+        <div className="body-text" style={{ color: MUTED_TEXT, fontSize: phone ? 16 : 13 }}>
           {list.unknown} {list.unknown === 1 ? 'item is' : 'items are'} not shown: this game version has no such set
           piece.
         </div>
@@ -259,7 +249,7 @@ export function ShopSets({
           className="body-text"
           data-testid="shop:copied"
           role="status"
-          style={{ color: TEXT, fontSize: 16, marginTop: 6 }}
+          style={{ color: PLAIN_TEXT, fontSize: 16, marginTop: 6 }}
         >
           Copied the auction house search for {copied}.
         </div>
@@ -268,12 +258,16 @@ export function ShopSets({
   );
 }
 
-/**
- * One thing to get: its icon, how many and its name in its rarity's colour.
- *
- * @param props.recipe The row is a recipe: its set's round icon alone, without the frame a crafted enhancement has.
- */
-function NeedRow({ gd, row, phone, recipe }: { gd: GameData; row: ShopRow; phone: boolean; recipe: boolean }) {
+/** The props of NeedRow. */
+interface NeedRowProps {
+  gd: GameData; // the game data, for the enhancement's icon and its set's rarity
+  row: ShopRow; // the thing to get
+  phone: boolean; // the phone layout: a larger row, with no copy-key hover
+  recipe: boolean; // the row is a recipe: its set's round icon alone, without the frame a crafted enhancement has
+}
+
+/** One thing to get: its icon, how many and its name in its rarity's colour. */
+function NeedRow({ gd, row, phone, recipe }: NeedRowProps) {
   const size = phone ? 36 : 30;
   // a recipe or a salvage item has its own rarity; an enhancement to buy has its set's
   const boostSet = row.boost ? gd.boostSetOf.get(row.boost.id)?.boostSet : undefined;
@@ -306,14 +300,20 @@ function NeedRow({ gd, row, phone, recipe }: { gd: GameData; row: ShopRow; phone
       </div>
       <div style={{ minWidth: 0 }}>
         <span style={{ color: '#fff' }}>{row.count}x</span> <span style={colorStyle}>{row.name}</span>
-        {row.level !== undefined ? <span style={{ color: MUTED }}> level {row.level}</span> : null}
+        {row.level !== undefined ? <span style={{ color: MUTED_TEXT }}> level {row.level}</span> : null}
       </div>
     </div>
   );
 }
 
+/** The props of SearchLine. */
+interface SearchLineProps {
+  line: string; // the search text shown and copied
+  testId: string; // the data-testid of the line (its copy button adds ":copy")
+}
+
 /** A line to paste into the auction house's search, with the button that copies it. */
-function SearchLine({ line, testId }: { line: string; testId: string }) {
+function SearchLine({ line, testId }: SearchLineProps) {
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
   useEffect(() => {
     if (state === 'idle') return;
@@ -360,25 +360,21 @@ function SearchLine({ line, testId }: { line: string; testId: string }) {
   );
 }
 
+/** The props of ShopNeeds. */
+interface ShopNeedsProps {
+  gd: GameData; // the game data
+  list: ShoppingList; // the shopping list whose needs are drawn
+  phone: boolean; // the phone layout: larger text, and no search lines
+  recipes: RecipesState; // where this game version's recipes stand (useShoppingList)
+}
+
 /**
  * What is still needed: recipes, their salvage added up, and enhancements no recipe makes; then,
  * on desktop, the same as search lines for the auction house (a phone can't paste into the game).
- *
- * @param props.recipes Where this game version's recipes stand (useShoppingList).
  */
-export function ShopNeeds({
-  gd,
-  list,
-  phone,
-  recipes,
-}: {
-  gd: GameData;
-  list: ShoppingList;
-  phone: boolean;
-  recipes: RecipesState;
-}) {
-  const text: CSSProperties = { fontSize: phone ? 19 : 16, color: TEXT };
-  const small: CSSProperties = { fontSize: phone ? 16 : 13, color: MUTED };
+export function ShopNeeds({ gd, list, phone, recipes }: ShopNeedsProps) {
+  const text: CSSProperties = { fontSize: phone ? 19 : 16, color: PLAIN_TEXT };
+  const small: CSSProperties = { fontSize: phone ? 16 : 13, color: MUTED_TEXT };
   // a section heading; the first one has no space above it
   const heading = (t: string, first = false) => (
     <TitleText style={{ fontSize: 18, marginTop: first ? 0 : 14, marginBottom: 4 }}>{t}</TitleText>

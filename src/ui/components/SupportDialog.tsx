@@ -3,7 +3,7 @@ import { FONTS, S } from '../skin/metrics.ts';
 import type { Skin } from '../skin/skin.ts';
 import { MenuFrame } from './Chrome.tsx';
 import { useStage } from './Stage.tsx';
-import { POPUP_LAYER } from '../floating.ts';
+import { Backdrop } from './Backdrop.tsx';
 
 /** Where to send money instead of to the planner (opened in a new tab). */
 const CHARITIES = [
@@ -13,12 +13,18 @@ const CHARITIES = [
   { name: 'American Humane Society', url: 'https://www.americanhumane.org/support-our-work/donate/' },
 ];
 
+/** The props of SupportDialog. */
+interface SupportDialogProps {
+  skin: Skin; // the skin its frame and text are drawn with
+  onClose: () => void; // called on Escape, the Close button or a click outside the box
+}
+
 /**
  * The "Support HateCoHPlanner" answer: a centered box drawn like the build screen's power hover
  * tooltip (the framed dark panel and the description green), pointing donations at charities.
  * Closes on Escape, the Close button or a click outside it.
  */
-export function SupportDialog({ skin, onClose }: { skin: Skin; onClose: () => void }) {
+export function SupportDialog({ skin, onClose }: SupportDialogProps) {
   useEscape(onClose);
   const stage = useStage();
   const px = stage.phone ? 19 : FONTS.smf_12.size * S * 1.15;
@@ -29,12 +35,7 @@ export function SupportDialog({ skin, onClose }: { skin: Skin; onClose: () => vo
   const y = (stage.h - h) / 2;
   return (
     <>
-      <div
-        {...POPUP_LAYER}
-        className="abs"
-        style={{ left: 0, top: 0, width: stage.w, height: stage.h, zIndex: 90, background: 'rgba(0,0,0,0.45)' }}
-        onClick={onClose}
-      />
+      <Backdrop zIndex={90} dim="rgba(0,0,0,0.45)" onClick={onClose} />
       <div
         className="abs"
         role="dialog"

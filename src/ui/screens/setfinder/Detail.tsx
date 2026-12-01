@@ -1,0 +1,149 @@
+/** The set finder's gains and losses pane, and the phone's kept swaps with their Remove buttons. */
+import { useEffect, useMemo, useSyncExternalStore, type CSSProperties } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import type { GameData } from '../../../data/gamedata.ts';
+import type { Build } from '../../../engine/build.ts';
+import { damageTypesDealt } from '../../../engine/finder/dealt.ts';
+import { buildDiff } from '../../../engine/finder/diff.ts';
+import { replacedLines, warningText } from '../../../engine/finder/labels.ts';
+import { applySwaps } from '../../../engine/finder/pending.ts';
+import type { RankedSwap } from '../../../engine/finder/search.ts';
+import { sortSwaps } from '../../../engine/finder/view.ts';
+import type { BuildRules } from '../../../engine/rules.ts';
+import { swapId, useFinder } from '../../../state/finder.ts';
+import { TitleText } from '../../components/GameText.tsx';
+import { useHover } from '../../hover.ts';
+import type { Skin } from '../../skin/skin.ts';
+import { ATTENTION, MUTED_TEXT, PLAIN_TEXT } from '../../skin/palette.ts';
+import { Diff } from './Diff.tsx';
+import { Note } from './Note.tsx';
+import { SwapLine } from './SwapLine.tsx';
+
+/** The props of KeptLine. */
+interface KeptLineProps {
+  gd: GameData; // the game data
+  swap: RankedSwap; // the kept swap shown
+}
+
+/** A kept swap on the phone's Kept tab, with a button to let it go. */
+function KeptLine({ gd, swap }: KeptLineProps) {
+  const drop = useFinder((s) => s.drop);
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }}>
+      <SwapLine gd={gd} swap={swap} phone />
+      <button
+        data-testid={`finder:drop:${swap.key}`}
+        className="info-button"
+        style={{ position: 'static', marginLeft: 'auto', flexShrink: 0, height: 44, fontSize: 17 }}
+        onClick={() => drop(swap.key)}
+      >
+        Remove
+      </button>
+    </div>
+  );
+}
+
+/** The props of Detail. */
+interface DetailProps {
+  gd: GameData; // the game data
+  build: Build; // the build the swaps are applied to
+  rules: BuildRules; // the build's rules
+  skin: Skin; // the skin of the power bars
+  phone: boolean; // the phone layout: no hover, only a tap selects
+  summary: boolean; // always show the kept swaps together, each with a Remove button (the phone's Kept tab)
+  width: number; // the room its rows have (stage px), for the powers' bars
+}
+
+/**
+ * The gains and losses pane. With a swap pointed at (desktop) or selected, what that swap would
+ * change on top of the kept ones; a kept swap shows what it is adding. With none, every kept swap
+ * together against the build as it is.
+ */
+export function Detail({ gd, build, rules, skin, phone, summary, width }: DetailProps) {
+  // phones have no hover: only a tap selects
+  const hovered = useHover((h) => (phone ? null : h.swap));
+  const { result, kept, selected, sort } = useFinder(
+    useShallow((s) => ({ result: s.result, kept: s.kept, selected: s.selected, sort: s.sort })),
+  );
+  const shown = useMemo(() => {
+    if (summary) return null;
+    const all = [...kept, ...(result?.swaps ?? [])];
+    // the swap with this id among the kept and the found ones
+    const find = (id: string | null) => (id ? all.find((s) => swapId(s) === id) : undefined);
+    // a hover left over from a list that has since changed falls back to the selection
+    return find(hovered) ?? find(selected) ?? null;
+  }, [summary, kept, result, hovered, selected]);
+  // the damage types the build deals are the same whatever its slots hold: read once, and again
+  // when a pets file arrives (a pet's damage is in files the app never waits for)
+  const petsReady = useSyncExternalStore(gd.subscribePets, () => gd.petsSettled);
+  const henchmen = useSyncExternalStore(gd.subscribeHenchmen, () => gd.henchmen);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the pets files are read through gd: their arrival is what makes this stale
+  const dealt = useMemo(() => damageTypesDealt(gd, rules), [gd, rules, petsReady, henchmen]);
+  // no answer yet: a pet's powers are not at hand, so the real pets file is asked for (once; the
+  // totals' Pets and Minions section asks the same way)
+  useEffect(() => {
+    if (petsReady && dealt === null) gd.requestHenchmen();
+  }, [gd, petsReady, dealt]);
+  const diff = useMemo(() => {
+    if (!shown) return kept.length ? buildDiff(gd, rules, applySwaps(build, kept), dealt) : null;
+    const others = kept.filter((k) => k.key !== shown.key);
+    const isKept = kept.some((k) => swapId(k) === swapId(shown));
+    // a kept swap: what it adds to the others; a result: what it would change on top of the kept ones
+    const before = applySwaps(build, isKept ? others : kept);
+    return buildDiff(gd, rules.reslotted(before), applySwaps(build, [...others, shown]), dealt);
+  }, [gd, build, rules, kept, shown, dealt]);
+
+  const text: CSSProperties = { fontSize: phone ? 19 : 16, color: PLAIN_TEXT };
+  if (shown) {
+    return (
+      <div className="body-text" style={text}>
+        <SwapLine gd={gd} swap={shown} phone={phone} />
+        {shown.displaced.length ? (
+          // what it takes out, in short: a whole set as its count, part of one by its pieces
+          <div
+            data-testid="finder:replaces"
+            style={{ marginTop: 6, fontSize: phone ? 16 : 13, display: 'flex', gap: 6 }}
+          >
+            <span style={{ color: MUTED_TEXT, flex: 'none' }}>Replaces</span>
+            <div style={{ color: PLAIN_TEXT }}>
+              {replacedLines(gd, shown.displaced).map((line, i) => (
+                <div key={i}>{line}</div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div style={{ color: MUTED_TEXT, marginTop: 6, fontSize: phone ? 16 : 13 }}>Goes into empty slots.</div>
+        )}
+        {shown.warnings.map((w, i) => (
+          <div key={i} data-testid="finder:warning" style={{ color: ATTENTION, marginTop: 6 }}>
+            {warningText(gd, w)}
+          </div>
+        ))}
+        {/* keyed by the swap: a fold opened for one starts closed for the next */}
+        {diff ? <Diff key={swapId(shown)} gd={gd} diff={diff} skin={skin} phone={phone} width={width} /> : null}
+      </div>
+    );
+  }
+  if (!kept.length) {
+    return (
+      <div className="description-text">
+        {summary ? <Note /> : null}
+        {phone
+          ? 'Tap a result to see its net gains and losses. Tick its box to keep it.'
+          : 'Point at a result to see its net gains and losses. Tick its box to keep it.'}
+        {' Kept swaps change nothing until you apply them.'}
+      </div>
+    );
+  }
+  return (
+    <div className="body-text" style={text}>
+      {summary ? <Note /> : null}
+      <TitleText style={{ fontSize: 20 }}>
+        {kept.length} kept {kept.length === 1 ? 'swap' : 'swaps'}
+        {kept.length > 1 ? ', together' : ''}
+      </TitleText>
+      {summary ? sortSwaps(gd, kept, sort).map((k) => <KeptLine key={k.key} gd={gd} swap={k} />) : null}
+      {diff ? <Diff gd={gd} diff={diff} skin={skin} phone={phone} width={width} /> : null}
+    </div>
+  );
+}

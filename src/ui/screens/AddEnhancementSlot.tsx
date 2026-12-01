@@ -31,13 +31,14 @@ import {
 import { GameScroll } from '../components/GameScroll.tsx';
 import { GameText } from '../components/GameText.tsx';
 import {
+  PHONE_COUNTER_H,
   PHONE_PAD,
   PHONE_SET_GAP,
+  phoneCounter,
   phoneGeometry,
   phonePanel as phoneFrame,
   PhoneTabs,
   type PhoneGeometry,
-  type Rect,
 } from '../components/Phone.tsx';
 import { Sprite } from '../components/Sprite.tsx';
 import { useStage } from '../components/Stage.tsx';
@@ -45,6 +46,8 @@ import { fitScale, FONTS, S, SY, textWidth, TOP_LABEL_RIGHT, vs, vx, vy } from '
 import { icon, ui, type Skin } from '../skin/skin.ts';
 import { play } from '../sound.ts';
 import { smf } from '../smf.tsx';
+import type { PowerSetGroup } from '../powersetgroup.ts';
+import type { Rect, ScrollBarPlace, ViewRect } from '../stagelayout.ts';
 
 // uiLevelSpec.c / uiCombineSpec.h (virtual units)
 const FRAME_SPACE = 16;
@@ -63,8 +66,7 @@ const PHONE_RING_STEP = 58;
 const PHONE_ROW = 104;
 // phones: the rings hang below the bar's center (so its name sits centered in the bar), not over it
 const PHONE_RING_DY = 38;
-// phones: the Slots Available row and the tapped power's line above Back / Next
-const PHONE_COUNTER_H = 52;
+// phones: the tapped power's line above the Slots Available row
 const PHONE_INFO_H = 76;
 
 /** A slot placed by a click on this visit to the level (uiLevelSpec.c enhancementAnim_add). */
@@ -73,16 +75,9 @@ interface NewSlot {
   clickedAt: number; // performance.now() of the click
 }
 
-/** The owned, slottable entries of one power set, listed under one heading in a panel. */
-interface Group {
-  powerSet: PowerSet | null;
-  title: string;
-  entries: BuildEntry[];
-}
-
 /** Group owned, slottable entries by powerset for one panel (column 0 / 1 / 2, by category). */
-function groups(rules: BuildRules, entries: BuildEntry[], column: number): Group[] {
-  const by = new Map<number, Group>();
+function groups(rules: BuildRules, entries: BuildEntry[], column: number): PowerSetGroup[] {
+  const by = new Map<number, PowerSetGroup>();
   for (const entry of entries) {
     const ref = rules.gd.setOfPower.get(entry.power.id);
     if ((ref ? rules.column(ref.powerSet) : 2) !== column) continue;
@@ -96,9 +91,9 @@ function groups(rules: BuildRules, entries: BuildEntry[], column: number): Group
 
 /** One power panel in stage px; y values are relative to the scroll viewport's top. */
 interface PanelGeometry {
-  frame: { x: number; y: number; w: number; h: number };
-  view: { left: number; top: number; width: number; height: number };
-  bar: { x: number; top: number; height: number };
+  frame: Rect;
+  view: ViewRect;
+  bar: ScrollBarPlace;
   barCx: number; // check-box center x, relative to view.left
   barW: number;
   ringX: number; // x of slot position 0 (the bar's x - 2), relative to view.left
@@ -168,9 +163,11 @@ function phonePanel(pg: PhoneGeometry): PanelGeometry {
   };
 }
 
-/** @return Phones: the Slots Available counter's box, right above Back / Next. */
-function phoneCounter(pg: PhoneGeometry): Rect {
-  return { x: (pg.w - 290) / 2, y: pg.navTop - 8 - PHONE_COUNTER_H, w: 290, h: PHONE_COUNTER_H };
+/** The props of PowInfoBox. */
+interface PowInfoBoxProps {
+  power?: Power; // the hovered power; nothing is drawn but the frame without one
+  powerSet?: PowerSet; // the power set the power belongs to, whose name is shown under the short help
+  skin: Skin; // the skin the frame is drawn in
 }
 
 /**
@@ -179,7 +176,7 @@ function phoneCounter(pg: PhoneGeometry): Rect {
  * of an 80-wide icon column; short help (game_14, aadeff) at ty + 30, then the set name (099cde)
  * at ty + 30 + the short help's pixel height; the icon centered in the header.
  */
-function PowInfoBox({ power, powerSet, skin }: { power?: Power; powerSet?: PowerSet; skin: Skin }) {
+function PowInfoBox({ power, powerSet, skin }: PowInfoBoxProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [h1, setH1] = useState(0);
   // measured after every render on purpose (the help text changes size); it settles once h1 matches
@@ -244,8 +241,15 @@ function PowInfoBox({ power, powerSet, skin }: { power?: Power; powerSet?: Power
   );
 }
 
+/** The props of HoveredInfo. */
+interface HoveredInfoProps {
+  gd: GameData; // the game data, to find the hovered power's power set
+  skin: Skin; // the skin of the desktop info box's frame
+  phone?: PhoneGeometry; // the phone layout's geometry; set on the phone, where the text is drawn instead
+}
+
 /** The last hovered power's info box (desktop) or its name and short help over the counter (phone). */
-function HoveredInfo({ gd, skin, phone }: { gd: GameData; skin: Skin; phone?: PhoneGeometry }) {
+function HoveredInfo({ gd, skin, phone }: HoveredInfoProps) {
   const hovered = useHover((h) => h.description?.power);
   if (phone) {
     const c = phoneCounter(phone);
@@ -271,20 +275,17 @@ function HoveredInfo({ gd, skin, phone }: { gd: GameData; skin: Skin; phone?: Ph
   );
 }
 
+/** The props of SlotTooltipLayer. */
+interface SlotTooltipLayerProps {
+  gd: GameData; // the game data
+  skin: Skin; // the skin of the tooltip's frame
+  atId: number; // the id of the build's archetype, for the Advanced view
+  level: number; // the level being edited, for the Advanced view
+  rules: BuildRules; // the build's rules, for the Advanced view
+}
+
 /** The slot-details / Advanced tooltip for the power bar under the pointer. */
-function SlotTooltipLayer({
-  gd,
-  skin,
-  atId,
-  level,
-  rules,
-}: {
-  gd: GameData;
-  skin: Skin;
-  atId: number;
-  level: number;
-  rules: BuildRules;
-}) {
+function SlotTooltipLayer({ gd, skin, atId, level, rules }: SlotTooltipLayerProps) {
   const tooltip = useHover((h) => h.tooltip);
   const tooltipLevel = useTooltipLevel();
   const hint = useShiftHint();
@@ -307,11 +308,16 @@ function SlotTooltipLayer({
   );
 }
 
+/** The props of AddEnhancementSlot. */
+interface AddEnhancementSlotProps {
+  skin: Skin; // the skin the screen is drawn in
+}
+
 /**
  * "ADD AN ENHANCEMENT SLOT" (uiLevelSpec.c specMenu): click owned powers to place this level's
  * slots; click a just-placed slot to take it back. Finish unlocks when every slot is placed.
  */
-export function AddEnhancementSlot({ skin }: { skin: Skin }) {
+export function AddEnhancementSlot({ skin }: AddEnhancementSlotProps) {
   const {
     gd,
     steps,
@@ -484,7 +490,7 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
    * @param key React key of the panel.
    * @return The panel's scroll area.
    */
-  const renderPanel = (g: PanelGeometry, list: Group[], key: number) => {
+  const renderPanel = (g: PanelGeometry, list: PowerSetGroup[], key: number) => {
     const items: ReactElement[] = [];
     const u = g.unit;
     let primY = g.start;
@@ -672,16 +678,16 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
     const list = groups(rules, entries, column);
     if (!respec || column !== 2) return list;
     // the order of a power set in the respec's third panel: Inherent.Inherent, other inherents, the rest
-    const rank = (g: Group) =>
+    const rank = (g: PowerSetGroup) =>
       g.powerSet?.n === 'Inherent.Inherent' ? 0 : g.powerSet?.n.startsWith('Inherent.') ? 1 : 2;
     // within a set, powers in the set's own order (granted in that order)
-    const inSet = (g: Group, entry: BuildEntry) => g.powerSet?.p.indexOf(entry.power.id) ?? 0;
+    const inSet = (g: PowerSetGroup, entry: BuildEntry) => g.powerSet?.p.indexOf(entry.power.id) ?? 0;
     return [...list]
       .sort((a, b) => rank(a) - rank(b))
       .map((g) => ({ ...g, entries: [...g.entries].sort((a, b) => inSet(g, a) - inSet(g, b)) }));
   };
   // Homecoming's respec slot screen: one line, "Slots Available: N" until every slot is placed
-  const counter = (rect?: { x: number; y: number; w: number; h: number }) =>
+  const counter = (rect?: Rect) =>
     respec ? (
       <RespecCounter
         done={remaining <= 0}

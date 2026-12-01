@@ -5,6 +5,7 @@
  */
 import { phoneGeometry, type Rect } from '../components/Phone.tsx';
 import { vx, vy } from '../skin/metrics.ts';
+import type { StageSize } from '../stagelayout.ts';
 
 /** The box, and the Done button beside it (stage px). */
 export interface ChooseBox extends Rect {
@@ -15,14 +16,14 @@ export interface ChooseBox extends Rect {
 /**
  * Place the box.
  *
- * Desktop: SlotsAvailable's height (Chrome.tsx), wider for the longer line, centered over the
+ * Desktop: SlotsAvailable's height (chrome/Counters.tsx), wider for the longer line, centered over the
  * Origin / Alignment and Continue Leveling buttons at the top, where it covers no power. Phones:
  * the slot screen's counter box, in the place of New Build and Save / Share.
  *
  * @param stage The stage's size, and whether it is the phone's.
  * @return The box and its button.
  */
-export function chooseBox(stage: { w: number; h: number; phone: boolean }): ChooseBox {
+export function chooseBox(stage: StageSize): ChooseBox {
   const doneW = stage.phone ? 100 : vx(70);
   const gap = stage.phone ? 10 : 16;
   const rect = stage.phone

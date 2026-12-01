@@ -11,7 +11,9 @@ import { hoverPower, useFreshHover, useHover } from '../hover.ts';
 import { DescriptionBox, MenuBar, MenuFrame, NextButton, RespecCounter, TitleBar } from '../components/Chrome.tsx';
 import { GameText } from '../components/GameText.tsx';
 import {
+  PHONE_COUNTER_H,
   PHONE_DESCRIPTION_H,
+  phoneCounter,
   phoneDescription,
   phoneGeometry,
   phonePanel,
@@ -24,9 +26,17 @@ import { desktopColumn, PowerColumn, type ColumnGeometry } from '../components/P
 import { useStage } from '../components/Stage.tsx';
 import { S, SY, TOP_LABEL_RIGHT, vx, vy } from '../skin/metrics.ts';
 import { icon, type Skin } from '../skin/skin.ts';
+import type { Point } from '../stagelayout.ts';
+
+/** The props of HoverDescription. */
+interface HoverDescriptionProps {
+  skin: Skin; // the skin of the box
+  fallback: Power | null; // the power described while none is hovered (the phone's chosen one)
+  rect?: Rect; // where the box is placed (spread onto the box); its own default place without one
+}
 
 /** The green description box: follows the hovered power (on phones, the chosen one when nothing is hovered). */
-function HoverDescription({ skin, fallback, rect }: { skin: Skin; fallback: Power | null; rect?: Rect }) {
+function HoverDescription({ skin, fallback, rect }: HoverDescriptionProps) {
   const shown = useHover((h) => h.description?.power) ?? fallback;
   return (
     <DescriptionBox
@@ -37,9 +47,6 @@ function HoverDescription({ skin, fallback, rect }: { skin: Skin; fallback: Powe
     />
   );
 }
-
-// phones: the respec counter's row between the description box and Back / Next
-const PHONE_COUNTER_H = 52;
 
 // phones: the tab a pick screen was left on, so coming back from the pool / epic picker (with or
 // without a choice) shows Pools again; tied to the screen's build and pick
@@ -97,6 +104,11 @@ function initialTab(gd: GameData, steps: Parameters<typeof currentPick>[0], leve
   return first < 0 ? 0 : first;
 }
 
+/** The props of ChooseNewPower. */
+interface ChooseNewPowerProps {
+  skin: Skin; // the skin the screen is drawn in
+}
+
 /**
  * "CHOOSE A NEW POWER" (uiLevelPower.c): primary and secondary panels, a third panel for pools,
  * the epic pool and VEAT branches, the green description line, and Back/Cancel + Finish.
@@ -104,7 +116,7 @@ function initialTab(gd: GameData, steps: Parameters<typeof currentPick>[0], leve
  * In a Respec (uiReSpec.c respec_powerLevel) the same screen walks every pick first: it reads
  * "Current Respec Level", counts Powers Bought / Powers Remaining, and steps with Back / Next.
  */
-export function ChooseNewPower({ skin }: { skin: Skin }) {
+export function ChooseNewPower({ skin }: ChooseNewPowerProps) {
   const { gd, steps, level, choosePower, openSetPicker, finishLevel, backLevel, lockFlash, advanced } = useStore(
     useShallow((s) => ({
       gd: s.gd,
@@ -246,13 +258,12 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
     openSetPicker(kind);
   };
   // phones: a long press shows the power's tooltip at this pick's level (with why it can't be picked)
-  const onLong = (o: SetOption['powers'][number], pt: { x: number; y: number }) =>
+  const onLong = (o: SetOption['powers'][number], pt: Point) =>
     pressPickTooltip(rules, o.power, pickIndex, pt, o.state === 'unavailable' ? o.reason : undefined);
 
   // phones: the new pool / epic set bars a finger's height
   const BAR_H = phone ? 54 : vy(28);
   const pg = phoneGeometry(stage);
-  const counterBox = { x: (pg.w - 290) / 2, y: pg.navTop - 8 - PHONE_COUNTER_H, w: 290, h: PHONE_COUNTER_H };
   // without the client's Show Detailed Info buttons over the frame tops, the lists start 25
   // higher (the third keeps its place under the new pool / epic set bars)
   const UP = -vy(25);
@@ -287,7 +298,7 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
               ? ["Click 'Next' to Continue", `Powers Remaining: ${remaining - 1}`]
               : [`Powers Bought: ${bought}`, `Powers Remaining: ${remaining}`]
           }
-          {...(phone ? counterBox : {})}
+          {...(phone ? phoneCounter(pg) : {})}
         />
       ) : null}
     </>

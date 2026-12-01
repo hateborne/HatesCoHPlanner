@@ -16,16 +16,20 @@ function reducedMotion(): boolean {
   }
 }
 
+/** The props of BulbSpark. */
+interface BulbSparkProps {
+  x: number; // the box's center (the CheckBar's x)
+  y: number; // the bar's vertical center
+  scale?: number; // the bar's draw scale (default S)
+  skin: Skin; // the skin its crackle is drawn with
+}
+
 /**
  * The slot screen's electric crackle (ElectricFlash) looping around a check bar's round box: the
  * mark of Advanced Respec on New Build. It bursts when it appears, then flickers for as long as it is shown.
  * With reduced motion asked for, a still white glow around the box stands in for it.
- *
- * @param props.x The box's center (the CheckBar's x).
- * @param props.y The bar's vertical center.
- * @param props.scale The bar's draw scale (default S).
  */
-export function BulbSpark({ x, y, scale = S, skin }: { x: number; y: number; scale?: number; skin: Skin }) {
+export function BulbSpark({ x, y, scale = S, skin }: BulbSparkProps) {
   const [born] = useState(() => performance.now());
   const [still] = useState(reducedMotion);
   if (still) {

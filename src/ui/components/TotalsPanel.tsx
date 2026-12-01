@@ -8,19 +8,17 @@ import type { Skin } from '../skin/skin.ts';
 import { SwitchBox } from './CheckBar.tsx';
 import { TitleText } from './GameText.tsx';
 import { PetRow } from './PetCard.tsx';
+import { percentText } from '../format.ts';
+import { ATTENTION, BAD, PLAIN_TEXT } from '../skin/palette.ts';
 
-// a fraction as a percentage with two decimals (0.25 -> "25.00%")
-const pct = (value: number) => `${(value * 100).toFixed(2)}%`;
 // Smash, Lethal, Fire, Cold, Energy, Neg, Psi, Toxic, Melee, Ranged, AoE
 const DEFENSE_ORDER = [3, 4, 5, 6, 7, 8, 9, 10, 1, 0, 2];
 const RESISTANCE_ORDER = [0, 1, 2, 3, 4, 5, 6, 9]; // Smash, Lethal, Fire, Cold, Energy, Neg, Psi, Toxic
 export const MPH = 21 * 0.681818; // a speed of 1.0 (21 ft/s) in mph
 
-// bonus / penalty colors: more of every colored stat helps, so above its neutral value is good
+// bonus / penalty colors (the penalty's is the palette's BAD, a capped total's ATTENTION): more of
+// every colored stat helps, so above its neutral value is good
 const GOOD = '#5cff5c';
-const BAD = '#ff5a5a';
-const PLAIN = '#cfe8ff';
-const CAPPED = '#ffd24a';
 const SOURCE = '#8fb8e8';
 const EPS = 1e-6;
 
@@ -47,7 +45,7 @@ function nice(s: string): string {
 }
 
 /** Source values: absolute numbers (HP) as such, fractions as percentages. */
-const sourceDefault = (value: number) => (Math.abs(value) >= 5 ? value.toFixed(1) : pct(value));
+const sourceDefault = (value: number) => (Math.abs(value) >= 5 ? value.toFixed(1) : percentText(value));
 
 /** A number with at most two decimals and no trailing zeros: 100, 10.25, 0.5. */
 const trim = (x: number) => String(Number(x.toFixed(2)));
@@ -112,7 +110,7 @@ function Row({
   const [rowOpen, setRowOpen] = useState(false);
   const chances = line?.chances ?? [];
   const has = !!detail || (!!line && (line.sources.length > 0 || chances.length > 0));
-  const plain = cap ? CAPPED : PLAIN;
+  const plain = cap ? ATTENTION : PLAIN_TEXT;
   return (
     <div>
       <div
@@ -193,16 +191,19 @@ function readOpen(key: string, fallback: Record<string, boolean>): Record<string
   }
 }
 
+/** The props of HeadingMark. */
+interface HeadingMarkProps {
+  sectionOpen: boolean; // whether the section is open (a minus) or closed (a plus)
+  size?: number; // the heading's font size (px), default 20
+}
+
 /**
  * A section heading's +/- drawn as bars in the title colors with a 1 device px black outline,
  * centred on the title caps (0..0.8em above the baseline). Neither title font's hyphen works:
  * RedCircle's is a square block and Montreal's sits at x-height, half the plus's width. The
  * enhancement picker's collapsible groups use it too.
- *
- * @param props.sectionOpen Whether the section is open (a minus) or closed (a plus).
- * @param props.size The heading's font size (px).
  */
-export function HeadingMark({ sectionOpen, size = 20 }: { sectionOpen: boolean; size?: number }) {
+export function HeadingMark({ sectionOpen, size = 20 }: HeadingMarkProps) {
   const box = { position: 'absolute' as const };
   const fill = 'linear-gradient(var(--title-top), var(--title-bottom))';
   const ring = 'var(--dev-px, 1px)';
@@ -233,7 +234,7 @@ export function HeadingMark({ sectionOpen, size = 20 }: { sectionOpen: boolean; 
 
 /** A set bonus stat's value in its unit. */
 const figureText = (s: BoostSetBonusFigure) =>
-  s.unit === '%' ? pct(s.value) : s.unit === 'ft' ? `${s.value.toFixed(1)} ft` : s.value.toFixed(2);
+  s.unit === '%' ? percentText(s.value) : s.unit === 'ft' ? `${s.value.toFixed(1)} ft` : s.value.toFixed(2);
 
 // The totals panel is the planner's own (the client has none), so its sizes follow its own text:
 const HEADING_PX = 20; // a section heading's title text
@@ -242,31 +243,22 @@ const HEADING_LINE = HEADING_PX * LINE; // a section heading's line
 const COMBAT_SW = HEADING_PX + 2; // the Out of Combat switch: the heading's text plus the switch's outline
 export const COMBAT_ROW = HEADING_LINE; // the Out of Combat switch's line, above the scrolling totals
 
+/** The props of CombatSwitch. */
+interface CombatSwitchProps {
+  skin: Skin; // the current skin
+  left: number; // the stage x of its line's left end
+  top: number; // the stage y of its line's top
+  width: number; // its line's width; the switch sits at the right end
+  scale?: number; // the totals' text zoom (the phone's larger text), 1 by default
+}
+
 /**
  * The Out of Combat switch: off (in combat), the totals leave out what a fight stops (Hide's and
  * Stealth's extra defense, a travel power's speed); on, they count it. Drawn on the stage at the
  * top right of the totals' box, above their scrolling area (which starts `COMBAT_ROW * scale`
  * lower), so it never scrolls and no row passes under it.
- *
- * @param props.skin The current skin.
- * @param props.left The stage x of its line's left end.
- * @param props.top The stage y of its line's top.
- * @param props.width Its line's width; the switch sits at the right end.
- * @param props.scale The totals' text zoom (the phone's larger text), 1 by default.
  */
-export function CombatSwitch({
-  skin,
-  left,
-  top,
-  width,
-  scale = 1,
-}: {
-  skin: Skin;
-  left: number;
-  top: number;
-  width: number;
-  scale?: number;
-}) {
+export function CombatSwitch({ skin, left, top, width, scale = 1 }: CombatSwitchProps) {
   const on = useCombat((s) => s.outOfCombat);
   return (
     <div
@@ -283,7 +275,7 @@ export function CombatSwitch({
           gap: 8,
           fontSize: 16,
           cursor: 'pointer',
-          color: PLAIN,
+          color: PLAIN_TEXT,
         }}
       >
         {'Out of Combat '}
@@ -306,6 +298,17 @@ export interface SectionMemory {
   fallback: Record<string, boolean>;
 }
 
+/** The props of TotalsPanel. */
+interface TotalsPanelProps {
+  gd: GameData; // the game data (the attribute names)
+  totals: Totals; // the build's totals to show
+  width: number; // the panel's width in px
+  pets?: readonly PetEntry[]; // the pets the build makes (the Pets and Minions section; none: no section)
+  lead?: LeadSection; // a section ahead of the rest (the pet pane's Powers)
+  nonZero?: boolean; // show only the rows whose value isn't zero, and no section left empty (a pet's stats)
+  memory?: SectionMemory; // where the section state is remembered (default: the build's totals')
+}
+
 /**
  * Totals in collapsible sections (Base, Movement, Damage Resistance, Defense, Debuff Resistance,
  * Status Protection, Status Resistance, Pets and Minions, Set Bonuses), every line expandable into
@@ -319,11 +322,6 @@ export interface SectionMemory {
  * (Shield Wall's 20% chance of teleport resistance) adds nothing to its line's value, which reads
  * "0.00% (*)"; it is listed under "Chance", after the line's other sources. Section state is
  * remembered per browser.
- *
- * @param props.lead A section ahead of the rest (the pet pane's Powers).
- * @param props.nonZero Show only the rows whose value isn't zero, and no section left empty (a
- *   pet's stats).
- * @param props.memory Where the section state is remembered (default: the build's totals').
  */
 export const TotalsPanel = memo(function TotalsPanel({
   gd,
@@ -333,15 +331,7 @@ export const TotalsPanel = memo(function TotalsPanel({
   lead,
   nonZero,
   memory,
-}: {
-  gd: GameData;
-  totals: Totals;
-  width: number;
-  pets?: readonly PetEntry[];
-  lead?: LeadSection;
-  nonZero?: boolean;
-  memory?: SectionMemory;
-}) {
+}: TotalsPanelProps) {
   const mem = memory ?? { key: OPEN_KEY, fallback: OPEN_DEFAULT };
   const [openSections, setOpenSections] = useState(() => readOpen(mem.key, mem.fallback));
   // opens or closes a section and remembers that in localStorage
@@ -364,7 +354,7 @@ export const TotalsPanel = memo(function TotalsPanel({
     return !!line && line.cap !== undefined && line.value > line.cap;
   };
   /** @return The uncapped percentage of a line past its cap, else undefined. */
-  const overPct = (k: string, add = 0) => (capped(k) ? pct(add + lineOf(k)!.value) : undefined);
+  const overPct = (k: string, add = 0) => (capped(k) ? percentText(add + lineOf(k)!.value) : undefined);
   const attribNames = gd.core.attribNames;
   /** @return A row, or null when it reads zero and only nonzero rows show. */
   const row = (zero: number, props: RowProps & { key?: string }): ReactElement | null => {
@@ -438,7 +428,7 @@ export const TotalsPanel = memo(function TotalsPanel({
     row(mult, {
       label,
       value: `${(mult * MPH).toFixed(2)} mph`,
-      openValue: `${(mult * MPH).toFixed(2)} mph (${pct(mult)})`,
+      openValue: `${(mult * MPH).toFixed(2)} mph (${percentText(mult)})`,
       tone: v(key),
       line: lineOf(key),
     });
@@ -453,7 +443,7 @@ export const TotalsPanel = memo(function TotalsPanel({
   const resistanceRow = (label: string, line: TotalsLine | undefined) =>
     row(line?.value || (line?.chances?.length ?? 0), {
       label,
-      value: pct(line?.value ?? 0),
+      value: percentText(line?.value ?? 0),
       tone: line?.value ?? 0,
       line,
     });
@@ -467,7 +457,7 @@ export const TotalsPanel = memo(function TotalsPanel({
         row(totals.hpMax, {
           label: 'Max HP',
           value: hp,
-          openValue: `${hp} (${pct(totals.hpMax / totals.hpBase)})`,
+          openValue: `${hp} (${percentText(totals.hpMax / totals.hpBase)})`,
           tone: totals.hpMax - totals.hpBase,
           over: hpOver,
           line: lineOf('hp'),
@@ -482,7 +472,7 @@ export const TotalsPanel = memo(function TotalsPanel({
         row(totals.regenerationPerSecond, {
           label: 'Regeneration',
           value: regeneration,
-          openValue: `${regeneration} (${pct(1 + v('regen'))})`,
+          openValue: `${regeneration} (${percentText(1 + v('regen'))})`,
           tone: v('regen'),
           over: regenerationOver,
           line: lineOf('regen'),
@@ -491,7 +481,7 @@ export const TotalsPanel = memo(function TotalsPanel({
         row(totals.recoveryPerSecond, {
           label: 'Recovery',
           value: recovery,
-          openValue: `${recovery} (${pct(1 + v('recov'))})`,
+          openValue: `${recovery} (${percentText(1 + v('recov'))})`,
           tone: v('recov'),
           over: recoveryOver,
           line: lineOf('recov'),
@@ -508,7 +498,7 @@ export const TotalsPanel = memo(function TotalsPanel({
         }),
         row(v('rech'), {
           label: 'Recharge',
-          value: pct(v('rech')),
+          value: percentText(v('rech')),
           tone: v('rech'),
           over: overPct('rech'),
           line: lineOf('rech'),
@@ -516,17 +506,22 @@ export const TotalsPanel = memo(function TotalsPanel({
         }),
         row(v('dmg.00'), {
           label: 'Damage',
-          value: pct(v('dmg.00')),
+          value: percentText(v('dmg.00')),
           tone: v('dmg.00'),
           over: overPct('dmg.00'),
           line: lineOf('dmg.00'),
           cap: capped('dmg.00'),
         }),
-        row(v('acc'), { label: 'Accuracy', value: pct(v('acc')), tone: v('acc'), line: lineOf('acc') }),
-        row(v('tohit'), { label: 'ToHit', value: pct(v('tohit')), tone: v('tohit'), line: lineOf('tohit') }),
-        row(v('endrdx'), { label: 'End Discount', value: pct(v('endrdx')), tone: v('endrdx'), line: lineOf('endrdx') }),
-        row(v('heal'), { label: 'Healing', value: pct(v('heal')), tone: v('heal'), line: lineOf('heal') }),
-        row(v('range'), { label: 'Range', value: pct(v('range')), tone: v('range'), line: lineOf('range') }),
+        row(v('acc'), { label: 'Accuracy', value: percentText(v('acc')), tone: v('acc'), line: lineOf('acc') }),
+        row(v('tohit'), { label: 'ToHit', value: percentText(v('tohit')), tone: v('tohit'), line: lineOf('tohit') }),
+        row(v('endrdx'), {
+          label: 'End Discount',
+          value: percentText(v('endrdx')),
+          tone: v('endrdx'),
+          line: lineOf('endrdx'),
+        }),
+        row(v('heal'), { label: 'Healing', value: percentText(v('heal')), tone: v('heal'), line: lineOf('heal') }),
+        row(v('range'), { label: 'Range', value: percentText(v('range')), tone: v('range'), line: lineOf('range') }),
         row(totals.perception, {
           label: 'Perception',
           value: `${totals.perception.toFixed(0)} ft`,
@@ -548,7 +543,7 @@ export const TotalsPanel = memo(function TotalsPanel({
         row(totals.speeds.jumpHeight, {
           label: 'Max Jump Height',
           value: `${(totals.speeds.jumpHeight * 4).toFixed(2)} ft`,
-          openValue: `${(totals.speeds.jumpHeight * 4).toFixed(2)} ft (${pct(totals.speeds.jumpHeight)})`,
+          openValue: `${(totals.speeds.jumpHeight * 4).toFixed(2)} ft (${percentText(totals.speeds.jumpHeight)})`,
           tone: v('jumph'),
           line: lineOf('jumph'),
         }),
@@ -559,7 +554,7 @@ export const TotalsPanel = memo(function TotalsPanel({
           return row(v(k), {
             key: k,
             label: nice(attribNames.Damage[i]?.dn ?? ''),
-            value: pct(v(k)),
+            value: percentText(v(k)),
             tone: v(k),
             over: overPct(k),
             line: lineOf(k),
@@ -573,7 +568,7 @@ export const TotalsPanel = memo(function TotalsPanel({
           return row(v(k), {
             key: k,
             label: nice(attribNames.Defense[i]?.dn ?? ''),
-            value: pct(v(k)),
+            value: percentText(v(k)),
             tone: v(k),
             over: overPct(k),
             line: lineOf(k),

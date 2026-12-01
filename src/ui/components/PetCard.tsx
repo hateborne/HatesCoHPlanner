@@ -9,7 +9,8 @@ import { INFO_LABEL_COLOR, powerInfo, prettyDuration, type InfoEffect } from '..
 import type { BuildRules } from '../../engine/rules.ts';
 import { useTooltipLevel } from '../../state/store.ts';
 import { useEscape } from '../escape.ts';
-import { placePopOut, POPUP_LAYER, toStage, type StageRect } from '../floating.ts';
+import { placePopOut, toStage, type StageRect } from '../floating.ts';
+import { Backdrop } from './Backdrop.tsx';
 import { useHover } from '../hover.ts';
 import { longPress, pressKeys } from '../press.ts';
 import type { Skin } from '../skin/skin.ts';
@@ -23,11 +24,11 @@ import { Floating, TOOLTIP, TOOLTIP_PX } from './PowerTooltip.tsx';
 import { useStage } from './Stage.tsx';
 import { TotalsPanel, type SectionMemory } from './TotalsPanel.tsx';
 import { useCombat } from '../../state/combat.ts';
+import { BACKDROP_DIM, NOTE_TEXT, TOOLTIP_DIVIDER } from '../skin/palette.ts';
 
 const NONE: readonly PetEntry[] = [];
 // a subscribe function that never fires, for a store read that has nothing to watch
 const noSubscribe = () => () => undefined;
-const NOTE = '#aaaa88'; // its note color
 const W = 760; // a pet power's tooltip width (the Advanced tooltip's)
 const MARK_W = 20; // the totals rows' +/- column (TotalsPanel), so a pet's name lines up with theirs
 const SWITCH = 18; // a pet power's switch, the size of the text beside it
@@ -99,14 +100,17 @@ function sourceText(s: PetSource): string {
   return `${s.from}${s.on ? ` on a ${s.on}` : ''}: ${countText}${s.over ? ` over ${prettyDuration(s.over)}` : ''}${s.duration ? `, for ${prettyDuration(s.duration)}` : ''}`;
 }
 
+/** The props of PetRow. */
+interface PetRowProps {
+  petEntry: PetEntry; // the pet's row (its card is worked out when its pane opens)
+}
+
 /**
  * A pet's row in the totals' Pets and Minions section: its name and how many the build makes. Its
  * name glows under the pointer; a click (a tap on a phone) opens its pane (PetPanelLayer), which on
  * the desktop pops out of the row.
- *
- * @param props.petEntry The pet's row (its card is worked out when its pane opens).
  */
-export function PetRow({ petEntry }: { petEntry: PetEntry }) {
+export function PetRow({ petEntry }: PetRowProps) {
   const stage = useStage();
   const row = useRef<HTMLDivElement>(null);
   // the pane pops out of the row: where the row is goes with it (a click on the open pet's row lands
@@ -130,30 +134,23 @@ export function PetRow({ petEntry }: { petEntry: PetEntry }) {
   );
 }
 
+/** The props of PetPanelLayer. */
+interface PetPanelLayerProps {
+  gd: GameData; // the game data
+  skin: Skin; // the skin its pane is drawn with
+  entries: readonly PetEntry[]; // the build's Pets and Minions rows (usePetCards)
+  build: Build | null | undefined; // the build (its archetype and pet switches)
+  onSwitch?: (power: Power, on: boolean) => void; // called with the power and its new state when its switch is clicked (none: the switches do nothing)
+}
+
 /**
  * The pet pane of the pet whose row was clicked (usePetPanel): its stats read like the build's
  * totals, only the stats that aren't zero, under a Powers section with its attacks and other powers.
  * It closes on Escape, a click (a tap) outside it, its pet's row included (the click does nothing
  * else), or when the build no longer makes the pet; it goes with the screen. It holds the keyboard
  * focus while open.
- *
- * @param props.entries The build's Pets and Minions rows (usePetCards).
- * @param props.build The build (its archetype and pet switches).
- * @param props.onSwitch Switch a pet power's share of the stats (none: the pane shows no switches).
  */
-export function PetPanelLayer({
-  gd,
-  skin,
-  entries,
-  build,
-  onSwitch,
-}: {
-  gd: GameData;
-  skin: Skin;
-  entries: readonly PetEntry[];
-  build: Build | null | undefined;
-  onSwitch?: (power: Power, on: boolean) => void;
-}) {
+export function PetPanelLayer({ gd, skin, entries, build, onSwitch }: PetPanelLayerProps) {
   const key = usePetPanel((s) => s.key);
   const petEntry = key ? entries.find((e) => e.key === key) : undefined;
   // the pane goes with the screen that drew it, and with a pet the build no longer makes; a layout
@@ -172,31 +169,22 @@ export function PetPanelLayer({
   return <PetPanel gd={gd} skin={skin} petEntry={petEntry} build={build} onSwitch={onSwitch} />;
 }
 
+/** The props of PetPanel. */
+interface PetPanelProps {
+  gd: GameData; // the game data
+  skin: Skin; // the UI skin
+  petEntry: PetEntry; // the pet to show
+  build: Build; // the build the pet belongs to
+  onSwitch?: (power: Power, on: boolean) => void; // called when a power's switch is clicked (only the overview passes it)
+}
+
 /**
  * The pet panel: one pet's card (its totals, and its making powers with their switches) in a pop-out
  * beside the clicked row, or filling the phone's stage.
  *
  * It closes with Escape or a click outside, takes the focus while open and gives it back on close.
- *
- * @param props.gd Game data.
- * @param props.skin UI skin.
- * @param props.petEntry The pet to show.
- * @param props.build The build the pet belongs to.
- * @param props.onSwitch Called when a power's switch is clicked (only the overview passes it).
  */
-function PetPanel({
-  gd,
-  skin,
-  petEntry,
-  build,
-  onSwitch,
-}: {
-  gd: GameData;
-  skin: Skin;
-  petEntry: PetEntry;
-  build: Build;
-  onSwitch?: (power: Power, on: boolean) => void;
-}) {
+function PetPanel({ gd, skin, petEntry, build, onSwitch }: PetPanelProps) {
   const stage = useStage();
   useEscape(closePanel);
   // the hovered power's card goes with the pane
@@ -233,12 +221,7 @@ function PetPanel({
     <>
       {/* a click outside closes it, and does nothing else; under the tooltips (65) and the phone's
           long-press card (66) */}
-      <div
-        {...POPUP_LAYER}
-        className="abs"
-        onClick={away}
-        style={{ left: 0, top: 0, width: stage.w, height: stage.h, zIndex: 61, background: 'rgba(0,0,0,0.55)' }}
-      />
+      <Backdrop zIndex={61} dim={BACKDROP_DIM} onClick={away} />
       <div
         ref={dialog}
         className="abs"
@@ -315,11 +298,18 @@ function keepFocusIn(e: React.KeyboardEvent, box: HTMLElement | null): void {
   }
 }
 
+/** The props of PowerName. */
+interface PowerNameProps {
+  card: PetCard; // the pet's card (what the power runs as)
+  power: Power; // the power whose card it shows
+  children: ReactNode; // the name's text
+}
+
 /**
  * A pet power's name: the pointer over it shows the power's card (PetPowerTooltipLayer), and so does
  * keyboard focus on it; a long press on a phone does (PhoneTooltipLayer).
  */
-function PowerName({ card, power, children }: { card: PetCard; power: Power; children: ReactNode }) {
+function PowerName({ card, power, children }: PowerNameProps) {
   const stage = useStage();
   /** Show the card at a window point (the pointer, or the name's own corner for keyboard focus). */
   const showAt = (cx: number, cy: number, anchor: DOMRect) => {
@@ -359,25 +349,22 @@ function PowerName({ card, power, children }: { card: PetCard; power: Power; chi
   );
 }
 
+/** The props of PetSwitch. */
+interface PetSwitchProps {
+  gd: GameData; // the game data
+  skin: Skin; // the skin its switch is drawn with
+  power: Power; // the pet power it switches
+  build: Build; // the build (its pet switches)
+  onSwitch?: (power: Power, on: boolean) => void; // called with the power and its new state on a click (none: the switch does nothing)
+}
+
 /**
  * A pet power's switch: whether it counts in the pets' stats (petPowerOn), drawn like the
  * overview's. Only a power that can move a stat (buffsPets) has a working one, and only in the
  * overview's pane. Every other one does nothing: it is drawn like the rest (an attack lit, as the
  * pet always uses it), so the names line up, and greys out under the pointer.
  */
-function PetSwitch({
-  gd,
-  skin,
-  power,
-  build,
-  onSwitch,
-}: {
-  gd: GameData;
-  skin: Skin;
-  power: Power;
-  build: Build;
-  onSwitch?: (power: Power, on: boolean) => void;
-}) {
+function PetSwitch({ gd, skin, power, build, onSwitch }: PetSwitchProps) {
   const box = {
     position: 'relative' as const,
     display: 'inline-block',
@@ -420,31 +407,24 @@ function PetSwitch({
   );
 }
 
+/** The props of PowerBlock. */
+interface PowerBlockProps {
+  gd: GameData; // the game data
+  skin: Skin; // the skin its switch is drawn with
+  card: PetCard; // the pet's card (what the power runs as)
+  power: Power; // the power
+  name: string; // the name shown for it
+  when?: string; // the condition it needs, shown in italics under its name
+  lines: readonly InfoEffect[]; // what it does (the power info's effect lines)
+  build: Build; // the build (its pet switches)
+  onSwitch?: (power: Power, on: boolean) => void; // called with the power and its new state when its switch is clicked (none: the switch does nothing)
+}
+
 /**
  * One power in the Powers section: its switch (when it can move a stat), its name (its card on
  * hover), how many of the pets have it and the condition it needs, then what it does.
  */
-function PowerBlock({
-  gd,
-  skin,
-  card,
-  power,
-  name,
-  when,
-  lines,
-  build,
-  onSwitch,
-}: {
-  gd: GameData;
-  skin: Skin;
-  card: PetCard;
-  power: Power;
-  name: string;
-  when?: string;
-  lines: readonly InfoEffect[];
-  build: Build;
-  onSwitch?: (power: Power, on: boolean) => void;
-}) {
+function PowerBlock({ gd, skin, card, power, name, when, lines, build, onSwitch }: PowerBlockProps) {
   return (
     <div style={{ marginTop: 6 }}>
       <div>
@@ -454,14 +434,14 @@ function PowerBlock({
         </PowerName>
       </div>
       <div style={{ paddingLeft: SWITCH + 8 }}>
-        {when ? <div style={{ color: NOTE, fontStyle: 'italic' }}>{when}</div> : null}
+        {when ? <div style={{ color: NOTE_TEXT, fontStyle: 'italic' }}>{when}</div> : null}
         {lines.map((l, j) => (
           <Fragment key={j}>
             <div>
               <Segs segs={l.line} />
             </div>
             {l.notes.map((n, k) => (
-              <div key={k} style={{ fontStyle: 'italic', color: NOTE }}>
+              <div key={k} style={{ fontStyle: 'italic', color: NOTE_TEXT }}>
                 <Segs segs={n} />
               </div>
             ))}
@@ -472,24 +452,21 @@ function PowerBlock({
   );
 }
 
+/** The props of PetPowers. */
+interface PetPowersProps {
+  gd: GameData; // the game data
+  skin: Skin; // the skin its switches are drawn with
+  card: PetCard; // the pet's card (its attacks and other powers)
+  build: Build; // the build (its pet switches)
+  onSwitch?: (power: Power, on: boolean) => void; // called with the power and its new state when a switch is clicked (none: the switches do nothing)
+}
+
 /**
  * The pet pane's Powers section: its attacks, then its other powers, each with what it does (the
  * power info's effect lines, enhanced by the summon's slotting with the base in parentheses), its
  * name showing the power's card on hover, and a switch on each power that can move a stat.
  */
-function PetPowers({
-  gd,
-  skin,
-  card,
-  build,
-  onSwitch,
-}: {
-  gd: GameData;
-  skin: Skin;
-  card: PetCard;
-  build: Build;
-  onSwitch?: (power: Power, on: boolean) => void;
-}) {
+function PetPowers({ gd, skin, card, build, onSwitch }: PetPowersProps) {
   const stage = useStage();
   const shared = { gd, skin, card, build, onSwitch };
   return (
@@ -511,15 +488,19 @@ function PetPowers({
   );
 }
 
+/** The props of PetPowerDetails. */
+interface PetPowerDetailsProps {
+  gd: GameData; // the game data
+  at: Archetype; // the creator's archetype
+  card: PetCard; // the pet's card (what the power runs as)
+  power: Power; // the power
+}
+
 /**
  * A pet power's card: its name, short help when it has one, and its detailed info run as the pet
  * (its class, its level, its summon's slotting), as a power's Advanced tooltip shows it.
- *
- * @param props.at The creator's archetype.
- * @param props.card The pet's card (what the power runs as).
- * @param props.power The power.
  */
-export function PetPowerDetails({ gd, at, card, power }: { gd: GameData; at: Archetype; card: PetCard; power: Power }) {
+export function PetPowerDetails({ gd, at, card, power }: PetPowerDetailsProps) {
   const files = useInfoFiles(gd);
   const info = useMemo(() => {
     void files; // read through gd: worked out again when the pets or info file arrives
@@ -529,10 +510,17 @@ export function PetPowerDetails({ gd, at, card, power }: { gd: GameData; at: Arc
     <>
       <div style={{ color: TOOLTIP.name, fontWeight: 700, fontSize: '1.1em' }}>{power.dn}</div>
       {power.sh ? <div style={{ color: TOOLTIP.text }}>{smf(power.sh)}</div> : null}
-      <div style={{ borderTop: '1px solid #6d7fd8', margin: `${TOOLTIP_PX * 0.8}px 0` }} />
+      <div style={{ borderTop: `1px solid ${TOOLTIP_DIVIDER}`, margin: `${TOOLTIP_PX * 0.8}px 0` }} />
       <InfoBlocks info={info} />
     </>
   );
+}
+
+/** The props of PetPowerTooltipLayer. */
+interface PetPowerTooltipLayerProps {
+  gd: GameData; // the game data
+  at: Archetype; // the creator's archetype
+  skin: Skin; // the skin its box is drawn with
 }
 
 /**
@@ -540,7 +528,7 @@ export function PetPowerDetails({ gd, at, card, power }: { gd: GameData; at: Arc
  * like the Advanced tooltip. It takes every wheel turn while it shows (Floating's lock), so the
  * pane under it never scrolls away from the pointer. Phones show it on a long press instead.
  */
-function PetPowerTooltipLayer({ gd, at, skin }: { gd: GameData; at: Archetype; skin: Skin }) {
+function PetPowerTooltipLayer({ gd, at, skin }: PetPowerTooltipLayerProps) {
   const tooltip = useHover((h) => h.petPower);
   const tooltipLevel = useTooltipLevel();
   const stage = useStage();

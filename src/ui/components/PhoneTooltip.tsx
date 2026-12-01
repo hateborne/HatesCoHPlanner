@@ -9,6 +9,9 @@ import { PetPowerDetails } from './PetCard.tsx';
 import { AdvancedInfo } from './PowerInfoView.tsx';
 import { EnhDetails, SetDetails, SlotDetails } from './PowerTooltip.tsx';
 import { useStage } from './Stage.tsx';
+import { Backdrop } from './Backdrop.tsx';
+import { ISSUE, TOOLTIP_DIVIDER } from '../skin/palette.ts';
+import type { Point } from '../stagelayout.ts';
 
 // the box's text size (stage px; about 14 px on a phone) and its gap from the finger
 const PX = 18;
@@ -18,31 +21,30 @@ const MARGIN = 12;
 /** Close the long-press tooltip. */
 const closeTooltip = () => useHover.setState({ press: null });
 
+/** The props of PhoneTooltipLayer. */
+interface PhoneTooltipLayerProps {
+  gd: GameData; // the game data
+  skin: Skin; // the skin its box is drawn with
+  at: Archetype; // the build's archetype (the detailed numbers and enhancement values)
+  level: number; // 0-based level the numbers are shown at (the overview: the build's last level; a level-up screen: its step's)
+  rules: BuildRules; // rules view of the build on screen (its damage boosts, for a power's info)
+}
+
 /**
  * Phones: the tooltip a long press opened on the build overview (useHover.press), in place of
  * the desktop's hover tooltips. It sits above or below the finger, whichever has more room,
  * scrolls when it is long, and closes on a tap anywhere (or Escape).
- *
- * @param props.at The build's archetype (the detailed numbers and enhancement values).
- * @param props.level 0-based level the numbers are shown at (the build's last level).
- * @param props.rules Rules view of the build on screen (its damage boosts, for a power's info).
  */
-export function PhoneTooltipLayer({
-  gd,
-  skin,
-  at,
-  level,
-  rules,
-}: {
-  gd: GameData;
-  skin: Skin;
-  at: Archetype;
-  level: number;
-  rules: BuildRules;
-}) {
+export function PhoneTooltipLayer({ gd, skin, at, level, rules }: PhoneTooltipLayerProps) {
   const press = useHover((h) => h.press);
   if (!press || press.kind === 'set') return null; // a set's bonuses: the picker's own layer
   return <PhoneTooltip gd={gd} skin={skin} at={at} level={level} rules={rules} press={press} />;
+}
+
+/** The props of PhoneBoostSetTooltipLayer. */
+interface PhoneBoostSetTooltipLayerProps {
+  gd: GameData; // the game data
+  skin: Skin; // the skin its box is drawn with
 }
 
 /**
@@ -50,7 +52,7 @@ export function PhoneTooltipLayer({
  * Drawn inside the picker, which covers the overview's own layer; it closes as that one does,
  * and leaves the picker open.
  */
-export function PhoneBoostSetTooltipLayer({ gd, skin }: { gd: GameData; skin: Skin }) {
+export function PhoneBoostSetTooltipLayer({ gd, skin }: PhoneBoostSetTooltipLayerProps) {
   const press = useHover((h) => h.press);
   if (!press || press.kind !== 'set') return null;
   return (
@@ -60,42 +62,31 @@ export function PhoneBoostSetTooltipLayer({ gd, skin }: { gd: GameData; skin: Sk
   );
 }
 
+/** The props of PhoneTooltip. */
+interface PhoneTooltipProps {
+  gd: GameData; // the game data
+  skin: Skin; // the UI skin
+  at: Archetype; // the build's archetype
+  level: number; // 0-based level the numbers are shown at
+  rules: BuildRules; // the build's rules
+  press: PressTooltip; // the long press, saying what was pressed and where
+}
+
 /**
  * Phones: the long-press tooltip for a power, a slotted enhancement, a pet power or a plain text.
- *
- * @param props.gd Game data.
- * @param props.skin UI skin.
- * @param props.at The build's archetype.
- * @param props.level The build's level (0-based).
- * @param props.rules The build's rules.
- * @param props.press The long press, saying what was pressed and where.
  */
-function PhoneTooltip({
-  gd,
-  skin,
-  at,
-  level,
-  rules,
-  press,
-}: {
-  gd: GameData;
-  skin: Skin;
-  at: Archetype;
-  level: number;
-  rules: BuildRules;
-  press: PressTooltip;
-}) {
+function PhoneTooltip({ gd, skin, at, level, rules, press }: PhoneTooltipProps) {
   let body;
   if (press.kind === 'power') {
     body = (
       <>
         {press.notes.map((note, i) => (
-          <div key={i} style={{ color: '#ff6060', marginBottom: '0.4em' }}>
+          <div key={i} style={{ color: ISSUE, marginBottom: '0.4em' }}>
             {note}
           </div>
         ))}
         <SlotDetails gd={gd} power={press.entry.power} longColor={skin.description} />
-        <div style={{ borderTop: '1px solid #6d7fd8', margin: '0.8em 0' }} />
+        <div style={{ borderTop: `1px solid ${TOOLTIP_DIVIDER}`, margin: '0.8em 0' }} />
         <AdvancedInfo gd={gd} at={at} entry={press.entry} level={level} rules={rules} />
       </>
     );
@@ -113,21 +104,18 @@ function PhoneTooltip({
   );
 }
 
+/** The props of PhoneTooltipBox. */
+interface PhoneTooltipBoxProps {
+  skin: Skin; // the skin its box is drawn with
+  press: Point; // where the press was (window px)
+  children: ReactNode; // what the box shows
+}
+
 /**
  * The long-press tooltip's box: above or below the press point, whichever has more room, over a
  * layer that closes it on a tap anywhere. Escape closes it too.
- *
- * @param props.press Where the press was (window px).
  */
-function PhoneTooltipBox({
-  skin,
-  press,
-  children,
-}: {
-  skin: Skin;
-  press: { x: number; y: number };
-  children: ReactNode;
-}) {
+function PhoneTooltipBox({ skin, press, children }: PhoneTooltipBoxProps) {
   const stage = useStage();
   useEscape(closeTooltip);
   // the press point in stage px
@@ -141,11 +129,7 @@ function PhoneTooltipBox({
   return (
     <>
       {/* a tap anywhere closes it, and does nothing else */}
-      <div
-        className="abs"
-        style={{ left: 0, top: 0, width: stage.w, height: stage.h, zIndex: 66 }}
-        onClick={closeTooltip}
-      />
+      <Backdrop zIndex={66} popup={false} onClick={closeTooltip} />
       <div
         className="abs scroll-y"
         role="tooltip"

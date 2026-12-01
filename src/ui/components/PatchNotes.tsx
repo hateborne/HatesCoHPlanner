@@ -26,15 +26,19 @@ export function patchNotesHeight(lines: string[]): number {
   return 44 + Math.min(rows, 8) * LINE + 58;
 }
 
+/** The props of PatchNotesBox. */
+interface PatchNotesBoxProps {
+  skin: Skin; // the skin its title, list and button are drawn with
+  x: number; // left edge (stage px)
+  y: number; // top edge
+  w: number; // width
+}
+
 /**
  * Desktop: the changes a patch move made, in a box at the top of the overview's Totals column
  * (the totals scroll under it). Stays until Dismiss.
- *
- * @param props.x Left edge (stage px).
- * @param props.y Top edge.
- * @param props.w Width.
  */
-export function PatchNotesBox({ skin, x, y, w }: { skin: Skin; x: number; y: number; w: number }) {
+export function PatchNotesBox({ skin, x, y, w }: PatchNotesBoxProps) {
   const { notes, setNotes } = useStore(useShallow((s) => ({ notes: s.patchNotes, setNotes: s.setPatchNotes })));
   if (!notes) return null;
   const h = patchNotesHeight(notes.lines);
@@ -65,13 +69,17 @@ export function PatchNotesBox({ skin, x, y, w }: { skin: Skin; x: number; y: num
   );
 }
 
+/** The props of PatchNotesBar. */
+interface PatchNotesBarProps {
+  skin: Skin; // the skin its bar and pane are drawn with
+  y: number; // the bar's center (stage px)
+}
+
 /**
  * Phones: a bar right above Back / Next naming the changes a patch move made; a tap opens them in
  * a pane with Dismiss (gone for good) and Close. Closes on Escape or a tap outside it.
- *
- * @param props.y The bar's center (stage px).
  */
-export function PatchNotesBar({ skin, y }: { skin: Skin; y: number }) {
+export function PatchNotesBar({ skin, y }: PatchNotesBarProps) {
   const { notes, setNotes } = useStore(useShallow((s) => ({ notes: s.patchNotes, setNotes: s.setPatchNotes })));
   const [notesOpen, setNotesOpen] = useState(false);
   useEscape(() => setNotesOpen(false), notesOpen && !!notes);

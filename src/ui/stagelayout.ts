@@ -12,6 +12,33 @@ export interface Rect {
   h: number;
 }
 
+/** A width and a height together (stage px or window px, as its user says). */
+export interface Size {
+  w: number; // the width
+  h: number; // the height
+}
+
+/** A point: an x and a y (stage px or window px, as its user says). */
+export interface Point {
+  x: number; // from the left edge
+  y: number; // from the top edge
+}
+
+/** A scroll area's view as a rectangle with the page's own field names, in stage px. */
+export interface ViewRect {
+  left: number; // its left edge
+  top: number; // its top edge
+  width: number; // its width
+  height: number; // its height
+}
+
+/** Where a scroll area's scroll bar goes, in stage px. */
+export interface ScrollBarPlace {
+  x: number; // its x
+  top: number; // its top end
+  height: number; // its length
+}
+
 /** Desktop stage: the game's 16:9 screen. */
 export const DESKTOP = { w: 2000, h: 1125, phone: false };
 // Windows narrower than this always get the phone layout (landscape ones too).

@@ -39,6 +39,8 @@ import { TitleText } from '../components/GameText.tsx';
 import { HeadingMark, TotalsRow } from '../components/TotalsPanel.tsx';
 import { useEscape } from '../escape.ts';
 import { smf } from '../smf.tsx';
+import { percentText } from '../format.ts';
+import { CHOSEN, ISSUE, MUTED_TEXT, PLAIN_TEXT } from '../skin/palette.ts';
 
 /** A tab of the enhancement picker. */
 type Tab = 'Training' | 'Origin' | 'Invention' | 'Sets' | 'Special';
@@ -148,8 +150,6 @@ const MULTI_HEADING = { color: '#ffd200', fontWeight: 'bold' } as const;
 
 // "FULL!" over a piece Ctrl+Clicked past the slots there are: the slot screen's fadingText, a little smaller
 const FULL_SCALE = 1;
-// a chosen piece's colour: its row's ring, and the count of chosen pieces beside a set's name
-const CHOSEN_COLOR = '#00d919';
 
 // Hovers on the picker's greyed level box so far (0: none yet). Kept out of the picker's own state,
 // so a hover redraws only the label that glows, not the whole picker and its list.
@@ -564,7 +564,7 @@ export function EnhancementPicker({
               userSelect: 'none',
               padding: phone ? '6px 8px' : '4px 10px',
               borderRadius: 10,
-              border: `2px solid ${on ? '#00d919' : 'transparent'}`,
+              border: `2px solid ${on ? CHOSEN : 'transparent'}`,
               background: on ? 'rgba(0,217,25,0.15)' : 'transparent',
             }}
           >
@@ -572,7 +572,7 @@ export function EnhancementPicker({
             <div style={{ flexShrink: 0 }}>
               <BoostIcon gd={gd} boost={boost} size={52} />
             </div>
-            <div className="body-text" style={{ fontSize: phone ? 19 : 16, color: '#cfe8ff', lineHeight: 1.2 }}>
+            <div className="body-text" style={{ fontSize: phone ? 19 : 16, color: PLAIN_TEXT, lineHeight: 1.2 }}>
               {own || boost.dn}
             </div>
             {fulls
@@ -610,9 +610,7 @@ export function EnhancementPicker({
       >
         <HeadingMark sectionOpen={groupOpen} size={18} />
         <TitleText style={{ fontSize: 18 }}>{title}</TitleText>
-        {!groupOpen && chosen ? (
-          <span style={{ color: CHOSEN_COLOR, fontSize: 14, marginLeft: 8 }}>({chosen})</span>
-        ) : null}
+        {!groupOpen && chosen ? <span style={{ color: CHOSEN, fontSize: 14, marginLeft: 8 }}>({chosen})</span> : null}
       </div>
     );
   };
@@ -687,7 +685,7 @@ export function EnhancementPicker({
             alignItems: 'flex-end',
             gap: phone ? 6 : 0,
             fontSize: phone ? 15 : 18,
-            color: '#cfe8ff',
+            color: PLAIN_TEXT,
           }}
         >
           <label
@@ -803,7 +801,7 @@ export function EnhancementPicker({
                                 cursor: 'pointer',
                                 padding: phone ? '12px 8px' : '3px 8px',
                                 borderRadius: 8,
-                                color: boostSet.id === setId || chosen ? '#88ffaa' : '#cfe8ff',
+                                color: boostSet.id === setId || chosen ? '#88ffaa' : PLAIN_TEXT,
                                 background:
                                   boostSet.id === setId
                                     ? 'rgba(0,217,25,0.18)'
@@ -814,13 +812,13 @@ export function EnhancementPicker({
                               }}
                             >
                               {boostSet.dn}{' '}
-                              <span style={{ color: '#8fa1b8', fontSize: 13 }}>
+                              <span style={{ color: MUTED_TEXT, fontSize: 13 }}>
                                 ({boostSet.minL}-{boostSet.maxL})
                               </span>
                               {chosen ? (
                                 <span
                                   data-testid={`pickerset-chosen:${boostSet.id}`}
-                                  style={{ color: CHOSEN_COLOR, fontSize: 13, marginLeft: 6 }}
+                                  style={{ color: CHOSEN, fontSize: 13, marginLeft: 6 }}
                                 >
                                   {chosen} chosen
                                 </span>
@@ -865,7 +863,7 @@ export function EnhancementPicker({
             width: innerW,
             height: detailH - (phone ? 20 : 30),
             fontSize: phone ? 19 : 16,
-            color: '#cfe8ff',
+            color: PLAIN_TEXT,
           }}
         >
           {selectedBoost && selected ? (
@@ -941,7 +939,7 @@ export function EnhancementPicker({
                   </label>
                 ) : null}
                 {!levelRange && chosenEnhs.every((p) => gd.power(p.boost).bup) ? (
-                  <span style={{ color: '#8fa1b8' }}>Scales with your level</span>
+                  <span style={{ color: MUTED_TEXT }}>Scales with your level</span>
                 ) : null}
                 {relChosen ? (
                   <label>
@@ -1016,13 +1014,7 @@ export function EnhancementPicker({
                     style={{ ...MULTI_HEADING, marginTop: phone ? 16 : 12 }}
                   >{`Total after ED (${chosenEnhs.map((p) => shortOf(gd.power(p.boost))).join(', ')})`}</div>
                   {total.map((v) => (
-                    <TotalsRow
-                      key={v.label}
-                      label={v.label}
-                      value={`${(v.value * 100).toFixed(2)}%`}
-                      tone={v.value}
-                      noMark
-                    />
+                    <TotalsRow key={v.label} label={v.label} value={percentText(v.value)} tone={v.value} noMark />
                   ))}
                   <div style={{ height: phone ? 26 : 22 }} />
                   {chosenEnhs.map((enh) => {
@@ -1035,13 +1027,7 @@ export function EnhancementPicker({
                       >
                         <div style={MULTI_HEADING}>{shortOf(boost)}</div>
                         {enhLines(gd, at, entry.power, enh, 49).map((v) => (
-                          <TotalsRow
-                            key={v.label}
-                            label={v.label}
-                            value={`${(v.value * 100).toFixed(2)}%`}
-                            tone={v.value}
-                            noMark
-                          />
+                          <TotalsRow key={v.label} label={v.label} value={percentText(v.value)} tone={v.value} noMark />
                         ))}
                       </div>
                     );
@@ -1064,13 +1050,7 @@ export function EnhancementPicker({
                       {/* laid out like the build overview's totals: label left, value right (green: it helps);
                           nothing here expands, so no +/- column */}
                       {values.map((v) => (
-                        <TotalsRow
-                          key={v.label}
-                          label={v.label}
-                          value={`${(v.value * 100).toFixed(2)}%`}
-                          tone={v.value}
-                          noMark
-                        />
+                        <TotalsRow key={v.label} label={v.label} value={percentText(v.value)} tone={v.value} noMark />
                       ))}
                     </>
                   ) : null}
@@ -1100,7 +1080,7 @@ export function EnhancementPicker({
               width: detailW,
               textAlign: 'center',
               fontSize: phone ? 16 : 15,
-              color: '#ff6060',
+              color: ISSUE,
             }}
           >
             {placeError}
@@ -1136,11 +1116,18 @@ export function EnhancementPicker({
   );
 }
 
+/** The props of BoostIcon. */
+interface BoostIconProps {
+  gd: GameData; // the game data, to pick the type disc
+  boost: Power; // the enhancement to draw
+  size: number; // its width and height in px
+}
+
 /**
  * Enhancement icon as drawEnhancementOriginLevelEx layers it: the left / right origin or
  * invention frame halves, the type disc (pog, 48/64) and the 46/64 icon on top.
  */
-export function BoostIcon({ gd, boost, size }: { gd: GameData; boost: Power; size: number }) {
+export function BoostIcon({ gd, boost, size }: BoostIconProps) {
   const inner = (size * 46) / 64;
   const pogSize = (size * 48) / 64;
   const pog = boostPog(gd, boost);

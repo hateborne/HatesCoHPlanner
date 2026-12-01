@@ -23,34 +23,29 @@ import { changeOrigin, ORIGIN_PANEL_H, OriginAlignmentPanel } from './OriginAlig
 import { ServerLogo } from './Servers.tsx';
 import { useStage } from './Stage.tsx';
 import { SupportDialog } from './SupportDialog.tsx';
-import { POPUP_LAYER } from '../floating.ts';
+import { Backdrop } from './Backdrop.tsx';
+import { MUTED_TEXT } from '../skin/palette.ts';
+import type { Rect, Size } from '../stagelayout.ts';
+
+/** The props of Pill. */
+interface PillProps {
+  x: number; // its left edge, in stage px
+  y: number; // its top edge
+  w: number; // its width
+  h: number; // its height (the corners are rounded to half of it)
+  fontSize: number; // its words' font size (px)
+  dim?: boolean; // whether its words are greyed (its switch is off)
+  title?: string; // its hover title
+  onClick: () => void; // what a click or key press on it does
+  children: ReactNode; // its words
+}
 
 /**
  * A rounded planner button (not game chrome): the sound / music / tooltip switches, Support, View
  * Build. Its outline is the skin's frame colour (the stage sets --menu-border), as the planner's
  * other own buttons' is, and its words are white, greyed while the switch is off.
  */
-function Pill({
-  x,
-  y,
-  w,
-  h,
-  fontSize,
-  dim,
-  title,
-  onClick,
-  children,
-}: {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  fontSize: number;
-  dim?: boolean;
-  title?: string;
-  onClick: () => void;
-  children: ReactNode;
-}) {
+function Pill({ x, y, w, h, fontSize, dim, title, onClick, children }: PillProps) {
   const bw = h > 30 ? 2 : 1;
   return (
     <div
@@ -66,7 +61,7 @@ function Pill({
         borderRadius: h / 2,
         border: `${bw}px solid var(--menu-border)`,
         fontSize,
-        color: dim ? '#8fa1b8' : '#ffffff',
+        color: dim ? MUTED_TEXT : '#ffffff',
         textAlign: 'center',
         lineHeight: `${h - 2 * bw}px`,
         cursor: 'pointer',
@@ -112,15 +107,20 @@ const SWITCHES_W = 120 + 12 + 120 + 12 + 170 + 12 + 150 + 12 + 200;
  * @param stage The stage size.
  * @return The logo's box in stage px.
  */
-export function bottomLogoBox(stage: { w: number; h: number }): { x: number; y: number; w: number; h: number } {
+export function bottomLogoBox(stage: Size): Rect {
   return { x: stage.w / 2 - (LOGO.w + LOGO.gap + SWITCHES_W) / 2, y: stage.h - LOGO.up, w: LOGO.w, h: LOGO.h };
+}
+
+/** The props of BottomBar. */
+interface BottomBarProps {
+  skin: Skin; // the skin its controls are drawn with
 }
 
 /**
  * Desktop: the server logo (the server selector), then the sound, music, tooltip and respec mode
  * switches and the Support button, side by side at the bottom center.
  */
-function BottomBar({ skin }: { skin: Skin }) {
+function BottomBar({ skin }: BottomBarProps) {
   const { muted, setMuted, musicOn, setMusicOn, tooltipMode, setTooltipMode, advanced, setAdvanced } = useStore(
     useShallow((s) => ({
       muted: s.muted,
@@ -214,6 +214,11 @@ const LOGO_H = 84; // the server logo row at the top of the pane
 // the Origin / Alignment bars in the pane: bigger than the New Build screen's, to fit a finger
 const OA_SCALE = 1.25;
 
+/** The props of PhoneMenu. */
+interface PhoneMenuProps {
+  skin: Skin; // the skin its button and pane are drawn with
+}
+
 /**
  * Phone: a menu button at the top right opening a pane with the planner's own controls, which
  * have no room along the phone's bottom edge: the server logo (the server selector), View Build
@@ -223,7 +228,7 @@ const OA_SCALE = 1.25;
  * tooltips don't exist on phones, so the Tooltips switch is left out. Closes on Escape, the button
  * or a tap outside it.
  */
-function PhoneMenu({ skin }: { skin: Skin }) {
+function PhoneMenu({ skin }: PhoneMenuProps) {
   const {
     gd,
     steps,
@@ -264,7 +269,7 @@ function PhoneMenu({ skin }: { skin: Skin }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [support, setSupport] = useState(false);
   // while the set finder's powers are picked on the overview nothing may change the build or leave
-  // the screen (Overview.tsx, PickGuard): the menu stays shut
+  // the screen (overview/PickGuard.tsx): the menu stays shut
   const picking = useFinderOpen((s) => s.picking);
   const notify = useStore((s) => s.notify);
   // opens or closes the phone's settings menu (refused with a notice while powers are being picked)
@@ -476,12 +481,7 @@ function PhoneMenu({ skin }: { skin: Skin }) {
       </div>
       {settingsOpen ? (
         <>
-          <div
-            {...POPUP_LAYER}
-            className="abs"
-            style={{ left: 0, top: 0, width: stage.w, height: stage.h, zIndex: 70 }}
-            onClick={() => setSettingsOpen(false)}
-          />
+          <Backdrop zIndex={70} onClick={() => setSettingsOpen(false)} />
           {/* on whole device pixels, so the bars inside tile without seams */}
           <div
             className="abs"
@@ -505,7 +505,12 @@ function PhoneMenu({ skin }: { skin: Skin }) {
   );
 }
 
+/** The props of Settings. */
+interface SettingsProps {
+  skin: Skin; // the skin its controls are drawn with
+}
+
 /** The planner's own controls: the bottom bar on desktop, the menu button and pane on phones. */
-export function Settings({ skin }: { skin: Skin }) {
+export function Settings({ skin }: SettingsProps) {
   return useStage().phone ? <PhoneMenu skin={skin} /> : <BottomBar skin={skin} />;
 }

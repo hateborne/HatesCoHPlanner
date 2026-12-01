@@ -4,6 +4,7 @@ import type { BoostSet, Power, PowerSet } from '../data/types.ts';
 import type { PetCard } from '../engine/petcards.ts';
 import type { BoostSetBonusLine } from '../engine/boostsetbonus.ts';
 import type { BuildEntry } from '../engine/rules.ts';
+import type { Point } from './stagelayout.ts';
 
 /**
  * Pointer-hover state, kept out of the main store and out of each screen's own state on purpose:
@@ -38,13 +39,14 @@ export interface HoverState {
  * picker the set's bonuses as they stand for the power (boostSetBonusLines); anything else its help
  * text.
  */
-export type PressTooltip = { x: number; y: number } & (
-  | { kind: 'power'; entry: BuildEntry; notes: string[] }
-  | { kind: 'enh'; entry: BuildEntry; slot: number }
-  | { kind: 'text'; text: string }
-  | { kind: 'petPower'; card: PetCard; power: Power }
-  | { kind: 'set'; boostSet: BoostSet; lines: BoostSetBonusLine[] }
-);
+export type PressTooltip = Point &
+  (
+    | { kind: 'power'; entry: BuildEntry; notes: string[] }
+    | { kind: 'enh'; entry: BuildEntry; slot: number }
+    | { kind: 'text'; text: string }
+    | { kind: 'petPower'; card: PetCard; power: Power }
+    | { kind: 'set'; boostSet: BoostSet; lines: BoostSetBonusLine[] }
+  );
 
 const EMPTY: HoverState = {
   description: null,

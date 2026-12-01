@@ -11,6 +11,7 @@ import { GameScroll } from './GameScroll.tsx';
 import { SELECT } from './OriginAlignment.tsx';
 import { useStage } from './Stage.tsx';
 import { POPUP_LAYER } from '../floating.ts';
+import { BACKDROP_DIM, MUTED_TEXT, PLAIN_TEXT } from '../skin/palette.ts';
 
 /**
  * The planner's confirmation dialog (replacing a build, an origin change that removes
@@ -198,7 +199,7 @@ export function ConfirmDialog() {
             width: w - 2 * pad,
             fontSize: 17,
             lineHeight: 1.3,
-            color: '#8fa1b8',
+            color: MUTED_TEXT,
             whiteSpace: 'pre-line',
           }}
         >
@@ -212,7 +213,7 @@ export function ConfirmDialog() {
     <div
       {...POPUP_LAYER}
       className="abs"
-      style={{ left: 0, top: 0, width: stage.w, height: stage.h, zIndex: 105, background: 'rgba(0,0,0,0.55)' }}
+      style={{ left: 0, top: 0, width: stage.w, height: stage.h, zIndex: 105, background: BACKDROP_DIM }}
     >
       <MenuFrame x={x} y={y} w={w} h={h} r25 skin={skin} style={{ background: skin.panel }} />
       <SetTitle skin={skin} x={x + (phone ? 22 : 36)} y={y + 26} size={phone ? 26 : 28} text={confirmDialog.title} />
@@ -224,7 +225,7 @@ export function ConfirmDialog() {
           width: w - (phone ? 48 : 80),
           fontSize: 19,
           lineHeight: 1.35,
-          color: '#cfe8ff',
+          color: PLAIN_TEXT,
           whiteSpace: 'pre-line',
         }}
       >
@@ -260,7 +261,7 @@ export function ConfirmDialog() {
           <div className="body-text" style={{ fontSize: 18, lineHeight: 1.4, color: '#e8f4ff' }}>
             {sections.map((section, i) => (
               <div key={i} style={{ marginTop: i ? 14 : 0 }}>
-                {section.heading ? <div style={{ color: '#cfe8ff', fontSize: 19 }}>{section.heading}</div> : null}
+                {section.heading ? <div style={{ color: PLAIN_TEXT, fontSize: 19 }}>{section.heading}</div> : null}
                 {section.lines.map((l, k) => (
                   <div key={k} style={{ paddingLeft: 18, textIndent: -14 }}>
                     {`* ${l}`}
