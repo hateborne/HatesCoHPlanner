@@ -24,27 +24,26 @@ const ROW = 47;
 /** Height of the pane's contents from its top (last alignment bar plus a margin). */
 export const ORIGIN_PANEL_H = 420 + 2 * ROW + 50;
 
+/** The props of OriginAlignmentPanel. */
+interface OriginAlignmentPanelProps {
+  skin: Skin; // the skin its bars and headings are drawn with
+  x: number; // the column's left edge, in stage px
+  y: number; // the column's top edge, in stage px
+  w: number; // the column's width
+  k?: number; // size of the bars and their spacing (1: the New Build screen's; the pane is ORIGIN_PANEL_H * k tall)
+  originId: number | undefined; // the chosen origin's id, if any
+  alignment: Alignment; // the chosen alignment
+  onOrigin: (id: number) => void; // called with an origin's id when its bar is picked
+  onAlignment: (alignment: Alignment) => void; // called with an alignment when its bar is picked
+  onDescription?: (d: { text: string; icon?: string } | null) => void; // called with an origin's help text while it is hovered (null on leave)
+}
+
 /**
  * The Origin and Alignment column of the New Build screen: both headings and their bars, laid
  * out from (x, y) in a column `w` wide. Used on the setup screen, in the build overview's
  * Origin / Alignment popout and in the phone menu.
- *
- * @param props.k Size of the bars and their spacing (1: the New Build screen's; the pane is
- *   ORIGIN_PANEL_H * k tall).
- * @param props.onDescription Called with an origin's help text while it is hovered (null on leave).
  */
-export function OriginAlignmentPanel(props: {
-  skin: Skin;
-  x: number;
-  y: number;
-  w: number;
-  k?: number;
-  originId: number | undefined;
-  alignment: Alignment;
-  onOrigin: (id: number) => void;
-  onAlignment: (alignment: Alignment) => void;
-  onDescription?: (d: { text: string; icon?: string } | null) => void;
-}) {
+export function OriginAlignmentPanel(props: OriginAlignmentPanelProps) {
   const { skin, x, y, w, k = 1, originId, alignment, onOrigin, onAlignment, onDescription } = props;
   const gd = useStore((s) => s.gd);
   if (!gd) return null;

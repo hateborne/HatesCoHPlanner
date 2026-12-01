@@ -1,12 +1,17 @@
 import { Component, type ReactNode } from 'react';
 import { APP_COMMIT, versionLabel } from '../../version.ts';
 
+/** The props of CrashGuard. */
+interface CrashGuardProps {
+  children: ReactNode; // the app it guards
+}
+
 /**
  * Last line of defence: if rendering throws (a build the checks didn't catch, a data mismatch),
  * show what happened and offer to clear the remembered build instead of leaving a blank page --
  * otherwise the same saved build would blank the app again on every reload.
  */
-export class CrashGuard extends Component<{ children: ReactNode }, { error: Error | null }> {
+export class CrashGuard extends Component<CrashGuardProps, { error: Error | null }> {
   state = { error: null as Error | null };
 
   // React calls this when a child throws while rendering: keeps the error so render shows the fallback

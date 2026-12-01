@@ -7,6 +7,7 @@ import { CheckBar, type BarState } from './CheckBar.tsx';
 import { GameScroll } from './GameScroll.tsx';
 import { GameText } from './GameText.tsx';
 import { LockFlash } from './LockFlash.tsx';
+import type { Point } from '../stagelayout.ts';
 
 /** uiLevelPower.c layout (virtual units): POW_SPACER 50, first bar 35 below the heading. */
 export const POW_SPACER = 50;
@@ -63,7 +64,7 @@ interface PowerColumnProps {
   pending?: number;
   onChoose?: (power: Power) => void;
   onHover?: (power: Power | null, anchor?: DOMRect) => void;
-  onLong?: (o: PowerOption, pt: { x: number; y: number }) => void; // phones: a long press (window px)
+  onLong?: (o: PowerOption, pt: Point) => void; // phones: a long press (window px)
   flash?: { id: number; key: string; label: string } | null; // a refused pick: that bar flashes `label`
 }
 

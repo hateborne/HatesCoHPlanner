@@ -55,13 +55,19 @@ function RotatePrompt() {
   );
 }
 
+/** The props of Stage. */
+interface StageProps {
+  skin: Skin; // the skin its class and skyline backdrop come from
+  children: ReactNode; // the screen drawn on the stage
+}
+
 /**
  * The fixed game screen scaled to the window, with the city skyline backdrop
  * (drawBackground: background_skyline_normal, per skin). Narrow and portrait windows get the
  * phone canvas instead (stageLayout), and a phone held sideways is asked to turn upright; the
  * stage stays mounted under that message, so nothing on it is lost.
  */
-export function Stage({ skin, children }: { skin: Skin; children: ReactNode }) {
+export function Stage({ skin, children }: StageProps) {
   const { size, scale, left, top, rotate } = useStageScale();
   const background = ui(`creation/common/backgrounds/background_skyline_normal`, skin);
   const devPx = 1 / (scale * (window.devicePixelRatio || 1));

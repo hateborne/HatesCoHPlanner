@@ -8,6 +8,7 @@ import { useTooltipLevel } from '../../state/store.ts';
 import { AdvancedInfo } from './PowerInfoView.tsx';
 import { SlotTooltip, usePointer } from './PowerTooltip.tsx';
 import { useStage } from './Stage.tsx';
+import type { Point } from '../stagelayout.ts';
 
 /**
  * The build entry a power-picking screen's tooltip describes: the power as the build has it (with
@@ -39,13 +40,7 @@ export function entryForPick(entries: BuildEntry[], power: Power, level: number)
  * @param pt The press point (window px).
  * @param why Why it can't be picked, if it can't (shown in red at the top).
  */
-export function pressPickTooltip(
-  rules: BuildRules,
-  power: Power,
-  pickIndex: number,
-  pt: { x: number; y: number },
-  why?: string,
-): void {
+export function pressPickTooltip(rules: BuildRules, power: Power, pickIndex: number, pt: Point, why?: string): void {
   useHover.setState({
     press: {
       kind: 'power',
@@ -56,6 +51,14 @@ export function pressPickTooltip(
   });
 }
 
+/** The props of PickTooltip. */
+interface PickTooltipProps {
+  gd: GameData; // the game data
+  skin: Skin; // the current skin (the box's colours)
+  rules: BuildRules; // rules of the build before this pick (a power already in it keeps its slots)
+  pickIndex: number; // the pick being made: the numbers are at its level
+}
+
 /**
  * The Advanced power tooltip on the power-picking screens (Choose a New Power, Choose a Pool Power
  * Set): while tooltips are Advanced, or Enabled with Shift held, the hovered power's slot details
@@ -64,23 +67,8 @@ export function pressPickTooltip(
  * The Enabled tooltip is left out here: these screens already describe the hovered power in their
  * box at the bottom. Phones have no hover: a long press opens the same details there
  * (pressPickTooltip, PhoneTooltipLayer).
- *
- * @param props.gd Game data.
- * @param props.skin The current skin (the box's colours).
- * @param props.rules Rules of the build before this pick (a power already in it keeps its slots).
- * @param props.pickIndex The pick being made: the numbers are at its level.
  */
-export function PickTooltip({
-  gd,
-  skin,
-  rules,
-  pickIndex,
-}: {
-  gd: GameData;
-  skin: Skin;
-  rules: BuildRules;
-  pickIndex: number;
-}) {
+export function PickTooltip({ gd, skin, rules, pickIndex }: PickTooltipProps) {
   const description = useHover((h) => h.description);
   const power = description?.power;
   const tooltipLevel = useTooltipLevel();

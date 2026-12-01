@@ -122,6 +122,16 @@ function drawRotated(
   canvas2d.restore();
 }
 
+/** The props of ElectricFlash. */
+interface ElectricFlashProps {
+  x: number; // center x (the new slot ring's center), in the parent's stage px
+  y: number; // center y
+  ring?: number; // size of the slot ring it sits on: phones' larger rings scale the effect with them
+  born: number; // performance.now() of the click that added the slot
+  duration: number; // how long it lasts, in ticks (30 a second)
+  skin?: Skin; // UI skin (addAtlasTex's v_ / p_ texture variants)
+}
+
 /**
  * The electric crackle the client draws on a newly added enhancement slot: electric_initEx and
  * electric_display (uiFx.c), as drawPowerAndEnhancements (uiLevelSpec.c) starts it.
@@ -137,29 +147,8 @@ function drawRotated(
  * The client draws the sparks additively (GL_SRC_ALPHA, GL_ONE) and the glows with plain alpha,
  * so they sit on two canvases: the sparks' with 'lighter' and mix-blend-mode plus-lighter. The
  * per-frame state lives in the animation loop, never in React state. Pointer events pass through.
- *
- * @param x Center x (the new slot ring's center), in the parent's stage px.
- * @param y Center y.
- * @param ring Size of the slot ring it sits on: phones' larger rings scale the effect with them.
- * @param born performance.now() of the click that added the slot.
- * @param duration How long it lasts, in ticks (30 a second).
- * @param skin UI skin (addAtlasTex's v_ / p_ texture variants).
  */
-export function ElectricFlash({
-  x,
-  y,
-  ring = RING,
-  born,
-  duration,
-  skin,
-}: {
-  x: number;
-  y: number;
-  ring?: number;
-  born: number;
-  duration: number;
-  skin?: Skin;
-}) {
+export function ElectricFlash({ x, y, ring = RING, born, duration, skin }: ElectricFlashProps) {
   const glowRef = useRef<HTMLCanvasElement>(null);
   const sparkRef = useRef<HTMLCanvasElement>(null);
   const k = ring / RING;

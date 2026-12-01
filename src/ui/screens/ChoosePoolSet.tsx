@@ -26,24 +26,21 @@ const PATRON_SKIN = SKINS.villain;
 /** One power set offered on the picker, with the reason it cannot be chosen (`block`) if so. */
 type SetChoice = ReturnType<BuildRules['newSetChoices']>[number];
 
+/** The props of PoolDescription. */
+interface PoolDescriptionProps {
+  skin: Skin; // the skin of the box
+  phone: boolean; // the phone layout: with no hover, the chosen set / power stays described
+  power?: Power; // the chosen power, described on the phone while nothing is hovered
+  chosen?: PowerSet; // the chosen power set, described on the phone while nothing is hovered
+  patronIds: ReadonlySet<number>; // the ids of the Patron power sets, which the box colours in the villain skin
+}
+
 /**
  * The description box: the hovered set or power. The client shows help only while the mouse is
  * over the lists (uiPowers.c); phones have no hover, so there the chosen set / power stays described.
  * A Patron pool in its own box, and its powers, are described in the villain skin's colour.
  */
-function PoolDescription({
-  skin,
-  phone,
-  power,
-  chosen,
-  patronIds,
-}: {
-  skin: Skin;
-  phone: boolean;
-  power?: Power;
-  chosen?: PowerSet;
-  patronIds: ReadonlySet<number>;
-}) {
+function PoolDescription({ skin, phone, power, chosen, patronIds }: PoolDescriptionProps) {
   const hover = useHover((h) => h.description);
   const shownP = hover?.power ?? (phone && !hover ? power : undefined);
   const shownS = hover?.powerSet ?? (hover || !phone ? undefined : chosen);
@@ -69,11 +66,17 @@ function PoolDescription({
   );
 }
 
+/** The props of ChoosePoolSet. */
+interface ChoosePoolSetProps {
+  skin: Skin; // the skin the screen is drawn in
+  kind: 'pool' | 'epic'; // which kind of power set is offered: the pool sets or the epic (and Patron) sets
+}
+
 /**
  * "CHOOSE A POOL POWER SET" (uiPowers.c): 1. choose one pool (or epic) set on the left,
  * 2. choose one power from it on the right; Finish returns to Choose a New Power with it picked.
  */
-export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic' }) {
+export function ChoosePoolSet({ skin, kind }: ChoosePoolSetProps) {
   const { gd, steps, level, closeSetPicker, finishLevel, tell, advanced } = useStore(
     useShallow((s) => ({
       gd: s.gd,

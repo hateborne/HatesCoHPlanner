@@ -35,6 +35,7 @@ import type { Skin } from '../skin/skin.ts';
 import { useStage } from '../components/Stage.tsx';
 import { TitleText } from '../components/GameText.tsx';
 import { safeFileName } from '../../io/filename.ts';
+import { ATTENTION, MUTED_TEXT, PLAIN_TEXT } from '../skin/palette.ts';
 
 // the absolute position of a menu button, in stage px
 const buttonAt = (left: number, top: number) => ({ left, top, position: 'absolute' as const });
@@ -90,8 +91,14 @@ export function saveFailedText(server: GameServer): string {
   return `Couldn't save in this browser (it may be a private window, or out of space). Use ${keep} to keep the build.`;
 }
 
+/** The props of BuildMenu. */
+interface BuildMenuProps {
+  skin: Skin; // the skin the menu is drawn in
+  onClose: () => void; // closes the menu (Escape, a click on the backdrop, and its Close button)
+}
+
 /** Save / load / share / Mids import-export, in the in-game skin. */
-export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }) {
+export function BuildMenu({ skin, onClose }: BuildMenuProps) {
   const { gd, build, loadBuild, versions } = useStore(
     useShallow((s) => ({ gd: s.gd, build: s.build, loadBuild: s.loadBuild, versions: s.versions })),
   );
@@ -399,8 +406,8 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
   const BOX_Y = IMPORT_Y + 40;
   const BOX_H = phone ? 190 : 230;
   const leftStyle = phone
-    ? { position: 'relative' as const, width: W - 40, height: BOX_Y + BOX_H + 90, fontSize: 18, color: '#cfe8ff' }
-    : { left: 290, top: 170, width: 640, fontSize: 18, color: '#cfe8ff' };
+    ? { position: 'relative' as const, width: W - 40, height: BOX_Y + BOX_H + 90, fontSize: 18, color: PLAIN_TEXT }
+    : { left: 290, top: 170, width: 640, fontSize: 18, color: PLAIN_TEXT };
   const rightStyle = phone
     ? { position: 'relative' as const, width: W - 40, marginTop: 10 }
     : { left: 980, top: 170, width: 730 };
@@ -494,7 +501,7 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
                 ) : (
                   // no Mids database for this server (Thunderspy): say so where the Mids buttons would be
                   <div
-                    style={{ ...buttonAt(0, row(2)), color: '#8fa1b8', fontSize: 16, maxWidth: phone ? W - 40 : 600 }}
+                    style={{ ...buttonAt(0, row(2)), color: MUTED_TEXT, fontSize: 16, maxWidth: phone ? W - 40 : 600 }}
                   >
                     MidsReborn has no {ofBuild.label} database, so {ofBuild.label} builds can't go to Mids. Share them
                     with the share link.
@@ -535,7 +542,7 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
                 height: BOX_H,
                 boxSizing: phone ? 'border-box' : undefined,
                 background: dropping ? '#001a3a' : '#000',
-                color: '#cfe8ff',
+                color: PLAIN_TEXT,
                 border: `2px ${dropping ? 'dashed #9fd0ff' : `solid ${skin.menuBorder}`}`,
                 borderRadius: 10,
                 padding: 10,
@@ -580,7 +587,7 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
           <div className={phone ? '' : 'abs'} style={rightStyle}>
             <TitleText style={{ fontSize: 22 }}>SAVED IN THIS BROWSER</TitleText>
             <div className="scroll-y body-text" style={{ height: phone ? 340 : 470, marginTop: 10, fontSize: 18 }}>
-              {saved.length === 0 ? <div style={{ color: '#8fa1b8' }}>Nothing saved yet.</div> : null}
+              {saved.length === 0 ? <div style={{ color: MUTED_TEXT }}>Nothing saved yet.</div> : null}
               {saved.map((s) => (
                 <div
                   key={s.id}
@@ -592,11 +599,11 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
                     borderBottom: '1px solid #123',
                   }}
                 >
-                  <span style={{ flex: 1, color: '#cfe8ff' }}>
+                  <span style={{ flex: 1, color: PLAIN_TEXT }}>
                     {/* the list holds every server's builds: another server's archetype is named by
                         its server instead */}
                     {s.name}{' '}
-                    <span style={{ color: '#8fa1b8', fontSize: 14 }}>
+                    <span style={{ color: MUTED_TEXT, fontSize: 14 }}>
                       (
                       {serverOf(s.build) === gd.serverId
                         ? gd.archetypeById.get(s.at)?.dn
@@ -631,7 +638,7 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
                 height: phone ? 160 : 270,
                 marginTop: 20,
                 fontSize: 15,
-                color: '#ffd24a',
+                color: ATTENTION,
                 whiteSpace: 'pre-line',
               }}
             >

@@ -1,25 +1,14 @@
-import {
-  useEffect,
-  useMemo,
-  useState,
-  type CSSProperties,
-  type KeyboardEvent,
-  type ReactElement,
-  type ReactNode,
-  type SyntheticEvent,
-} from 'react';
+import { useEffect, useMemo, useState, type CSSProperties, type ReactElement } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import type { GameData } from '../../data/gamedata.ts';
 import { DEFAULT_SERVER } from '../../data/servers.ts';
-import type { Power, PowerSet } from '../../data/types.ts';
+import type { Power } from '../../data/types.ts';
 import type { Build } from '../../engine/build.ts';
 import { boostPog, enhLevelLabel } from '../../engine/enhance.ts';
 import { setEnh, setExclusive, setOn, setPetOn } from '../../engine/actions.ts';
 import { BuildRules, buildPairProblem, type BuildEntry } from '../../engine/rules.ts';
-import type { LevelStep } from '../../engine/schedule.ts';
 import { computeTotals, defaultOn, defaultsOf, exclusiveGroups } from '../../engine/totals.ts';
 import { openSetFinder, toggleChosenPower, useFinderOpen } from '../../state/finderopen.ts';
-import { respecUnfinished, useStore, useTooltipLevel } from '../../state/store.ts';
+import { respecUnfinished, useStore } from '../../state/store.ts';
 import { CheckBar, OnSwitch } from '../components/CheckBar.tsx';
 import { FINDER_NAME, FinderIcon } from '../components/FinderIcon.tsx';
 import { SET_FINDER } from '../flags.ts';
@@ -29,7 +18,6 @@ import {
   NextButton,
   PHONE_LEVEL_SCALE,
   PowerSetFrame,
-  SetTitle,
   SlotRing,
   TitleBar,
   type TitleAlt,
@@ -38,461 +26,55 @@ import {
 import { GameScroll } from '../components/GameScroll.tsx';
 import { GameText } from '../components/GameText.tsx';
 import { PatchNotesBar, PatchNotesBox, patchNotesHeight } from '../components/PatchNotes.tsx';
-import {
-  PHONE_SET_GAP,
-  phoneGeometry,
-  phoneMenuButton,
-  phonePanel,
-  PhoneTabs,
-  phoneTopRowY,
-} from '../components/Phone.tsx';
+import { PHONE_SET_GAP, phoneGeometry, phonePanel, PhoneTabs } from '../components/Phone.tsx';
 import { PhoneTooltipLayer } from '../components/PhoneTooltip.tsx';
 import { changeOrigin, ORIGIN_PANEL_H, OriginAlignmentPanel } from '../components/OriginAlignment.tsx';
-import { DescriptionTooltip, EnhTooltip, SlotTooltip, usePointer, useShiftHint } from '../components/PowerTooltip.tsx';
+import { usePointer } from '../components/PowerTooltip.tsx';
 import { LockFlash } from '../components/LockFlash.tsx';
 import { PetPanelLayer, usePetCards } from '../components/PetCard.tsx';
 import { petPowerDefault } from '../../engine/pettotals.ts';
-import { AdvancedInfo } from '../components/PowerInfoView.tsx';
 import { useStage } from '../components/Stage.tsx';
 import { COMBAT_ROW, CombatSwitch, TotalsPanel } from '../components/TotalsPanel.tsx';
-import { S, snap, SX, SY, TOP_LABEL_RIGHT, vs, vx, vy } from '../skin/metrics.ts';
+import { S, SY, TOP_LABEL_RIGHT, vy } from '../skin/metrics.ts';
 import { icon, type Skin } from '../skin/skin.ts';
 import { play } from '../sound.ts';
+import type { PowerSetGroup } from '../powersetgroup.ts';
 import { EnhancementPicker } from './EnhancementPicker.tsx';
 import { chooseBox } from './finderchoose.ts';
 import { useCopyHoveredSlot } from '../copyenh.ts';
 import { useEscape } from '../escape.ts';
 import { clearHover, useFreshHover, useHover } from '../hover.ts';
 import { longPress, pressKeys } from '../press.ts';
-import { POPUP_LAYER } from '../floating.ts';
+import { Backdrop } from '../components/Backdrop.tsx';
 import { useCombat } from '../../state/combat.ts';
+import { ATTENTION, ISSUE } from '../skin/palette.ts';
+import type { Point, ScrollBarPlace, ViewRect } from '../stagelayout.ts';
+import {
+  COLUMNS,
+  H,
+  NOTES_BAR,
+  OA_W,
+  overviewGeometry,
+  TITLE_GAP,
+  TOP,
+  TOTALS_ZOOM,
+  type OverviewGeometry,
+} from './overview/geometry.ts';
+import { LevelLog, LOG_RESERVE } from './overview/LevelLog.tsx';
+import { LevelOrb, OrbLight } from './overview/LevelOrb.tsx';
+import { OverviewTooltips } from './overview/OverviewTooltips.tsx';
+import { PickGuard } from './overview/PickGuard.tsx';
 
-const COLUMNS = [
-  { x: 33, w: 480, column: 0 },
-  { x: 523, w: 480, column: 1 },
-  { x: 1013, w: 480, column: 2 },
-];
-const TOP = 170;
-const H = 875;
-const POWER_SPEC_H = 65; // uiLevelSpec.c row height (virtual)
-const SPEC_W = 36; // ring spacing (virtual, x s)
-// EnhncTray_Ring at scale .5, 12% smaller here than on the slot screen so a full row of six
-// reads as separate rings
-const RING = vs(35) * 0.88;
-// ring spacing shrunk with the rings, so they sit edge to edge like the slot screen's
-const RING_STEP = SPEC_W * S * 0.88;
-const SWITCH = 30; // the floating on/off button
 // the title's warning for a build whose power sets can't go together (buildPairProblem), in the
 // issues' red
-const INVALID_TITLE: TitleAlt = { text: 'INVALID POWER SETS', colors: ['#ff6060', '#e00000'] };
-// phones: finger-sized rings, switches and level orbs, and the rows spaced to hold them
-const PHONE_RING = 56;
-const PHONE_RING_STEP = 58;
-const PHONE_SWITCH = 48;
-const PHONE_ROW = 104;
-// phones: the rings hang below the bar's center (so its name sits centered in the bar), not over it
-const PHONE_RING_DY = 38;
+const INVALID_TITLE: TitleAlt = { text: 'INVALID POWER SETS', colors: [ISSUE, '#e00000'] };
 
-// phones: the level log's button (left of the menu button): width, draw scale, and the room the
-// title bar leaves for it
-const LOG_BUTTON_W = 160;
-const LOG_BUTTON_SCALE = 1.35;
-const LOG_RESERVE = LOG_BUTTON_W + 22 * LOG_BUTTON_SCALE + 16;
-// phones: the Totals tab's text, a little larger than the desktop panel's
-const TOTALS_ZOOM = 1.15;
-// phones: the patch-move changes bar between the panel and Back / Next
-const NOTES_BAR = 56;
-// width of the Origin / Alignment (and Continue) buttons at the top
-const OA_W = vx(150);
-// desktop: the build's name ends this far short of the Origin / Alignment button
-const TITLE_GAP = 12;
-
-// what still answers while the set finder's powers are picked: the power bars, and a phone's row of
-// tabs (to reach every bar)
-const PICK_OK = '[data-testid^="bar:"], [data-testid="tabs"]';
-
-/**
- * Holds the overview still while the set finder's powers to consider are picked on it.
- *
- * A changed build would drop the finder's kept swaps and results, and another screen would leave
- * the picking behind: so no click, right click or key press reaches anything but the power bars
- * (which pick) and the phone's tabs. Scrolling, hover texts and long presses change nothing and
- * stay. It is always drawn, a box that takes no room, so the screen under it is never rebuilt as
- * the picking starts and ends.
- *
- * @param props.on Whether powers are being picked.
- */
-function PickGuard({ on, children }: { on: boolean; children: ReactNode }) {
-  // swallows an event unless powers aren't being picked or it came from something PICK_OK allows
-  const stopEvent = (e: SyntheticEvent) => {
-    if (!on || (e.target as Element).closest(PICK_OK)) return;
-    e.stopPropagation();
-    e.preventDefault();
-  };
-  // Enter and Space press what a click would (pressKeys); Tab and Escape pass
-  const keys = (e: KeyboardEvent) => (e.key === 'Enter' || e.key === ' ' ? stopEvent(e) : undefined);
-  return (
-    <div
-      className={on ? 'pick-guard' : undefined}
-      style={{ display: 'contents' }}
-      onClickCapture={stopEvent}
-      onContextMenuCapture={stopEvent}
-      onKeyDownCapture={keys}
-    >
-      {children}
-    </div>
-  );
-}
 // the build name's longest length (New Build's field; checkBuild cuts imports to it)
 const NAME_MAX = 40;
 
-/**
- * Phones: the level log, in place of the desktop's strip of level orbs. A capsule left of the
- * menu button ("1 - 50") opens a list of what each level added: the powers picked there (tap one
- * to swap it, as tapping its orb does) and the slots placed
- * there ("Fire Blast +2"; tap to reopen that level's slot screen). Unfinished levels show in red.
- * Closes on Escape, the button or a tap outside it.
- *
- * @param props.shown The build's level steps (up to its stop level).
- * @param props.entries The overview's power entries (for the slots placed at each level).
- */
-function LevelLog({
-  gd,
-  skin,
-  build,
-  shown,
-  entries,
-}: {
-  gd: GameData;
-  skin: Skin;
-  build: Build;
-  shown: LevelStep[];
-  entries: BuildEntry[];
-}) {
-  const { editPick, editSlots } = useStore(useShallow((s) => ({ editPick: s.editPick, editSlots: s.editSlots })));
-  const [logOpen, setLogOpen] = useState(false);
-  useEscape(() => setLogOpen(false), logOpen);
-  const stage = useStage();
-  const g = phoneGeometry(stage, false);
-  const button = phoneMenuButton(g);
-  const scale = LOG_BUTTON_SCALE;
-  const end = build.endLevel ?? 49;
-  const panelTop = g.line + 6;
-  const panelW = stage.w - 16;
-  // closes the log and reopens pick k's power screen, to swap that power
-  const swap = (k: number) => {
-    setLogOpen(false);
-    editPick(k);
-  };
-  const rows: ReactElement[] = [];
-  let y = 14;
-  const ROW = 60;
-  const LINE = 26;
-  for (const step of shown) {
-    rows.push(<SetTitle key={`h${step.level}`} skin={skin} x={16} y={y} size={18} text={`Level ${step.level + 1}`} />);
-    y += 32;
-    for (const k of step.picks) {
-      const pick = build.picks[k];
-      if (pick) {
-        const power = gd.power(pick.power);
-        rows.push(
-          <CheckBar
-            key={`p${k}`}
-            skin={skin}
-            x={56}
-            y={y + ROW / 2 - 6}
-            w={panelW - 100}
-            icon={icon('powers', power.icon || 'power_missing')}
-            text={power.dn}
-            state="standard"
-            onClick={() => swap(k)}
-          />,
-        );
-        y += ROW;
-      } else {
-        rows.push(
-          <div
-            key={`p${k}`}
-            className="abs body-text"
-            onClick={() => swap(k)}
-            {...pressKeys(() => swap(k))}
-            style={{
-              left: 30,
-              top: y,
-              width: panelW - 60,
-              height: 34,
-              lineHeight: '34px',
-              fontSize: 19,
-              color: '#ff6060',
-              cursor: 'pointer',
-            }}
-          >
-            Choose a power
-          </div>,
-        );
-        y += 38;
-      }
-    }
-    if (step.slots > 0) {
-      const placed = new Map<string, number>();
-      for (const entry of entries)
-        for (const slot of entry.slots.slice(1))
-          if (slot.level === step.level) placed.set(entry.power.dn, (placed.get(entry.power.dn) ?? 0) + 1);
-      const left = step.slots - [...placed.values()].reduce((a, b) => a + b, 0);
-      const lines = [...placed].map(([n, c]) => ({ text: `${n} +${c}`, red: false }));
-      if (left > 0) lines.push({ text: `${left} slot${left > 1 ? 's' : ''} to place`, red: true });
-      // closes the log and reopens this level's slot screen
-      const reopen = () => {
-        setLogOpen(false);
-        editSlots(step.level);
-      };
-      rows.push(
-        <div
-          key={`s${step.level}`}
-          className="abs body-text"
-          onClick={reopen}
-          {...pressKeys(reopen, undefined, `Level ${step.level + 1} slots`)}
-          style={{
-            left: 30,
-            top: y,
-            width: panelW - 60,
-            fontSize: 19,
-            lineHeight: `${LINE}px`,
-            color: '#cfe8ff',
-            cursor: 'pointer',
-          }}
-        >
-          {lines.map((l, i) => (
-            <div key={i} style={{ color: l.red ? '#ff6060' : undefined }}>
-              {l.text}
-            </div>
-          ))}
-        </div>,
-      );
-      y += lines.length * LINE + 8;
-    }
-    y += 10;
-  }
-  const panelH = Math.min(y + 8, stage.h - panelTop - 50);
-  // opens or closes the level log
-  const toggle = () => setLogOpen(!logOpen);
-  return (
-    <>
-      <CheckBar
-        skin={skin}
-        x={button.x - 8 - LOG_BUTTON_W}
-        // level with the menu button
-        y={phoneTopRowY(g)}
-        w={LOG_BUTTON_W}
-        scale={scale}
-        noBox
-        text={`1 - ${end + 1}`}
-        state={logOpen ? 'selected' : 'standard'}
-        onClick={toggle}
-      />
-      {logOpen ? (
-        <>
-          <div
-            {...POPUP_LAYER}
-            className="abs"
-            style={{ left: 0, top: 0, width: stage.w, height: stage.h, zIndex: 70 }}
-            onClick={() => setLogOpen(false)}
-          />
-          {/* on whole device pixels, so the bars inside tile without seams */}
-          <div
-            className="abs"
-            style={{ left: snap(8), top: snap(panelTop), width: panelW, height: panelH, zIndex: 71 }}
-          >
-            <MenuFrame x={0} y={0} w={panelW} h={panelH} skin={skin} style={{ background: skin.panel }} />
-            <div className="abs scroll-y" style={{ left: 0, top: 0, width: panelW, height: panelH }}>
-              <div style={{ position: 'relative', height: y + 8 }}>{rows}</div>
-            </div>
-          </div>
-        </>
-      ) : null}
-    </>
-  );
-}
-
-/** The entries of one power set, listed under one heading in a panel. */
-interface Group {
-  powerSet: PowerSet | null;
-  title: string;
-  entries: BuildEntry[];
-}
-
-/** One panel's row geometry, in px relative to its scroll viewport (as AddEnhancementSlot's). */
-interface OverviewGeometry {
-  barCx: number;
-  barW: number;
-  ringX: number;
-  ring: number; // slot ring size
-  ringStep: number; // slot ring spacing
-  ringDy: number; // the rings' center below the bar's center
-  sw: number; // the on/off switch's size
-  boxW: number;
-  start: number;
-  row: number;
-  unit: number;
-  phone: boolean;
-}
-
-/**
- * @param width The panel's scroll viewport width.
- * @param unit Virtual-y to stage px for the in-row offsets.
- * @param phone Finger-sized rings and switches, with the first ring as clear of the icon as on the desktop.
- */
-function overviewGeometry(width: number, unit: number, phone = false): OverviewGeometry {
-  const barCx = 62; // the level tag sits in the margin left of the icon
-  const sw = phone ? PHONE_SWITCH : SWITCH;
-  const barW = width - barCx - 2 * sw - 6;
-  const ring = phone ? PHONE_RING : RING;
-  const ringStep = phone ? PHONE_RING_STEP : RING_STEP;
-  const ringX = phone ? barCx + 48 - ringStep : barCx - 2 * SX;
-  return {
-    barCx,
-    barW,
-    ringX,
-    ring,
-    ringStep,
-    ringDy: phone ? PHONE_RING_DY : 20 * S,
-    sw,
-    boxW: barW - 10 * SX,
-    start: phone ? -10 * unit : -19 * unit,
-    row: phone ? PHONE_ROW : POWER_SPEC_H * unit,
-    unit,
-    phone,
-  };
-}
-
-/**
- * A steady half-white cover over a power bar or slot ring, drawn only while the level orb `level`
- * is hovered (subscribes to that one fact). Same placement as the red LockFlash, without the blink.
- */
-function OrbLight({ level, style }: { level: number; style: CSSProperties }) {
-  const lit = useHover((h) => h.orb === level);
-  return lit ? <div className="abs hover-light" style={style} /> : null;
-}
-
-/**
- * One level orb; it blinks once a second while a power or slot taken at its level is hovered.
- * It shows `face` (the powers picked there, or the slots added) and the level number while hovered;
- * a `bare` face (power icons) is drawn without the orb's ring and fill.
- */
-function LevelOrb({
-  level,
-  className,
-  style,
-  title,
-  onClick,
-  face,
-  bare,
-  children,
-}: {
-  level: number;
-  className: string;
-  style: CSSProperties;
-  title: string;
-  onClick: () => void;
-  face: ReactNode;
-  bare?: boolean;
-  children: ReactNode;
-}) {
-  const blinking = useHover((h) => h.blink === level);
-  const hovered = useHover((h) => h.orb === level);
-  return (
-    <div
-      onClick={onClick}
-      {...pressKeys(onClick, undefined, `Level ${level + 1}`)}
-      onMouseEnter={() => useHover.setState({ orb: level })}
-      onMouseLeave={() => useHover.setState((h) => (h.orb === level ? { orb: null } : h))}
-      title={title}
-      className={className}
-      style={bare && !hovered ? { ...style, border: '2px solid transparent', background: 'transparent' } : style}
-    >
-      {/* what it shows takes no pointer: hovering swaps the face for the number, and a press landing
-          on a part that swap removes would lose its click (the pointer arriving and pressing at once) */}
-      {/* under the number, so the number stays readable while the orb lights */}
-      {blinking ? (
-        <div
-          className="abs hover-light orb-blink"
-          style={{
-            left: 0,
-            top: 0,
-            right: 0,
-            bottom: 0,
-            borderRadius: '50%',
-            zIndex: hovered ? 0 : 2,
-            pointerEvents: 'none',
-          }}
-        />
-      ) : null}
-      {hovered ? (
-        <span style={{ position: 'relative', zIndex: 1, pointerEvents: 'none' }}>{children}</span>
-      ) : (
-        <span style={{ display: 'contents', pointerEvents: 'none' }}>{face}</span>
-      )}
-    </div>
-  );
-}
-
-/** The power / enhancement hover boxes; the only part of the overview that follows the pointer. */
-function OverviewTooltips({
-  gd,
-  skin,
-  build,
-  rules,
-  end,
-}: {
-  gd: GameData;
-  skin: Skin;
-  build: Build;
-  rules: BuildRules;
-  end: number;
-}) {
-  const { tooltip, ringTooltip } = useHover(useShallow((h) => ({ tooltip: h.tooltip, ringTooltip: h.ringTooltip })));
-  const tooltipLevel = useTooltipLevel();
-  const hint = useShiftHint();
-  return (
-    <>
-      {ringTooltip && tooltipLevel !== 'off' ? (
-        <EnhTooltip
-          key={`${ringTooltip.entry.key}:${ringTooltip.slot}`}
-          gd={gd}
-          skin={skin}
-          at={gd.archetype(build.at)}
-          slots={ringTooltip.entry.slots}
-          slot={ringTooltip.slot}
-          level={end}
-          x={ringTooltip.x}
-          y={ringTooltip.y}
-        />
-      ) : null}
-      {tooltip && tooltipLevel === 'basic' ? (
-        <DescriptionTooltip
-          skin={skin}
-          power={tooltip.entry.power}
-          x={tooltip.x}
-          y={tooltip.y}
-          avoid={tooltip.anchor}
-          hint={hint}
-        />
-      ) : null}
-      {tooltip && tooltipLevel === 'advanced' ? (
-        <SlotTooltip
-          gd={gd}
-          skin={skin}
-          power={tooltip.entry.power}
-          x={tooltip.x}
-          y={tooltip.y}
-          avoid={tooltip.anchor}
-          advanced={
-            <AdvancedInfo gd={gd} at={gd.archetype(build.at)} entry={tooltip.entry} level={end} rules={rules} />
-          }
-        />
-      ) : null}
-    </>
-  );
+/** The props of Overview. */
+interface OverviewProps {
+  skin: Skin; // the skin the screen is drawn in
 }
 
 /**
@@ -505,7 +87,7 @@ function OverviewTooltips({
  * Staff Fighting's forms) get one drop-down on the granting power's bar, a ring click picks an
  * enhancement and a right-click clears it.
  */
-export function Overview({ skin }: { skin: Skin }) {
+export function Overview({ skin }: OverviewProps) {
   // only the fields drawn here: a store change elsewhere (Shift, a notice) must not redraw the screen
   const {
     gd,
@@ -614,8 +196,8 @@ export function Overview({ skin }: { skin: Skin }) {
   };
 
   /** Entries of one panel grouped by powerset, sets in order of their first power. */
-  const groups = (column: number): Group[] => {
-    const by = new Map<number, Group>();
+  const groups = (column: number): PowerSetGroup[] => {
+    const by = new Map<number, PowerSetGroup>();
     for (const entry of entries) {
       const ref = gd.setOfPower.get(entry.power.id);
       if ((ref ? rules.column(ref.powerSet) : 2) !== column) continue;
@@ -659,10 +241,10 @@ export function Overview({ skin }: { skin: Skin }) {
    * @return The panel's scroll area.
    */
   const renderPanel = (
-    view: { left: number; top: number; width: number; height: number },
-    bar: { x: number; top: number; height: number },
+    view: ViewRect,
+    bar: ScrollBarPlace,
     g: OverviewGeometry,
-    list: Group[],
+    list: PowerSetGroup[],
     key: number,
   ) => {
     const items: ReactElement[] = [];
@@ -698,7 +280,7 @@ export function Overview({ skin }: { skin: Skin }) {
         const barW = members ? g.barW + g.sw + 4 - SELECT_W - 8 : g.barW;
         // phones: a long press shows the power's tooltip (with the rule it breaks, if any)
         const longBar = g.phone
-          ? (pt: { x: number; y: number }) =>
+          ? (pt: Point) =>
               useHover.setState({ press: { kind: 'power', entry, notes: flagged.map((f) => f.message), ...pt } })
           : undefined;
         /**
@@ -739,8 +321,8 @@ export function Overview({ skin }: { skin: Skin }) {
                 borderRadius: 16 * S,
                 zIndex: 21,
                 pointerEvents: 'none',
-                border: '2px solid #ffd24a',
-                boxShadow: '0 0 10px #ffd24a, inset 0 0 8px rgba(255, 210, 74, 0.6)',
+                border: `2px solid ${ATTENTION}`,
+                boxShadow: `0 0 10px ${ATTENTION}, inset 0 0 8px rgba(255, 210, 74, 0.6)`,
                 boxSizing: 'border-box',
               }}
             />,
@@ -1010,7 +592,7 @@ export function Overview({ skin }: { skin: Skin }) {
                 left: g.barCx,
                 top: noteTop,
                 fontSize: g.phone ? 16 : 13,
-                color: '#ff6060',
+                color: ISSUE,
                 whiteSpace: 'nowrap',
               }}
             >
@@ -1217,12 +799,7 @@ export function Overview({ skin }: { skin: Skin }) {
         ) : null}
         {oaOpen ? (
           <>
-            <div
-              {...POPUP_LAYER}
-              className="abs"
-              style={{ left: 0, top: 0, width: stage.w, height: stage.h, zIndex: 70 }}
-              onClick={() => setOaOpen(false)}
-            />
+            <Backdrop zIndex={70} onClick={() => setOaOpen(false)} />
             <div
               className="abs"
               style={{ left: oaX - (PW * POP) / 2, top: cy + h / 2 + 6, width: PW * POP, height: PH * POP, zIndex: 71 }}

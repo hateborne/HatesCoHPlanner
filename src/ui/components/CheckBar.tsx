@@ -6,6 +6,7 @@ import { play } from '../sound.ts';
 import { GameText, useFontsReady } from './GameText.tsx';
 import { Sprite } from './Sprite.tsx';
 import { useStage } from './Stage.tsx';
+import type { Point } from '../stagelayout.ts';
 
 /** How a check bar is coloured: normal, chosen, or grayed out (cannot be picked). */
 export type BarState = 'standard' | 'selected' | 'unselectable';
@@ -32,7 +33,7 @@ interface CheckBarProps {
   // breaks)
   fixable?: boolean;
   onRightClick?: () => void; // planner extra: right-click undoes (e.g. removes a slot placed at this level)
-  onLongPress?: (pt: { x: number; y: number }) => void; // phones: press and hold (window px), in place of hovering
+  onLongPress?: (pt: Point) => void; // phones: press and hold (window px), in place of hovering
   onHover?: (on: boolean, anchor?: DOMRect) => void; // anchor: the bar's outline (window px) when the pointer enters
   title?: string;
   testId?: string; // data-testid for the browser tests (e2e/)
@@ -366,18 +367,20 @@ export function CheckBar(props: CheckBarProps) {
   );
 }
 
+/** The props of OnSwitch. */
+interface OnSwitchProps {
+  skin: Skin; // the current skin
+  on: boolean; // whether it is switched on
+  size: number; // its width and height (stage px)
+  gray?: boolean; // drawn greyed out, as a bar that can't be chosen draws its box (a switch that does nothing: the pet pane's powers that move no stat)
+}
+
 /**
  * The planner's round on/off switch (the overview's totals switch, the picker's level box), drawn
  * to fill a `size` square: the skin's own check box (CheckBox), its orb lit while on. Pointer
  * events pass through, so the parent takes the clicks.
- *
- * @param props.skin The current skin.
- * @param props.on Whether it is switched on.
- * @param props.size Its width and height (stage px).
- * @param props.gray Drawn greyed out, as a bar that can't be chosen draws its box (a switch that
- *   does nothing: the pet pane's powers that move no stat).
  */
-export function OnSwitch({ skin, on, size, gray = false }: { skin: Skin; on: boolean; size: number; gray?: boolean }) {
+export function OnSwitch({ skin, on, size, gray = false }: OnSwitchProps) {
   const colors = gray ? skin.unselectable : on ? skin.selected : skin.standard;
   return (
     <span style={{ position: 'absolute', left: size / 2, top: size / 2, width: 0, height: 0, pointerEvents: 'none' }}>
@@ -386,29 +389,20 @@ export function OnSwitch({ skin, on, size, gray = false }: { skin: Skin; on: boo
   );
 }
 
+/** The props of SwitchBox. */
+interface SwitchBoxProps {
+  skin: Skin; // the current skin
+  on: boolean; // whether it is ticked
+  size: number; // its width and height (stage px)
+  onChange: () => void; // called when it is ticked or unticked
+  testId?: string; // data-testid for the browser tests (e2e/)
+}
+
 /**
  * A checkbox drawn as OnSwitch: the real checkbox (keys, screen readers, the label's clicks) lies
  * see-through over the switch, and keyboard focus rings the switch in the menu border's color.
- *
- * @param props.skin The current skin.
- * @param props.on Whether it is ticked.
- * @param props.size Its width and height (stage px).
- * @param props.onChange Called when it is ticked or unticked.
- * @param props.testId data-testid for the browser tests (e2e/).
  */
-export function SwitchBox({
-  skin,
-  on,
-  size,
-  onChange,
-  testId,
-}: {
-  skin: Skin;
-  on: boolean;
-  size: number;
-  onChange: () => void;
-  testId?: string;
-}) {
+export function SwitchBox({ skin, on, size, onChange, testId }: SwitchBoxProps) {
   return (
     <span
       className="switch-box"
@@ -442,29 +436,23 @@ export function SwitchBox({
   );
 }
 
+/** The props of CheckBox. */
+interface CheckBoxProps {
+  skin: Skin; // the current skin
+  isPower?: boolean; // draw the power ring and hole around the icon (drawCheckBox's isPower)
+  colors: ElementColors; // the bar state's colors (its highlight tints the box)
+  base: string; // the tint of the box's base and rings
+  scale: number; // the draw scale (the box is 32 x scale)
+  down: boolean; // drawn checked: the check mark, and the highlight turns green (white on the Praetorian skin)
+  gray: boolean; // drawn greyed out (a bar that can't be chosen)
+  icon?: string; // the sprite source of an icon drawn in place of the box
+}
+
 /**
  * drawCheckBox: the round box at the bar's left end, or a power ring holding an icon. Drawn
  * centred on its parent's origin.
  */
-function CheckBox({
-  skin,
-  isPower,
-  colors,
-  base,
-  scale,
-  down,
-  gray,
-  icon,
-}: {
-  skin: Skin;
-  isPower?: boolean;
-  colors: ElementColors;
-  base: string;
-  scale: number;
-  down: boolean;
-  gray: boolean;
-  icon?: string;
-}) {
+function CheckBox({ skin, isPower, colors, base, scale, down, gray, icon }: CheckBoxProps) {
   const directory = 'creation/common/checkbox';
   const praet = skin.name === 'praetorian';
   const size = 32 * scale;

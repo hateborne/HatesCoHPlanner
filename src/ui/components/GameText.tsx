@@ -153,23 +153,18 @@ export function GameText({
   );
 }
 
+/** The props of TitleText. */
+interface TitleTextProps {
+  children: ReactNode; // the heading text
+  className?: string; // extra classes (positioning)
+  style?: CSSProperties; // extra inline style (font size, margins, alignment)
+}
+
 /**
  * In-flow heading in the title_* look (RedCircle, title gradient from the skin, 1px outline),
  * for the planner's own panels. Same two-layer outline as GameText, sized by the caller's CSS.
- *
- * @param props.children The heading text.
- * @param props.className Extra classes (positioning).
- * @param props.style Extra inline style (font size, margins, alignment).
  */
-export function TitleText({
-  children,
-  className,
-  style,
-}: {
-  children: ReactNode;
-  className?: string;
-  style?: CSSProperties;
-}) {
+export function TitleText({ children, className, style }: TitleTextProps) {
   return (
     <div className={`title-text${className ? ` ${className}` : ''}`} style={style}>
       <span className="title-o" aria-hidden>

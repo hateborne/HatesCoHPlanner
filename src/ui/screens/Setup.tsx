@@ -23,6 +23,7 @@ import { GameScroll } from '../components/GameScroll.tsx';
 import { OriginAlignmentPanel, originSounds, SELECT } from '../components/OriginAlignment.tsx';
 import { icon, SKINS } from '../skin/skin.ts';
 import { setMusicSkin } from '../sound.ts';
+import { PLAIN_TEXT } from '../skin/palette.ts';
 
 // Origin & Alignment first, then Archetype, Primary and Secondary (left to right)
 const COLUMNS = [
@@ -319,7 +320,7 @@ export function Setup() {
           display: 'flex',
           alignItems: 'center',
           gap: size * 0.6,
-          color: '#cfe8ff',
+          color: PLAIN_TEXT,
           fontSize: size,
           zIndex: 5,
         }}

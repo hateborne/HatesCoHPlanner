@@ -33,12 +33,14 @@ import {
   wheelStep,
   type WheelLatch,
 } from '../floating.ts';
+import { MUTED_TEXT, TOOLTIP_DIVIDER } from '../skin/palette.ts';
+import type { Point } from '../stagelayout.ts';
 
 /**
  * The last pointer position in stage px. Captured on the window, so a hover handler that runs
  * on the same mouse event already sees the new position.
  */
-export function usePointer(): React.MutableRefObject<{ x: number; y: number }> {
+export function usePointer(): React.MutableRefObject<Point> {
   const stage = useStage();
   const mouse = useRef({ x: 0, y: 0 });
   useEffect(() => {
@@ -215,6 +217,22 @@ function useTallWheel(ref: React.RefObject<HTMLDivElement>, stageH: number, lock
   }, [ref, lock]);
 }
 
+/** The props of Floating. */
+interface FloatingProps {
+  x: number; // the point it hangs from (the pointer): its x
+  y: number; // the point's y
+  w: number; // the box's width, without its scrollbar's room
+  gap: number; // from the point to the box's top (placeFloating)
+  left?: number; // where the box starts relative to x (default -140)
+  pad?: number; // room reserved on the left for anything drawn outside the box (default 0)
+  avoid?: DOMRect; // the hovered bar (window px), which the box keeps clear of
+  lock?: boolean; // a box cut short takes every wheel turn while it shows, even at its end (default false)
+  render: (
+    box: { x: number; y: number; h: number; maxH: number; bar: number; gutter: number },
+    measure: React.RefObject<HTMLDivElement>,
+  ) => ReactNode; // draws the box at the place it was given, with `measure` on the element whose size it takes
+}
+
 /**
  * A floating box under a point (or above it, or beside the hovered bar: placeFloating), kept on
  * screen and sized to its content. `left` is where the box starts relative to x; `pad` reserves room on the left for
@@ -227,30 +245,7 @@ function useTallWheel(ref: React.RefObject<HTMLDivElement>, stageH: number, lock
  * new one starts at the top. With `lock` a box cut short takes every wheel turn while it shows, even
  * at its end (useTallWheel).
  */
-export function Floating({
-  x,
-  y,
-  w,
-  gap,
-  left = -140,
-  pad = 0,
-  avoid,
-  lock = false,
-  render,
-}: {
-  x: number;
-  y: number;
-  w: number;
-  gap: number;
-  left?: number;
-  pad?: number;
-  avoid?: DOMRect;
-  lock?: boolean;
-  render: (
-    box: { x: number; y: number; h: number; maxH: number; bar: number; gutter: number },
-    measure: React.RefObject<HTMLDivElement>,
-  ) => ReactNode;
-}) {
+export function Floating({ x, y, w, gap, left = -140, pad = 0, avoid, lock = false, render }: FloatingProps) {
   const stage = useStage();
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ h: 0, bar: 0, gutter: 0 });
@@ -301,26 +296,22 @@ export function Floating({
 
 const SHIFT_HINT = 'Hold SHIFT for the advanced tooltip.';
 
+/** The props of DescriptionTooltip. */
+interface DescriptionTooltipProps {
+  skin: Skin; // the skin its panel and text are drawn with
+  power: Power; // the hovered power
+  x: number; // the point it hangs from (the pointer): its x
+  y: number; // the point's y
+  avoid?: DOMRect; // the hovered bar (window px), which the tip keeps clear of
+  hint?: boolean; // add the Shift hint line
+}
+
 /**
  * The build screen's normal hover tip: the power's description drawn like the level-up help box
  * (DescriptionBox) -- a framed panel, the icon in powers_description_iconring on its left edge and the
  * long help in the skin's description green.
  */
-export function DescriptionTooltip({
-  skin,
-  power,
-  x,
-  y,
-  avoid,
-  hint,
-}: {
-  skin: Skin;
-  power: Power;
-  x: number;
-  y: number;
-  avoid?: DOMRect;
-  hint?: boolean;
-}) {
+export function DescriptionTooltip({ skin, power, x, y, avoid, hint }: DescriptionTooltipProps) {
   const ring = 72 * S;
   const px = FONTS.smf_12.size * S;
   const pad = 12 * S;
@@ -373,7 +364,7 @@ export function DescriptionTooltip({
               }}
             >
               {smf(power.lh || power.sh)}
-              {hint ? <div style={{ marginTop: 6, color: '#8fa1b8', fontSize: px * 0.8 }}>{SHIFT_HINT}</div> : null}
+              {hint ? <div style={{ marginTop: 6, color: MUTED_TEXT, fontSize: px * 0.8 }}>{SHIFT_HINT}</div> : null}
             </div>
           </>
         );
@@ -386,14 +377,18 @@ export function DescriptionTooltip({
 export const TOOLTIP_PX = 11 * S;
 export const TOOLTIP = { name: '#a9dcff', text: '#ffffff', list: '#8fcfff' };
 
+/** The props of SlotDetails. */
+interface SlotDetailsProps {
+  gd: GameData; // the game data
+  power: Power; // the power whose details are shown
+  longColor?: string; // show the long description in this color instead of the short help (the phone's long-press tooltip, which stands in for both desktop tooltips)
+}
+
 /**
  * The slot details block: name, short help, allowed enhancements and set categories. Sizes are
  * relative to the box's font size.
- *
- * @param props.longColor Show the long description in this color instead of the short help
- *   (the phone's long-press tooltip, which stands in for both desktop tooltips).
  */
-export function SlotDetails({ gd, power, longColor }: { gd: GameData; power: Power; longColor?: string }) {
+export function SlotDetails({ gd, power, longColor }: SlotDetailsProps) {
   const types = allowedTypes(gd, power);
   const categories = allowedSetCategories(gd, power);
   return (
@@ -422,31 +417,24 @@ export function SlotDetails({ gd, power, longColor }: { gd: GameData; power: Pow
   );
 }
 
+/** The props of SlotTooltip. */
+interface SlotTooltipProps {
+  gd: GameData; // the game data
+  skin: Skin; // the skin its panel is drawn with
+  power: Power; // the hovered power
+  x: number; // the point it hangs from (the pointer): its x
+  y: number; // the point's y
+  avoid?: DOMRect; // the hovered bar (window px), which the box keeps clear of
+  hint?: boolean; // add the Shift hint line
+  advanced?: ReactNode; // the detailed info shown below the slot details, after a divider (the Advanced view)
+  w?: number; // the box's width without the advanced info (default 640; 760 with it)
+}
+
 /**
  * The game's power hover tooltip box (screenshot: a dark panel with a thin rounded blue border):
  * the slot details, and in the Advanced view a divider and the detailed info below them.
  */
-export function SlotTooltip({
-  gd,
-  skin,
-  power,
-  x,
-  y,
-  avoid,
-  hint,
-  advanced,
-  w = 640,
-}: {
-  gd: GameData;
-  skin: Skin;
-  power: Power;
-  x: number;
-  y: number;
-  avoid?: DOMRect;
-  hint?: boolean;
-  advanced?: ReactNode;
-  w?: number;
-}) {
+export function SlotTooltip({ gd, skin, power, x, y, avoid, hint, advanced, w = 640 }: SlotTooltipProps) {
   return (
     <Floating
       key={power.id}
@@ -479,11 +467,13 @@ export function SlotTooltip({
           <SlotDetails gd={gd} power={power} />
           {advanced ? (
             <>
-              <div style={{ borderTop: '1px solid #6d7fd8', margin: `${TOOLTIP_PX * 0.8}px 0` }} />
+              <div style={{ borderTop: `1px solid ${TOOLTIP_DIVIDER}`, margin: `${TOOLTIP_PX * 0.8}px 0` }} />
               {advanced}
             </>
           ) : null}
-          {hint ? <div style={{ marginTop: 6, color: '#8fa1b8', fontSize: TOOLTIP_PX * 0.8 }}>{SHIFT_HINT}</div> : null}
+          {hint ? (
+            <div style={{ marginTop: 6, color: MUTED_TEXT, fontSize: TOOLTIP_PX * 0.8 }}>{SHIFT_HINT}</div>
+          ) : null}
         </div>
       )}
     />
@@ -554,8 +544,13 @@ export function rarityStyle(r: SetRarity | undefined): CSSProperties {
 // browser-synthesised bold of the tooltip's demibold face, which barely shows
 const BOLD: CSSProperties = { fontFamily: "'MontrealHeavy'", fontWeight: 'normal' };
 
+/** The props of RarityText. */
+interface RarityTextProps {
+  r: SetRarity; // the set's rarity (setRarity)
+}
+
 /** The rarity name on the tooltip's Set Rarity line, in its tier's colours (bold, but for a glowing one). */
-function RarityText({ r }: { r: SetRarity }) {
+function RarityText({ r }: RarityTextProps) {
   if (r.kind === 'event') {
     return (
       <span style={BOLD}>
@@ -573,34 +568,24 @@ function RarityText({ r }: { r: SetRarity }) {
   return <span style={{ ...BOLD, ...RARITY_STYLE[r.kind] }}>{r.name}</span>;
 }
 
+/** The props of EnhTooltip. */
+interface EnhTooltipProps {
+  gd: GameData; // the game data
+  skin: Skin; // the skin its panel is drawn with
+  at: Archetype; // the build's archetype
+  slots: Slot[]; // the power's slots (which pieces of the set are in it)
+  slot: number; // index of the hovered slot
+  level: number; // 0-based character level (attuned values and help-text numbers)
+  x: number; // the point it hangs from (the pointer): its x
+  y: number; // the point's y
+}
+
 /**
  * The game's enhancement tooltip (uiEnhancementFormatText + uiEnhancementGetInfoText) as a
  * floating box under the pointer; the text is EnhDetails. Give it a `key` naming the power and
  * slot (as the overview does), so a tall one starts at the top for each slot.
- *
- * @param props.slots The power's slots (which pieces of the set are in it).
- * @param props.slot Index of the hovered slot.
- * @param props.level 0-based character level (attuned values and help-text numbers).
  */
-export function EnhTooltip({
-  gd,
-  skin,
-  at,
-  slots,
-  slot,
-  level,
-  x,
-  y,
-}: {
-  gd: GameData;
-  skin: Skin;
-  at: Archetype;
-  slots: Slot[];
-  slot: number;
-  level: number;
-  x: number;
-  y: number;
-}) {
+export function EnhTooltip({ gd, skin, at, slots, slot, level, x, y }: EnhTooltipProps) {
   if (!slots[slot]?.enh) return null;
   return (
     <Floating
@@ -637,29 +622,22 @@ export function EnhTooltip({
   );
 }
 
+/** The props of EnhDetails. */
+interface EnhDetailsProps {
+  gd: GameData; // the game data
+  at: Archetype; // the build's archetype
+  slots: Slot[]; // the power's slots (which pieces of the set are in it)
+  slot: number; // index of the slot
+  level: number; // 0-based character level (attuned values and help-text numbers)
+}
+
 /**
  * The enhancement tooltip's text: name, short help, the category line for non-set pieces, the
  * help text with its values, the red / paragon notes, and for set pieces the set (n slotted in
  * this power / pieces), its category, every piece (highlighted when slotted here) and the set
  * bonuses (green once earned). Sizes are relative to the box's font size.
- *
- * @param props.slots The power's slots (which pieces of the set are in it).
- * @param props.slot Index of the slot.
- * @param props.level 0-based character level (attuned values and help-text numbers).
  */
-export function EnhDetails({
-  gd,
-  at,
-  slots,
-  slot,
-  level,
-}: {
-  gd: GameData;
-  at: Archetype;
-  slots: Slot[];
-  slot: number;
-  level: number;
-}) {
+export function EnhDetails({ gd, at, slots, slot, level }: EnhDetailsProps) {
   const enh = slots[slot]?.enh;
   const boost = enh ? gd.powerById.get(enh.boost) : undefined;
   if (!enh || !boost) return null;
@@ -735,22 +713,18 @@ const BONUS_GLOW = '0 0 6px rgba(0, 255, 127, 0.55)';
 const BONUS_NEW = '#66ffb2';
 const BONUS_NEW_GLOW = '0 0 5px rgba(255, 255, 255, 0.45), 0 0 12px #00ff7f';
 
+/** The props of BoostSetBonusList. */
+interface BoostSetBonusListProps {
+  gd: GameData; // the game data
+  boostSet: BoostSet; // the set
+  boostCount: number; // how many of its pieces the power holds
+}
+
 /**
  * A set's bonuses as the game's enhancement tooltip lists them: "Set Bonus:", then one line per
  * bonus with the pieces it takes, green once the power holds that many and grey until then.
- *
- * @param props.boostSet The set.
- * @param props.boostCount How many of its pieces the power holds.
  */
-export function BoostSetBonusList({
-  gd,
-  boostSet,
-  boostCount,
-}: {
-  gd: GameData;
-  boostSet: BoostSet;
-  boostCount: number;
-}) {
+export function BoostSetBonusList({ gd, boostSet, boostCount }: BoostSetBonusListProps) {
   const lines = boostSet.bon
     .filter((bn) => bn.min > 1)
     .flatMap((boostSetBonus) =>
@@ -765,25 +739,18 @@ export function BoostSetBonusList({
   return <BonusLines gd={gd} lines={lines} rest={SMF.gray} />;
 }
 
+/** The props of BonusLines. */
+interface BonusLinesProps {
+  gd: GameData; // the game data
+  lines: BoostSetBonusLine[]; // the bonuses, in the set's order
+  rest: string; // color of the bonuses not earned
+  glow?: boolean; // the earned bonuses glow, and the newly earned ones are lighter and glow stronger (the enhancement picker); without it an earned bonus is plain green
+}
+
 /**
  * "Set Bonus:" and its lines, each colored by how it stands.
- *
- * @param props.lines The bonuses, in the set's order.
- * @param props.rest Color of the bonuses not earned.
- * @param props.glow The earned bonuses glow, and the newly earned ones are lighter and glow
- *   stronger (the enhancement picker); without it an earned bonus is plain green.
  */
-function BonusLines({
-  gd,
-  lines,
-  rest,
-  glow,
-}: {
-  gd: GameData;
-  lines: BoostSetBonusLine[];
-  rest: string;
-  glow?: boolean;
-}) {
+function BonusLines({ gd, lines, rest, glow }: BonusLinesProps) {
   /** @return A line's look. */
   const look = (l: BoostSetBonusLine): CSSProperties => {
     if (l.state === 'none') return { color: rest };
@@ -804,16 +771,19 @@ function BonusLines({
   );
 }
 
+/** The props of SetDetails. */
+interface SetDetailsProps {
+  gd: GameData; // the game data
+  boostSet: BoostSet; // the set
+  lines: BoostSetBonusLine[]; // its bonuses as they stand for the power with the chosen pieces placed (boostSetBonusLines)
+}
+
 /**
  * A set's name and its bonuses: what the enhancement picker shows for a set name (hovered, or
  * long pressed on a phone). The bonuses not earned read white here, where the list is the whole
  * point; the earned ones glow, the newly earned more. Sizes are relative to the box's font size.
- *
- * @param props.boostSet The set.
- * @param props.lines Its bonuses as they stand for the power with the chosen pieces placed
- *   (boostSetBonusLines).
  */
-export function SetDetails({ gd, boostSet, lines }: { gd: GameData; boostSet: BoostSet; lines: BoostSetBonusLine[] }) {
+export function SetDetails({ gd, boostSet, lines }: SetDetailsProps) {
   return (
     <>
       <div style={{ color: SMF.infoBlue, fontWeight: 700, fontSize: '1.1em' }}>{boostSet.dn}</div>
@@ -822,11 +792,17 @@ export function SetDetails({ gd, boostSet, lines }: { gd: GameData; boostSet: Bo
   );
 }
 
+/** The props of BoostSetTooltipLayer. */
+interface BoostSetTooltipLayerProps {
+  gd: GameData; // the game data
+  skin: Skin; // the skin its box is drawn with
+}
+
 /**
  * The enhancement picker's hover box for a set name (useHover.boostSetTooltip): the set's bonuses, in the
  * enhancement tooltip's box. Nothing while tooltips are Disabled.
  */
-export function BoostSetTooltipLayer({ gd, skin }: { gd: GameData; skin: Skin }) {
+export function BoostSetTooltipLayer({ gd, skin }: BoostSetTooltipLayerProps) {
   const tooltip = useHover((h) => h.boostSetTooltip);
   const level = useTooltipLevel();
   if (!tooltip || level === 'off') return null;

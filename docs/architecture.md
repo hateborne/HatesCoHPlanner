@@ -101,11 +101,22 @@ src/
                              AddEnhancementSlot, Overview, EnhancementPicker, BuildMenu,
                              SetFinder (the set finder's pane, loaded on demand) and
                              FinderShopping (its shopping list)
+      overview/              the overview's parts: geometry.ts (its columns, rows and sizes),
+                             PickGuard, LevelLog, LevelOrb, OverviewTooltips
+      setfinder/             the set finder's parts: SearchForm, SearchButton, ResultList,
+                             Detail, Diff (gains and losses), SwapLine, Shopping (the shopping
+                             list's host), ChoosePowers, Note
     components/              game chrome (frames, bars, rings, scrollbars, text, tooltips);
                              FinderIcon (the set finder's button icon and working name);
-                             PetCard (the Pets and Minions rows, the pet pane, usePetCards)
-    skin/                    metrics.ts (virtual-screen maths), skin.ts (hero/villain/praetorian)
+                             PetCard (the Pets and Minions rows, the pet pane, usePetCards);
+                             Backdrop (the full-stage layer behind a pop-up)
+      chrome/                what Chrome.tsx exports, by job: TitleBar, Frames, NextButton,
+                             Buttons (MenuBar, InfoButton), Texts, Counters, SlotRing
+    skin/                    metrics.ts (virtual-screen maths), skin.ts (hero/villain/praetorian),
+                             palette.ts (the planner's own colours that several screens share)
     hover.ts                 hover / tooltip state (kept out of the screens on purpose)
+    format.ts                percentText: a value as a percent with two decimals
+    powersetgroup.ts         PowerSetGroup: one power set's entries under one heading in a panel
     floating.ts              where hover tooltips go (pure placement maths)
     press.ts                 press-and-hold on touch screens, Enter / Space / Delete for keyboards
     stagelayout.ts           which layout a window gets and its stage size (pure)
@@ -673,8 +684,8 @@ server, or a build made with `HCP_SET_FINDER=1`), so a deploy does not show it.
   on phones. On the overview a click on the bar of a power a set can go into picks it or lets it
   go (a gold ring marks it); any other bar is refused (`flashLocked`, "Takes No Sets", with that
   refusal's sound alone). Nothing else on the overview answers meanwhile (`PickGuard` in
-  `Overview.tsx`: a click, a right click, Enter or Space reaches only the power bars and the
-  phone's row of tabs), since a changed build drops the finder's kept swaps and results and
+  `src/ui/screens/overview/PickGuard.tsx`: a click, a right click, Enter or Space reaches only
+  the power bars and the phone's row of tabs), since a changed build drops the finder's kept swaps and results and
   another screen would leave the picking behind: the level orbs, the title's rename, New Build,
   Save / Share, Origin / Alignment, the slot rings, the on/off switches, the exclusive toggles'
   boxes and the pet pane's switches do nothing, and the phone's menu stays shut and says why
@@ -1115,9 +1126,10 @@ What it walks, with builds opened from the golden numbers' links:
   finder, a power reopened from the overview, and a level's slot screen reopened from the overview,
   with the totals pane at its side and its info box (desktop);
 - with the villain build: New Build (every tab on a phone), its "start a new build?" question, the
-  saved builds and import menu, the Support box, the set finder with a swap kept and its shopping
-  list, the first power and slot screens of a leveling build, and the first power and the slot
-  screens of a respec;
+  saved builds and import menu, the Support box, the Origin / Alignment pop-out (desktop; a phone has
+  the same panel in its menu), the set finder with a swap kept and its shopping list, the first
+  power and slot screens of a leveling build, and the first power and the slot screens of a
+  respec;
 - in a respec of the villain build: Choose a Pool Power Set and Choose an Epic Power Set (with the
   patron pools), at the first pick that offers each, before and after a set is chosen;
 - with a Mastermind: the totals' Pets and Minions and a pet's pane;

@@ -1,12 +1,12 @@
 /** Where the hover tooltips go: pure placement maths, kept apart from the components for tests. */
 import { clamp } from '../data/numbers.ts';
-import type { Rect } from './stagelayout.ts';
+import type { Point, Rect, Size } from './stagelayout.ts';
 
 /** A rectangle in stage px: the stage's one box type, under the name the tooltips' code uses. */
 export type StageRect = Rect;
 
 /** @return A window-px rectangle (getBoundingClientRect) in stage px, or undefined off the stage. */
-export function toStage(r: DOMRect | undefined, stage: { w: number; h: number }): StageRect | undefined {
+export function toStage(r: DOMRect | undefined, stage: Size): StageRect | undefined {
   const wrap = r && document.querySelector('.stage')?.parentElement?.getBoundingClientRect();
   if (!r || !wrap?.width || !wrap.height) return undefined;
   const sx = stage.w / wrap.width;
@@ -192,13 +192,7 @@ const POP_GAP = 16;
  * @param top The highest its top may go (the screen's own panels start there).
  * @return The pane's box (stage px).
  */
-export function placePopOut(
-  row: StageRect | undefined,
-  stage: { w: number; h: number },
-  w: number,
-  h: number,
-  top: number,
-): StageRect {
+export function placePopOut(row: StageRect | undefined, stage: Size, w: number, h: number, top: number): StageRect {
   const x = row ? row.x - w - POP_GAP : (stage.w - w) / 2;
   const y = row ? row.y + row.h / 2 - h / 2 : top;
   return { x: clamp(x, 8, stage.w - w - 8), y: clamp(y, top, stage.h - BOTTOM_BAR - h), w, h };
@@ -220,9 +214,9 @@ export function placePopOut(
  */
 export function placeFloating(
   p: { x: number; y: number; w: number; h: number; gap: number; left: number; pad: number },
-  stage: { w: number; h: number },
+  stage: Size,
   bar?: StageRect,
-): { x: number; y: number } {
+): Point {
   const { x, y, w, h, gap, left, pad } = p;
   const minX = 8 + pad;
   const maxX = stage.w - w - 8;

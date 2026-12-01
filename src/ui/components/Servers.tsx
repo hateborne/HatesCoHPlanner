@@ -13,6 +13,7 @@ import { MenuFrame, SetTitle } from './Chrome.tsx';
 import { SELECT } from './OriginAlignment.tsx';
 import { useStage } from './Stage.tsx';
 import { POPUP_LAYER } from '../floating.ts';
+import { BACKDROP_DIM, MUTED_TEXT, PLAIN_TEXT } from '../skin/palette.ts';
 
 /** @return A server's logo URL. */
 const logoSource = (server: GameServer) => `${import.meta.env.BASE_URL}${server.logo}`;
@@ -44,25 +45,22 @@ async function switchServer(): Promise<void> {
   await selectServer(to.id);
 }
 
+/** The props of ServerLogo. */
+interface ServerLogoProps {
+  x: number; // its box's left edge, in stage px
+  y: number; // its box's top edge
+  w: number; // its box's width
+  h: number; // its box's height
+  onChoose?: () => void; // called when a click on it (New Build only) opens the server list
+}
+
 /**
  * The shown server's logo, on every screen. On New Build it is also the server selector: a click
  * (or Enter / Space) opens the server list. Elsewhere it only shows the server: a build's
  * archetype and power sets may not exist on another one. Desktop draws it in the bottom bar beside
  * the planner's switches, phones at the top of the menu pane.
  */
-export function ServerLogo({
-  x,
-  y,
-  w,
-  h,
-  onChoose,
-}: {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  onChoose?: () => void;
-}) {
+export function ServerLogo({ x, y, w, h, onChoose }: ServerLogoProps) {
   const server = useStore((s) => serverById(s.serverId) ?? defaultServer());
   const active = useStore((s) => s.screenId === 'setup');
   // a click on the logo: tells the screen, then opens the server list
@@ -117,16 +115,15 @@ export function ServerDialog() {
   return ask ? <ServerList cancellable={ask.cancellable} preselect={ask.preselect} resume={ask.resume} /> : null;
 }
 
+/** The props of ServerList. */
+interface ServerListProps {
+  cancellable: boolean; // whether Escape cancels the switch (else it takes Continue when `resume` is given, or the preselected server)
+  preselect: string; // the id of the server that starts highlighted
+  resume?: ResumeLabel; // the last build's labels: given, the list shows a Continue button for it
+}
+
 /** The open server list (mounted per opening, so each starts on its own highlighted server). */
-function ServerList({
-  cancellable,
-  preselect,
-  resume,
-}: {
-  cancellable: boolean;
-  preselect: string;
-  resume?: ResumeLabel;
-}) {
+function ServerList({ cancellable, preselect, resume }: ServerListProps) {
   const { close, shown, alignment, hasBuild } = useStore(
     useShallow((s) => ({
       close: s.closeServerAsk,
@@ -216,7 +213,7 @@ function ServerList({
       className="abs"
       role="dialog"
       aria-label="Choose a server"
-      style={{ left: 0, top: 0, width: stage.w, height: stage.h, zIndex: 106, background: 'rgba(0,0,0,0.55)' }}
+      style={{ left: 0, top: 0, width: stage.w, height: stage.h, zIndex: 106, background: BACKDROP_DIM }}
     >
       <MenuFrame x={x} y={y} w={w} h={h} r25 skin={skin} style={{ background: skin.panel }} />
       <SetTitle skin={skin} x={x + (phone ? 22 : 36)} y={y + 26} size={phone ? 26 : 28} text="Choose a Server" />
@@ -228,7 +225,7 @@ function ServerList({
           width: w - 2 * pad,
           fontSize: 19,
           lineHeight: 1.35,
-          color: '#cfe8ff',
+          color: PLAIN_TEXT,
           whiteSpace: 'pre-line',
         }}
       >
@@ -277,7 +274,7 @@ function ServerList({
                 width: tileW,
                 textAlign: 'center',
                 fontSize: 19,
-                color: on ? '#ffffff' : '#8fa1b8',
+                color: on ? '#ffffff' : MUTED_TEXT,
               }}
             >
               {server.label}

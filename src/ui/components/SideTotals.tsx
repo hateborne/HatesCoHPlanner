@@ -24,13 +24,16 @@ const DESKTOP_TAB = { top: 866, w: 38, h: 190 };
 // the tab's border (its right side open): the lettering's line is the width inside it, so it centers
 const TAB_BORDER = 3;
 
+/** The props of SideTotals. */
+interface SideTotalsProps {
+  skin: Skin; // the current skin (the tab and pane colours)
+}
+
 /**
  * Collapsible totals tab on the right edge of the level-up screens: the game's screens have no
  * room for totals, so they slide out over the screen on demand.
- *
- * @param props.skin The current skin (the tab and pane colours).
  */
-export function SideTotals({ skin }: { skin: Skin }) {
+export function SideTotals({ skin }: SideTotalsProps) {
   const { gd, steps, level } = useStore(useShallow((s) => ({ gd: s.gd, steps: s.steps, level: s.level })));
   const [totalsOpen, setTotalsOpen] = useState(false);
   const stage = useStage();

@@ -22,9 +22,16 @@ import { SKINS, type Skin } from './ui/skin/skin.ts';
 import { setMusicSkin } from './ui/sound.ts';
 import { TitleText } from './ui/components/GameText.tsx';
 import { versionLabel } from './version.ts';
+import { BAD, ISSUE } from './ui/skin/palette.ts';
+import type { Size } from './ui/stagelayout.ts';
 
 // the set finder's pane, once downloaded (see FinderPanel)
 let finderPanel: ComponentType<{ skin: Skin }> | null = null;
+
+/** The props of FinderPanel. */
+interface FinderPanelProps {
+  skin: Skin; // the skin passed on to the set finder's pane
+}
 
 /**
  * The set finder's pane. Its screen and engine are downloaded when the pane is first opened, not
@@ -32,7 +39,7 @@ let finderPanel: ComponentType<{ skin: Skin }> | null = null;
  * again. A page opened before the site was updated asks for a file the update replaced: the notice
  * says so, as the Mids code reader's does (io/mids.ts), since only a reload fixes that.
  */
-function FinderPanel({ skin }: { skin: Skin }) {
+function FinderPanel({ skin }: FinderPanelProps) {
   const [Panel, setPanel] = useState<ComponentType<{ skin: Skin }> | null>(() => finderPanel);
   useEffect(() => {
     if (Panel) return;
@@ -58,12 +65,17 @@ function FinderPanel({ skin }: { skin: Skin }) {
   return Panel ? <Panel skin={skin} /> : null;
 }
 
+/** The props of Notice. */
+interface NoticeProps {
+  skin: Skin; // the skin of the phone's notice frame
+}
+
 /**
  * A refused change ("Remove enhancements first"). Desktop: small red text at the bottom center
  * that fades after ~2s, kept clear of each screen's own bottom elements (Slots Available, the help
  * box). Phones: a notice that drops in under the title bar (PhoneNotice).
  */
-function Notice({ skin }: { skin: Skin }) {
+function Notice({ skin }: NoticeProps) {
   const { notice, screenId, level, dismissNotice } = useStore(
     useShallow((s) => ({ notice: s.notice, screenId: s.screenId, level: s.level, dismissNotice: s.dismissNotice })),
   );
@@ -89,16 +101,19 @@ const NOTICE_LINE = 18;
 const NOTICE_GAP = 16;
 const NEXT_TAIL = 400;
 
+/** The props of DesktopNotice. */
+interface DesktopNoticeProps {
+  text: string; // the notice
+  y: number; // the top of its (last) line
+  clearOf?: { x: number; w: number }; // the server logo's box to keep clear of, when on the same row
+}
+
 /**
  * Desktop: the notice text, centered on the stage while it clears the server logo. A wider one
  * moves into the room right of the logo (up to the Next button's tail), wrapping upward there
  * when it is wider still, so it never runs over the logo.
- *
- * @param text The notice.
- * @param y Top of its (last) line.
- * @param clearOf The server logo's box to keep clear of, when on the same row.
  */
-function DesktopNotice({ text, y, clearOf }: { text: string; y: number; clearOf?: { x: number; w: number } }) {
+function DesktopNotice({ text, y, clearOf }: DesktopNoticeProps) {
   const stage = useStage();
   const ref = useRef<HTMLSpanElement>(null);
   const [width, setWidth] = useState<number | null>(null);
@@ -125,7 +140,7 @@ function DesktopNotice({ text, y, clearOf }: { text: string; y: number; clearOf?
           ...box,
           bottom: stage.h - y - NOTICE_LINE,
           textAlign: 'center',
-          color: '#ff5a5a',
+          color: BAD,
           zIndex: 80,
           visibility: width === null ? 'hidden' : 'visible',
           overflowWrap: 'anywhere',
@@ -141,14 +156,21 @@ function DesktopNotice({ text, y, clearOf }: { text: string; y: number; clearOf?
 const PHONE_NOTICE_MAX_W = 460;
 const PHONE_NOTICE_PX = 20;
 
+/** The props of PhoneNotice. */
+interface PhoneNoticeProps {
+  skin: Skin; // the skin of the notice's frame
+  text: string; // the notice
+  onClose: () => void; // dismisses the notice (a tap on it)
+}
+
 /**
  * Phones: a refused change as a notice at the top center, framed like the power hover box with the
  * red refusal text. It slides down over the tabs (and any pop-up), stays ~3s and fades; a tap
  * dismisses it early.
  */
-function PhoneNotice({ skin, text, onClose }: { skin: Skin; text: string; onClose: () => void }) {
+function PhoneNotice({ skin, text, onClose }: PhoneNoticeProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
+  const [box, setBox] = useState<Size | null>(null);
   // the frame is drawn from sprites at a fixed size: measure the text first
   useLayoutEffect(() => {
     const element = ref.current;
@@ -186,7 +208,7 @@ function PhoneNotice({ skin, text, onClose }: { skin: Skin; text: string; onClos
           textAlign: 'center',
           fontSize: px,
           lineHeight: `${Math.round(px * 1.25)}px`,
-          color: '#ff5a5a',
+          color: BAD,
           zIndex: 5,
           visibility: box ? 'visible' : 'hidden',
         }}
@@ -203,8 +225,14 @@ function PhoneNotice({ skin, text, onClose }: { skin: Skin; text: string; onClos
 // every file that got no answer has been asked for again by itself (ask, in src/data/watch.ts).
 const SLOW_LOAD_MS = 10_000;
 
+/** The props of TryAgain. */
+interface TryAgainProps {
+  px: number; // the button's font size in px
+  onClick: () => void; // what the button does when clicked
+}
+
 /** A Try again button in the planner's button style, for the loading and error screens. */
-function TryAgain({ px, onClick }: { px: number; onClick: () => void }) {
+function TryAgain({ px, onClick }: TryAgainProps) {
   return (
     <button
       className="info-button"
@@ -258,13 +286,16 @@ function LoadingScreen() {
   );
 }
 
+/** The props of ErrorScreen. */
+interface ErrorScreenProps {
+  text: string; // what to say (the store's `error`)
+}
+
 /**
  * The game data wouldn't load: what happened, in plain words, and Try again (a failed download
  * isn't kept, so trying again really fetches again).
- *
- * @param text What to say (the store's `error`).
  */
-function ErrorScreen({ text }: { text: string }) {
+function ErrorScreen({ text }: ErrorScreenProps) {
   const stage = useStage();
   const pad = stage.phone ? 24 : 200;
   return (
@@ -275,7 +306,7 @@ function ErrorScreen({ text }: { text: string }) {
         top: stage.phone ? Math.round(stage.h * 0.3) : 400,
         width: stage.w - 2 * pad,
         fontSize: stage.phone ? 20 : 28,
-        color: '#ff6060',
+        color: ISSUE,
       }}
     >
       {text}

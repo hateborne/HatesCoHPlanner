@@ -322,10 +322,11 @@ and "as today" mark a word that is already the only one, and its examples stay.
 | What a scroll area shows of its content, in the client's word (`doScrollBarEx`'s view height) | `view` | "the part shown" | as today (2); the word is free for it once the store's `view` is `screenId` |
 | The desktop layout and the phone layout | `desktop`, `phone` | the same | single-spelled |
 | A framed region of a screen | `panel` | "panel" | `pane` (22 names, 29 declarations): `PetPane` becomes `PetPanel`, `FinderPane` `FinderPanel`, `usePetPane` `usePetPanel`, `PANE_W` `PANEL_W` (`OriginAlignPane` took its whole final name, `OriginAlignmentPanel`, with the alignment's family); the stored key `hcp.petpane.sections` keeps its spelling. The skin's colour for a panel (`skin.panel`) becomes `panelColor` |
-| A power's bar in a list, as the game draws it (`CheckBar`) | `bar` | "bar" | `bar` (29); `TitleBar`, `MenuBar`, `BottomBar` are bars of the screen and keep the word; a scroll bar is `scrollBar` |
+| A power's bar in a list, as the game draws it (`CheckBar`) | `bar` | "bar" | `bar` (29); `TitleBar`, `MenuBar`, `BottomBar` are bars of the screen and keep the word; a scroll bar is `scrollBar`, and where one goes is a `ScrollBarPlace` |
 | A drawn border made of texture parts (`MenuFrame`, `SetFrame`, `FlatFrame`) | `frame` | "frame" | `frame` also counts an animation's steps (3, `BURST_FRAMES`): those become `tick`, as `TICK_MS` and `SLOT_FLASH_TICKS` have it; never bare `frames` (2), which the browser owns: the plural says whose (`menuFrames`). `SetFrame` frames a power set's bars and becomes `PowerSetFrame` |
 | A bordered rectangle with content (`SwitchBox`, `CheckBox`, `DescBox`, `PatchNotesBox`) | `box` | "box" | `box` holding only numbers (about 8) becomes `rect`; `DescBox` becomes `DescriptionBox` |
-| A rectangle as numbers (`Rect`, `StageRect`) | `rect` | "rectangle" | as today; the DOM's own `DOMRect` stays |
+| A rectangle as numbers (`Rect`, `StageRect`) | `rect` | "rectangle" | as today; the DOM's own `DOMRect` stays; a scroll area's view with the page's field names is `ViewRect` |
+| An x and a y together (`Point`) | `point` | "point" | the type `Point`; the short form `pt` (30) for a value of it is not ruled on yet |
 | A layout's numbers (`PhoneGeom`, `PanelGeom`, `ColumnGeom`) | `geometry` | "geometry", "layout" | `Geom`, `geom` (6) |
 | A width and a height together (`StageDims`) | `size` | "size" | `Dims`, `dims` (10) |
 | A slot's ring (`SlotRing`), and a pick's | `ring` | "ring" | single-spelled (69) |
@@ -339,7 +340,7 @@ and "as today" mark a word that is already the only one, and its examples stay.
 | The pet's data the totals show (`PetCard`) | `card` | "pet card" | single-spelled (23) |
 | Anything that opens over the screen and closes with Escape | `popup` | "pop-up" | `popupOpen`, `POPUP_LAYER`; `overlay` for it (1, `OVERLAY_BAR`) |
 | A pop-up that asks or tells (`ConfirmDialog`, `ServerDialog`, `SupportDialog`) | `dialog` | "dialog" | single-spelled |
-| The dimmed area behind a pop-up | `backdrop` | "backdrop" | no name today (each pop-up draws its own); the shared one gets this name |
+| The dimmed area behind a pop-up | `backdrop` | "backdrop" | `Backdrop` (`src/ui/components/Backdrop.tsx`), behind six pop-ups; the confirm dialog, the server list and the patch notes draw their own, as the layer is their container |
 | A level things are stacked at (`PetPaneLayer`, `PhoneTipLayer`) | `layer` | "layer" | single-spelled (9) |
 | A short message the planner shows and takes away (`notify`) | `notice` | "notice" | `toast` (3): `PhoneToast` becomes `PhoneNotice`, `TOAST_PX` `PHONE_NOTICE_PX`, `TOAST_MAX_W` `PHONE_NOTICE_MAX_W` |
 | A short text attached to something (patch notes, a rule's red note, an effect's note) | `note` | "note" | single-spelled (111) |
