@@ -25,16 +25,16 @@ const thunderspyGd = loadData(undefined, 'thunderspy');
  * A level-50 character with powers in its first picks, each switched on.
  *
  * @param serverGd Game data.
- * @param at Archetype (lower-cased class name).
+ * @param classKey Archetype (lower-cased class name).
  * @param primary Primary set full name.
  * @param secondary Secondary set full name.
  * @param powers Full names of the powers to pick.
  * @return The build.
  */
-function makeBuild(serverGd: GameData, at: string, primary: string, secondary: string, powers: string[]): Build {
+function makeBuild(serverGd: GameData, classKey: string, primary: string, secondary: string, powers: string[]): Build {
   const build = newBuild({
     dataVersion: serverGd.core.manifest.dataVersion,
-    at: serverGd.archetypeByName.get(at)!.id,
+    at: serverGd.archetypeByName.get(classKey)!.id,
     origin: serverGd.core.origins[0]!.id,
     alignment: 'Hero',
     primary: sid(serverGd, primary),

@@ -138,13 +138,13 @@ it(
     // an older version of the default server: a build per archetype, leveled by this release's own walk
     const old = dataFor(asked.walked, 'homecoming');
     const walked: Record<string, Recorded> = {};
-    for (const archetype of old.core.archetypes) {
-      const primary = startingSets(old, archetype.cats.pri, archetype)[0];
-      const secondary = startingSets(old, archetype.cats.sec, archetype)[0];
+    for (const at of old.core.archetypes) {
+      const primary = startingSets(old, at.cats.pri, at)[0];
+      const secondary = startingSets(old, at.cats.sec, at)[0];
       if (!primary || !secondary) continue;
-      walked[`walked/${archetype.n}`] = await record(
+      walked[`walked/${at.n}`] = await record(
         old,
-        walkTo50(old, archetype.n, primary.id, secondary.id),
+        walkTo50(old, at.n, primary.id, secondary.id),
         undefined,
         /*withMbd=*/ false,
       );

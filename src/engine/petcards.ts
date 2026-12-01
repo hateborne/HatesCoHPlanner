@@ -198,7 +198,7 @@ const classOf = (at: Archetype, v: Variant): string => (v.pseudo ? at.n : (v.kin
  * A pet's requirement context: its class for `arch` tests, its creator's for `source.owner>`, the
  * modes its powers set, and its creator's combat state (a pet fights when its creator does).
  *
- * @param cls The pet's class.
+ * @param classKey The pet's class.
  * @param at The creator's archetype.
  * @param level 0-based level.
  * @param modes The modes its always-on powers set (Upgraded.modes).
@@ -206,14 +206,14 @@ const classOf = (at: Archetype, v: Variant): string => (v.pseudo ? at.n : (v.kin
  * @return The context.
  */
 function petCtxOf(
-  cls: string,
+  classKey: string,
   at: Archetype,
   level: number,
   modes: ReadonlySet<string>,
   combat: EvalContext,
 ): EvalContext {
   const isClass = (name: string) => name.startsWith('arch') || name.startsWith('rank') || name === 'class';
-  const pet = nobody((name) => (isClass(name) ? cls : name === 'level' ? level + 1 : 0));
+  const pet = nobody((name) => (isClass(name) ? classKey : name === 'level' ? level + 1 : 0));
   // until a card aims it (petStats: at the pet itself, or at another), its powers land on a foe
   const run = withModes(aimedAt(pet, { type: 'critter', isSource: false }), (name) => {
     const n = name.toLowerCase();
@@ -245,15 +245,15 @@ function fieldOf(at: Archetype, level: number, variants: readonly Variant[], com
       had.count += v.source.count;
       continue;
     }
-    const cls = classOf(at, v);
+    const classKey = classOf(at, v);
     out.set(v.key, {
       key: v.key,
       name: v.kind.dn || v.e.power.dn,
-      cls,
+      classKey,
       count: v.source.count,
       powers: [...v.powers.powers.values()],
       strength: v.strength,
-      ctx: petCtxOf(cls, at, level, v.powers.modes, combat),
+      ctx: petCtxOf(classKey, at, level, v.powers.modes, combat),
     });
   }
   return [...out.values()];
@@ -371,12 +371,12 @@ export function petEntries(
       const variant: Variant = { e, kind: k.kind, key: k.key, source, pseudo: k.pseudo, strength, powers };
       // pets share a row when everything but their attacks is the same (a foe-reaching power is
       // taken as an attack here; the card itself decides by its damage)
-      const cls = k.pseudo ? at.n : (k.kind.cls ?? at.n);
+      const classKey = k.pseudo ? at.n : (k.kind.cls ?? at.n);
       const others = [...variant.powers.powers.keys(), ...variant.powers.cond.keys()].filter((n) => {
         const p = variant.powers.powers.get(n) ?? variant.powers.cond.get(n)?.power;
         return !!p && !(p.ea ?? [p.tgt]).includes('Foe');
       });
-      const sig = JSON.stringify([k.kind.dn, cls, k.pseudo, others.sort(), [...strength.entries()].sort()]);
+      const sig = JSON.stringify([k.kind.dn, classKey, k.pseudo, others.sort(), [...strength.entries()].sort()]);
       const row = rows.get(sig);
       if (row) {
         row.variants.push(variant);
@@ -622,18 +622,18 @@ function card(
   level: number,
   input: PetStatsInput,
 ): PetCard {
-  const cls = classOf(at, v);
-  const run: RunAs = { cls, creator: at.n };
+  const classKey = classOf(at, v);
+  const run: RunAs = { classKey, creator: at.n };
   const name = v.kind.dn || v.e.power.dn;
   const own = [...v.powers.powers.values()];
   const stats = petStats(input, {
     key: v.key,
     name,
-    cls,
+    classKey,
     count: v.source.count,
     powers: own,
     strength: v.strength,
-    ctx: petCtxOf(cls, at, level, v.powers.modes, input.ownerCtx),
+    ctx: petCtxOf(classKey, at, level, v.powers.modes, input.ownerCtx),
     vd: v.kind.vd,
     group: v.kind.grp,
   });

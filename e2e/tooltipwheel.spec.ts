@@ -26,7 +26,7 @@ test('a tall power tooltip scrolls with the wheel, then lets the screen have it'
 
   // New Build: a Sentinel with Dual Pistols, then Choose a New Power at level 1
   await me.press(me.id(`origin:${gd.core.origins[0]!.id}`));
-  await me.press(me.id('align:Hero'));
+  await me.press(me.id('alignment:Hero'));
   await me.press(me.id('buildtype:leveling'));
   await me.press(me.id(`at:${at.id}`));
   await me.press(me.id(`set:${primary.id}`));

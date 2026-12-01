@@ -277,7 +277,7 @@ describe('shopping list', () => {
     expect(slotSearch(gd, recipes, { boost: WINTER })).toBe("Winter's Bite: Accuracy/Damage");
     expect(slotSearch(gd, recipes, { boost: COMMON, ioLevel: 49 })).toBe('');
     // a bought row carries the level its piece is slotted at, for the row's own copy
-    expect(whole.buy.map((r) => r.at)).toEqual([null]);
+    expect(whole.buy.map((r) => r.slottedLevel)).toEqual([null]);
     // an enhancement the data lacks, or one in no set, has none
     expect(itemSearch(gd, recipes, { boost: 999_999_999, level: 49 })).toEqual([]);
     expect(itemSearch(gd, recipes, { boost: COMMON, level: 49 })).toEqual([]);

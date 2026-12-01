@@ -112,11 +112,11 @@ export interface Weights {
  * archetype has too few (Kheldians, Arachnos).
  *
  * @param stats The build statistics.
- * @param atName The archetype's internal name ('Class_Blaster').
+ * @param classKey The archetype's internal name ('Class_Blaster').
  * @return The group.
  */
-export function groupFor(stats: FinderStats, atName: string): FinderGroup {
-  const own = stats.groups[atName];
+export function groupFor(stats: FinderStats, classKey: string): FinderGroup {
+  const own = stats.groups[classKey];
   return own && own.n >= stats.minGroup ? own : (stats.groups['all'] ?? { n: 0, stats: {} });
 }
 
@@ -169,19 +169,19 @@ function borrowedUnit(key: string, unit: Map<string, number>, baseToHit: number)
  *
  * @param gd Game data.
  * @param stats The build statistics.
- * @param atName The archetype's internal name.
+ * @param classKey The archetype's internal name.
  * @param q The search.
  * @return The weights.
  */
-export function weightsFor(gd: GameData, stats: FinderStats, atName: string, q: FinderQuery): Weights {
-  const group = groupFor(stats, atName);
+export function weightsFor(gd: GameData, stats: FinderStats, classKey: string, q: FinderQuery): Weights {
+  const group = groupFor(stats, classKey);
   const all = stats.groups['all']?.stats ?? {};
   const unit = new Map<string, number>();
   for (const key of new Set([...Object.keys(all), ...Object.keys(group.stats)])) {
     const u = group.stats[key]?.unit || all[key]?.unit;
     if (u) unit.set(key, u);
   }
-  const at = gd.archetypeByName.get(atName.toLowerCase());
+  const at = gd.archetypeByName.get(classKey.toLowerCase());
   const baseToHit = at ? GameData.attribAt(at.base, 'ToHit', 49, 0.75) : 0.75;
   for (const key of ['tohit', 'enduse', 'absorb']) {
     const u = unit.has(key) ? undefined : borrowedUnit(key, unit, baseToHit);

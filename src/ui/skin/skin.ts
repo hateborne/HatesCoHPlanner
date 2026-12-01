@@ -218,8 +218,8 @@ export function ui(path: string, skin?: Skin): string {
  */
 export function icon(kind: 'powers' | 'enh' | 'at' | 'origin' | 'salvage', name: string): string {
   const base = import.meta.env.BASE_URL;
-  const at = name.indexOf(':');
-  const own = at > 0 ? serverById(name.slice(0, at)) : undefined;
-  if (own) return `${base}assets/${own.id}/icons/${kind}/${name.slice(at + 1).toLowerCase()}.png`;
+  const colon = name.indexOf(':');
+  const own = colon > 0 ? serverById(name.slice(0, colon)) : undefined;
+  if (own) return `${base}assets/${own.id}/icons/${kind}/${name.slice(colon + 1).toLowerCase()}.png`;
   return `${base}assets/icons/${kind}/${name.toLowerCase()}.png`;
 }

@@ -12,7 +12,7 @@ import { S } from '../skin/metrics.ts';
 // The character creator's sounds (UI/Hybrid): every bar click plays N_Select (drawHybridBar), an
 // origin also plays N_Origin_<origin>; hovering a bar plays N_MouseEnter and leaving N_MouseExit.
 export const SELECT = ['n_select'];
-export const originSounds = (o: Origin) => [...SELECT, `n_origin_${o.n}`];
+export const originSounds = (originData: Origin) => [...SELECT, `n_origin_${originData.n}`];
 
 const ROW = 47;
 /** Height of the pane's contents from its top (last alignment bar plus a margin). */
@@ -33,53 +33,55 @@ export function OriginAlignPane(props: {
   y: number;
   w: number;
   k?: number;
-  origin: number | undefined;
-  align: Alignment;
+  originId: number | undefined;
+  alignment: Alignment;
   onOrigin: (id: number) => void;
-  onAlign: (a: Alignment) => void;
+  onAlignment: (alignment: Alignment) => void;
   onDescription?: (d: { text: string; icon?: string } | null) => void;
 }) {
-  const { skin, x, y, w, k = 1, origin, align, onOrigin, onAlign, onDescription } = props;
+  const { skin, x, y, w, k = 1, originId, alignment, onOrigin, onAlignment, onDescription } = props;
   const gd = useStore((s) => s.gd);
   if (!gd) return null;
   return (
     <>
       <SetTitle skin={skin} x={x + 20} y={y + 18 * k} size={12 * 1.2 * S * k} text="Origin" />
       <SetTitle skin={skin} x={x + 20} y={y + 345 * k} size={12 * 1.2 * S * k} text="Alignment" />
-      {gd.core.origins.map((o, i) => (
+      {gd.core.origins.map((originData, i) => (
         <CheckBar
-          key={o.id}
-          testId={`origin:${o.id}`}
+          key={originData.id}
+          testId={`origin:${originData.id}`}
           skin={skin}
           x={x + 60 * k}
           y={y + (95 + i * ROW) * k}
           w={w - 100 * k}
           scale={k}
-          text={o.dn}
-          state={o.id === origin ? 'selected' : 'standard'}
-          down={o.id === origin}
-          icon={icon('origin', o.icon)}
-          clickSounds={originSounds(o)}
+          text={originData.dn}
+          state={originData.id === originId ? 'selected' : 'standard'}
+          down={originData.id === originId}
+          icon={icon('origin', originData.icon)}
+          clickSounds={originSounds(originData)}
           hoverSounds
-          onClick={() => onOrigin(o.id)}
-          onHover={(on) => onDescription?.(on ? { text: o.lh || o.sh, icon: icon('origin', o.icon) } : null)}
+          onClick={() => onOrigin(originData.id)}
+          onHover={(on) =>
+            onDescription?.(on ? { text: originData.lh || originData.sh, icon: icon('origin', originData.icon) } : null)
+          }
         />
       ))}
-      {ALIGNMENTS.map((a, i) => (
+      {ALIGNMENTS.map((choice, i) => (
         <CheckBar
-          key={a}
-          testId={`align:${a}`}
+          key={choice}
+          testId={`alignment:${choice}`}
           skin={skin}
           x={x + 60 * k}
           y={y + (420 + i * ROW) * k}
           w={w - 100 * k}
           scale={k}
-          text={a}
-          state={a === align ? 'selected' : 'standard'}
-          down={a === align}
+          text={choice}
+          state={choice === alignment ? 'selected' : 'standard'}
+          down={choice === alignment}
           clickSounds={SELECT}
           hoverSounds
-          onClick={() => onAlign(a)}
+          onClick={() => onAlignment(choice)}
         />
       ))}
     </>
@@ -97,17 +99,17 @@ export function OriginAlignPane(props: {
 export async function changeOrigin(id: number): Promise<void> {
   const { gd, build, setBuild, askConfirm } = useStore.getState();
   if (!gd || !build || id === build.origin) return;
-  const oi = gd.core.origins.findIndex((o) => o.id === id);
+  const originIndex = gd.core.origins.findIndex((o) => o.id === id);
   const bound: { e: BuildEntry; slot: number }[] = [];
   for (const e of new BuildRules(gd, build).entries()) {
     e.slots.forEach((s, i) => {
       const boost = s.enh ? gd.powerById.get(s.enh.boost) : undefined;
-      if (boost && !canSlot(gd, e.power, boost, oi)) bound.push({ e, slot: i });
+      if (boost && !canSlot(gd, e.power, boost, originIndex)) bound.push({ e, slot: i });
     });
   }
   if (bound.length) {
     const from = gd.core.origins.find((o) => o.id === build.origin)?.dn ?? 'the old origin';
-    const to = gd.core.origins[oi]?.dn ?? 'the new origin';
+    const to = gd.core.origins[originIndex]?.dn ?? 'the new origin';
     const ok = await askConfirm({
       title: 'Change origin?',
       text: `Changing from ${from} to ${to} will remove ${bound.length} enhancement${bound.length > 1 ? 's' : ''} bound to ${from}.`,

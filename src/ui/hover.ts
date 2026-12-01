@@ -12,9 +12,9 @@ import type { BuildEntry } from '../engine/rules.ts';
  */
 export interface HoverState {
   // power / set under the pointer (the green description boxes) and its bar (window px)
-  description: { p?: Power; s?: Powerset; at?: DOMRect } | null;
+  description: { p?: Power; s?: Powerset; anchor?: DOMRect } | null;
   // power bar under the pointer (tooltip), and the bar itself (window px)
-  tip: { entry: BuildEntry; x: number; y: number; at?: DOMRect } | null;
+  tip: { entry: BuildEntry; x: number; y: number; anchor?: DOMRect } | null;
   ringTip: { entry: BuildEntry; slot: number; x: number; y: number } | null; // filled slot ring under the pointer
   blink: number | null; // 0-based level whose orb blinks (the hovered pick or slot was taken then)
   orb: number | null; // 0-based level of the hovered orb (lights that level's pick / slots)
@@ -22,7 +22,7 @@ export interface HoverState {
   swap: string | null; // set finder: the result row under the pointer (its id), whose gains and losses show
   // pet pane: the pet power under the pointer (its power info shows), the point (stage px) and its
   // name (window px)
-  petPower: { card: PetCard; power: Power; x: number; y: number; at?: DOMRect } | null;
+  petPower: { card: PetCard; power: Power; x: number; y: number; anchor?: DOMRect } | null;
   // enhancement picker: the set name under the pointer, its bonuses as they stand for the power
   // (setBonusLines), the point (stage px)
   setTip: { set: BoostSet; lines: SetBonusLine[]; x: number; y: number } | null;
@@ -78,8 +78,8 @@ export function useFreshHover(): void {
  * Describe a power while it is hovered (null: the pointer left it). Stable, so it never re-renders a list.
  *
  * @param p The power, or null.
- * @param at Its bar (window px), which the tooltip keeps clear of.
+ * @param anchor Its bar (window px), which the tooltip keeps clear of.
  */
-export function hoverPower(p: Power | null, at?: DOMRect): void {
-  useHover.setState({ description: p ? { p, at } : null });
+export function hoverPower(p: Power | null, anchor?: DOMRect): void {
+  useHover.setState({ description: p ? { p, anchor } : null });
 }

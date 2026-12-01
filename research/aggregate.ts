@@ -46,21 +46,21 @@ export function spendShares(spend: StatMap): StatMap | null {
  * @param offerOf The game's offer for an archetype id (measure.offerFor, cached by the caller).
  * @return The group's stat rows, for every stat a build totals or the game offers.
  */
-export function summarize(facts: BuildFacts[], offerOf: (at: number) => Offer): FinderGroup {
+export function summarize(facts: BuildFacts[], offerOf: (atId: number) => Offer): FinderGroup {
   const keys = new Set<string>();
   for (const f of facts) {
     for (const k of Object.keys(f.totals)) keys.add(k);
-    for (const k of Object.keys(offerOf(f.at).unit)) keys.add(k);
+    for (const k of Object.keys(offerOf(f.atId).unit)) keys.add(k);
   }
   const shares = facts.map((f) => spendShares(f.spend)).filter((s): s is StatMap => s !== null);
   const stats: Record<string, FinderStat> = {};
   for (const key of [...keys].sort()) {
     const share = mean(shares.map((s) => s[key] ?? 0));
-    const offered = mean(facts.map((f) => offerOf(f.at).share[key] ?? 0));
+    const offered = mean(facts.map((f) => offerOf(f.atId).share[key] ?? 0));
     stats[key] = {
       share: round(share),
       lift: round(offered ? share / offered : 0),
-      unit: round(mean(facts.map((f) => offerOf(f.at).unit[key] ?? 0))),
+      unit: round(mean(facts.map((f) => offerOf(f.atId).unit[key] ?? 0))),
       total: round(median(facts.map((f) => f.totals[key] ?? 0))),
       bonus: round(median(facts.map((f) => f.fromBonus[key] ?? 0))),
     };
@@ -98,7 +98,7 @@ export function needsOf(facts: BuildFacts[], keep: (key: string) => boolean): Re
  *
  * @param facts Every counted build.
  * @param setName A set's internal name by its id.
- * @param atName An archetype's internal name by its id.
+ * @param classKeyOf An archetype's internal name by its id.
  * @return By set name: the share of builds holding 2 or more pieces in one power, how often it is
  *   slotted at each piece count, and the share within each archetype. Sets no build uses that way
  *   are left out.
@@ -106,30 +106,30 @@ export function needsOf(facts: BuildFacts[], keep: (key: string) => boolean): Re
 export function setUsage(
   facts: BuildFacts[],
   setName: (id: number) => string,
-  atName: (id: number) => string,
+  classKeyOf: (id: number) => string,
 ): Record<string, FinderSetUse> {
   const perAt = new Map<number, number>();
-  for (const f of facts) perAt.set(f.at, (perAt.get(f.at) ?? 0) + 1);
-  const sums = new Map<number, { builds: number; pieces: number[]; at: Map<number, number> }>();
+  for (const f of facts) perAt.set(f.atId, (perAt.get(f.atId) ?? 0) + 1);
+  const sums = new Map<number, { builds: number; pieces: number[]; byAt: Map<number, number> }>();
   for (const f of facts) {
     const seen = new Set<number>();
     for (const u of f.sets) {
       if (u.pieces < 2) continue;
       let a = sums.get(u.set);
-      if (!a) sums.set(u.set, (a = { builds: 0, pieces: [0, 0, 0, 0, 0], at: new Map() }));
+      if (!a) sums.set(u.set, (a = { builds: 0, pieces: [0, 0, 0, 0, 0], byAt: new Map() }));
       a.pieces[Math.min(u.pieces, 6) - 2]!++;
       if (seen.has(u.set)) continue;
       seen.add(u.set);
       a.builds++;
-      a.at.set(f.at, (a.at.get(f.at) ?? 0) + 1);
+      a.byAt.set(f.atId, (a.byAt.get(f.atId) ?? 0) + 1);
     }
   }
   const out: Record<string, FinderSetUse> = {};
   for (const [id, a] of [...sums].sort((x, y) => setName(x[0]).localeCompare(setName(y[0]), 'en'))) {
-    const at: Record<string, number> = {};
-    for (const [atId, n] of [...a.at].sort((x, y) => atName(x[0]).localeCompare(atName(y[0]), 'en')))
-      at[atName(atId)] = round(n / perAt.get(atId)!);
-    out[setName(id)] = { builds: round(a.builds / facts.length), pieces: a.pieces, at };
+    const shareByClassKey: Record<string, number> = {};
+    for (const [atId, n] of [...a.byAt].sort((x, y) => classKeyOf(x[0]).localeCompare(classKeyOf(y[0]), 'en')))
+      shareByClassKey[classKeyOf(atId)] = round(n / perAt.get(atId)!);
+    out[setName(id)] = { builds: round(a.builds / facts.length), pieces: a.pieces, at: shareByClassKey };
   }
   return out;
 }

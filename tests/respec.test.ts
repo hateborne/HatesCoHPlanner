@@ -328,7 +328,7 @@ describe('the respec wizard', () => {
     const leveled = useStore.getState().build!;
     const k = leveled.picks.findIndex((p) => p && p.slots.length > 2);
     const pick = leveled.picks[k]!;
-    const at = pick.slots.length - 1;
+    const lastSlot = pick.slots.length - 1;
     const enhanced = {
       ...leveled,
       picks: leveled.picks.map((p, i) =>
@@ -336,7 +336,9 @@ describe('the respec wizard', () => {
           ? {
               ...pick,
               slots: pick.slots.map((s, j) =>
-                j === at ? { ...s, enh: { boost: pid(gd, 'Boosts.Crafted_Damage.Crafted_Damage'), ioLevel: 49 } } : s,
+                j === lastSlot
+                  ? { ...s, enh: { boost: pid(gd, 'Boosts.Crafted_Damage.Crafted_Damage'), ioLevel: 49 } }
+                  : s,
               ),
             }
           : p,
@@ -348,7 +350,7 @@ describe('the respec wizard', () => {
     useStore.getState().finishLevel();
     const after = useStore.getState().build!;
     expect(new BuildRules(gd, after).issues()).toEqual([]);
-    expect(after.picks[k]!.slots[at]!.enh).toBeDefined();
+    expect(after.picks[k]!.slots[lastSlot]!.enh).toBeDefined();
   });
 
   it("won't open the slot screen while a respec still has powers to choose", () => {

@@ -17,8 +17,8 @@ import { loadData, pid } from './helpers/data.ts';
 const gd = loadData();
 
 /** A new build of an archetype with its first starting sets and their first level 1 powers. */
-function makeBuild(data: GameData, atName: string): Build {
-  const at = data.archetypeByName.get(atName.toLowerCase())!;
+function makeBuild(data: GameData, classKey: string): Build {
+  const at = data.archetypeByName.get(classKey.toLowerCase())!;
   const pri = startingSets(data, at.cats.pri, at)[0]!;
   const sec = startingSets(data, at.cats.sec, at)[0]!;
   const build = newBuild({

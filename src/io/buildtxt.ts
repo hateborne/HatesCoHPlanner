@@ -55,8 +55,8 @@ export interface BuildTxtPower {
 export interface BuildTxt {
   name: string; // character name
   level: number; // character level (1-based)
-  origin: string; // Magic
-  archetype: string; // Class_Tanker
+  originName: string; // Magic
+  classKey: string; // Class_Tanker
   powers: BuildTxtPower[];
   skipped: string[]; // lines in the power list that matched nothing
 }
@@ -131,8 +131,8 @@ export function parseBuildTxt(text: string): BuildTxt {
   const out: BuildTxt = {
     name: head[1]!.trim(),
     level: Number(head[2]),
-    origin: head[3]!,
-    archetype: head[4]!,
+    originName: head[3]!,
+    classKey: head[4]!,
     powers: [],
     skipped: [],
   };
@@ -190,14 +190,15 @@ export function readBuildTxt(gd: GameData, text: string): BuildTxtImport {
   const buildTxt = parseBuildTxt(text);
   const warn = buildTxt.skipped.map((l) => `A line couldn't be read and was skipped: "${l}"`);
   const newer = 'It may come from a newer patch than the planner has.';
-  const at = gd.archetypeByName.get(buildTxt.archetype.toLowerCase());
+  const at = gd.archetypeByName.get(buildTxt.classKey.toLowerCase());
   if (!at)
     throw new ImportProblem(
-      `its archetype (${readable(buildTxt.archetype.replace(/^Class_/i, ''))}) isn't one the planner has`,
+      `its archetype (${readable(buildTxt.classKey.replace(/^Class_/i, ''))}) isn't one the planner has`,
       newer,
     );
-  const origin = gd.core.origins.find((o) => o.n.toLowerCase() === buildTxt.origin.toLowerCase());
-  if (!origin) throw new ImportProblem(`its origin (${readable(buildTxt.origin)}) isn't one the planner has`, newer);
+  const originData = gd.core.origins.find((o) => o.n.toLowerCase() === buildTxt.originName.toLowerCase());
+  if (!originData)
+    throw new ImportProblem(`its origin (${readable(buildTxt.originName)}) isn't one the planner has`, newer);
   const found = buildTxt.powers.map((p) => ({ p, power: gd.powerByName.get(p.name.toLowerCase()) }));
   // the primary and secondary: the AT's own sets in those categories (a VEAT's branches are others)
   const mainSet = (category: string) =>
@@ -216,7 +217,7 @@ export function readBuildTxt(gd: GameData, text: string): BuildTxtImport {
     dataVersion: gd.core.manifest.dataVersion,
     name: buildTxt.name,
     at: at.id,
-    origin: origin.id,
+    origin: originData.id,
     alignment: 'Hero',
     primary: pri.id,
     secondary: sec.id,
@@ -304,7 +305,7 @@ export function readBuildTxt(gd: GameData, text: string): BuildTxtImport {
   }
   // an archetype planned as Respec only (Arachnos Soldier and Widow) is never imported as leveling
   leveledBlock = respecOnlyNote(gd, at)?.text ?? leveledBlock;
-  const summary = `${cleanName(buildTxt.name) || 'The character'}: level ${buildTxt.level} ${origin.dn} ${at.dn}, ${pri.dn} / ${sec.dn}`;
+  const summary = `${cleanName(buildTxt.name) || 'The character'}: level ${buildTxt.level} ${originData.dn} ${at.dn}, ${pri.dn} / ${sec.dn}`;
   return { build, level, summary, leveledBlock, warnings: warn };
 }
 

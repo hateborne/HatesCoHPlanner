@@ -606,8 +606,8 @@ function requiresNotes(reqs: readonly string[][], assumeDefaults: boolean, frien
       add('Only against immobilized, held, sleeping or stunned targets');
     if (has('originsource>')) {
       const origins: string[] = [];
-      for (const o of ['Magic', 'Mutation', 'Natural', 'Science', 'Technology']) {
-        if (has(`originsource>${o}`)) origins.push(o.toLowerCase());
+      for (const originName of ['Magic', 'Mutation', 'Natural', 'Science', 'Technology']) {
+        if (has(`originsource>${originName}`)) origins.push(originName.toLowerCase());
       }
       add(`Only if the player's origin is ${origins.join(', ')}`);
     }
@@ -744,7 +744,7 @@ export function tickCount(duration: number, per: number | undefined): number {
 
 /** Who runs a power that isn't the character's own: a real pet, with its class and its creator's. */
 export interface RunAs {
-  cls: string; // the class it runs with (its tables, `arch` requirements)
+  classKey: string; // the class it runs with (its tables, `arch` requirements)
   creator: string; // the class of the character that made it (`source.owner>` requirements)
   // effect lines of the power itself to leave out, by mod and attribute (a pet card shows the pet's
   // own resistance and defense in its rows); none: every line
@@ -788,9 +788,9 @@ export function powerInfo(
    * The requirement context of a power run by a class: the character's own powers (no creator),
    * or a pseudo-pet's, whose `source.owner>` / `source.creator>` read the class that made it.
    */
-  const contextFor = (cls: string, creator: string | null): EvalContext => {
+  const contextFor = (classKey: string, creator: string | null): EvalContext => {
     const who = nobody((name) => {
-      if (isClassProp(name)) return cls;
+      if (isClassProp(name)) return classKey;
       if (name === 'level') return level + 1;
       if (name === 'alignment' || name === 'type') return 'hero';
       return '';
@@ -799,10 +799,11 @@ export function powerInfo(
     const run = withModes(aimedAt(who, { type: 'critter', isSource: false }), () => false);
     return creator === null ? run : withOwner(run, (name) => (isClassProp(name) ? creator : 0));
   };
-  const runCls = runAs?.cls ?? at.n;
-  const ctx = contextFor(runCls, runAs ? runAs.creator : null);
+  const runClassKey = runAs?.classKey ?? at.n;
+  const ctx = contextFor(runClassKey, runAs ? runAs.creator : null);
   /** @return A table's value for the class running the power. */
-  const ownTable = (tbl: string): number => (runAs ? gd.classTable(runAs.cls, tbl, level) : gd.table(at, tbl, level));
+  const ownTable = (tbl: string): number =>
+    runAs ? gd.classTable(runAs.classKey, tbl, level) : gd.table(at, tbl, level);
   /**
    * @return The pseudo-pets a power makes: the pets file's, else (a real pet's power) the real pets
    *   file's; never both, so none counts twice.
@@ -887,7 +888,7 @@ export function powerInfo(
     parents: readonly Effect[] = [],
     notes?: readonly InfoNode[],
   ): void => {
-    const cls = String(ec.prop('archetype'));
+    const classKey = String(ec.prop('archetype'));
     const owner = ec.ownerProp ? String(ec.ownerProp('archetype')) : null;
     for (const [gi, effect] of (effects ?? []).entries()) {
       // a PvP-only group only comes from the info file, for a client that lists it (Thunderspy's)
@@ -903,7 +904,7 @@ export function powerInfo(
       // the client's own cut-down check (infoRequires), not the game's evaluator: it lists the
       // Combo Level and "Only if hidden" groups, and leaves out another archetype's. On Homecoming a
       // failing group hides its sub-groups; on Thunderspy they are checked on their own
-      const met = rq.every((r) => infoRequires(r, cls, owner));
+      const met = rq.every((r) => infoRequires(r, classKey, owner));
       if (!met && !ownGroupRequires) continue;
       // the client's template list: a group's sub-groups first, then its own mods
       if (effect.sub?.length) templates(effect.sub, rq, out, ec, pet, hide, [effect, ...parents], node?.s);
@@ -963,7 +964,7 @@ export function powerInfo(
 
   /** The class a power runs with: its tables, its requirement context, and whether it is a pet's. */
   interface Runner {
-    cls: string;
+    classKey: string;
     table: (tbl: string) => number;
     ec: EvalContext;
     pet: boolean;
@@ -1252,7 +1253,7 @@ export function powerInfo(
     execDepth: number,
   ): Damage => {
     const name = source.n;
-    const cls = by.cls;
+    const classKey = by.classKey;
     let base = 0;
     let total = 0;
     let boosted = 0;
@@ -1262,12 +1263,12 @@ export function powerInfo(
     for (const c of creationsOf(name)) {
       const powers = c.p.map((pn) => [pn, petPower(pn)] as const);
       if (powers.some(([, pp]) => pp && pp.type !== 'Auto')) continue;
-      const petCls = c.pseudo ? cls : c.cls;
-      if (!petCls) continue;
+      const petClassKey = c.pseudo ? classKey : c.cls;
+      if (!petClassKey) continue;
       const run: Runner = {
-        cls: petCls,
-        table: (tbl) => gd.classTable(petCls, tbl, level),
-        ec: contextFor(petCls, cls),
+        classKey: petClassKey,
+        table: (tbl) => gd.classTable(petClassKey, tbl, level),
+        ec: contextFor(petClassKey, classKey),
         pet: true,
         takesStrength: by.takesStrength && copiesAttribMods(source, c),
       };
@@ -1291,7 +1292,7 @@ export function powerInfo(
     return { base, total, boosted, bare };
   };
 
-  const own: Runner = { cls: runCls, table: ownTable, ec: ctx, pet: false, takesStrength: true };
+  const own: Runner = { classKey: runClassKey, table: ownTable, ec: ctx, pet: false, takesStrength: true };
   const { base: damageBase, total: damageTotal, boosted: damageBoosted } = totalDamage(power, all, own, 0, 0);
 
   // ---- base stats (power_AddBaseStats) ----
@@ -1488,7 +1489,7 @@ export function powerInfo(
    * @param type Its power type.
    * @param ap Its ActivatePeriod.
    * @param table A mod table's value for the class running it, at the level shown.
-   * @param cls That class's name.
+   * @param classKey That class's name.
    * @param both Show enhanced values with the base in parentheses.
    * @param pet The pet's lifetime (its EntCreate mod's Duration) when the power is a pet's.
    * @param depth How many pets deep the power runs.
@@ -1502,14 +1503,14 @@ export function powerInfo(
     type: string,
     ap: number,
     table: (tbl: string) => number,
-    cls: string,
+    classKey: string,
     both: boolean,
     pet: { duration: number } | null,
     depth: number,
     out: InfoEffect[],
     takesStrength: boolean,
   ): void => {
-    petLines(name, cls, both, depth, out, takesStrength);
+    petLines(name, classKey, both, depth, out, takesStrength);
     const groups = markAllTypes(tmpls, O);
     // the power's own notes came from the info file (none until it arrives, or where its groups differ)
     const noted = !!gd.info?.notes[name];
@@ -1714,7 +1715,7 @@ export function powerInfo(
    * mod's own only with CopyBoosts.
    *
    * @param name The creating power's full name.
-   * @param cls The class running it.
+   * @param classKey The class running it.
    * @param both The creating power shows enhanced values.
    * @param depth How many pets deep it runs.
    * @param out Where the sentences go.
@@ -1722,7 +1723,7 @@ export function powerInfo(
    */
   const petLines = (
     name: string,
-    cls: string,
+    classKey: string,
     both: boolean,
     depth: number,
     out: InfoEffect[],
@@ -1734,20 +1735,20 @@ export function powerInfo(
       if (c.hid) continue;
       const powers = c.p.map((pn) => [pn, petPower(pn)] as const);
       if (powers.some(([, pp]) => pp && pp.type !== 'Auto')) continue;
-      const petCls = c.pseudo ? cls : c.cls;
-      if (!petCls) continue;
-      const pctx = contextFor(petCls, cls);
+      const petClassKey = c.pseudo ? classKey : c.cls;
+      if (!petClassKey) continue;
+      const pctx = contextFor(petClassKey, classKey);
       powers.forEach(([pn, pp], i) => {
         if (!pp) return;
         const shown = both && (i < (c.def ?? 0) || !!c.boosts);
-        const table = (tbl: string) => gd.classTable(petCls, tbl, level);
+        const table = (tbl: string) => gd.classTable(petClassKey, tbl, level);
         effectLines(
           pn,
           petTemplates(pn, pp, pctx),
           pp.type,
           pp.ap ?? 0,
           table,
-          petCls,
+          petClassKey,
           shown,
           { duration: c.dur ?? 0 },
           depth + 1,
@@ -1764,7 +1765,7 @@ export function powerInfo(
     power.type,
     power.ap ?? 0,
     ownTable,
-    runCls,
+    runClassKey,
     showBoth,
     null,
     0,

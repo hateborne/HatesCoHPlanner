@@ -21,8 +21,8 @@ const pickAt = (level: number) => gd.core.schedule.power.findIndex((lv) => lv >=
 const CHANNELGUN = 'Arachnos_Soldiers.Crab_Spider_Soldier.Channelgun';
 
 /** @return A new Arachnos build on its trunk sets; a Respec build when `respecTo` is given (0-based). */
-function arachnos(atName: string, respecTo?: number): Build {
-  const at = gd.archetypeByName.get(atName)!;
+function arachnos(classKey: string, respecTo?: number): Build {
+  const at = gd.archetypeByName.get(classKey)!;
   return newBuild({
     name: 'Arachnos',
     at: at.id,
@@ -79,8 +79,8 @@ describe('Arachnos branches (open at level 24)', () => {
   });
 
   it('start every build of those archetypes as a Respec, to 24 at least', () => {
-    const start = (atName: string, respecTo?: number) => {
-      const at = gd.archetypeByName.get(atName)!;
+    const start = (classKey: string, respecTo?: number) => {
+      const at = gd.archetypeByName.get(classKey)!;
       useStore.setState({ gd, steps, build: undefined, level: undefined, view: 'setup', confirm: null });
       useStore.getState().startBuild({
         name: 'x',

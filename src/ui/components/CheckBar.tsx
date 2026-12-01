@@ -31,7 +31,7 @@ interface CheckBarProps {
   fixable?: boolean;
   onRightClick?: () => void; // planner extra: right-click undoes (e.g. removes a slot placed at this level)
   onLongPress?: (pt: { x: number; y: number }) => void; // phones: press and hold (window px), in place of hovering
-  onHover?: (on: boolean, at?: DOMRect) => void; // at: the bar's outline (window px) when the pointer enters
+  onHover?: (on: boolean, anchor?: DOMRect) => void; // anchor: the bar's outline (window px) when the pointer enters
   title?: string;
   testId?: string; // data-testid for the browser tests (e2e/)
 }

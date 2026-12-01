@@ -101,13 +101,13 @@ export class FinderBase {
     this.enduranceDiscount = gd.attribByName.get('EnduranceDiscount') ?? 368;
     for (const e of this.totalsState.entries) {
       if (!this.totalsState.isOn(e)) continue;
-      const at = this.running.length;
+      const place = this.running.length;
       this.running.push(e);
-      this.place.set(e.key, at);
+      this.place.set(e.key, place);
       for (const id of new Set(workingPieces(gd, this.totalsState, e.slots))) {
         const list = this.holders.get(id);
-        if (list) list.push(at);
-        else this.holders.set(id, [at]);
+        if (list) list.push(place);
+        else this.holders.set(id, [place]);
       }
     }
     for (const e of this.totalsState.entries) {
@@ -130,11 +130,11 @@ export class FinderBase {
   state(e: BuildEntry, slots: Slot[]): EntryState {
     const lines: Vec = new Map();
     let strength: Map<number, number>;
-    const at = this.place.get(e.key);
-    if (at !== undefined) {
+    const place = this.place.get(e.key);
+    if (place !== undefined) {
       // a piece an earlier running power holds gives its own effects there, not here
       const earlier = workingPieces(this.gd, this.totalsState, slots).filter(
-        (id) => (this.holders.get(id)?.[0] ?? at) < at,
+        (id) => (this.holders.get(id)?.[0] ?? place) < place,
       );
       const run = runningLines(this.gd, this.at, this.totalsState, { power: e.power, slots }, earlier);
       addLines(lines, run.lines);
@@ -176,15 +176,15 @@ export class FinderBase {
     for (const [key, v] of to.lines) lines.set(key, v);
     for (const [key, v] of from.lines) lines.set(key, (lines.get(key) ?? 0) - v);
 
-    const at = this.place.get(e.key);
-    if (at !== undefined) {
+    const place = this.place.get(e.key);
+    if (place !== undefined) {
       const was = new Set(workingPieces(this.gd, this.totalsState, from.slots));
       const now = new Set(workingPieces(this.gd, this.totalsState, to.slots));
       for (const id of new Set([...was, ...now])) {
         if (was.has(id) === now.has(id)) continue;
         const held = this.holders.get(id) ?? [];
-        if (held.some((i) => i < at)) continue;
-        const next = held.find((i) => i > at);
+        if (held.some((i) => i < place)) continue;
+        const next = held.find((i) => i > place);
         if (next === undefined) continue;
         const other = this.running[next]!;
         const all = runningLines(this.gd, this.at, this.totalsState, other);

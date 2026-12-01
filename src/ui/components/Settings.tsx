@@ -427,10 +427,10 @@ function PhoneMenu({ skin }: { skin: Skin }) {
         y={y - 10}
         w={paneW}
         k={OA_SCALE}
-        origin={build.origin}
-        align={build.alignment}
+        originId={build.origin}
+        alignment={build.alignment}
         onOrigin={(id) => void changeOrigin(id)}
-        onAlign={(a) => setBuild({ ...build, alignment: a })}
+        onAlignment={(a) => setBuild({ ...build, alignment: a })}
       />,
     );
     y += ORIGIN_PANE_H * OA_SCALE - 10;

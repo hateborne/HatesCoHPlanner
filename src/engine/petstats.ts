@@ -89,7 +89,7 @@ export function petPowerOn(gd: GameData, build: Build, p: Power): boolean {
 export interface FieldPet {
   key: string; // its kind's key in the real pets file: pets with one key are the same pet
   name: string; // as the sources name it ("Enforcer")
-  cls: string; // the class its powers' tables are read from
+  classKey: string; // the class its powers' tables are read from
   count: number; // how many the build keeps out for sure
   powers: readonly Power[]; // its powers, the build's upgrades applied
   strength: Map<number, number>; // its summon's enhancement strength by attribute
@@ -218,8 +218,8 @@ function movesStat(gd: GameData, p: Power, attribMod: AttribMod): boolean {
 }
 
 /** @return A class's attribute tables: a pet class's from the real pets file, an archetype's, else none. */
-export function classTables(gd: GameData, file: HenchmenFile, cls: string): ClassTables {
-  const c = file.classes[cls];
+export function classTables(gd: GameData, file: HenchmenFile, classKey: string): ClassTables {
+  const c = file.classes[classKey];
   if (c?.max)
     return {
       base: c.base ?? {},
@@ -229,7 +229,7 @@ export function classTables(gd: GameData, file: HenchmenFile, cls: string): Clas
       strMax: c.strMax ?? {},
       resMax: c.resMax ?? {},
     };
-  return gd.archetypeByName.get(cls.toLowerCase()) ?? NO_TABLES;
+  return gd.archetypeByName.get(classKey.toLowerCase()) ?? NO_TABLES;
 }
 
 /**
@@ -256,7 +256,7 @@ export function petStats(input: PetStatsInput, pet: StatPet): Totals {
       isSource: own,
       villain: (n) => n.toLowerCase() === vd,
       prop: (n) =>
-        n === 'group' ? (pet.group ?? '') : n === 'combatlevel' ? level + 1 : isClass(n) ? pet.cls : undefined,
+        n === 'group' ? (pet.group ?? '') : n === 'combatlevel' ? level + 1 : isClass(n) ? pet.classKey : undefined,
     });
   const collective = (p: Power, attribMod: AttribMod) => !!file.collective?.[p.n]?.includes(placeOf(p, attribMod));
   // collective mods already counted, by power and place: a second caster adds nothing
@@ -289,7 +289,7 @@ export function petStats(input: PetStatsInput, pet: StatPet): Totals {
     const own = (attribMod: AttribMod) => {
       if (!affectsSelf(p, attribMod) && !OWNER_AND_PETS.has(attribMod.tg)) return;
       if (collective(p, attribMod)) firstCopy(p, attribMod);
-      take(attribMod, p, gd.classTable(pet.cls, attribMod.tbl, level), pet.strength, 1, p.dn);
+      take(attribMod, p, gd.classTable(pet.classKey, attribMod.tbl, level), pet.strength, 1, p.dn);
     };
     walkLanding(p.eff, self, /*main=*/ true, own);
     walkLanding(p.act, self, /*main=*/ true, own);
@@ -316,7 +316,7 @@ export function petStats(input: PetStatsInput, pet: StatPet): Totals {
           take(
             attribMod,
             p,
-            gd.classTable(f.cls, attribMod.tbl, level),
+            gd.classTable(f.classKey, attribMod.tbl, level),
             f.strength,
             copies,
             `${p.dn} (${f.name}${copies > 1 ? ` x${copies}` : ''})`,
@@ -353,7 +353,7 @@ export function petStats(input: PetStatsInput, pet: StatPet): Totals {
     book.add('enduse', 'End use', -cost, t.name);
   }
   return {
-    ...finishTotals(gd, classTables(gd, file, pet.cls), level, book),
+    ...finishTotals(gd, classTables(gd, file, pet.classKey), level, book),
     setGroups: [],
     bonusesOver5: 0,
     enduranceUsePerSecond: enduranceUse,

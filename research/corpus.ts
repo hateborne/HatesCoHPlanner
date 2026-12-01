@@ -83,7 +83,7 @@ export function htmlToText(html: string): string {
  */
 export function shareCodes(text: string): string[] {
   const heads = [...text.matchAll(/\|(MxDz|MBD);\d+;\d+;\d+;(HEX|BASE64);\|/g)].map((m) => m.index);
-  return heads.map((at, i) => text.slice(at, heads[i + 1] ?? text.length));
+  return heads.map((start, i) => text.slice(start, heads[i + 1] ?? text.length));
 }
 
 /** @return Every file under a folder (or the file itself), in name order. */

@@ -20,15 +20,15 @@ import { loadData, pid, sid } from './helpers/data.ts';
 
 const gd = loadData();
 const blasterAt = gd.archetypeByName.get('class_blaster')!;
-const originIndex = (name: string) => gd.core.origins.findIndex((o) => o.n === name);
+const originIndexOf = (name: string) => gd.core.origins.findIndex((o) => o.n === name);
 const DAMAGE = gd.attribByName.get('DamageType02')!; // fire damage strength
 const DEFENSE = gd.attribByName.get('DefenseType00')!;
 
-function blaster(origin = 'Magic'): Build {
+function blaster(originName = 'Magic'): Build {
   return newBuild({
     dataVersion: gd.core.manifest.dataVersion,
     at: blasterAt.id,
-    origin: gd.core.origins[originIndex(origin)]!.id,
+    origin: gd.core.origins[originIndexOf(originName)]!.id,
     alignment: 'Hero',
     primary: sid(gd, 'Blaster_Ranged.Fire_Blast'),
     secondary: sid(gd, 'Blaster_Support.Fire_Manipulation'),
@@ -41,19 +41,19 @@ describe('enhancement validity', () => {
   it('checks origin and type like power_IsValidBoost', () => {
     const so = gd.power(pid(gd, 'Boosts.Magic_Damage.Magic_Damage'));
     expect(enhKind(gd, so)).toBe('Origin');
-    expect(canSlot(gd, blaze, so, originIndex('Magic'))).toBe(true);
-    expect(canSlot(gd, blaze, so, originIndex('Science'))).toBe(false);
+    expect(canSlot(gd, blaze, so, originIndexOf('Magic'))).toBe(true);
+    expect(canSlot(gd, blaze, so, originIndexOf('Science'))).toBe(false);
     const to = gd.power(pid(gd, 'Boosts.Generic_Damage.Generic_Damage'));
-    expect(canSlot(gd, blaze, to, originIndex('Science'))).toBe(true);
+    expect(canSlot(gd, blaze, to, originIndexOf('Science'))).toBe(true);
     const defenseBuff = gd.power(pid(gd, 'Boosts.Generic_Defense_Buff.Generic_Defense_Buff'));
-    expect(canSlot(gd, blaze, defenseBuff, originIndex('Magic'))).toBe(false);
+    expect(canSlot(gd, blaze, defenseBuff, originIndexOf('Magic'))).toBe(false);
   });
   it('limits set IOs to their eligible powers', () => {
     const lotg = gd.power(pid(gd, 'Boosts.Crafted_Luck_of_the_Gambler_A.Crafted_Luck_of_the_Gambler_A'));
     const weave = gd.power(pid(gd, 'Pool.Fighting.Weave'));
     expect(enhKind(gd, lotg)).toBe('Set');
-    expect(canSlot(gd, weave, lotg, originIndex('Magic'))).toBe(true);
-    expect(canSlot(gd, blaze, lotg, originIndex('Magic'))).toBe(false);
+    expect(canSlot(gd, weave, lotg, originIndexOf('Magic'))).toBe(true);
+    expect(canSlot(gd, blaze, lotg, originIndexOf('Magic'))).toBe(false);
   });
 });
 

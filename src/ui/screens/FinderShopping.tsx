@@ -276,7 +276,7 @@ function NeedRow({ gd, row, phone, recipe }: { gd: GameData; row: ShopRow; phone
       : { color: '#fff', ...rarityStyle(set ? setRarity(set) : undefined) };
   const over =
     row.boost && !phone
-      ? { boost: row.boost.id, level: row.level !== undefined ? row.level - 1 : (row.at ?? null) }
+      ? { boost: row.boost.id, level: row.level !== undefined ? row.level - 1 : (row.slottedLevel ?? null) }
       : null;
   return (
     <div

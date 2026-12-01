@@ -25,10 +25,10 @@ const P = gd.core.schedule.power;
 const FT = 21; // ft/s per 1.0 of speed
 
 /** A new level-50 build of an archetype with the given primary and secondary. */
-function makeBuild(at: string, primary: string, secondary: string): Build {
+function makeBuild(classKey: string, primary: string, secondary: string): Build {
   return newBuild({
     dataVersion: gd.core.manifest.dataVersion,
-    at: gd.archetypeByName.get(at.toLowerCase())!.id,
+    at: gd.archetypeByName.get(classKey.toLowerCase())!.id,
     origin: gd.core.origins[0]!.id,
     alignment: 'Hero',
     primary: sid(gd, primary),
@@ -308,7 +308,7 @@ describe('what a slotted enhancement may be (boost.c power_IsValidBoost, boost_I
     const build = blaster();
     put(build, 3, 'Pool.Leaping.Combat_Jumping');
     const dbuff = gd.power(io('Crafted_Defense_Buff').boost);
-    const at = (endLevel: number) => {
+    const refusalAt = (endLevel: number) => {
       const r = new BuildRules(gd, { ...build, endLevel });
       return r.slotRefusal(
         r.entries().find((e) => e.key === 'pick:3')!,
@@ -317,8 +317,8 @@ describe('what a slotted enhancement may be (boost.c power_IsValidBoost, boost_I
       );
     };
     // made from level 10 (0-based 9), so it works from 0-based 6
-    expect(at(5)).toBe('Usable from level 7');
-    expect(at(6)).toBeNull();
+    expect(refusalAt(5)).toBe('Usable from level 7');
+    expect(refusalAt(6)).toBeNull();
   });
 
   it("refuses the developers' Omni Talisman (accesslevel char> 9 >=)", () => {
@@ -372,13 +372,13 @@ describe('rules pinned from the data', () => {
   });
 
   it('keeps the archetype limits at 50', () => {
-    const at = (n: string) => gd.archetypeByName.get(n)!;
-    expect(GameData.attribAt(at('class_blaster').maxMax, 'HitPoints', 49)).toBeCloseTo(1847.3, 1);
-    expect(GameData.attribAt(at('class_blaster').resMax, 'DamageType00', 49)).toBeCloseTo(0.75, 6);
-    expect(GameData.attribAt(at('class_tanker').resMax, 'DamageType00', 49)).toBeCloseTo(0.9, 6);
-    expect(GameData.attribAt(at('class_brute').resMax, 'DamageType00', 49)).toBeCloseTo(0.9, 6);
-    expect(GameData.attribAt(at('class_scrapper').max, 'Regeneration', 49)).toBeCloseTo(7.5, 6);
-    expect(GameData.attribAt(at('class_blaster').maxMax, 'SpeedRunning', 49)).toBeCloseTo(8.398, 6);
+    const atNamed = (n: string) => gd.archetypeByName.get(n)!;
+    expect(GameData.attribAt(atNamed('class_blaster').maxMax, 'HitPoints', 49)).toBeCloseTo(1847.3, 1);
+    expect(GameData.attribAt(atNamed('class_blaster').resMax, 'DamageType00', 49)).toBeCloseTo(0.75, 6);
+    expect(GameData.attribAt(atNamed('class_tanker').resMax, 'DamageType00', 49)).toBeCloseTo(0.9, 6);
+    expect(GameData.attribAt(atNamed('class_brute').resMax, 'DamageType00', 49)).toBeCloseTo(0.9, 6);
+    expect(GameData.attribAt(atNamed('class_scrapper').max, 'Regeneration', 49)).toBeCloseTo(7.5, 6);
+    expect(GameData.attribAt(atNamed('class_blaster').maxMax, 'SpeedRunning', 49)).toBeCloseTo(8.398, 6);
   });
 
   it("charges a toggle's endurance per second, less its End Reduction", () => {

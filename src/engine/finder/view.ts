@@ -68,11 +68,11 @@ const SECTIONS = ['Offense', 'Defense', 'Resistance', 'Health and endurance', 'S
  *
  * @param gd Game data (type names).
  * @param stats The build statistics.
- * @param atName The archetype's internal name.
+ * @param classKey The archetype's internal name.
  * @return The sections that have a stat, in the form's order.
  */
-export function bonusChoices(gd: GameData, stats: FinderStats, atName: string): StatSection[] {
-  const group = groupFor(stats, atName);
+export function bonusChoices(gd: GameData, stats: FinderStats, classKey: string): StatSection[] {
+  const group = groupFor(stats, classKey);
   const all = stats.groups['all']?.stats ?? {};
   const keys = [...new Set([...Object.keys(all), ...Object.keys(group.stats)])]
     .filter((k) => (group.stats[k]?.unit || all[k]?.unit || 0) > 0)
@@ -218,10 +218,10 @@ const SORT_STEPS: FinderSort[] = [
  * @return The next one.
  */
 export function nextSort(sort: FinderSort): FinderSort {
-  const at = SORT_STEPS.findIndex(
+  const index = SORT_STEPS.findIndex(
     (s) => s.by === sort.by && (s.by === 'default' || (sort.by !== 'default' && s.descending === sort.descending)),
   );
-  return SORT_STEPS[(at + 1) % SORT_STEPS.length]!;
+  return SORT_STEPS[(index + 1) % SORT_STEPS.length]!;
 }
 
 /**

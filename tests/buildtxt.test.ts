@@ -74,8 +74,8 @@ describe('build.txt (/build_save)', () => {
     expect(t).toMatchObject({
       name: 'Example Guy',
       level: 12,
-      origin: 'Science',
-      archetype: 'Class_Blaster',
+      originName: 'Science',
+      classKey: 'Class_Blaster',
       skipped: [],
     });
     expect(t.powers.map((p) => p.name)).toContain('Pool.Leaping.Double_Jump');

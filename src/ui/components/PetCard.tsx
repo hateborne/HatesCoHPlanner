@@ -69,7 +69,7 @@ export function usePetCards(
 }
 
 /** Which pet's pane is open: its row's key (PetEntry.key), or null, and where its row is (stage px). */
-export const usePetPane = create<{ key: string | null; at?: StageRect }>(() => ({ key: null }));
+export const usePetPane = create<{ key: string | null; anchor?: StageRect }>(() => ({ key: null }));
 
 /** Close the pet pane. */
 const closePane = () => usePetPane.setState({ key: null });
@@ -110,7 +110,8 @@ export function PetRow({ entry }: { entry: PetEntry }) {
   const row = useRef<HTMLDivElement>(null);
   // the pane pops out of the row: where the row is goes with it (a click on the open pet's row lands
   // on the pane's backdrop, which closes it)
-  const open = () => usePetPane.setState({ key: entry.key, at: toStage(row.current?.getBoundingClientRect(), stage) });
+  const open = () =>
+    usePetPane.setState({ key: entry.key, anchor: toStage(row.current?.getBoundingClientRect(), stage) });
   return (
     <div
       ref={row}
@@ -191,7 +192,7 @@ function PetPane({
   const at = gd.archetype(build.at);
   const phone = stage.phone;
   // a phone keeps a strip above and below the pane, where a tap closes it
-  const row = usePetPane((s) => s.at);
+  const row = usePetPane((s) => s.anchor);
   const box = phone
     ? { x: 8, y: 64, w: stage.w - 16, h: stage.h - 150 }
     : placePopOut(row, stage, PANE_W, PANE_H, PANE_TOP);
@@ -291,11 +292,11 @@ function keepFocusIn(e: React.KeyboardEvent, box: HTMLElement | null): void {
   }
   const first = parts[0]!;
   const last = parts[parts.length - 1]!;
-  const at = document.activeElement;
-  if (e.shiftKey && (at === first || at === box)) {
+  const focused = document.activeElement;
+  if (e.shiftKey && (focused === first || focused === box)) {
     e.preventDefault();
     last.focus();
-  } else if (!e.shiftKey && at === last) {
+  } else if (!e.shiftKey && focused === last) {
     e.preventDefault();
     first.focus();
   }
@@ -308,18 +309,18 @@ function keepFocusIn(e: React.KeyboardEvent, box: HTMLElement | null): void {
 function PowerName({ card, power, children }: { card: PetCard; power: Power; children: ReactNode }) {
   const stage = useStage();
   /** Show the card at a window point (the pointer, or the name's own corner for keyboard focus). */
-  const showAt = (cx: number, cy: number, at: DOMRect) => {
+  const showAt = (cx: number, cy: number, anchor: DOMRect) => {
     const wrap = document.querySelector('.stage')?.parentElement;
     const r = wrap?.getBoundingClientRect();
     const x = r && r.width ? ((cx - r.left) / r.width) * stage.w : 0;
     const y = r && r.height ? ((cy - r.top) / r.height) * stage.h : 0;
-    useHover.setState({ petPower: { card, power, x, y, at } });
+    useHover.setState({ petPower: { card, power, x, y, anchor } });
   };
   const show = (e: React.MouseEvent<HTMLElement>) =>
     showAt(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect());
   const focus = (e: React.FocusEvent<HTMLElement>) => {
-    const at = e.currentTarget.getBoundingClientRect();
-    showAt(at.left, at.bottom, at);
+    const anchor = e.currentTarget.getBoundingClientRect();
+    showAt(anchor.left, anchor.bottom, anchor);
   };
   const hide = () => useHover.setState((h) => (h.petPower?.power === power ? { petPower: null } : h));
   // a name that goes (the section closed, the build changed) takes its card with it
@@ -536,7 +537,7 @@ function PetPowerTipLayer({ gd, at, skin }: { gd: GameData; at: Archetype; skin:
       w={W}
       gap={34}
       left={30}
-      avoid={tip.at}
+      avoid={tip.anchor}
       render={(b, ref) => (
         <div
           ref={ref}

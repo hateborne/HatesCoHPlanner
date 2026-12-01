@@ -355,9 +355,9 @@ function infoChanges(recorded: InfoDigests, now: InfoDigests): string[] {
   // every digest of a set, by its power's full name under its archetype
   const names = (digests: InfoDigests) =>
     new Map(
-      Object.entries(digests).flatMap(([archetype, powersets]) =>
+      Object.entries(digests).flatMap(([classKey, powersets]) =>
         Object.entries(powersets).flatMap(([powerset, powers]) =>
-          Object.entries(powers).map(([power, value]) => [`${archetype}/${powerset}.${power}`, value] as const),
+          Object.entries(powers).map(([power, value]) => [`${classKey}/${powerset}.${power}`, value] as const),
         ),
       ),
     );

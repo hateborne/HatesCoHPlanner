@@ -461,7 +461,7 @@ function OverviewTips({
         />
       ) : null}
       {tip && tipLevel === 'basic' ? (
-        <DescriptionTooltip skin={skin} power={tip.entry.power} x={tip.x} y={tip.y} avoid={tip.at} hint={hint} />
+        <DescriptionTooltip skin={skin} power={tip.entry.power} x={tip.x} y={tip.y} avoid={tip.anchor} hint={hint} />
       ) : null}
       {tip && tipLevel === 'advanced' ? (
         <SlotTip
@@ -470,7 +470,7 @@ function OverviewTips({
           power={tip.entry.power}
           x={tip.x}
           y={tip.y}
-          avoid={tip.at}
+          avoid={tip.anchor}
           advanced={<AdvancedInfo gd={gd} at={gd.archetype(build.at)} entry={tip.entry} level={end} rules={rules} />}
         />
       ) : null}
@@ -608,11 +608,15 @@ export function Overview({ skin }: { skin: Skin }) {
     return [...by.values()];
   };
 
-  const hoverOn = (e: BuildEntry, on: boolean, at?: DOMRect) => {
+  const hoverOn = (e: BuildEntry, on: boolean, anchor?: DOMRect) => {
     if (phone) return;
     useHover.setState((h) => ({
       blink: e.source !== 'pick' ? h.blink : on ? e.level : h.blink === e.level ? null : h.blink,
-      tip: on ? { entry: e, x: mouse.current.x, y: mouse.current.y, at } : h.tip?.entry.key === e.key ? null : h.tip,
+      tip: on
+        ? { entry: e, x: mouse.current.x, y: mouse.current.y, anchor }
+        : h.tip?.entry.key === e.key
+          ? null
+          : h.tip,
     }));
   };
 
@@ -752,7 +756,7 @@ export function Overview({ skin }: { skin: Skin }) {
             // a pick flagged in red still opens on a click, so the rule it breaks can be fixed
             fixable
             onLongPress={longBar}
-            onHover={(h, at) => hoverOn(e, h, at)}
+            onHover={(h, anchor) => hoverOn(e, h, anchor)}
           />,
         );
         if (lockFlash?.key === e.key)
@@ -1045,7 +1049,7 @@ export function Overview({ skin }: { skin: Skin }) {
       const bare = icons.some((n) => n);
       const face = bare ? (
         icons.map((n, j) => {
-          const at: CSSProperties = {
+          const iconPlace: CSSProperties = {
             position: 'absolute',
             left: (j ? inner - one : 0) - 2,
             top: (j ? inner - one : 0) - 2,
@@ -1055,9 +1059,12 @@ export function Overview({ skin }: { skin: Skin }) {
             zIndex: 1 - j,
           };
           return n ? (
-            <img key={j} src={icon('powers', n)} alt="" draggable={false} style={at} />
+            <img key={j} src={icon('powers', n)} alt="" draggable={false} style={iconPlace} />
           ) : (
-            <div key={j} style={{ ...at, boxSizing: 'border-box', border: '1px solid #f33', background: '#300' }} />
+            <div
+              key={j}
+              style={{ ...iconPlace, boxSizing: 'border-box', border: '1px solid #f33', background: '#300' }}
+            />
           );
         })
       ) : (
@@ -1156,10 +1163,10 @@ export function Overview({ skin }: { skin: Skin }) {
                   x={0}
                   y={0}
                   w={PW}
-                  origin={build.origin}
-                  align={build.alignment}
+                  originId={build.origin}
+                  alignment={build.alignment}
                   onOrigin={(id) => void changeOrigin(id)}
-                  onAlign={(a) => setBuild({ ...build, alignment: a })}
+                  onAlignment={(a) => setBuild({ ...build, alignment: a })}
                 />
               </div>
             </div>

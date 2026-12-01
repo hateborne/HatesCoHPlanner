@@ -450,10 +450,10 @@ export const useFinder = create<FinderStore>((set, get) => {
           continue;
         }
         // past the list as shown: a kept swap's piece
-        let at = i - shown.length;
+        let offset = i - shown.length;
         for (const p of pending) {
-          if (at >= 0 && at < p.items.length) marks[p.id]![at] = owned;
-          at -= p.items.length;
+          if (offset >= 0 && offset < p.items.length) marks[p.id]![offset] = owned;
+          offset -= p.items.length;
         }
       }
       set({ shopOwned: marks });

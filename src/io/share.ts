@@ -79,7 +79,7 @@ function readSlots(r: ByteReader): Slot[] {
 }
 
 // v1 alignment codes, kept from before Vigilante / Rogue / Loyalist / Resistance were folded in
-const SHARE_ALIGN = ['Hero', 'Vigilante', 'Villain', 'Rogue', 'Praetorian', 'Resistance'];
+const SHARE_ALIGNMENTS = ['Hero', 'Vigilante', 'Villain', 'Rogue', 'Praetorian', 'Resistance'];
 
 const onCode = (on: boolean | undefined) => (on === undefined ? 0 : on ? 1 : 2);
 const onValue = (c: number) => (c === 0 ? undefined : c === 1);
@@ -90,7 +90,7 @@ export async function encodeShare(build: Build): Promise<string> {
   w.u8(VERSION);
   w.varint(build.at);
   w.varint(build.origin);
-  w.varint(Math.max(0, SHARE_ALIGN.indexOf(build.alignment)));
+  w.varint(Math.max(0, SHARE_ALIGNMENTS.indexOf(build.alignment)));
   w.varint(build.primary);
   w.varint(build.secondary);
   w.netString(build.name);
@@ -155,9 +155,9 @@ async function readShare(payload: string): Promise<Build> {
       'the share link was made by a newer version of the planner',
       'Reload the page to get the newest version, then try again.',
     );
-  const at = r.varint();
-  const origin = r.varint();
-  const alignment = toAlignment(SHARE_ALIGN[r.varint()]);
+  const atId = r.varint();
+  const originId = r.varint();
+  const alignment = toAlignment(SHARE_ALIGNMENTS[r.varint()]);
   const primary = r.varint();
   const secondary = r.varint();
   const name = r.netString();
@@ -198,8 +198,8 @@ async function readShare(payload: string): Promise<Build> {
     v: 1,
     dataVersion,
     name,
-    at,
-    origin,
+    at: atId,
+    origin: originId,
     alignment,
     primary,
     secondary,

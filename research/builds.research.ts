@@ -40,9 +40,9 @@ describe('build research', () => {
     const { items, skips } = readCorpus(corpusPaths(setting));
 
     const offers = new Map<number, Offer>();
-    const offerOf = (at: number): Offer => {
-      let o = offers.get(at);
-      if (!o) offers.set(at, (o = offerFor(gd, gd.archetype(at))));
+    const offerOf = (atId: number): Offer => {
+      let o = offers.get(atId);
+      if (!o) offers.set(atId, (o = offerFor(gd, gd.archetype(atId))));
       return o;
     };
 
@@ -131,14 +131,14 @@ describe('build research', () => {
     }
     if (!facts.length) throw new Error('no builds could be counted: check what HCP_BUILD_CORPUS names');
 
-    const atName = (id: number) => gd.archetype(id).n;
+    const classKeyOf = (id: number) => gd.archetype(id).n;
     const groups: FinderStats['groups'] = { all: summarize(facts, offerOf) };
     const needs: FinderStats['needs'] = {};
     const protection = (key: string) => key.startsWith('mezprot.');
     const keepNeeds = (name: string, n: Record<string, FinderNeed>) => {
       if (Object.keys(n).length) needs[name] = n;
     };
-    for (const [name, list] of groupBy(facts, (f) => [atName(f.at)])) {
+    for (const [name, list] of groupBy(facts, (f) => [classKeyOf(f.atId)])) {
       groups[name] = summarize(list, offerOf);
       if (list.length >= MIN_GROUP) keepNeeds(name, needsOf(list, protection));
     }
@@ -152,7 +152,7 @@ describe('build research', () => {
       minGroup: MIN_GROUP,
       groups,
       needs,
-      sets: setUsage(facts, (id) => gd.boostSetById.get(id)!.n, atName),
+      sets: setUsage(facts, (id) => gd.boostSetById.get(id)!.n, classKeyOf),
       pieces: pieceUsage(facts, (id) => gd.power(id).n),
     };
 

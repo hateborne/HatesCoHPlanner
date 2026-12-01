@@ -160,8 +160,8 @@ async function redraw(page: Page): Promise<void> {
   if (!size) return;
   // each scrolled element's place among the page's elements, and how far it was scrolled each way
   const scrolled = await page.evaluate(() =>
-    [...document.querySelectorAll('*')].flatMap((element, at) =>
-      element.scrollTop > 0 || element.scrollLeft > 0 ? [[at, element.scrollLeft, element.scrollTop]] : [],
+    [...document.querySelectorAll('*')].flatMap((element, index) =>
+      element.scrollTop > 0 || element.scrollLeft > 0 ? [[index, element.scrollLeft, element.scrollTop]] : [],
     ),
   );
   await page.setViewportSize({ width: size.width + REDRAW_PX, height: size.height + REDRAW_PX });
@@ -171,8 +171,8 @@ async function redraw(page: Page): Promise<void> {
   if (!scrolled.length) return;
   await page.evaluate((places) => {
     const all = document.querySelectorAll('*');
-    for (const [at, left, top] of places) {
-      const element = all[at!];
+    for (const [index, left, top] of places) {
+      const element = all[index!];
       if (!element) continue;
       element.scrollLeft = left!;
       element.scrollTop = top!;

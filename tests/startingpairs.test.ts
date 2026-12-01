@@ -25,13 +25,13 @@ import { loadData, pid, sid } from './helpers/data.ts';
 
 // a published version's data never changes, so its pairs stay as listed here
 const gd = loadData('i28p4');
-const arch = (name: string) => gd.archetypeByName.get(name.toLowerCase())!;
+const atNamed = (name: string) => gd.archetypeByName.get(name.toLowerCase())!;
 const set = (name: string) => gd.powerset(sid(gd, name));
 
 // every pair Homecoming forbids: Shield Defense with the bladed and spiked melee sets
-const SHIELD_PAIRS: { at: string; shield: string; melee: string[]; meleeIsPrimary: boolean }[] = [
+const SHIELD_PAIRS: { classKey: string; shield: string; melee: string[]; meleeIsPrimary: boolean }[] = [
   {
-    at: 'Class_Tanker',
+    classKey: 'Class_Tanker',
     shield: 'Tanker_Defense.Shield_Defense',
     melee: ['Claws', 'Dual_Blades', 'Katana', 'Spines', 'Staff_Fighting', 'Titan_Weapons'].map(
       (n) => `Tanker_Melee.${n}`,
@@ -39,7 +39,7 @@ const SHIELD_PAIRS: { at: string; shield: string; melee: string[]; meleeIsPrimar
     meleeIsPrimary: false,
   },
   {
-    at: 'Class_Brute',
+    classKey: 'Class_Brute',
     shield: 'Brute_Defense.Shield_Defense',
     melee: ['Claws', 'Dual_Blades', 'Katana', 'Spines', 'Staff_Fighting', 'Titan_Weapons'].map(
       (n) => `Brute_Melee.${n}`,
@@ -47,7 +47,7 @@ const SHIELD_PAIRS: { at: string; shield: string; melee: string[]; meleeIsPrimar
     meleeIsPrimary: true,
   },
   {
-    at: 'Class_Scrapper',
+    classKey: 'Class_Scrapper',
     shield: 'Scrapper_Defense.Shield_Defense',
     melee: ['Claws', 'Dual_Blades', 'Katana', 'Quills', 'Staff_Fighting', 'Titan_Weapons'].map(
       (n) => `Scrapper_Melee.${n}`,
@@ -55,7 +55,7 @@ const SHIELD_PAIRS: { at: string; shield: string; melee: string[]; meleeIsPrimar
     meleeIsPrimary: true,
   },
   {
-    at: 'Class_Stalker',
+    classKey: 'Class_Stalker',
     shield: 'Stalker_Defense.Shield_Defense',
     melee: ['Claws', 'Dual_Blades', 'Ninja_Sword', 'Spines', 'Staff_Fighting'].map((n) => `Stalker_Melee.${n}`),
     meleeIsPrimary: true,
@@ -109,15 +109,19 @@ const OTHER_PAIRS: Record<string, string[]> = {
 };
 
 describe('setsGoTogether', () => {
-  it.each(SHIELD_PAIRS.map((g) => [g.at, g] as const))(
+  it.each(SHIELD_PAIRS.map((g) => [g.classKey, g] as const))(
     "%s: Shield Defense can't go with the bladed and spiked melee sets",
     (_, g) => {
       for (const melee of g.melee) {
         const [pri, sec] = ordered(g, melee);
-        expect(setsGoTogether(gd, arch(g.at), set(pri), set(sec)), `${pri} + ${sec}`).toBe(false);
+        expect(setsGoTogether(gd, atNamed(g.classKey), set(pri), set(sec)), `${pri} + ${sec}`).toBe(false);
         // both ways: the creator greys either set once the other is chosen
-        expect(setFitsWith(gd, arch(g.at), set(melee), set(g.shield)), `${melee} with ${g.shield}`).toBe(false);
-        expect(setFitsWith(gd, arch(g.at), set(g.shield), set(melee)), `${g.shield} with ${melee}`).toBe(false);
+        expect(setFitsWith(gd, atNamed(g.classKey), set(melee), set(g.shield)), `${melee} with ${g.shield}`).toBe(
+          false,
+        );
+        expect(setFitsWith(gd, atNamed(g.classKey), set(g.shield), set(melee)), `${g.shield} with ${melee}`).toBe(
+          false,
+        );
       }
     },
   );
@@ -127,10 +131,10 @@ describe('setsGoTogether', () => {
     ['Class_Brute', 'Brute_Melee.Super_Strength', 'Brute_Defense.Shield_Defense'],
     ['Class_Scrapper', 'Scrapper_Melee.Broad_Sword', 'Scrapper_Defense.Shield_Defense'],
     ['Class_Stalker', 'Stalker_Melee.Broad_Sword', 'Stalker_Defense.Shield_Defense'],
-  ])('%s: %s goes with %s', (at, pri, sec) => {
-    expect(setsGoTogether(gd, arch(at), set(pri), set(sec))).toBe(true);
-    expect(setFitsWith(gd, arch(at), set(pri), set(sec))).toBe(true);
-    expect(setFitsWith(gd, arch(at), set(sec), set(pri))).toBe(true);
+  ])('%s: %s goes with %s', (classKey, pri, sec) => {
+    expect(setsGoTogether(gd, atNamed(classKey), set(pri), set(sec))).toBe(true);
+    expect(setFitsWith(gd, atNamed(classKey), set(pri), set(sec))).toBe(true);
+    expect(setFitsWith(gd, atNamed(classKey), set(sec), set(pri))).toBe(true);
   });
 
   it.each(Object.keys(OTHER_PAIRS))('%s: forbids no other pair New Build offers', (v) => {
@@ -174,12 +178,12 @@ describe('setsGoTogether', () => {
 });
 
 describe("New Build's greyed sets (startingLocks)", () => {
-  const at = arch('Class_Tanker');
+  const at = atNamed('Class_Tanker');
   const pris = startingSets(gd, at.cats.pri, at);
   const secs = startingSets(gd, at.cats.sec, at);
   const shield = set('Tanker_Defense.Shield_Defense');
   const blades = set('Tanker_Melee.Dual_Blades');
-  const tanker = SHIELD_PAIRS.find((g) => g.at === 'Class_Tanker')!;
+  const tanker = SHIELD_PAIRS.find((g) => g.classKey === 'Class_Tanker')!;
   const names = (locks: Map<number, string>) => [...locks.keys()].map((id) => gd.powerset(id).n).sort();
 
   it('greys nothing until a set is chosen', () => {
@@ -226,18 +230,18 @@ describe("New Build's greyed sets (startingLocks)", () => {
 });
 
 describe('New Build reads requirements as the level-up screens do', () => {
-  const at = arch('Class_Tanker');
+  const at = atNamed('Class_Tanker');
   const shield = set('Tanker_Defense.Shield_Defense');
   const ss = set('Tanker_Melee.Super_Strength');
-  const origin = (n: string) => gd.core.origins.find((o) => o.n === n)!.id;
+  const originIdOf = (n: string) => gd.core.origins.find((o) => o.n === n)!.id;
   /** @return Whether the level-up wizard's first pick could take a power of `sec` (BuildRules.newSetBlock). */
-  const wizard = (sec: Powerset, o: number) =>
+  const wizard = (sec: Powerset, originId: number) =>
     new BuildRules(
       gd,
       newBuild({
         dataVersion: 'i28p4',
         at: at.id,
-        origin: o,
+        origin: originId,
         alignment: 'Hero',
         primary: shield.id,
         secondary: sec.id,
@@ -250,33 +254,38 @@ describe('New Build reads requirements as the level-up screens do', () => {
     ['another archetype', ['$archtype', '@Class_Blaster', '=='], 'Science', false],
     ['the origin chosen', ['$origin', '@Magic', '=='], 'Magic', true],
     ['another origin', ['$origin', '@Magic', '=='], 'Science', false],
-  ] as const)('a SetBuyRequires on %s', (_, sbr, o, want) => {
+  ] as const)('a SetBuyRequires on %s', (_, sbr, originName, want) => {
     const gated: Powerset = { ...ss, sbr: [...sbr] };
-    expect(setFitsWith(gd, at, gated, shield, { origin: origin(o), alignment: 'Hero' })).toBe(want);
-    expect(wizard(gated, origin(o))).toBe(want);
+    expect(setFitsWith(gd, at, gated, shield, { origin: originIdOf(originName), alignment: 'Hero' })).toBe(want);
+    expect(wizard(gated, originIdOf(originName))).toBe(want);
   });
 });
 
 describe('pairProblem', () => {
   it('names the set New Build greys: the secondary when it clashes with the primary', () => {
     expect(
-      pairProblem(gd, arch('Class_Tanker'), set('Tanker_Defense.Shield_Defense'), set('Tanker_Melee.Dual_Blades')),
+      pairProblem(gd, atNamed('Class_Tanker'), set('Tanker_Defense.Shield_Defense'), set('Tanker_Melee.Dual_Blades')),
     ).toBe("Dual Blades can't be taken with Shield Defense");
-    expect(pairProblem(gd, arch('Class_Brute'), set('Brute_Melee.Claws'), set('Brute_Defense.Shield_Defense'))).toBe(
+    expect(pairProblem(gd, atNamed('Class_Brute'), set('Brute_Melee.Claws'), set('Brute_Defense.Shield_Defense'))).toBe(
       "Shield Defense can't be taken with Claws",
     );
   });
 
   it('says nothing for a pair that goes together', () => {
     expect(
-      pairProblem(gd, arch('Class_Tanker'), set('Tanker_Defense.Shield_Defense'), set('Tanker_Melee.Super_Strength')),
+      pairProblem(
+        gd,
+        atNamed('Class_Tanker'),
+        set('Tanker_Defense.Shield_Defense'),
+        set('Tanker_Melee.Super_Strength'),
+      ),
     ).toBeNull();
   });
 
   it("blames no set for one that can't start a build on its own (a staff-only set)", () => {
     // every Homecoming set can start a build on its own: Super Strength made staff-only, as a server
     // may hide a set through its powers' BuyRequires
-    const at = arch('Class_Tanker');
+    const at = atNamed('Class_Tanker');
     const shield = set('Tanker_Defense.Shield_Defense');
     const staff: Powerset = { ...set('Tanker_Melee.Super_Strength'), sbr: ['accesslevel', 'char>', '0', '>'] };
     expect(setFitsWith(gd, at, staff)).toBe(false);
@@ -374,7 +383,7 @@ describe('the warning such a build opens with (warnInvalidPair)', () => {
   );
 
   const fits = () => {
-    const at = arch('Class_Tanker');
+    const at = atNamed('Class_Tanker');
     return newBuild({
       dataVersion: 'i28p4',
       at: at.id,
@@ -433,7 +442,7 @@ describe('a build that already holds a forbidden pair', () => {
     expect(fixes).toEqual(['unfinished build: stopped at level 1']);
     expect(build).toEqual({ ...raw, endLevel: 0 });
     expect(build!.name).toBe('Shield and blades');
-    expect(build!.at).toBe(arch('Class_Tanker').id);
+    expect(build!.at).toBe(atNamed('Class_Tanker').id);
     expect(build!.primary).toBe(sid(gd, 'Tanker_Defense.Shield_Defense'));
     expect(build!.secondary).toBe(sid(gd, 'Tanker_Melee.Dual_Blades'));
     expect(build!.picks[0]?.power).toBe(pid(gd, 'Tanker_Defense.Shield_Defense.Active_Defense'));

@@ -87,7 +87,7 @@ export function PickTip({ gd, skin, rules, pick }: { gd: GameData; skin: Skin; r
       power={power}
       x={mouse.current.x}
       y={mouse.current.y}
-      avoid={description?.at}
+      avoid={description?.anchor}
       advanced={<AdvancedInfo gd={gd} at={rules.at} entry={entry} level={level} rules={rules} />}
     />
   );

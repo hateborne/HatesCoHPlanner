@@ -164,12 +164,12 @@ export function buildDiff(
     } else if (!derived) {
       r.rawBefore = pastCap(l0);
       r.rawAfter = pastCap(l1);
-      const at = (l: StatLine | undefined) =>
+      const isAtCap = (l: StatLine | undefined) =>
         key.startsWith('def.')
           ? (l?.value ?? 0) >= DEFENSE_SOFT_CAP - EPSILON
           : !!l && l.cap !== undefined && l.value >= l.cap - EPSILON;
-      r.atCap = at(l1);
-      r.wasAtCap = at(l0);
+      r.atCap = isAtCap(l1);
+      r.wasAtCap = isAtCap(l0);
       if (key.startsWith('def.')) r.softCap = true;
     }
     if (dealt && key.startsWith('dmg.') && damageKind(gd, key) === 'dmg' && !dealt.has(Number(key.slice(4))))

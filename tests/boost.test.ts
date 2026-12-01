@@ -17,10 +17,10 @@ const SMASHING = 0;
 const FIRE = 8;
 
 /** A new level-50 build of an archetype and its two sets. */
-function makeBuild(serverGd: GameData, at: string, primary: string, secondary: string): Build {
+function makeBuild(serverGd: GameData, classKey: string, primary: string, secondary: string): Build {
   return newBuild({
     dataVersion: serverGd.core.manifest.dataVersion,
-    at: serverGd.archetypeByName.get(at.toLowerCase())!.id,
+    at: serverGd.archetypeByName.get(classKey.toLowerCase())!.id,
     origin: serverGd.core.origins[0]!.id,
     alignment: 'Hero',
     primary: sid(serverGd, primary),

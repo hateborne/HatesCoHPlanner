@@ -31,20 +31,20 @@ function sample(name: string, power = 'Blaster_Ranged.Fire_Blast.Flares'): Build
 
 describe('returning / markUsed', () => {
   const now = 1_800_000_000_000;
-  const at = (t: number | string) => () => memory({ [LAST_USED_KEY]: String(t) });
+  const lastUsedAt = (t: number | string) => () => memory({ [LAST_USED_KEY]: String(t) });
 
   it('counts 4 hours or more without a use as a return', () => {
-    expect(returning(now, at(now - RETURN_AFTER + 1))).toBe(false);
-    expect(returning(now, at(now - 60_000))).toBe(false);
-    expect(returning(now, at(now - RETURN_AFTER))).toBe(true);
-    expect(returning(now, at(now - 7 * 60 * 60 * 1000))).toBe(true);
+    expect(returning(now, lastUsedAt(now - RETURN_AFTER + 1))).toBe(false);
+    expect(returning(now, lastUsedAt(now - 60_000))).toBe(false);
+    expect(returning(now, lastUsedAt(now - RETURN_AFTER))).toBe(true);
+    expect(returning(now, lastUsedAt(now - 7 * 60 * 60 * 1000))).toBe(true);
   });
 
   it('never counts an unknown, damaged or future time, or blocked storage, as a return', () => {
     // every player on the day this shipped has no time on record: their builds open as before
     expect(returning(now, () => memory())).toBe(false);
     for (const bad of ['', 'soon', '1e12', '-5', String(now + 10 * 60_000)])
-      expect(returning(now, at(bad)), bad).toBe(false);
+      expect(returning(now, lastUsedAt(bad)), bad).toBe(false);
     // blocked localStorage (sessionStorage may still hold the tab's build): no prompt on every reload
     expect(
       returning(now, () => {

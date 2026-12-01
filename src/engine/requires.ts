@@ -341,12 +341,12 @@ const INFO_BINARY_FIRST = new Set(['%', '*', '+', '-', '/', '>', '?']);
  * 7. A pop from an empty stack reads 0; the answer is the bottom of the stack.
  *
  * @param tokens One group's requirement tokens.
- * @param cls The caster's class (Class_Stalker; the pet's for a pet's power).
+ * @param classKey The caster's class (Class_Stalker; the pet's for a pet's power).
  * @param owner The creator's class for a pet's power, else null.
  * @param pvp Whether PvP effects are shown (the planner shows PvE).
  * @return Whether the client counts the requirement as met.
  */
-export function infoRequires(tokens: readonly string[], cls: string, owner: string | null, pvp = false): boolean {
+export function infoRequires(tokens: readonly string[], classKey: string, owner: string | null, pvp = false): boolean {
   const stack: number[] = [];
   const pop = (): number => (stack.length ? stack.pop()! : 0);
   const is = (a: string | undefined, b: string | null): boolean =>
@@ -356,7 +356,7 @@ export function infoRequires(tokens: readonly string[], cls: string, owner: stri
     const lt = t.toLowerCase();
     if (lt === 'arch') {
       const who = tokens[i + 1]?.toLowerCase();
-      if (who === 'source>') stack.push(is(tokens[i + 2], cls) ? 1 : 0);
+      if (who === 'source>') stack.push(is(tokens[i + 2], classKey) ? 1 : 0);
       else if (who === 'source.owner>' || who === 'source.creator>') stack.push(is(tokens[i + 2], owner) ? 1 : 0);
       else stack.push(1);
       stack.push(1);

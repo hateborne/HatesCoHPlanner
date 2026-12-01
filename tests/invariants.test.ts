@@ -79,8 +79,8 @@ describe.each(SERVERS.map((s) => [s.label, s] as const))('published game version
     for (const p of powers) check('power', p.n, p.id);
     for (const s of JSON.parse(read(v.id, 'powersets.json')) as Powerset[]) check('powerset', s.n, s.id);
     for (const s of boosts.sets) check('boostset', s.n, s.id);
-    for (const a of core.archetypes) check('archetype', a.n, a.id);
-    for (const o of core.origins) check('origin', o.n, o.id);
+    for (const at of core.archetypes) check('archetype', at.n, at.id);
+    for (const originData of core.origins) check('origin', originData.n, originData.id);
     expect(wrong.slice(0, 10)).toEqual([]);
   });
 
@@ -99,7 +99,7 @@ describe('share links made today', () => {
     expect(fixes).toEqual([]);
     expect(build).not.toBeNull();
     const checked = build!;
-    expect(gd.archetype(checked.at).n).toBe(g.at);
+    expect(gd.archetype(checked.at).n).toBe(g.classKey);
     expect(checked.endLevel).toBe(g.endLevel);
     expect(checked.respecTo).toBe(g.respecTo);
     expect(checked.alignment).toBe(g.alignment ?? 'Hero');
