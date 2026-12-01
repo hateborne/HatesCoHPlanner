@@ -5,8 +5,9 @@
 import type { GameData } from '../data/gamedata.ts';
 import { cloneBuild, type Build, type BuildPick, type Slot, type SlottedEnh } from './build.ts';
 import type { Power } from '../data/types.ts';
-import { canSlot, enhLevelRange, levelsAbove, madeLevel } from './enhance.ts';
-import { BuildRules, MAX_BOUGHT_SLOTS, MAX_LEVEL, type BuildEntry, type PowerOption } from './rules.ts';
+import { clamp } from '../data/numbers.ts';
+import { canSlot, enhLevelRange, highestIoLevel, madeLevel } from './enhance.ts';
+import { BuildRules, MAX_BOUGHT_SLOTS, MAX_LEVEL, parseEntryKey, type BuildEntry, type PowerOption } from './rules.ts';
 import { lowestFreeLevels } from './schedule.ts';
 
 // Index of the build's origin in the game data's origin list (-1 when it is not there).
@@ -16,8 +17,7 @@ function originIndexOf(gd: GameData, build: Build): number {
 
 /** @return The slots array an entry key refers to (creating granted state on demand). */
 export function slotsFor(build: Build, key: string): { slots: Slot[]; set: (slots: Slot[]) => void } | null {
-  const [kind, raw] = key.split(':');
-  const keyNumber = Number(raw);
+  const { kind, keyNumber } = parseEntryKey(key);
   if (kind === 'pick') {
     const pick = build.picks[keyNumber];
     if (!pick) return null;
@@ -94,9 +94,7 @@ export function swapPick(gd: GameData, build: Build, i: number, powerId: number)
   const power = gd.power(powerId);
   const rules = new BuildRules(gd, updated);
   // a power that takes no slots holds none (the overview shows it without rings)
-  pick.slots = rules.slottable(power)
-    ? pick.slots.slice(0, Math.max(1, Math.min(power.maxB ?? 0, MAX_BOUGHT_SLOTS + 1)))
-    : [];
+  pick.slots = rules.slottable(power) ? pick.slots.slice(0, clamp(power.maxB ?? 0, 1, MAX_BOUGHT_SLOTS + 1)) : [];
   const key = `pick:${i}`;
   const dropped: SwapBoost[] = [];
   const kept: SwapBoost[] = [];
@@ -341,7 +339,7 @@ export function raiseToCap(gd: GameData, build: Build): Build {
  */
 export function capLevel(gd: GameData, boost: Power, last: number): number | null {
   const r = enhLevelRange(gd, boost);
-  return r ? madeLevel(gd, boost, Math.max(r[0], Math.min(r[1], last + levelsAbove(gd)))) : null;
+  return r ? madeLevel(gd, boost, highestIoLevel(gd, r, last)) : null;
 }
 
 /** Remove the power from a pick (its slots go with it). */
@@ -476,8 +474,7 @@ export function setEnh(
 /** Switch a power's totals contribution on or off (undefined restores the default). */
 export function setOn(build: Build, key: string, on: boolean | undefined): Build {
   const updated = cloneBuild(build);
-  const [kind, raw] = key.split(':');
-  const keyNumber = Number(raw);
+  const { kind, keyNumber } = parseEntryKey(key);
   if (kind === 'pick' && updated.picks[keyNumber]) updated.picks[keyNumber]!.on = on;
   if (kind === 'grant') (updated.granted[keyNumber] ??= { slots: [] }).on = on;
   return updated;

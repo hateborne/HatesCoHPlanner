@@ -7,6 +7,7 @@
  * and whichever answers first is used, so the first keeps its place in line. And a download that
  * is receiving, however little, is never given up, not even by Try again.
  */
+import { clamp } from './numbers.ts';
 
 // How long the downloads behind one thing may receive nothing before they count as stalled: a file
 // with no answer is then asked for again alongside (ask), and Try again may give them up.
@@ -221,7 +222,7 @@ export function ask(url: string, watch: Watch, init: RequestInit = {}): Promise<
       if (over || watch.signal.aborted) return;
       const wait = Math.max(watch.quietIn(STALLED_MS), STALLED_MS - (performance.now() - asked));
       if (wait > 0) {
-        timer = setTimeout(look, Math.max(1, Math.min(wait, STALLED_MS)));
+        timer = setTimeout(look, clamp(wait, 1, STALLED_MS));
         return;
       }
       if (asks.length > EXTRA_ASKS) return; // asked as often as it may be: left to end by itself

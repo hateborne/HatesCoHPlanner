@@ -1,12 +1,9 @@
 /** Where the hover tooltips go: pure placement maths, kept apart from the components for tests. */
+import { clamp } from '../data/numbers.ts';
+import type { Rect } from './stagelayout.ts';
 
-/** A rectangle in stage px. */
-export interface StageRect {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
+/** A rectangle in stage px: the stage's one box type, under the name the tooltips' code uses. */
+export type StageRect = Rect;
 
 /** @return A window-px rectangle (getBoundingClientRect) in stage px, or undefined off the stage. */
 export function toStage(r: DOMRect | undefined, stage: { w: number; h: number }): StageRect | undefined {
@@ -202,15 +199,6 @@ export function placePopOut(
   h: number,
   top: number,
 ): StageRect {
-  /**
-   * Keeps a coordinate inside a range.
-   *
-   * @param value The coordinate.
-   * @param lo The lowest it may be.
-   * @param hi The highest it may be (`lo` wins over it when the range is empty).
-   * @return The coordinate, moved into [lo, hi].
-   */
-  const clamp = (value: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, value));
   const x = row ? row.x - w - POP_GAP : (stage.w - w) / 2;
   const y = row ? row.y + row.h / 2 - h / 2 : top;
   return { x: clamp(x, 8, stage.w - w - 8), y: clamp(y, top, stage.h - BOTTOM_BAR - h), w, h };
@@ -239,7 +227,7 @@ export function placeFloating(
   const minX = 8 + pad;
   const maxX = stage.w - w - 8;
   const bottom = stage.h - BOTTOM_BAR;
-  const bx = Math.max(minX, Math.min(maxX, x + left));
+  const bx = clamp(x + left, minX, maxX);
   // under / over the pointer, and clear of the whole bar
   const below = Math.max(y + gap, bar ? bar.y + bar.h + 6 : -Infinity);
   if (below + h <= bottom) return { x: bx, y: below };
@@ -247,7 +235,7 @@ export function placeFloating(
   if (above >= TOP_MARGIN) return { x: bx, y: above };
   // beside the bar (or the pointer), level with the pointer
   const r = bar ?? { x: x - 20, y, w: 40, h: 0 };
-  const top = Math.max(TOP_MARGIN, Math.min(bottom - h, y - h / 2));
+  const top = clamp(y - h / 2, TOP_MARGIN, bottom - h);
   if (r.x + r.w + 12 <= maxX) return { x: r.x + r.w + 12, y: top };
   if (r.x - 12 - w >= minX) return { x: r.x - 12 - w, y: top };
   return { x: bx, y: Math.max(TOP_MARGIN, above) };

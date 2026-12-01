@@ -29,7 +29,7 @@ import {
 import { FinderBase, type EntryState } from './core.ts';
 import { setsOfPower } from './eligible.ts';
 import { weightsFor } from './goals.ts';
-import { applySwaps, isStale, slotIds, type Swap, type SwapBoost } from './pending.ts';
+import { applySwaps, isStale, slotIds, type Swap, type PlacedBoost } from './pending.ts';
 import { depthRange, queryProblem, type FinderQuery } from './query.ts';
 import { needsFor, Scorer, type Scored } from './score.ts';
 import { warningsOf, type Warning } from './warnings.ts';
@@ -131,7 +131,7 @@ interface Found {
   entry: BuildEntry; // the power
   boostSet: BoostSet; // the set
   count: number; // pieces of the set the power holds afterwards
-  boosts: SwapBoost[]; // what goes where
+  boosts: PlacedBoost[]; // what goes where
   displaced: Slot[]; // the slots it empties first, as they were
   before: (number | null)[]; // the power's slots as the swap found them
   scored: Scored; // its score and what that was made from
@@ -356,7 +356,7 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
         chosen = [single];
       }
       const slots = from.slice();
-      const boosts: SwapBoost[] = [];
+      const boosts: PlacedBoost[] = [];
       const displaced: Slot[] = [];
       chosen.forEach((o, j) => {
         const i = free[j]!;

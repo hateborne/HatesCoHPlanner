@@ -6,7 +6,7 @@
 import type { GameData } from '../../data/gamedata.ts';
 import type { BoostSet, Effect, Power } from '../../data/types.ts';
 import type { SlottedEnh } from '../build.ts';
-import { boostAttribMods, enhLevelRange, levelsAbove, setRarity, shortName, type RarityKind } from '../enhance.ts';
+import { boostAttribMods, enhLevelRange, highestIoLevel, setRarity, shortName, type RarityKind } from '../enhance.ts';
 import { isBoostGlobal } from '../boostsetbonus.ts';
 import type { BonusVecs } from './bonusvector.ts';
 import { depthRange, type Depth, type FinderQuery, type SetTag } from './query.ts';
@@ -111,7 +111,7 @@ export function boostFor(gd: GameData, boostSet: BoostSet, letter: number, attun
 export function enhFor(gd: GameData, boost: Power, last: number): SlottedEnh {
   const range = enhLevelRange(gd, boost);
   if (!range) return { boost: boost.id };
-  return { boost: boost.id, ioLevel: Math.max(range[0], Math.min(range[1], last + levelsAbove(gd))) };
+  return { boost: boost.id, ioLevel: highestIoLevel(gd, range, last) };
 }
 
 /** @return Whether any effect group of these (sub groups included) passes a test. */

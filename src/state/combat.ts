@@ -6,11 +6,11 @@
 import { create } from 'zustand';
 
 /** The switch's state. */
-interface CombatState {
+interface CombatStore {
   outOfCombat: boolean; // count the out-of-combat bonuses (src/engine/combat.ts)
 }
 
-export const useCombat = create<CombatState>(() => ({ outOfCombat: false }));
+export const useCombat = create<CombatStore>(() => ({ outOfCombat: false }));
 
 /** Flip the Out of Combat switch. */
 export function toggleOutOfCombat(): void {

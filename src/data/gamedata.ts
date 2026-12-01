@@ -1,5 +1,6 @@
 import { readHenchmenFile } from './henchmen.ts';
 import { readInfoFile } from './info.ts';
+import { clamp } from './numbers.ts';
 import { fetchJson } from './packed.ts';
 import { readPetsFile } from './pets.ts';
 import { dataRoot, DEFAULT_SERVER, type GameServer } from './servers.ts';
@@ -158,6 +159,21 @@ export class GameData {
     return at;
   }
 
+  /** @return The power with this full name, in any case (undefined if unknown). */
+  powerNamed(fullName: string): Power | undefined {
+    return this.powerByName.get(fullName.toLowerCase());
+  }
+
+  /** @return The powerset with this full name, in any case (undefined if unknown). */
+  powerSetNamed(fullName: string): PowerSet | undefined {
+    return this.setByName.get(fullName.toLowerCase());
+  }
+
+  /** @return The archetype with this class key, in any case (undefined if unknown). */
+  atNamed(classKey: string): Archetype | undefined {
+    return this.archetypeByName.get(classKey.toLowerCase());
+  }
+
   /** @return Powersets in a power category (e.g. "Blaster_Ranged", "Pool", "Epic"). */
   setsInCategory(category: string): PowerSet[] {
     return (this.core.categories[category] ?? []).map((id) => this.powerset(id));
@@ -176,7 +192,7 @@ export class GameData {
     if (index === undefined) return 0;
     const values = this.core.modTables[index];
     if (!values || values.length === 0) return 0;
-    return values[Math.max(0, Math.min(values.length - 1, level))] ?? 0;
+    return values[clamp(level, 0, values.length - 1)] ?? 0;
   }
 
   /**
@@ -318,10 +334,10 @@ export class GameData {
           : undefined;
     if (fromPets !== undefined || fromHenchmen !== undefined) {
       if (!Array.isArray(values) || values.length === 0) return 0;
-      const value = values[Math.max(0, Math.min(values.length - 1, level))];
+      const value = values[clamp(level, 0, values.length - 1)];
       return typeof value === 'number' ? value : 0;
     }
-    const at = this.archetypeByName.get(classKey.toLowerCase());
+    const at = this.atNamed(classKey);
     if (at) return this.table(at, table, level);
     // a pet class lacking the table reads 1, the client's fallback (classes.c class_GetNamedTableValue):
     // the Assault Bot's Conserve Power names Melee_One, which no pet class has, and gives +100%
@@ -333,7 +349,7 @@ export class GameData {
     const byLevel = tables[name];
     if (byLevel === undefined) return fallback;
     if (typeof byLevel === 'number') return byLevel;
-    return byLevel[Math.max(0, Math.min(byLevel.length - 1, level))] ?? fallback;
+    return byLevel[clamp(level, 0, byLevel.length - 1)] ?? fallback;
   }
 }
 

@@ -30,6 +30,8 @@ src/
     rules.ts                 BuildRules: availability, picks, auto-granted powers, slots, issues
     requirement.ts           the game's RPN requirement evaluator
     context.ts               the contexts it evaluates with, built from parts (aimedAt: the target, whole)
+    effects.ts               plain questions about a power's effects: who it affects (affectedBy),
+                             whether a mod lands on its caster (affectsSelf), every mod (eachAttribMod)
     combat.ts                in combat or out of it: each version's power events, a fight's events,
                              the suppressions it starts (combatHooks; the Out of Combat switch)
     schedule.ts              pick / slot / pool / epic level schedules

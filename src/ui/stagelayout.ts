@@ -2,6 +2,15 @@
  * Which layout a window gets and the stage size it is drawn on. Pure (no DOM), so it is tested
  * on its own.
  */
+import { clamp } from '../data/numbers.ts';
+
+/** A box on the stage, in stage px. */
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
 
 /** Desktop stage: the game's 16:9 screen. */
 export const DESKTOP = { w: 2000, h: 1125, phone: false };
@@ -47,7 +56,7 @@ export function stageLayout(width: number, height: number, touch: boolean): Stag
   if (!rotate && W >= PHONE_BREAKPOINT && W >= H) {
     return { size: DESKTOP, scale: Math.min(W / DESKTOP.w, H / DESKTOP.h), rotate: false };
   }
-  const w = Math.min(PHONE_MAX_W, Math.max(PHONE_W, Math.round((PHONE_MIN_H * W) / H)));
+  const w = clamp(Math.round((PHONE_MIN_H * W) / H), PHONE_W, PHONE_MAX_W);
   const h = Math.max(PHONE_MIN_H, Math.round((w * H) / W));
   return { size: { w, h, phone: true }, scale: Math.min(W / w, H / h), rotate };
 }

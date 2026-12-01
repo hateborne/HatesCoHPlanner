@@ -28,10 +28,11 @@ import type { Build } from './build.ts';
 import { powerStrength } from './enhance.ts';
 import { petTotals, type FieldPet, type OwnerPower, type PetTotalsInput } from './pettotals.ts';
 import { powerInfo, prettyDuration, type BaseAndEnhanced, type InfoEffect, type RunAs } from './powerinfo.ts';
-import { aimedAt, nobody, withModes, withOwner, withProps } from './context.ts';
-import { evalRequirement, type EvalContext } from './requirement.ts';
+import { aimedAt, inModeOf, isClassProp, nobody, withModes, withOwner, withProps } from './context.ts';
+import { evalRequirement, namesVillain, type EvalContext } from './requirement.ts';
 import type { BuildEntry, BuildRules } from './rules.ts';
 import { earnedBonuses } from './boostsetbonus.ts';
+import { affectedBy, eachAttribMod } from './effects.ts';
 import { totalsState, walkEffects, type Totals } from './totals.ts';
 
 /** One attack of a pet: its damage per activation and how often it can use it. */
@@ -113,8 +114,11 @@ const SPREAD_MIN = 5;
 export function makesPets(gd: GameData, entries: readonly BuildEntry[]): boolean {
   const ent = gd.attribByName.get('EntCreate') ?? 469;
   // EntCreate mods in the effect groups, sub-groups included
-  const count = (effects: Effect[] | undefined): number =>
-    (effects ?? []).reduce((n, e) => n + (e.m ?? []).filter((m) => m.a.includes(ent)).length + count(e.sub), 0);
+  const count = (effects: Effect[] | undefined): number => {
+    let madeCount = 0;
+    for (const m of eachAttribMod(effects)) if (m.a.includes(ent)) madeCount++;
+    return madeCount;
+  };
   return entries.some((entry) => {
     const made = count(entry.power.eff) + count(entry.power.act);
     return made > 0 && made > (gd.pets?.pets[entry.power.n]?.length ?? 0);
@@ -145,7 +149,7 @@ function walkChains(
 }
 
 /** @return Whether a requirement chain names a pet (`<villain def> target.VillainName>`). */
-const namesPet = (chain: Chain): boolean => chain.some((r) => r.some((t) => t.toLowerCase() === 'target.villainname>'));
+const namesPet = (chain: Chain): boolean => chain.some((r) => namesVillain(r));
 
 /** @return The villain defs a requirement chain names as the target (`<name> target.VillainName>`). */
 function targetsNamed(chain: Chain): string[] {
@@ -214,16 +218,11 @@ function petCtxOf(
   modes: ReadonlySet<string>,
   combat: EvalContext,
 ): EvalContext {
-  // a property name the pet reads as its class (archetype, rank or class)
-  const isClass = (name: string) => name.startsWith('arch') || name.startsWith('rank') || name === 'class';
-  const pet = nobody((name) => (isClass(name) ? classKey : name === 'level' ? level + 1 : 0));
+  const pet = nobody((name) => (isClassProp(name) ? classKey : name === 'level' ? level + 1 : 0));
   // until a card aims it (petTotals: at the pet itself, or at another), its powers land on a foe
-  const run = withModes(aimedAt(pet, { type: 'critter', isSource: false }), (name) => {
-    const lowerName = name.toLowerCase();
-    return modes.has(lowerName) || (lowerName.startsWith('k') && modes.has(lowerName.slice(1)));
-  });
+  const run = withModes(aimedAt(pet, { type: 'critter', isSource: false }), inModeOf(modes));
   return {
-    ...withOwner(run, (name) => (isClass(name) ? at.n : 0)),
+    ...withOwner(run, (name) => (isClassProp(name) ? at.n : 0)),
     sinceEvent: combat.sinceEvent,
     suppressed: combat.suppressed,
   };
@@ -380,7 +379,7 @@ export function petEntries(
       const classKey = k.pseudo ? at.n : (k.kind.cls ?? at.n);
       const others = [...variant.powers.powers.keys(), ...variant.powers.cond.keys()].filter((n) => {
         const power = variant.powers.powers.get(n) ?? variant.powers.cond.get(n)?.power;
-        return !!power && !(power.ea ?? [power.tgt]).includes('Foe');
+        return !!power && !affectedBy(power).includes('Foe');
       });
       const sig = JSON.stringify([k.kind.dn, classKey, k.pseudo, others.sort(), [...strength.entries()].sort()]);
       const row = rows.get(sig);
@@ -559,10 +558,7 @@ function upgradedPowers(
     const thisPet = (prop?: (name: string) => number | undefined): EvalContext =>
       withModes(
         aimedAt(ctx, { type: 'critter', isSource: false, villain: (name) => name.toLowerCase() === vd, prop }),
-        (name) => {
-          const lowerName = name.toLowerCase();
-          return on.has(lowerName) || (lowerName.startsWith('k') && on.has(lowerName.slice(1)));
-        },
+        inModeOf(on),
       );
     const petCtx = thisPet();
     const next = new Map(own);
@@ -673,7 +669,7 @@ function card(
     });
     const powerNumbers = info.numbers;
     // an attack hurts foes (the Maintenance Drone's Repair takes its own hit points to heal a friend)
-    if (powerNumbers.damage.base > 0 && (power.ea ?? [power.tgt]).includes('Foe')) {
+    if (powerNumbers.damage.base > 0 && affectedBy(power).includes('Foe')) {
       // a damage figure per second of cast time (0 for an instant power)
       const dpa = (x: number) => (powerNumbers.cast > 0 ? x / powerNumbers.cast : 0);
       attacks.push({

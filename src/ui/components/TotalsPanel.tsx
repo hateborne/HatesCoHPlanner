@@ -1,5 +1,6 @@
 import { memo, useState, type ReactElement, type ReactNode } from 'react';
 import type { GameData } from '../../data/gamedata.ts';
+import { isRec } from '../../data/guards.ts';
 import type { PetEntry } from '../../engine/petcards.ts';
 import { MEZ, type ChanceSource, type BoostSetBonusFigure, type TotalsLine, type Totals } from '../../engine/totals.ts';
 import { useCombat, toggleOutOfCombat } from '../../state/combat.ts';
@@ -186,7 +187,7 @@ function readOpen(key: string, fallback: Record<string, boolean>): Record<string
     const raw = localStorage.getItem(key);
     const value: unknown = raw ? JSON.parse(raw) : null;
     // anything but a plain object (a corrupted value) falls back to the default
-    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, boolean>) : fallback;
+    return isRec(value) ? (value as Record<string, boolean>) : fallback;
   } catch {
     return fallback;
   }

@@ -13,10 +13,11 @@ import type { Archetype, BoostSet, Effect, AttribMod, Power } from '../data/type
 import type { Build, Slot } from './build.ts';
 import { boostAttribMods, effectiveness, powerStrength } from './enhance.ts';
 import type { CombatState } from './combat.ts';
-import { aimedAt, inCombatState } from './context.ts';
-import { evalRequirement, type EvalContext } from './requirement.ts';
+import { aimedAt, inCombatState, inModeOf } from './context.ts';
+import { evalRequirement, namesVillain, type EvalContext } from './requirement.ts';
 import type { BuildEntry, BuildRules } from './rules.ts';
 import { earnedBonuses, type EarnedBonus } from './boostsetbonus.ts';
+import { affectsSelf, eachAttribMod } from './effects.ts';
 
 /** One contribution to a totals line: the power or bonus that gives it, and how much. */
 export interface Source {
@@ -116,12 +117,11 @@ const EMERGENCY = new Set(['Untouchable', 'Intangible', 'OnlyAffectsSelf']);
 export function isEmergencyToggle(gd: GameData, power: Power): boolean {
   if (power.type !== 'Toggle') return false;
   // whether any mod, sub-groups included, gives the caster an emergency state
-  const gives = (effects: Effect[] | undefined): boolean =>
-    (effects ?? []).some(
-      (effect) =>
-        (effect.m ?? []).some((m) => m.tg === 'Caster' && m.a.some((a) => EMERGENCY.has(gd.attribName.get(a) ?? ''))) ||
-        gives(effect.sub),
-    );
+  const gives = (effects: Effect[] | undefined): boolean => {
+    for (const m of eachAttribMod(effects))
+      if (m.tg === 'Caster' && m.a.some((a) => EMERGENCY.has(gd.attribName.get(a) ?? ''))) return true;
+    return false;
+  };
   return gives(power.eff) || gives(power.act);
 }
 
@@ -178,7 +178,7 @@ export function isPetUpgrade(gd: GameData, power: Power): boolean {
   // whether a mod grants or revokes a power in a group that names a pet (itself or an enclosing one)
   const walk = (effects: Effect[] | undefined, named: boolean): boolean =>
     (effects ?? []).some((effect) => {
-      const here = named || (effect.req ?? []).some((t) => t.toLowerCase() === 'target.villainname>');
+      const here = named || namesVillain(effect.req);
       return (here && (effect.m ?? []).some((m) => m.a.some((a) => grants.has(a)))) || walk(effect.sub, here);
     });
   const is = walk(power.eff, false) || walk(power.act, false);
@@ -216,13 +216,8 @@ export function defaultsOf(gd: GameData, entries: BuildEntry[]): Map<string, boo
   return out;
 }
 
-/** @return Whether a mod lands on the caster (self buffs, own auras, PBAoE team buffs). */
-export function affectsSelf(power: Power, attribMod: AttribMod): boolean {
-  if (attribMod.tg === 'Caster') return true;
-  if (attribMod.tg !== 'Affected') return false;
-  const ea = power.ea ?? [power.tgt];
-  return ea.includes('Caster');
-}
+// kept here too: other code imports it from the totals
+export { affectsSelf };
 
 /**
  * Whether an effect group can land on the character while its power runs: not one that reaches
@@ -600,10 +595,7 @@ export function totalsState(
       });
     }
   }
-  ctx.inMode = (name) => {
-    const lowerName = name.toLowerCase();
-    return modes.has(lowerName) || (lowerName.startsWith('k') && modes.has(lowerName.slice(1)));
-  };
+  ctx.inMode = inModeOf(modes);
 
   // a slotted piece's own effects work at the character's real level, which exemplaring leaves alone
   const xpLevel = build.exemplar !== undefined && level === build.exemplar ? (build.endLevel ?? 49) : level;
@@ -770,6 +762,13 @@ export function lineBook(): LineBook {
   return { lines, lineOf, add };
 }
 
+/** A running toggle's endurance cost before the character-wide End Discount. */
+export interface ToggleCost {
+  name: string; // the power's display name
+  perSecond: number; // its base endurance cost per second
+  slotted: number; // its own slotted End Reduction
+}
+
 /**
  * Compute totals for a build.
  *
@@ -844,7 +843,7 @@ export function computeTotals(
   let enduranceUse = 0;
   // running toggles' base cost per second and their own slotted End Reduction; the cost needs the
   // character-wide End Discount too, known once set bonuses are in (below)
-  const toggles: { name: string; perSecond: number; slotted: number }[] = [];
+  const toggles: ToggleCost[] = [];
   const boostApplied = new Set<number>();
   for (const entry of entries) {
     if (!isOn(entry)) continue;

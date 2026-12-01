@@ -10,10 +10,12 @@
  * tags), grouped into rows and effect sentences.
  */
 import type { GameData } from '../data/gamedata.ts';
+import { clamp } from '../data/numbers.ts';
 import type { Archetype, Effect, InfoNode, AttribMod, PetCreation, PetPower, Power } from '../data/types.ts';
 import { serverById } from '../data/servers.ts';
 import type { DamageBoost } from './boost.ts';
-import { aimedAt, nobody, withModes, withOwner } from './context.ts';
+import { aimedAt, isClassProp, nobody, withModes, withOwner } from './context.ts';
+import { affectsSelf, eachAttribMod, executedPower } from './effects.ts';
 import { infoRequirement, type EvalContext } from './requirement.ts';
 
 /** A run of text, optionally colored (CSS hex) and italic. */
@@ -227,6 +229,13 @@ const lower = (names: readonly string[]) => names.map((n) => n.toLowerCase());
 const NOTES_OWN_TAG = TAG_NOTES.map(([names, note]) => [lower(names), note] as const);
 const NOTES_ALL = [...NOTES_OWN_TAG, [lower(TEAM_CRIT_NOTE[0]), TEAM_CRIT_NOTE[1]] as const];
 const CHANCES = TAG_CHANCES.map(([name, chance]) => [name.toLowerCase(), chance] as const);
+
+/** A power the damage sums run: its full name and its effect groups (a Power or a pet's power). */
+interface PowerSource {
+  n: string; // its full name (its pets are listed under it)
+  eff?: Effect[]; // its effect groups
+  act?: Effect[]; // its activation effect groups
+}
 
 /** A group's tag mode: the note its line gets and the chance it shows. */
 interface TagMode {
@@ -810,8 +819,6 @@ export function powerInfo(
   const strengthAt = (off: number | undefined): number =>
     strength && off !== undefined ? (strength.get(off) ?? 0) : 0;
 
-  // a requirement property that reads the class (archetype, rank or class)
-  const isClassProp = (name: string) => name.startsWith('arch') || name.startsWith('rank') || name === 'class';
   /**
    * The requirement context of a power run by a class: the character's own powers (no creator),
    * or a pseudo-pet's, whose `source.owner>` / `source.creator>` read the class that made it.
@@ -1100,7 +1107,7 @@ export function powerInfo(
     if (t.attribMod.fl?.includes('IgnoreStrength')) return 1;
     if (!boost || !takesStrength) return 1 + enhancedStrength;
     const cap = boost.cap.get(t.attrib) ?? Infinity;
-    return Math.max(0, Math.min(1 + enhancedStrength + (boost.strength.get(t.attrib) ?? 0), cap));
+    return clamp(1 + enhancedStrength + (boost.strength.get(t.attrib) ?? 0), 0, cap);
   };
 
   /**
@@ -1115,7 +1122,7 @@ export function powerInfo(
    * @return The damage sums.
    */
   const totalDamage = (
-    source: { n: string; eff?: Effect[]; act?: Effect[] },
+    source: PowerSource,
     tmpls: readonly Tmpl[],
     run: Runner,
     depth: number,
@@ -1150,12 +1157,10 @@ export function powerInfo(
   };
 
   /** @return Every mod of these groups (and the groups in them) that executes a power, once per such attribute. */
-  const executeAttribMods = (effects: Effect[] | undefined, out: AttribMod[] = []): AttribMod[] => {
-    for (const effect of effects ?? []) {
-      for (const attribMod of effect.m ?? [])
-        for (const attrib of attribMod.a) if (attrib === EXECUTE) out.push(attribMod);
-      executeAttribMods(effect.sub, out);
-    }
+  const executeAttribMods = (effects: Effect[] | undefined): AttribMod[] => {
+    const out: AttribMod[] = [];
+    for (const attribMod of eachAttribMod(effects))
+      for (const attrib of attribMod.a) if (attrib === EXECUTE) out.push(attribMod);
     return out;
   };
 
@@ -1173,12 +1178,7 @@ export function powerInfo(
    * @param execDepth How many ExecutePower steps deep it runs.
    * @return The damage sums.
    */
-  const execDamage = (
-    source: { n: string; eff?: Effect[]; act?: Effect[] },
-    run: Runner,
-    depth: number,
-    execDepth: number,
-  ): Damage => {
+  const execDamage = (source: PowerSource, run: Runner, depth: number, execDepth: number): Damage => {
     let base = 0;
     let total = 0;
     let boosted = 0;
@@ -1198,7 +1198,7 @@ export function powerInfo(
       const named =
         attribMod.pwn?.map((fullName) => ({
           n: fullName,
-          pp: gd.pets?.powers[fullName] ?? gd.powerByName.get(fullName.toLowerCase()) ?? gd.henchmen?.powers[fullName],
+          pp: executedPower(gd, fullName),
         })) ?? [];
       const byId =
         attribMod.pw?.map((id) => {
@@ -1234,29 +1234,19 @@ export function powerInfo(
    */
   const copiesAttribMods = (source: { eff?: Effect[]; act?: Effect[] }, c: PetCreation): boolean => {
     if (c.mods) return true;
+    // the EntCreate mods that match the creation, sub-groups included
     const found: AttribMod[] = [];
-    /**
-     * Collects the EntCreate mods that match the creation, sub-groups included.
-     *
-     * @param effects The groups to read.
-     */
-    const walk = (effects: Effect[] | undefined): void => {
-      for (const effect of effects ?? []) {
-        for (const attribMod of effect.m ?? []) {
-          const fl = attribMod.fl ?? [];
-          if (
-            attribMod.a.includes(ENT_CREATE) &&
-            (attribMod.dur ?? 0) === (c.dur ?? 0) &&
-            fl.includes('CopyBoosts') === !!c.boosts &&
-            fl.includes('PseudoPet') === !!c.pseudo
-          )
-            found.push(attribMod);
-        }
-        walk(effect.sub);
+    for (const effects of [source.eff, source.act])
+      for (const attribMod of eachAttribMod(effects)) {
+        const fl = attribMod.fl ?? [];
+        if (
+          attribMod.a.includes(ENT_CREATE) &&
+          (attribMod.dur ?? 0) === (c.dur ?? 0) &&
+          fl.includes('CopyBoosts') === !!c.boosts &&
+          fl.includes('PseudoPet') === !!c.pseudo
+        )
+          found.push(attribMod);
       }
-    };
-    walk(source.eff);
-    walk(source.act);
     return found.length > 0 && found.every((m) => m.fl?.includes('CopyCreatorMods'));
   };
 
@@ -1285,12 +1275,7 @@ export function powerInfo(
    * @param execDepth How many ExecutePower steps deep it runs.
    * @return The pet damage sums (none without the version's pet file).
    */
-  const petDamage = (
-    source: { n: string; eff?: Effect[]; act?: Effect[] },
-    by: Runner,
-    depth: number,
-    execDepth: number,
-  ): Damage => {
+  const petDamage = (source: PowerSource, by: Runner, depth: number, execDepth: number): Damage => {
     const name = source.n;
     const classKey = by.classKey;
     let base = 0;
@@ -1349,13 +1334,11 @@ export function powerInfo(
   // the heal it gives its caster (the "heal ... on self" sentences), counted as getTotalDamage
   // counts damage: effects that need a condition left out, chances and ticks by expectedHits
   const HEAL = gd.attribByName.get('DamageType07') ?? 28;
-  // whether a mod lands on the caster (directly, or on an affected target the power can aim at itself)
-  const healsCaster = (attribMod: AttribMod) =>
-    attribMod.tg === 'Caster' || (attribMod.tg === 'Affected' && (power.ea ?? [power.tgt]).includes('Caster'));
   let healBase = 0;
   let healEnhanced = 0;
   for (const t of all) {
-    if (!t.counted || t.attrib !== HEAL || ASPECT[t.attribMod.asp] !== 'Abs' || !healsCaster(t.attribMod)) continue;
+    if (!t.counted || t.attrib !== HEAL || ASPECT[t.attribMod.asp] !== 'Abs' || !affectsSelf(power, t.attribMod))
+      continue;
     if (requirementNotes(t.requirements, true).length) continue;
     const { magnitude, duration } = magnitudeAndDuration(own.table(t.attribMod.tbl), t.attribMod);
     if (!(magnitude > 0)) continue;
@@ -1596,7 +1579,7 @@ export function powerInfo(
           attribMod.pw?.[0] !== undefined
             ? gd.powerById.get(attribMod.pw[0])?.dn
             : pn !== undefined
-              ? (gd.powerByName.get(pn.toLowerCase())?.dn ?? gd.pets?.names?.[pn] ?? gd.henchmen?.powers[pn]?.dn)
+              ? (gd.powerNamed(pn)?.dn ?? gd.pets?.names?.[pn] ?? gd.henchmen?.powers[pn]?.dn)
               : undefined;
         if (displayName) {
           out.push({

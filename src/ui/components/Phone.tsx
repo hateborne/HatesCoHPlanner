@@ -1,15 +1,10 @@
 import { useEffect, useRef } from 'react';
 import type { Skin } from '../skin/skin.ts';
 import { CheckBar } from './CheckBar.tsx';
+import type { Rect } from '../stagelayout.ts';
 import { useStage } from './Stage.tsx';
 
-/** A box on the stage, in stage px. */
-export interface Rect {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
+export type { Rect } from '../stagelayout.ts';
 
 /**
  * Phone layout bands on the phone stage (PHONE_W wide, as tall as the phone): the title bar and

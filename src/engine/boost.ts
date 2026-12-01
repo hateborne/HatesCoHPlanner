@@ -6,6 +6,7 @@
  */
 import type { GameData } from '../data/gamedata.ts';
 import type { Effect } from '../data/types.ts';
+import { eachAttribMod } from './effects.ts';
 import type { BuildRules } from './rules.ts';
 import { computeTotals, lineCap, totalsState } from './totals.ts';
 
@@ -72,13 +73,9 @@ function workOut(gd: GameData, rules: BuildRules, level: number, outOfCombat: bo
   const switchModes = new Set<string>();
   /** Collect the modes a power's groups set, whatever their chance or requirements. */
   const modesOf = (effects: Effect[] | undefined): void => {
-    for (const g of effects ?? []) {
-      for (const attribMod of g.m ?? []) {
-        const n =
-          attribMod.a.includes(setMode) && attribMod.mag !== undefined ? modeNames[attribMod.mag]?.n : undefined;
-        if (n) switchModes.add(n.toLowerCase());
-      }
-      modesOf(g.sub);
+    for (const attribMod of eachAttribMod(effects)) {
+      const n = attribMod.a.includes(setMode) && attribMod.mag !== undefined ? modeNames[attribMod.mag]?.n : undefined;
+      if (n) switchModes.add(n.toLowerCase());
     }
   };
   for (const entry of state.entries) {

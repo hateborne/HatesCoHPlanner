@@ -4,6 +4,7 @@
  * rate assumes the power is used every time it is ready.
  */
 import type { GameData } from '../../data/gamedata.ts';
+import { clamp } from '../../data/numbers.ts';
 import type { Archetype, Effect, Power } from '../../data/types.ts';
 import type { Slot } from '../build.ts';
 import type { SlottedNumbers } from './powernumbers.ts';
@@ -61,7 +62,7 @@ export function areaFactor(power: Power): number {
 export function procChance(ppm: number, power: Power, boost: Power, slottedRecharge: number): number {
   const time = power.type === 'Click' ? slottedRecharge + (power.cast ?? 0) : (boost.ap ?? BOOST_PERIOD);
   const chance = (ppm * time) / (60 * areaFactor(power));
-  return Math.max(CHANCE_FLOOR + CHANCE_FLOOR_PER_PPM * ppm, Math.min(CHANCE_CEILING, chance));
+  return clamp(chance, CHANCE_FLOOR + CHANCE_FLOOR_PER_PPM * ppm, CHANCE_CEILING);
 }
 
 /** One damage proc in one power. */
