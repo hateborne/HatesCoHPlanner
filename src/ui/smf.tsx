@@ -218,8 +218,8 @@ export function smf(text: string | undefined): ReactNode {
     else if (tag === 'color') {
       if (end) colors.pop();
       else {
-        const attr = m[3]!.trim().replace(/^color\s*=\s*/i, '');
-        colors.push(smfColor(attr));
+        const tagAttribute = m[3]!.trim().replace(/^color\s*=\s*/i, '');
+        colors.push(smfColor(tagAttribute));
       }
     }
   }

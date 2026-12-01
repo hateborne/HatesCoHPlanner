@@ -329,7 +329,7 @@ export class GameData {
   }
 
   /** @return An archetype attribute table value (e.g. at.max.HitPoints) at a 0-based level. */
-  static attrAt(tbl: Record<string, number | number[]>, name: string, level: number, fallback = 0): number {
+  static attribAt(tbl: Record<string, number | number[]>, name: string, level: number, fallback = 0): number {
     const v = tbl[name];
     if (v === undefined) return fallback;
     if (typeof v === 'number') return v;

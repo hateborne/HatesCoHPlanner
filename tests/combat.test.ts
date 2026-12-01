@@ -150,11 +150,11 @@ describe('Issue 28 Page 3 (one event fewer than Page 4)', () => {
 /** @return The names of the events a power's suppressions name, by a version's numbers ("#n": none). */
 function supNames(serverGd: GameData, power: string, names: readonly string[]): Set<string> {
   const out = new Set<string>();
-  const walk = (effs: Effect[] | undefined) => {
-    for (const e of effs ?? []) {
-      for (const m of e.m ?? [])
-        for (const s of (m.sup ?? []) as { Event: number }[]) out.add(names[s.Event] ?? `#${s.Event}`);
-      walk(e.sub);
+  const walk = (effects: Effect[] | undefined) => {
+    for (const effect of effects ?? []) {
+      for (const attribMod of effect.m ?? [])
+        for (const s of (attribMod.sup ?? []) as { Event: number }[]) out.add(names[s.Event] ?? `#${s.Event}`);
+      walk(effect.sub);
     }
   };
   const p = serverGd.power(pid(serverGd, power));

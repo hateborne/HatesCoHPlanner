@@ -5,7 +5,7 @@
 import type { GameData } from '../../data/gamedata.ts';
 import type { Archetype, Power } from '../../data/types.ts';
 import type { EvalContext } from '../requires.ts';
-import { bonusLines, type ModLine } from '../totals.ts';
+import { bonusLines, type AttribModLine } from '../totals.ts';
 
 /** Changes to totals lines by key ('rech' -> 0.075). */
 export type Vec = Map<string, number>;
@@ -24,7 +24,7 @@ export function addLines(into: Vec, lines: readonly { key: string; value: number
 
 /** The lines of every bonus power a search meets, kept after the first look. */
 export class BonusVecs {
-  private readonly cache = new Map<string, ModLine[]>(); // bonus power id and kind -> its lines
+  private readonly cache = new Map<string, AttribModLine[]>(); // bonus power id and kind -> its lines
 
   /**
    * Set up for one build at one level.
@@ -48,7 +48,7 @@ export class BonusVecs {
    * @param global Whether it is a unique piece's own global rather than a set bonus.
    * @return Its lines ("All" defense folded into each type).
    */
-  of(power: Power, global: boolean): readonly ModLine[] {
+  of(power: Power, global: boolean): readonly AttribModLine[] {
     const key = `${power.id}${global ? 'g' : 's'}`;
     let lines = this.cache.get(key);
     if (!lines) this.cache.set(key, (lines = bonusLines(this.gd, this.at, { power, global }, this.level, this.ctx)));

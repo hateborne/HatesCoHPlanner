@@ -117,7 +117,7 @@ export class FinderBase {
       const discount = powerStrength(gd, this.at, p, usable, this.level).post.get(this.enduranceDiscount) ?? 0;
       this.toggles.set(e.key, { perSecond: p.end / p.ap, discount });
     }
-    this.hpRoom = GameData.attrAt(this.at.maxMax, 'HitPoints', this.level) - this.totals.hpBase;
+    this.hpRoom = GameData.attribAt(this.at.maxMax, 'HitPoints', this.level) - this.totals.hpBase;
   }
 
   /**

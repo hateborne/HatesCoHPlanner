@@ -29,13 +29,13 @@ function info(gd: GameData, at: string, power: string | Power): { stats: Record<
  * A made-up power: Blaster Flares with these groups in place of its own.
  *
  * @param gd The data.
- * @param eff The groups.
+ * @param effects The groups.
  * @return The power.
  */
-function madeUp(gd: GameData, eff: Effect[]): Power {
+function madeUp(gd: GameData, effects: Effect[]): Power {
   const p = gd.powerByName.get('blaster_ranged.fire_blast.flares');
   if (!p) throw new Error('no Flares');
-  return { ...p, eff, act: undefined };
+  return { ...p, eff: effects, act: undefined };
 }
 
 /** @return A group dealing 1 x Ranged_Damage fire damage (Blaster: 62.5631 at 50), with these fields. */

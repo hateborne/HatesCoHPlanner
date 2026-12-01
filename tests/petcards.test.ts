@@ -64,7 +64,7 @@ const card = (cs: readonly PetCard[], name: string) => cs.find((c) => c.name ===
 const attack = (c: PetCard, name: string) => c.attacks.find((a) => a.name === name);
 const pickOf = (build: Build, power: string) => build.picks.find((p) => p?.power === pid(gd, power))!;
 /** @return A henchman minion's maximum hit points at level 50, from its class. */
-const minionHp = () => GameData.attrAt(gd.henchmen!.classes['Class_Henchman_Minion']!.max!, 'HitPoints', 49);
+const minionHp = () => GameData.attribAt(gd.henchmen!.classes['Class_Henchman_Minion']!.max!, 'HitPoints', 49);
 /** @return A card's defense line of a type ("Melee"). */
 const defenseLine = (c: PetCard, label: string) =>
   [...c.stats.lines.values()].find((l) => l.key.startsWith('def.') && l.label === label);
@@ -500,7 +500,7 @@ describe("what lands on a pet (the pet pane's stats)", () => {
     // a resistance line is capped by its class (ResistanceMax)
     const cap = drone.stats.lines.get('res.01')!.cap!;
     expect(cap).toBeCloseTo(
-      GameData.attrAt(gd.henchmen!.classes['Class_Henchman_Minion']!.resMax!, 'DamageType01', 49),
+      GameData.attribAt(gd.henchmen!.classes['Class_Henchman_Minion']!.resMax!, 'DamageType01', 49),
       6,
     );
   });

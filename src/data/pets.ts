@@ -20,7 +20,7 @@ const isFiniteNumbers = (v: unknown): v is number[] => isList(v, isFiniteNumber)
 const MAX_NESTING = 32;
 
 /** @return Whether a mod has every field the power info reads, with the right types. */
-function isMod(v: unknown): boolean {
+function isAttribMod(v: unknown): boolean {
   if (!isRec(v)) return false;
   return (
     isFiniteNumbers(v.a) &&
@@ -44,14 +44,14 @@ function isEffect(v: unknown, depth: number): boolean {
   return (
     ['ch', 'ppm', 'del'].every((k) => optional(v[k], isFiniteNumber)) &&
     ['req', 'tag', 'fl'].every((k) => optional(v[k], isStrings)) &&
-    optional(v.m, (m) => Array.isArray(m) && m.every(isMod)) &&
+    optional(v.m, (m) => Array.isArray(m) && m.every(isAttribMod)) &&
     optional(v.sub, (sub) => Array.isArray(sub) && sub.every((e) => isEffect(e, depth + 1)))
   );
 }
 
 /** @return Whether a list of effect groups (or none) is well formed. */
 export const isEffects = (v: unknown) =>
-  optional(v, (effs) => Array.isArray(effs) && effs.every((e) => isEffect(e, 0)));
+  optional(v, (effects) => Array.isArray(effects) && effects.every((e) => isEffect(e, 0)));
 
 /** @return Whether a pet power is well formed. */
 function isPetPower(v: unknown): boolean {

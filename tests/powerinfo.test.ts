@@ -230,7 +230,7 @@ describe("powerInfo: the owner's second round of checks (Homecoming, level 50, N
 describe('powerInfo: "all damage" and "all defense" groups (markAllTypes, both clients)', () => {
   const at = gd.archetypeByName.get('class_blaster')!;
   const base = gd.powerByName.get('blaster_ranged.fire_blast.flares')!;
-  const resistanceMod = (a: number[], scale: number) => ({
+  const resistanceAttribMod = (a: number[], scale: number) => ({
     a,
     asp: 'Resistance',
     t: 'Magnitude',
@@ -238,33 +238,33 @@ describe('powerInfo: "all damage" and "all defense" groups (markAllTypes, both c
     tbl: 'Ranged_Res_Dmg',
     sc: scale,
   });
-  const lines = (m: ReturnType<typeof resistanceMod>[]) =>
+  const lines = (m: ReturnType<typeof resistanceAttribMod>[]) =>
     powerInfo(gd, at, { ...base, act: undefined, eff: m.map((x) => ({ m: [x] })) }, 49, null).effects.map((e) =>
       segText(e.line).replace(/^\+?[\d.]+% /, ''),
     );
   const EIGHT = [0, 4, 8, 12, 16, 20, 24, 36];
 
   it('groups the eight types across separate effects of equal value', () => {
-    expect(lines(EIGHT.map((o) => resistanceMod([o], 1)))).toEqual(['resistance to all damage on self']);
+    expect(lines(EIGHT.map((o) => resistanceAttribMod([o], 1)))).toEqual(['resistance to all damage on self']);
   });
 
   it('lists each type when a value differs or a ninth type joins before the group is whole', () => {
-    expect(lines([resistanceMod(EIGHT.slice(0, 7), 1), resistanceMod([36], 2)])).toHaveLength(8);
-    expect(lines([resistanceMod([0, 4, 8, 12, 16, 20, 24, 28, 36], 1)])).toHaveLength(9); // healing (28) comes before toxic
+    expect(lines([resistanceAttribMod(EIGHT.slice(0, 7), 1), resistanceAttribMod([36], 2)])).toHaveLength(8);
+    expect(lines([resistanceAttribMod([0, 4, 8, 12, 16, 20, 24, 28, 36], 1)])).toHaveLength(9); // healing (28) comes before toxic
     // offsets 40 to 79 (radiation on) count as damage too, but lie outside the mask: never whole
-    expect(lines([resistanceMod([0, 4, 8, 12, 16, 20, 24, 40, 36], 1)])).toHaveLength(9);
+    expect(lines([resistanceAttribMod([0, 4, 8, 12, 16, 20, 24, 40, 36], 1)])).toHaveLength(9);
   });
 
   it('keeps counting groups after one is whole, as the client does (its mask is never cleared)', () => {
     // Homecoming's markAllTypes (0x1404e1540) clears only the value once the mask is whole, so a
     // later damage type of that target counts another group, at any value: its line reads "all"
     const all = 'resistance to all damage on self';
-    expect(lines([resistanceMod(EIGHT, 1), resistanceMod([8], 1)])).toEqual([all, all]);
-    expect(lines([resistanceMod(EIGHT, 1), resistanceMod([8], 2)])).toEqual([all, all]);
+    expect(lines([resistanceAttribMod(EIGHT, 1), resistanceAttribMod([8], 1)])).toEqual([all, all]);
+    expect(lines([resistanceAttribMod(EIGHT, 1), resistanceAttribMod([8], 2)])).toEqual([all, all]);
   });
 
   it('shows a second group for a second effect with every type', () => {
-    expect(lines([resistanceMod(EIGHT, 1), resistanceMod(EIGHT, 2)])).toEqual([
+    expect(lines([resistanceAttribMod(EIGHT, 1), resistanceAttribMod(EIGHT, 2)])).toEqual([
       'resistance to all damage on self',
       'resistance to all damage on self',
     ]);
@@ -273,7 +273,7 @@ describe('powerInfo: "all damage" and "all defense" groups (markAllTypes, both c
   it('passes over a second effect once a ninth type has taken the value (Stealth, Homecoming)', () => {
     // the ninth type (radiation) sets the value anew, the second effect's differs, so only one group
     // counts and every later damage type of that target and aspect is left out
-    expect(lines([resistanceMod([...EIGHT, 40], 1), resistanceMod(EIGHT, 2)])).toEqual([
+    expect(lines([resistanceAttribMod([...EIGHT, 40], 1), resistanceAttribMod(EIGHT, 2)])).toEqual([
       'resistance to all damage on self',
     ]);
   });
@@ -283,7 +283,10 @@ describe('powerInfo: "all damage" and "all defense" groups (markAllTypes, both c
     const p = {
       ...base,
       act: undefined,
-      eff: [{ m: [resistanceMod(EIGHT.slice(0, 7), 1)] }, { fl: ['HideFromInfo'], m: [resistanceMod([36], 1)] }],
+      eff: [
+        { m: [resistanceAttribMod(EIGHT.slice(0, 7), 1)] },
+        { fl: ['HideFromInfo'], m: [resistanceAttribMod([36], 1)] },
+      ],
     };
     const got = powerInfo(gd, at, p, 49, null).effects.map((e) => segText(e.line).replace(/^\+?[\d.]+% /, ''));
     expect(got).toEqual(['resistance to all damage on self']);

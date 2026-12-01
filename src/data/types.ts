@@ -4,7 +4,7 @@
  */
 
 /** One AttribMod: an attribute change applied by an effect. */
-export interface Mod {
+export interface AttribMod {
   a: number[]; // attribute byte offsets (see Core.attribs)
   asp: string; // Current | Maximum | Strength | Resistance | Absolute
   t: string; // Magnitude | Duration | Constant | Expression | SkillMagnitude
@@ -39,7 +39,7 @@ export interface Effect {
   tag?: string[];
   fl?: string[]; // PVEOnly | PVPOnly | ...
   ef?: number;
-  m?: Mod[];
+  m?: AttribMod[];
   sub?: Effect[];
 }
 

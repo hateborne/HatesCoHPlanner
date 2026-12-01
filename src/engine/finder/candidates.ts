@@ -6,7 +6,7 @@
 import type { GameData } from '../../data/gamedata.ts';
 import type { BoostSet, Effect, Power } from '../../data/types.ts';
 import type { SlottedEnh } from '../build.ts';
-import { boostMods, ioLevelRange, levelsAbove, setRarity, shortName, type RarityKind } from '../enhance.ts';
+import { boostAttribMods, ioLevelRange, levelsAbove, setRarity, shortName, type RarityKind } from '../enhance.ts';
 import { isPieceGlobal } from '../setbonus.ts';
 import type { BonusVecs } from './bonusVec.ts';
 import { depthRange, type Depth, type FinderQuery, type SetTag } from './query.ts';
@@ -115,8 +115,8 @@ export function enhFor(gd: GameData, boost: Power, last: number): SlottedEnh {
 }
 
 /** @return Whether any effect group of these (sub groups included) passes a test. */
-function someEffect(effs: Effect[] | undefined, test: (e: Effect) => boolean): boolean {
-  return (effs ?? []).some((e) => test(e) || someEffect(e.sub, test));
+function someEffect(effects: Effect[] | undefined, test: (effect: Effect) => boolean): boolean {
+  return (effects ?? []).some((e) => test(e) || someEffect(e.sub, test));
 }
 
 /**
@@ -137,11 +137,11 @@ export function pieceKind(gd: GameData, boost: Power): PieceKind {
   const name = shortName(boost).toLowerCase();
   if (ref?.set.bon.some((b) => isPieceGlobal(b) && (b.req ?? []).some((t) => t.toLowerCase() === name)))
     return 'global';
-  const enhancing = new Set(boostMods(boost));
-  const isChance = (e: Effect) => e.ppm !== undefined || (e.ch !== undefined && e.ch < 1);
-  const own = (e: Effect) =>
-    !isChance(e) &&
-    (e.m ?? []).some(
+  const enhancing = new Set(boostAttribMods(boost));
+  const isChance = (effect: Effect) => effect.ppm !== undefined || (effect.ch !== undefined && effect.ch < 1);
+  const own = (effect: Effect) =>
+    !isChance(effect) &&
+    (effect.m ?? []).some(
       (m) => m.tg === 'Caster' && !enhancing.has(m) && !m.a.every((a) => gd.attribName.get(a) === 'Null'),
     );
   if (someEffect(boost.eff, own)) return 'global';

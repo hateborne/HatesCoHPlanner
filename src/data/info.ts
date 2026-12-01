@@ -20,9 +20,9 @@ const MAX_NESTING = 32;
 function isNode(v: unknown, depth: number): v is InfoNode {
   if (v === null) return true;
   if (!isRec(v) || depth > MAX_NESTING) return false;
-  const okM = v.m === undefined || (Array.isArray(v.m) && v.m.every((x) => x === null || isString(x)));
-  const okS = v.s === undefined || (Array.isArray(v.s) && v.s.every((x) => isNode(x, depth + 1)));
-  return okM && okS;
+  const notesOk = v.m === undefined || (Array.isArray(v.m) && v.m.every((x) => x === null || isString(x)));
+  const subNodesOk = v.s === undefined || (Array.isArray(v.s) && v.s.every((x) => isNode(x, depth + 1)));
+  return notesOk && subNodesOk;
 }
 
 const isNodes = (v: unknown) => v === undefined || (Array.isArray(v) && v.every((x) => isNode(x, 0)));
@@ -44,10 +44,10 @@ function bare<T>(r: Rec): Record<string, T> {
  */
 export function readInfoFile(raw: unknown, version: string): InfoFile | null {
   if (!isRec(raw) || raw.version !== version) return null;
-  const { notes, hiddenGrants, aggro, attr, text, groups } = raw;
+  const { notes, hiddenGrants, aggro, attr: attribNames, text, groups } = raw;
   if (!isRec(notes) || !Object.values(notes).every((n) => isRec(n) && isNodes(n.e) && isNodes(n.a))) return null;
   if (!Array.isArray(hiddenGrants) || !hiddenGrants.every(isString)) return null;
-  if (!isStringMap(aggro) || !isStringMap(attr) || !isStringMap(text)) return null;
+  if (!isStringMap(aggro) || !isStringMap(attribNames) || !isStringMap(text)) return null;
   if (
     groups !== undefined &&
     !(isRec(groups) && Object.values(groups).every((g) => isRec(g) && isEffects(g.eff) && isEffects(g.act)))
@@ -57,7 +57,7 @@ export function readInfoFile(raw: unknown, version: string): InfoFile | null {
     notes: bare(notes),
     hiddenGrants: hiddenGrants as string[],
     aggro: bare(aggro),
-    attr: bare(attr),
+    attr: bare(attribNames),
     text: bare(text),
   };
   if (groups !== undefined) file.groups = bare(groups as Rec);

@@ -83,20 +83,20 @@ function damageProcs(gd: GameData, boost: Power): DamageProc[] {
   const hp = gd.attribByName.get('HitPoints') ?? 80;
   const heal = gd.attribByName.get('DamageType07');
   const out: DamageProc[] = [];
-  const walk = (effs: Effect[] | undefined, ppm: number | undefined): void => {
-    for (const e of effs ?? []) {
-      const rate = e.ppm ?? ppm;
+  const walk = (effects: Effect[] | undefined, ppm: number | undefined): void => {
+    for (const effect of effects ?? []) {
+      const rate = effect.ppm ?? ppm;
       if (rate) {
-        const hits = (e.m ?? [])
+        const hits = (effect.m ?? [])
           .filter((m) => m.asp === 'Absolute' && m.tg !== 'Caster')
-          .flatMap((m) =>
-            m.a
+          .flatMap((attribMod) =>
+            attribMod.a
               .filter((a) => a >= first && a < hp && a !== heal)
-              .map((a) => ({ type: (a - first) / 4, tbl: m.tbl, scale: m.sc })),
+              .map((a) => ({ type: (a - first) / 4, tbl: attribMod.tbl, scale: attribMod.sc })),
           );
         if (hits.length) out.push({ ppm: rate, hits });
       }
-      walk(e.sub, rate);
+      walk(effect.sub, rate);
     }
   };
   walk(boost.eff, undefined);

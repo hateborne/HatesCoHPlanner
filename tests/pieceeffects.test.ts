@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameData } from '../src/data/gamedata.ts';
 import type { Power } from '../src/data/types.ts';
 import { newBuild, type Build, type SlottedEnh } from '../src/engine/build.ts';
-import { boostMods } from '../src/engine/enhance.ts';
+import { boostAttribMods } from '../src/engine/enhance.ts';
 import { BuildRules } from '../src/engine/rules.ts';
 import { computeTotals } from '../src/engine/totals.ts';
 import { loadData, loadVersionIndex, pid, sid } from './helpers/data.ts';
@@ -104,13 +104,13 @@ describe("a slotted piece's own effects count in the totals", () => {
 
 /** @return Whether a piece has any self-targeted mod besides its enhancement values. */
 function hasOwnEffect(serverGd: GameData, boost: Power): boolean {
-  const enhancing = new Set(boostMods(boost));
-  const walk = (effs: Power['eff']): boolean =>
-    (effs ?? []).some(
-      (e) =>
-        (e.m ?? []).some(
+  const enhancing = new Set(boostAttribMods(boost));
+  const walk = (effects: Power['eff']): boolean =>
+    (effects ?? []).some(
+      (effect) =>
+        (effect.m ?? []).some(
           (m) => m.tg === 'Caster' && !enhancing.has(m) && !m.a.every((a) => serverGd.attribName.get(a) === 'Null'),
-        ) || walk(e.sub),
+        ) || walk(effect.sub),
     );
   return walk(boost.eff);
 }

@@ -65,16 +65,17 @@ function workOut(gd: GameData, rules: BuildRules, level: number, outOfCombat: bo
   }
 
   const state = totalsState(gd, rules, rules.build, level, outOfCombat);
-  const chanceMod = gd.attribByName.get('GlobalChanceMod') ?? 484;
+  const globalChanceMod = gd.attribByName.get('GlobalChanceMod') ?? 484;
   const setMode = gd.attribByName.get('SetMode') ?? 473;
   const modeNames = gd.core.attribNames.Mode ?? [];
   const tags: string[] = [];
   const switchModes = new Set<string>();
   /** Collect the modes a power's groups set, whatever their chance or requirements. */
-  const modesOf = (effs: Effect[] | undefined): void => {
-    for (const g of effs ?? []) {
-      for (const m of g.m ?? []) {
-        const n = m.a.includes(setMode) && m.mag !== undefined ? modeNames[m.mag]?.n : undefined;
+  const modesOf = (effects: Effect[] | undefined): void => {
+    for (const g of effects ?? []) {
+      for (const attribMod of g.m ?? []) {
+        const n =
+          attribMod.a.includes(setMode) && attribMod.mag !== undefined ? modeNames[attribMod.mag]?.n : undefined;
         if (n) switchModes.add(n.toLowerCase());
       }
       modesOf(g.sub);
@@ -88,7 +89,9 @@ function workOut(gd: GameData, rules: BuildRules, level: number, outOfCombat: bo
     const lower = p.n.toLowerCase();
     for (const [end, tag] of TAG_RAISERS) {
       if (!lower.endsWith(end) || tags.includes(tag)) continue;
-      const has = [...(p.eff ?? []), ...(p.act ?? [])].some((g) => (g.m ?? []).some((m) => m.a.includes(chanceMod)));
+      const has = [...(p.eff ?? []), ...(p.act ?? [])].some((g) =>
+        (g.m ?? []).some((m) => m.a.includes(globalChanceMod)),
+      );
       if (has) tags.push(tag);
     }
   }

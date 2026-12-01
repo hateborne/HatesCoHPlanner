@@ -9,9 +9,9 @@
  * also applies its slotted pieces' own effects (Miracle's +Recovery, Kismet's +ToHit).
  */
 import { GameData } from '../data/gamedata.ts';
-import type { Archetype, BoostSet, Effect, Mod, Power } from '../data/types.ts';
+import type { Archetype, BoostSet, Effect, AttribMod, Power } from '../data/types.ts';
 import type { Build, Slot } from './build.ts';
-import { boostMods, effectiveness, powerStrength } from './enhance.ts';
+import { boostAttribMods, effectiveness, powerStrength } from './enhance.ts';
 import type { CombatState } from './combat.ts';
 import { aimedAt, inCombatState } from './context.ts';
 import { evalRequires, type EvalContext } from './requires.ts';
@@ -112,11 +112,11 @@ const EMERGENCY = new Set(['Untouchable', 'Intangible', 'OnlyAffectsSelf']);
  */
 export function isEmergencyToggle(gd: GameData, p: Power): boolean {
   if (p.type !== 'Toggle') return false;
-  const gives = (effs: Effect[] | undefined): boolean =>
-    (effs ?? []).some(
-      (e) =>
-        (e.m ?? []).some((m) => m.tg === 'Caster' && m.a.some((a) => EMERGENCY.has(gd.attribName.get(a) ?? ''))) ||
-        gives(e.sub),
+  const gives = (effects: Effect[] | undefined): boolean =>
+    (effects ?? []).some(
+      (effect) =>
+        (effect.m ?? []).some((m) => m.tg === 'Caster' && m.a.some((a) => EMERGENCY.has(gd.attribName.get(a) ?? ''))) ||
+        gives(effect.sub),
     );
   return gives(p.eff) || gives(p.act);
 }
@@ -169,10 +169,10 @@ export function isPetUpgrade(gd: GameData, p: Power): boolean {
       .map((n) => gd.attribByName.get(n))
       .filter((a): a is number => a !== undefined),
   );
-  const walk = (effs: Effect[] | undefined, named: boolean): boolean =>
-    (effs ?? []).some((e) => {
-      const here = named || (e.req ?? []).some((t) => t.toLowerCase() === 'target.villainname>');
-      return (here && (e.m ?? []).some((m) => m.a.some((a) => grants.has(a)))) || walk(e.sub, here);
+  const walk = (effects: Effect[] | undefined, named: boolean): boolean =>
+    (effects ?? []).some((effect) => {
+      const here = named || (effect.req ?? []).some((t) => t.toLowerCase() === 'target.villainname>');
+      return (here && (effect.m ?? []).some((m) => m.a.some((a) => grants.has(a)))) || walk(effect.sub, here);
     });
   const is = walk(p.eff, false) || walk(p.act, false);
   upgrades.set(p, is);
@@ -207,9 +207,9 @@ export function defaultsOf(gd: GameData, entries: BuildEntry[]): Map<string, boo
 }
 
 /** @return Whether a mod lands on the caster (self buffs, own auras, PBAoE team buffs). */
-export function affectsSelf(p: Power, m: Mod): boolean {
-  if (m.tg === 'Caster') return true;
-  if (m.tg !== 'Affected') return false;
+export function affectsSelf(p: Power, attribMod: AttribMod): boolean {
+  if (attribMod.tg === 'Caster') return true;
+  if (attribMod.tg !== 'Affected') return false;
   const ea = p.ea ?? [p.tgt];
   return ea.includes('Caster');
 }
@@ -219,13 +219,13 @@ export function affectsSelf(p: Power, m: Mod): boolean {
  * only targets other than the main one (SecondaryTargetsOnly: Group Fly's lift for teammates, a
  * toggle's slow on nearby foes), since a self power's main target is the character.
  */
-const onCharacter = (e: Effect) => !e.fl?.includes('SecondaryTargetsOnly');
+const onCharacter = (effect: Effect) => !effect.fl?.includes('SecondaryTargetsOnly');
 
 /**
  * Whether a mod is a standing effect of a running power: applied as it ticks or activates, not
  * the burst it gives when switched off or when it runs out (OnDeactivate, OnExpire).
  */
-const standing = (m: Mod) => m.app !== 'OnDeactivate' && m.app !== 'OnExpire';
+const standing = (attribMod: AttribMod) => attribMod.app !== 'OnDeactivate' && attribMod.app !== 'OnExpire';
 
 /**
  * Walk the standing mods of effect groups that always land: no chance below 1, no PPM, not only on
@@ -235,20 +235,25 @@ const standing = (m: Mod) => m.app !== 'OnDeactivate' && m.app !== 'OnExpire';
  * damage, Shinobi's +25%, each lasting 0.75 s), which a toggle would otherwise give as if always
  * there (the owner's decision, November 20, 2026).
  *
- * @param effs The groups.
+ * @param effects The groups.
  * @param ctx Requirement context.
  * @param visit Called per mod.
  */
-export function walkEffects(effs: Effect[] | undefined, ctx: EvalContext, visit: (m: Mod) => void): void {
-  for (const e of effs ?? []) {
-    if (e.ch !== undefined && e.ch < 1) continue;
-    if (e.ppm) continue;
-    if (!onCharacter(e)) continue;
-    if (e.tag?.some((t) => t.toLowerCase() === 'stealthcrit')) continue;
-    if (!evalRequires(e.req, ctx)) continue;
+export function walkEffects(
+  effects: Effect[] | undefined,
+  ctx: EvalContext,
+  visit: (attribMod: AttribMod) => void,
+): void {
+  for (const effect of effects ?? []) {
+    if (effect.ch !== undefined && effect.ch < 1) continue;
+    if (effect.ppm) continue;
+    if (!onCharacter(effect)) continue;
+    if (effect.tag?.some((t) => t.toLowerCase() === 'stealthcrit')) continue;
+    if (!evalRequires(effect.req, ctx)) continue;
     // a mod stopped by an event the combat state has just set off (Hide's defense in combat)
-    for (const m of e.m ?? []) if (standing(m) && !(m.sup && ctx.suppressed?.(m.sup, m.a))) visit(m);
-    walkEffects(e.sub, ctx, visit);
+    for (const attribMod of effect.m ?? [])
+      if (standing(attribMod) && !(attribMod.sup && ctx.suppressed?.(attribMod.sup, attribMod.a))) visit(attribMod);
+    walkEffects(effect.sub, ctx, visit);
   }
 }
 
@@ -263,29 +268,29 @@ export function walkEffects(effs: Effect[] | undefined, ctx: EvalContext, visit:
  * standing protection, and are left out.
  *
  * @param gd Game data (attribute names).
- * @param effs The effects.
+ * @param effects The effects.
  * @param ctx Requirement context.
  * @param visit Called per status-effect mod with the chance it lands at (0..1).
  * @param chance The chance of the effect holding these (for sub effects).
  */
 function walkChanceStatus(
   gd: GameData,
-  effs: Effect[] | undefined,
+  effects: Effect[] | undefined,
   ctx: EvalContext,
-  visit: (m: Mod, chance: number) => void,
+  visit: (attribMod: AttribMod, chance: number) => void,
   chance = 1,
 ): void {
-  for (const e of effs ?? []) {
-    if (e.ppm || !onCharacter(e) || !evalRequires(e.req, ctx)) continue;
-    const groupChance = chance * (e.ch ?? 1);
+  for (const effect of effects ?? []) {
+    if (effect.ppm || !onCharacter(effect) || !evalRequires(effect.req, ctx)) continue;
+    const groupChance = chance * (effect.ch ?? 1);
     if (groupChance < 1) {
-      for (const m of e.m ?? []) {
-        if (!standing(m)) continue;
-        const status = m.a.every((a) => MEZ_NAMES.includes(gd.attribName.get(a) ?? ''));
-        if (status && (m.asp === 'Resistance' || m.asp === 'Current')) visit(m, groupChance);
+      for (const attribMod of effect.m ?? []) {
+        if (!standing(attribMod)) continue;
+        const status = attribMod.a.every((a) => MEZ_NAMES.includes(gd.attribName.get(a) ?? ''));
+        if (status && (attribMod.asp === 'Resistance' || attribMod.asp === 'Current')) visit(attribMod, groupChance);
       }
     }
-    walkChanceStatus(gd, e.sub, ctx, visit, groupChance);
+    walkChanceStatus(gd, effect.sub, ctx, visit, groupChance);
   }
 }
 
@@ -297,11 +302,11 @@ const byName = (a: string, b: string): number => a.localeCompare(b, 'en', { sens
  * (Luck of the Gambler's 7.5% recharge, whose real effect is the set's global bonus power).
  *
  * @param gd Game data.
- * @param m The mod.
+ * @param attribMod The mod.
  * @return True when every attribute it touches is Null.
  */
-function isNullMod(gd: GameData, m: Mod): boolean {
-  return m.a.every((a) => gd.attribName.get(a) === 'Null');
+function isNullAttribMod(gd: GameData, attribMod: AttribMod): boolean {
+  return attribMod.a.every((a) => gd.attribName.get(a) === 'Null');
 }
 
 // Maximum-aspect mods that raise a current value's cap (Super Speed, Fly, Long Jump): attribute
@@ -332,7 +337,7 @@ export const MEZ: Record<string, string> = {
 const MEZ_NAMES = Object.keys(MEZ);
 
 /** What one mod adds to one totals line. */
-export interface ModLine {
+export interface AttribModLine {
   key: string; // the line's key: 'def.03', 'res.00', 'rech', 'mezprot.Knock'
   label: string;
   value: number; // in the line's unit (fractions: 0.05 = 5%)
@@ -352,45 +357,50 @@ const defenseNameOf = (gd: GameData, i: number) => gd.core.attribNames.Defense[i
  * @param at The character's archetype (its mod tables).
  * @param level 0-based level the tables are read at.
  * @param p The power the mod belongs to.
- * @param m The mod.
+ * @param attribMod The mod.
  * @param strength The power's enhancement strength by attribute, or null for none (set bonuses).
  * @return One entry per line the mod touches (a zero value included).
  */
-function modLines(
+function attribModLines(
   gd: GameData,
   at: Archetype,
   level: number,
   p: Power,
-  m: Mod,
+  attribMod: AttribMod,
   strength: Map<number, number> | null,
-): ModLine[] {
-  if (!affectsSelf(p, m)) return [];
-  return attribLines(gd, m, gd.table(at, m.tbl, level) * m.sc, strength);
+): AttribModLine[] {
+  if (!affectsSelf(p, attribMod)) return [];
+  return attribLines(gd, attribMod, gd.table(at, attribMod.tbl, level) * attribMod.sc, strength);
 }
 
 /**
  * The totals lines a mod adds to when it lands, its magnitude read from some class's table: the
- * character's own (modLines), or a pet's or its creator's (a pet's stats, petstats.ts).
+ * character's own (attribModLines), or a pet's or its creator's (a pet's stats, petstats.ts).
  *
  * @param gd Game data.
- * @param m The mod.
+ * @param attribMod The mod.
  * @param base Its unenhanced magnitude: the caster's class table at its level x the mod's scale.
  * @param strength The caster's enhancement strength for the power by attribute, or null for none.
  * @return One entry per line the mod touches (a zero value included).
  */
-export function attribLines(gd: GameData, m: Mod, base: number, strength: Map<number, number> | null): ModLine[] {
-  if (m.t !== 'Magnitude' && m.t !== 'Duration') return [];
-  const out: ModLine[] = [];
+export function attribLines(
+  gd: GameData,
+  attribMod: AttribMod,
+  base: number,
+  strength: Map<number, number> | null,
+): AttribModLine[] {
+  if (attribMod.t !== 'Magnitude' && attribMod.t !== 'Duration') return [];
+  const out: AttribModLine[] = [];
   const add = (key: string, label: string, value: number) => out.push({ key, label, value });
-  for (const a of m.a) {
-    const name = gd.attribName.get(a) ?? '';
-    let magnitude = m.t === 'Duration' ? (m.mag ?? 1) : base;
-    if (m.t === 'Magnitude' && strength && !m.fl?.includes('IgnoreStrength')) {
-      magnitude *= 1 + (strength.get(a) ?? 0);
+  for (const attrib of attribMod.a) {
+    const name = gd.attribName.get(attrib) ?? '';
+    let magnitude = attribMod.t === 'Duration' ? (attribMod.mag ?? 1) : base;
+    if (attribMod.t === 'Magnitude' && strength && !attribMod.fl?.includes('IgnoreStrength')) {
+      magnitude *= 1 + (strength.get(attrib) ?? 0);
     }
     const dm = /^DamageType(\d+)$/.exec(name);
     const df = /^DefenseType(\d+)$/.exec(name);
-    switch (m.asp) {
+    switch (attribMod.asp) {
       case 'Current':
         if (df) add(`def.${df[1]}`, defenseNameOf(gd, Number(df[1])), magnitude);
         else if (name === 'Defense') add('def.base', 'All', magnitude);
@@ -449,7 +459,11 @@ export function attribLines(gd: GameData, m: Mod, base: number, strength: Map<nu
  * @param ctx Requirement context of the character.
  * @param visit Called with each mod.
  */
-function walkBonusMods(bn: { power: Power; global: boolean }, ctx: EvalContext, visit: (m: Mod) => void): void {
+function walkBonusAttribMods(
+  bn: { power: Power; global: boolean },
+  ctx: EvalContext,
+  visit: (attribMod: AttribMod) => void,
+): void {
   walkEffects(bn.power.eff, ctx, (m) => (m.tg === 'Caster' || (!bn.global && affectsSelf(bn.power, m))) && visit(m));
   walkEffects(bn.power.act, ctx, visit);
 }
@@ -474,10 +488,10 @@ export function bonusLines(
   bn: { power: Power; global: boolean },
   level: number,
   ctx: EvalContext,
-): ModLine[] {
+): AttribModLine[] {
   const sum = lineSum(gd);
-  walkBonusMods(bn, ctx, (m) => {
-    for (const l of modLines(gd, at, level, bn.power, m, null)) sum.add(l);
+  walkBonusAttribMods(bn, ctx, (attribMod) => {
+    for (const l of attribModLines(gd, at, level, bn.power, attribMod, null)) sum.add(l);
   });
   return sum.lines();
 }
@@ -489,9 +503,9 @@ export function bonusLines(
  * @param gd Game data (the defense types).
  * @return `add` to take a line, `lines` for the sums (zero lines left out).
  */
-function lineSum(gd: GameData): { add: (l: ModLine) => void; lines: () => ModLine[] } {
-  const sum = new Map<string, ModLine>();
-  const put = (l: ModLine) => {
+function lineSum(gd: GameData): { add: (l: AttribModLine) => void; lines: () => AttribModLine[] } {
+  const sum = new Map<string, AttribModLine>();
+  const put = (l: AttribModLine) => {
     const current = sum.get(l.key);
     if (current) current.value += l.value;
     else sum.set(l.key, { ...l });
@@ -552,10 +566,10 @@ export function totalsState(
   const modes = new Set<string>();
   for (const e of entries) {
     if (!isOn(e)) continue;
-    for (const effs of [e.power.eff, e.power.act]) {
-      walkEffects(effs, ctx, (m) => {
-        if (m.a.includes(setMode) && m.mag !== undefined) {
-          const n = modeNames[m.mag]?.n;
+    for (const effects of [e.power.eff, e.power.act]) {
+      walkEffects(effects, ctx, (attribMod) => {
+        if (attribMod.a.includes(setMode) && attribMod.mag !== undefined) {
+          const n = modeNames[attribMod.mag]?.n;
           if (n) modes.add(n.toLowerCase());
         }
       });
@@ -596,7 +610,7 @@ function walkRunning(
   state: TotalsState,
   e: { power: Power; slots: Slot[] },
   pieceApplied: Set<number>,
-  visit: (l: ModLine, source: string) => void,
+  visit: (l: AttribModLine, source: string) => void,
 ): Map<number, number> {
   const p = e.power;
   const slots = e.slots.filter((s) => s.level <= state.level);
@@ -607,8 +621,8 @@ function walkRunning(
     slots.map((s) => s.enh),
     state.level,
   ).post;
-  const take = (m: Mod, source: string) => {
-    for (const l of modLines(gd, at, state.level, p, m, strength)) visit(l, source);
+  const take = (attribMod: AttribMod, source: string) => {
+    for (const l of attribModLines(gd, at, state.level, p, attribMod, strength)) visit(l, source);
   };
   walkEffects(p.eff, state.ctx, (m) => take(m, p.dn));
   walkEffects(p.act, state.ctx, (m) => take(m, p.dn));
@@ -616,11 +630,11 @@ function walkRunning(
     if (pieceApplied.has(id)) continue;
     pieceApplied.add(id);
     const boost = gd.power(id);
-    const enhancing = new Set(boostMods(boost));
+    const enhancing = new Set(boostAttribMods(boost));
     walkEffects(
       boost.eff,
       state.ctx,
-      (m) => m.tg === 'Caster' && !enhancing.has(m) && !isNullMod(gd, m) && take(m, boost.dn),
+      (m) => m.tg === 'Caster' && !enhancing.has(m) && !isNullAttribMod(gd, m) && take(m, boost.dn),
     );
   }
   return strength;
@@ -664,7 +678,7 @@ export function runningLines(
   state: TotalsState,
   e: { power: Power; slots: Slot[] },
   skip?: Iterable<number>,
-): { lines: ModLine[]; strength: Map<number, number> } {
+): { lines: AttribModLine[]; strength: Map<number, number> } {
   const sum = lineSum(gd);
   const strength = walkRunning(gd, at, state, e, new Set<number>(skip), (l) => sum.add(l));
   return { lines: sum.lines(), strength };
@@ -687,10 +701,10 @@ export type ClassTables = Pick<Archetype, 'base' | 'min' | 'max' | 'maxMax' | 's
  */
 export function lineCap(at: ClassTables, key: string, level: number): number | undefined {
   const dm = /^res\.(\d+)$/.exec(key);
-  if (dm) return GameData.attrAt(at.resMax, `DamageType${dm[1]}`, level, 0.75);
+  if (dm) return GameData.attribAt(at.resMax, `DamageType${dm[1]}`, level, 0.75);
   const dd = /^dmg\.(\d+)$/.exec(key);
-  if (dd) return GameData.attrAt(at.strMax, `DamageType${dd[1]}`, level, 5) - 1;
-  if (key === 'rech') return GameData.attrAt(at.strMax, 'RechargeTime', level, 5) - 1;
+  if (dd) return GameData.attribAt(at.strMax, `DamageType${dd[1]}`, level, 5) - 1;
+  if (key === 'rech') return GameData.attribAt(at.strMax, 'RechargeTime', level, 5) - 1;
   return undefined;
 }
 
@@ -748,23 +762,28 @@ export function computeTotals(
   const state = totalsState(gd, rules, build, level, outOfCombat);
   const { ctx, entries, isOn } = state;
 
-  const apply = (p: Power, m: Mod, strength: Map<number, number> | null, sourceName: string) => {
-    for (const l of modLines(gd, at, level, p, m, strength)) add(l.key, l.label, l.value, sourceName);
+  const apply = (p: Power, attribMod: AttribMod, strength: Map<number, number> | null, sourceName: string) => {
+    for (const l of attribModLines(gd, at, level, p, attribMod, strength)) add(l.key, l.label, l.value, sourceName);
   };
   // a chance status effect (walkChanceStatus) on the protection or resistance line it would
   // raise, listed apart: the line's value counts only what is always there
-  const addChance = (p: Power, m: Mod, chance: number, sourceName: string) => {
-    if (!affectsSelf(p, m) || m.t !== 'Magnitude') return;
-    const magnitude = gd.table(at, m.tbl, level) * m.sc;
-    for (const a of m.a) {
-      const name = gd.attribName.get(a) ?? '';
-      const key = m.asp === 'Resistance' ? 'mezres' : m.asp === 'Current' && magnitude < 0 ? 'mezprot' : undefined;
+  const addChance = (p: Power, attribMod: AttribMod, chance: number, sourceName: string) => {
+    if (!affectsSelf(p, attribMod) || attribMod.t !== 'Magnitude') return;
+    const magnitude = gd.table(at, attribMod.tbl, level) * attribMod.sc;
+    for (const attrib of attribMod.a) {
+      const name = gd.attribName.get(attrib) ?? '';
+      const key =
+        attribMod.asp === 'Resistance'
+          ? 'mezres'
+          : attribMod.asp === 'Current' && magnitude < 0
+            ? 'mezprot'
+            : undefined;
       if (!key || !MEZ[name]) continue;
       (line(`${key}.${name}`, MEZ[name]).chances ??= []).push({
         name: sourceName,
         chance,
         value: Math.abs(magnitude),
-        duration: m.dur,
+        duration: attribMod.dur,
       });
     }
   };
@@ -791,7 +810,7 @@ export function computeTotals(
   // Set bonuses, also summed per set for the breakdown (rule-of-5 copies count for neither). A
   // unique piece's global effect (Luck of the Gambler's recharge) counts under the piece's name but
   // is no set bonus: it adds no piece count or stat to its set's group.
-  const hpBase0 = GameData.attrAt(at.max, 'HitPoints', level);
+  const hpBase0 = GameData.attribAt(at.max, 'HitPoints', level);
   const bonuses = earnedBonuses(gd, entries, level);
   type Group = { set: BoostSet; counts: Map<string, number>; stats: Map<string, SetBonusStat> };
   const groups = new Map<number, Group>();
@@ -800,8 +819,8 @@ export function computeTotals(
     if (!g) groups.set(set.id, (g = { set, counts: new Map(), stats: new Map() }));
     return g;
   };
-  const bonusStats = (p: Power, m: Mod): SetBonusStat[] =>
-    describeBonusMod(gd, at, p, m, level, hpBase0, damageName, defenseName);
+  const bonusStats = (p: Power, attribMod: AttribMod): SetBonusStat[] =>
+    describeBonusAttribMod(gd, at, p, attribMod, level, hpBase0, damageName, defenseName);
   let bonusesOver5 = 0;
   for (const bn of bonuses) {
     const g = bn.global ? undefined : groupOf(bn.set);
@@ -812,16 +831,16 @@ export function computeTotals(
     }
     // a set bonus is named by its set and piece count; a piece's global by the piece itself
     const label = g ? `${bn.set.dn} (${bn.slotted})` : (bn.piece ?? bn.power).dn;
-    const take = (m: Mod) => {
-      apply(bn.power, m, null, label);
+    const take = (attribMod: AttribMod) => {
+      apply(bn.power, attribMod, null, label);
       if (!g) return;
-      for (const figure of bonusStats(bn.power, m)) {
+      for (const figure of bonusStats(bn.power, attribMod)) {
         const current = g.stats.get(figure.label);
         if (current) current.value += figure.value;
         else g.stats.set(figure.label, { ...figure });
       }
     };
-    walkBonusMods(bn, ctx, take);
+    walkBonusAttribMods(bn, ctx, take);
     // a global's chance of a status effect at each tick is listed beside its line (walkChanceStatus)
     if (bn.global)
       walkChanceStatus(
@@ -887,8 +906,8 @@ export function finishTotals(gd: GameData, at: ClassTables, level: number, book:
       l.sources.push(...allDefense.sources);
     }
   }
-  const hpBase = GameData.attrAt(at.max, 'HitPoints', level);
-  const hpCap = GameData.attrAt(at.maxMax, 'HitPoints', level);
+  const hpBase = GameData.attribAt(at.max, 'HitPoints', level);
+  const hpCap = GameData.attribAt(at.maxMax, 'HitPoints', level);
   for (const l of lines.values()) {
     l.sources.sort((a, b) => byName(a.name, b.name)); // stable: one name's entries keep their order
     l.chances?.sort((a, b) => byName(a.name, b.name));
@@ -904,22 +923,22 @@ export function finishTotals(gd: GameData, at: ClassTables, level: number, book:
   hpLine.cap = hpCap;
   hpLine.capped = hpMax;
   // a class's maximum endurance (every archetype's is 100) and what its powers add
-  const enduranceMax = GameData.attrAt(at.max, 'Endurance', level, 100) + (lines.get('endmax')?.value ?? 0);
+  const enduranceMax = GameData.attribAt(at.max, 'Endurance', level, 100) + (lines.get('endmax')?.value ?? 0);
   // CalcCur: the class base times (1 + the summed mods), e.g. Fly's 1.5 x (1 + 1.61)
-  const currentValue = (attr: string, fallback: number, key: string) =>
-    GameData.attrAt(at.base, attr, level, fallback) * (1 + (lines.get(key)?.value ?? 0));
+  const currentValue = (attribName: string, fallback: number, key: string) =>
+    GameData.attribAt(at.base, attribName, level, fallback) * (1 + (lines.get(key)?.value ?? 0));
   // ClampCur against attrMax: the class maximum plus Maximum-aspect raises, which ClampMax holds
   // under the class's MaxMax (Super Speed lifts the run cap from 6.46 to 8.398)
-  const capOf = (attr: string, key: string) =>
+  const capOf = (attribName: string, key: string) =>
     Math.min(
-      GameData.attrAt(at.max, attr, level, 1e9) + (lines.get(`max.${key}`)?.value ?? 0),
-      GameData.attrAt(at.maxMax, attr, level, 1e9),
+      GameData.attribAt(at.max, attribName, level, 1e9) + (lines.get(`max.${key}`)?.value ?? 0),
+      GameData.attribAt(at.maxMax, attribName, level, 1e9),
     );
   // ClampCur against attrMin too: the class minimum (one it doesn't list is 0), so a class that
   // can't regenerate (the Maintenance Drone's -999999 regeneration) shows none, not a loss
-  const floorOf = (attr: string) => GameData.attrAt(at.min, attr, level, 0);
-  const capped = (attr: string, fallback: number, key: string) =>
-    Math.max(floorOf(attr), Math.min(currentValue(attr, fallback, key), capOf(attr, key)));
+  const floorOf = (attribName: string) => GameData.attribAt(at.min, attribName, level, 0);
+  const capped = (attribName: string, fallback: number, key: string) =>
+    Math.max(floorOf(attribName), Math.min(currentValue(attribName, fallback, key), capOf(attribName, key)));
   const regenerationRaw = currentValue('Regeneration', 0.25, 'regen');
   const recoveryRaw = currentValue('Recovery', 1, 'recov');
   // per second: the regeneration or recovery value as a share of max HP or endurance
@@ -956,19 +975,20 @@ export function finishTotals(gd: GameData, at: ClassTables, level: number, book:
  * A set bonus mod as readable stats for the per-set breakdown: damage and defense types one by
  * one, a mod covering five or more status effects as "Mez", Max HP as a share of the base HP.
  */
-function describeBonusMod(
+function describeBonusAttribMod(
   gd: GameData,
   at: Archetype,
   p: Power,
-  m: Mod,
+  attribMod: AttribMod,
   level: number,
   hpBase: number,
   damageName: (i: number) => string,
   defenseName: (i: number) => string,
 ): SetBonusStat[] {
-  if (!affectsSelf(p, m) || (m.t !== 'Magnitude' && m.t !== 'Duration')) return [];
-  const magnitude = m.t === 'Duration' ? (m.mag ?? 1) : gd.table(at, m.tbl, level) * m.sc;
-  const names = m.a.map((a) => gd.attribName.get(a) ?? '');
+  if (!affectsSelf(p, attribMod) || (attribMod.t !== 'Magnitude' && attribMod.t !== 'Duration')) return [];
+  const magnitude =
+    attribMod.t === 'Duration' ? (attribMod.mag ?? 1) : gd.table(at, attribMod.tbl, level) * attribMod.sc;
+  const names = attribMod.a.map((a) => gd.attribName.get(a) ?? '');
   const out: SetBonusStat[] = [];
   const pct = (label: string, v = magnitude) => out.push({ label, value: v, unit: '%' });
   const mez = names.filter((n) => MEZ_NAMES.includes(n));
@@ -978,7 +998,7 @@ function describeBonusMod(
   const damageLabel = (n: string) => damageName(Number(n.slice('DamageType'.length))).replace(/_/g, ' ');
   const defenseLabel = (n: string) => defenseName(Number(n.slice('DefenseType'.length))).replace(/_/g, ' ');
   const nice = (n: string) => BONUS_LABEL[n] ?? n.replace(/([a-z])([A-Z])/g, '$1 $2');
-  switch (m.asp) {
+  switch (attribMod.asp) {
     case 'Resistance':
       for (const n of damageTypes) pct(`${damageLabel(n)} (Res)`);
       if (mez.length >= 5) pct('Mez (Res)');

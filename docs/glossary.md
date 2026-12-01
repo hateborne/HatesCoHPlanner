@@ -136,7 +136,7 @@ Everything else in full. The short forms in the code that go:
 | `cat` | `category` | 18 / 4 |
 | `grp`, `fam` | `group`, `family` | 8, 9 / 0, 1 |
 | `bon`, `bn` | `bonus` | 19 / 3 |
-| `eff`, `effs`, `fx` | `effect`, `effects` | 61 / 24 |
+| `eff`, `effs`, `fx` | `effect`, `effects`; an `eff` or `fx` that is no effect says what it is (`factor` for an effectiveness, `sparks`, `frameX`) | 61 / 24 |
 | `pw`, `pow` | `power` | 13 / 6 |
 | `pri`, `sec` | `primary`, `secondary` | 22, about 20 / 2, 1 |
 | `sec`, `secs` (time) | `second`, `seconds` (`perSec` becomes `perSecond`) | about 30 / 2 |
@@ -215,7 +215,7 @@ Bare `sets`: `string[]` 10, `Powerset[]` 5, `BoostSet[]` 2, others 12.
 | Concept | Code word | Prose | Retired |
 |---|---|---|---|
 | An effect group (`Effect`) | `effect` | "effect" | `e` (29), `eff`, `effs` |
-| One attribute change in an effect (the game's AttribMod) | `attribMod`; the type is `AttribMod` | "mod" | `m` (83), `mod`, the type's name `Mod`: `mod` is the remainder function or operator in many languages. The stored key `m` keeps its spelling. An imported module named `mod` (2) is named for what it is (`brotli`, `storeModule`): `module` is Node's own |
+| One attribute change in an effect (the game's AttribMod) | `attribMod`; the type is `AttribMod` | "mod" | `m` (83), `mod`, the type's name `Mod`, and `Mod` inside a longer name (`boostAttribMods`, `findAttribMod`, `AuraAttribMod`, `AttribModLine`, `attribModLines`; only the game's own attribute `GlobalChanceMod` keeps it, as `globalChanceMod`): `mod` is the remainder function or operator in many languages. The stored key `m` keeps its spelling. An imported module named `mod` (2) is named for what it is (`brotliModule`, `storeModule`): `module` is Node's own |
 | An attribute | `attrib` | "attribute" | `attr`, `a` (62 as a number) |
 | A requirement expression (RPN; the game's `BuyRequires`) | `requirement` | "requirement" | `req`, `reqs`, and `requires` as a noun, which is one letter from Node's `require`: `evalRequires` becomes `evalRequirement`. The stored key `req` keeps its spelling |
 | A class's table of values | `table` | "table" | `tbl` |
@@ -269,7 +269,7 @@ call. That call stays as its library spells it (`statSync`, `Path.stat()`; 4 use
   - the remembered sections' ids (`base`, `sets`, `statusres`, ...) and the enhancement picker's
     closed groups (`Sets:Defense Sets`);
   - the tooltip mode's values (`enabled`, `advanced`, `disabled`).
-- **Published data files** (`src/data/types.ts`): every key of `Mod`, `Effect`, `Power`,
+- **Published data files** (`src/data/types.ts`): every key of `AttribMod`, `Effect`, `Power`,
   `Powerset`, `Archetype`, `Origin`, `Core`, `BoostSet`, `BoostSetBonus`, `BoostsFile` and the
   pets, henchmen, info and recipes files (`n`, `dn`, `sh`, `lh`, `eff`, `act`, `req`, `ch`, `m`,
   `tbl`, `sc`, `mag`, `dur`, `rech`, `end`, `acc`, `cat`, `grp`, `bon`, `pri`, `sec`, ...). The

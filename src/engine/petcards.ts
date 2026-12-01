@@ -23,7 +23,7 @@
  *   fallen henchman.
  */
 import type { GameData } from '../data/gamedata.ts';
-import type { Archetype, Effect, HenchmenFile, Mod, PetKind, PetMake, Power } from '../data/types.ts';
+import type { Archetype, Effect, HenchmenFile, AttribMod, PetKind, PetMake, Power } from '../data/types.ts';
 import type { Build } from './build.ts';
 import { powerStrength } from './enhance.ts';
 import { petStats, type FieldPet, type OwnerPower, type PetStatsInput } from './petstats.ts';
@@ -112,8 +112,8 @@ const SPREAD_MIN = 5;
  */
 export function makesPets(gd: GameData, entries: readonly BuildEntry[]): boolean {
   const ent = gd.attribByName.get('EntCreate') ?? 469;
-  const count = (effs: Effect[] | undefined): number =>
-    (effs ?? []).reduce((n, e) => n + (e.m ?? []).filter((m) => m.a.includes(ent)).length + count(e.sub), 0);
+  const count = (effects: Effect[] | undefined): number =>
+    (effects ?? []).reduce((n, e) => n + (e.m ?? []).filter((m) => m.a.includes(ent)).length + count(e.sub), 0);
   return entries.some((e) => {
     const made = count(e.power.eff) + count(e.power.act);
     return made > 0 && made > (gd.pets?.pets[e.power.n]?.length ?? 0);
@@ -125,16 +125,20 @@ type Chain = readonly (readonly string[])[];
 /**
  * Walk effect groups with the requirements of the groups around each, calling visit for each mod.
  *
- * @param effs The groups.
+ * @param effects The groups.
  * @param chain The requirements of the groups around them.
  * @param visit Called per mod of a group whose chance isn't 0, with its group's requirement chain.
  */
-function walkChains(effs: Effect[] | undefined, chain: Chain, visit: (m: Mod, chain: Chain) => void): void {
-  for (const e of effs ?? []) {
-    if (e.ch === 0) continue;
-    const c = e.req?.length ? [...chain, e.req] : chain;
-    for (const m of e.m ?? []) visit(m, c);
-    walkChains(e.sub, c, visit);
+function walkChains(
+  effects: Effect[] | undefined,
+  chain: Chain,
+  visit: (attribMod: AttribMod, chain: Chain) => void,
+): void {
+  for (const effect of effects ?? []) {
+    if (effect.ch === 0) continue;
+    const c = effect.req?.length ? [...chain, effect.req] : chain;
+    for (const attribMod of effect.m ?? []) visit(attribMod, c);
+    walkChains(effect.sub, c, visit);
   }
 }
 
@@ -448,9 +452,9 @@ function combine(cards: readonly PetCard[], sources: PetSource[]): PetCard {
 }
 
 /** A pet aura IO's mod, with the piece it comes from. */
-interface AuraMod {
+interface AuraAttribMod {
   name: string;
-  mod: Mod;
+  attribMod: AttribMod;
 }
 
 /**
@@ -467,8 +471,8 @@ interface AuraMod {
  * @param ctx The character's requirement context.
  * @return The mods, with the piece or set each comes from.
  */
-function petAuras(gd: GameData, entries: BuildEntry[], level: number, ctx: EvalContext): AuraMod[] {
-  const out: AuraMod[] = [];
+function petAuras(gd: GameData, entries: BuildEntry[], level: number, ctx: EvalContext): AuraAttribMod[] {
+  const out: AuraAttribMod[] = [];
   const seen = new Set<number>();
   for (const bn of earnedBonuses(gd, entries, level)) {
     if (bn.suppressed || !(bn.power.ea ?? []).includes('MyPet')) continue;
@@ -478,8 +482,8 @@ function petAuras(gd: GameData, entries: BuildEntry[], level: number, ctx: EvalC
     }
     // named as the totals name them: a set bonus by its set and piece count, a global by its power
     const name = bn.global ? bn.power.dn : `${bn.set.dn} (${bn.slotted})`;
-    walkEffects(bn.power.eff, ctx, (m) => {
-      if (m.tg === 'Affected') out.push({ name, mod: m });
+    walkEffects(bn.power.eff, ctx, (attribMod) => {
+      if (attribMod.tg === 'Affected') out.push({ name, attribMod });
     });
   }
   return out;
@@ -527,8 +531,9 @@ function upgradedPowers(
     const out = new Set<string>();
     for (const p of powers.values()) {
       if (p.type !== 'Auto') continue;
-      walkChains(p.eff, [], (m) => {
-        const n = m.a.includes(setMode) && m.mag !== undefined ? modeNames[m.mag]?.n : undefined;
+      walkChains(p.eff, [], (attribMod) => {
+        const n =
+          attribMod.a.includes(setMode) && attribMod.mag !== undefined ? modeNames[attribMod.mag]?.n : undefined;
         if (n) out.add(n.toLowerCase());
       });
     }
@@ -556,12 +561,12 @@ function upgradedPowers(
     const next = new Map(own);
     const nextCond = new Map<string, { power: Power; when: string }>();
     for (const e of entries) {
-      for (const effs of [e.power.eff, e.power.act]) {
-        walkChains(effs, [], (m, chain) => {
-          const gives = m.a.some((a) => grant.has(a));
-          const takes = m.a.includes(revoke);
+      for (const effects of [e.power.eff, e.power.act]) {
+        walkChains(effects, [], (attribMod, chain) => {
+          const gives = attribMod.a.some((a) => grant.has(a));
+          const takes = attribMod.a.includes(revoke);
           if ((!gives && !takes) || !namesPet(chain)) return;
-          const ids = (m.pw ?? []).map((id) => gd.powerById.get(id)).filter((p): p is Power => !!p);
+          const ids = (attribMod.pw ?? []).map((id) => gd.powerById.get(id)).filter((p): p is Power => !!p);
           if (chain.every((r) => evalRequires(r as string[], petCtx))) {
             for (const p of ids) {
               if (takes) next.delete(p.n);
@@ -642,10 +647,10 @@ function card(
   const regeneration = gd.attribByName.get('Regeneration') ?? 232;
   // the pet's own resistance, defense and regeneration are its stats': its other powers' lines leave
   // them out (the Maintenance Drone's "can't regenerate", -1000000 x Melee_Ones, reads as none there)
-  const selfResistanceDefense = (m: Mod, a: number) =>
-    m.tg === 'Caster' &&
-    ((m.asp === 'Resistance' && a >= 0 && a < hp) ||
-      (m.asp === 'Current' && ((a >= d0 && a <= allDefense) || a === regeneration)));
+  const selfResistanceDefense = (attribMod: AttribMod, attrib: number) =>
+    attribMod.tg === 'Caster' &&
+    ((attribMod.asp === 'Resistance' && attrib >= 0 && attrib < hp) ||
+      (attribMod.asp === 'Current' && ((attrib >= d0 && attrib <= allDefense) || attrib === regeneration)));
   const listed: [Power, string | undefined][] = [
     ...own.map((p): [Power, undefined] => [p, undefined]),
     ...[...v.powers.cond.values()].map(({ power, when }): [Power, string] => [power, when]),

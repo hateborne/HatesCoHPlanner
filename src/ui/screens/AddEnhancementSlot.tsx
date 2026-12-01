@@ -117,23 +117,23 @@ interface PanelGeom {
 
 /** Desktop panel i (0 primary, 1 secondary, 2 pool), from specMenu's frames, clip boxes and scrollbars. */
 function desktopPanel(i: number): PanelGeom {
-  const fx = [FRAME_SPACE, 512 - FRAME_WIDTH / 2, 1024 - FRAME_WIDTH - FRAME_SPACE][i]!;
+  const frameX = [FRAME_SPACE, 512 - FRAME_WIDTH / 2, 1024 - FRAME_WIDTH - FRAME_SPACE][i]!;
   const fh = i === 2 ? POOL_HEIGHT : FRAME_HEIGHT;
   const clipTop = SL_FRAME_TOP + 4;
   const clipH = i === 2 ? fh - 11 : fh - 9;
   const view = fh - 24; // doScrollBarEx view height (frame - 2*R12)
-  const left = vx(fx) + 2;
+  const left = vx(frameX) + 2;
   return {
-    frame: { x: vx(fx), y: vy(SL_FRAME_TOP), w: vx(FRAME_WIDTH), h: vy(fh) },
+    frame: { x: vx(frameX), y: vy(SL_FRAME_TOP), w: vx(FRAME_WIDTH), h: vy(fh) },
     view: { left, top: vy(clipTop), width: vx(FRAME_WIDTH) - 4, height: vy(clipH) },
     bar: { x: vx([334, 674, 1010][i]!), top: vy(SL_FRAME_TOP + 12), height: vy(view) },
-    barCx: vx(fx + POWER_OFFSET) - left,
+    barCx: vx(frameX + POWER_OFFSET) - left,
     barW: vx(POWER_WIDTH),
-    ringX: vx(fx + POWER_OFFSET - 2) - left,
+    ringX: vx(frameX + POWER_OFFSET - 2) - left,
     ring: RING,
     ringStep: SPEC_W * S,
     ringDy: 20 * S,
-    headingCx: vx(fx + FRAME_WIDTH / 2) - left,
+    headingCx: vx(frameX + FRAME_WIDTH / 2) - left,
     boxW: vx(POWER_WIDTH - 10),
     start: vy(SL_FRAME_TOP + 50 - POWER_SPEC_H - clipTop),
     row: vy(POWER_SPEC_H),
