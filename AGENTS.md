@@ -46,7 +46,8 @@ the project)
   and the site's addresses (the root and every server's `/HatesCoHPlanner/<Server>/`, in any case).
   What they open with is covered too: the ids files, the published version folders, `SERVERS`, the
   decoder (`src/io/share.ts`), version and server resolution (`src/data/versions.ts`,
-  `src/data/servers.ts`, `shareServer`) and the load flow in `src/state/store.ts`.
+  `src/data/servers.ts`, `shareServer`) and the load flow in `src/state/store.ts` and its parts in
+  `src/state/store/`.
 - The site's copy on its own domain (`docs/hosting.md`) is covered the same: its addresses (the
   root and every server's `/<Server>/`), the links made there, and a GitHub Pages link opened there
   with only its host changed. So are the two site bases (`PAGES_BASE`, `siteBase` in
@@ -187,11 +188,12 @@ src/engine/     pure build rules: rules.ts (BuildRules), totals.ts, enhance.ts, 
                 actions.ts, migrate.ts,
                 petcards.ts and pettotals.ts (the totals' Pets and Minions rows and pet pane);
                 finder/ (the set finder's engine: ranked swaps of sets into existing slots)
-src/io/         share.ts (#b= links), mids.ts, midspatches.ts, buildtxt.ts, importproblem.ts,
-                library.ts (IndexedDB), binary.ts, limits.ts (IMPORT_LIMITS), filename.ts,
-                shopping.ts (the set finder's shopping list in localStorage)
-src/state/      store.ts (zustand: data, build, level-up flow, dialogs); finder.ts and
-                finderopen.ts (the set finder's own state)
+src/io/         share.ts (#b= links), mids.ts (with its parts in mids/), midspatches.ts, buildtxt.ts,
+                importproblem.ts, library.ts (IndexedDB), binary.ts, limits.ts (IMPORT_LIMITS),
+                filename.ts, shopping.ts (the set finder's shopping list in localStorage),
+                storage.ts (tryStorage: a use of localStorage or sessionStorage)
+src/state/      store.ts (zustand: data, build, level-up flow, dialogs), with its parts in store/;
+                finder.ts and finderopen.ts (the set finder's own state)
 src/ui/         screens/, components/ (game chrome), skin/metrics.ts, hover.ts, escape.ts
 tests/          vitest (helpers/data.ts loads public/data); fixtures/builds/ for the e2e tests;
                 fixtures/golden/ for the golden numbers (the engine's figures for whole builds);

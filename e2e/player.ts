@@ -11,7 +11,7 @@ import { BuildRules } from '../src/engine/rules.ts';
 import { levelSteps, respecSteps } from '../src/engine/schedule.ts';
 import { loadData } from '../tests/helpers/data.ts';
 
-// where the planner keeps this tab's build (src/state/store.ts STORAGE_KEY)
+// where the planner keeps this tab's build (src/state/store/remembered.ts STORAGE_KEY)
 export const STORAGE_KEY = 'hcp.current';
 // the respec runs to level 50 (0-based 49), the New Build screen's default
 export const RESPEC_TO = 49;

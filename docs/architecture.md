@@ -79,7 +79,11 @@ src/
     migrate.ts               fitToPatch(): swaps that fit an import moved to another patch
   io/
     share.ts                 #b= share links (bit-packed, deflated, base64url)
-    mids.ts                  Mids .mbd and share codes (|MBD; and legacy |MxDz;)
+    mids.ts                  Mids .mbd and share codes (|MBD; and legacy |MxDz;): the entry, with
+                             every name other code imports
+      mids/                  its parts: types, map (the Mids map's loading), names, translator,
+                             comment (the link kept in an export), importmbd, exportmbd, chunks
+                             (the share codes), checks, text (pasted text and files)
     midspatches.ts           which patch a Mids build was made on (Mids database version table)
     buildtxt.ts              Homecoming's /build_save file (build.txt) import
     importproblem.ts         import failures in plain words (ImportProblem), file reading
@@ -88,7 +92,14 @@ src/
     limits.ts                IMPORT_LIMITS: every limit an import keeps to, by format
     filename.ts              safe names for downloaded files
     shopping.ts              the set finder's shopping list as the browser keeps it (localStorage)
-  state/store.ts             zustand store: data, current build, level-up flow, dialogs
+    storage.ts               tryStorage: a use of localStorage or sessionStorage that survives it
+                             being blocked or unreadable
+  state/store.ts             zustand store: data, current build, level-up flow, dialogs; the load
+                             flow and everything that runs when the page starts
+    store/                   its parts that need no store: types, switches (the browser
+                             settings), remembered (the build the browser keeps), downloads (the
+                             version lists and game data, once per page), buildserver (the server
+                             a build or share code opens on), levelflow (the level-up steps)
   state/finder.ts            the set finder's store: statistics, search, results, kept swaps,
                              the shopping list
   state/finderopen.ts        whether its pane is open (apart, so the engine loads on demand)
@@ -232,8 +243,9 @@ docs/patch-history.md        the patch timeline, to tell which patch an old clie
   `version_prefix` in `pipeline/config.py`, kept in step (Thunderspy's start with `ts`, release 9.6
   is `ts9-6`; Homecoming has none, and its ids are those no other prefix starts). The pipeline
   refuses an id with the wrong prefix, or one another server's `versions.json` lists. A share code
-  names its version, so `shareServer` (`src/state/store.ts`, through `versionServer`) opens a bare
-  code on the server its version belongs to and refuses a code whose version is another server's
+  names its version, so `shareServer` (`src/state/store/buildserver.ts`, through `versionServer`)
+  opens a bare code on the server its version belongs to and refuses a code whose version is
+  another server's
   than the address names (`wrongServer`): a Thunderspy code is never read with Homecoming's ids.
   It downloads nothing to decide, so a link never fails because another server's files won't load.
   A new server gets a prefix no other starts with or is started by (`tests/shareserver.test.ts`).
@@ -357,8 +369,9 @@ Two rules keep a slow connection from being punished for being slow:
   `src/App.tsx`); `retryLoad` gives up the downloads that have stalled, keeps those still coming
   in (the new load waits for them too), fetches everything else afresh and starts the load again.
   New Build has no Try again: there, picking the server or version again does the same for its
-  download (`kept` in the store, asked with `retry`). When one of a version's four files fails,
-  the load has failed, and the other three are given up with it (`loadGameData`).
+  download (`kept` in `src/state/store/downloads.ts`, asked with `retry`). When one of a version's
+  four files fails, the load has failed, and the other three are given up with it
+  (`loadGameData`).
 
 Giving a download up (`Watch.cancel`) cancels its requests and marks the files still under way, so
 that each is next asked for past the browser's cache (`asAgain`, `cache: 'reload'`). Both matter:
@@ -416,7 +429,7 @@ its power's level (`lowestFreeLevels()`, the respec screen's rule).
 
 MidsReborn names 9 epic pools its own way (`Epic.Ice_Mastery_DefCorr` is the game's
 `Epic.Defender_Ice_Mastery`), and its CrypticPowerNames.mhd doesn't list them, so
-`MIDS_EPIC_POOLS` (`src/io/mids.ts`) maps them both ways; `tests/importproblems.test.ts` checks
+`MIDS_EPIC_POOLS` (`src/io/mids/names.ts`) maps them both ways; `tests/importproblems.test.ts` checks
 every target exists and that the archetypes each name is for can take it.
 
 **Names between Mids and the game.** Mids names some powers its own way, and Homecoming has moved
@@ -486,9 +499,10 @@ covers these; new import code keeps to them. The published page also carries a
 Content-Security-Policy (`vite.config.ts`, built pages only): everything is loaded from the site
 itself, so a new outside resource needs the policy changed with it.
 
-**Sound and music.** Both switches start off and stay off until switched on (`startsMuted` in the
-store; Music reads as any switch does), so a first visit downloads no sound at all: the menu music
-is the largest file the site has (2 to 5 MB a track) and used to start on the first click. While
+**Sound and music.** Both switches start off and stay off until switched on (`startsMuted` in
+`src/state/store/switches.ts`; Music reads as any switch does), so a first visit downloads no sound
+at all: the menu music is the largest file the site has (2 to 5 MB a track) and used to start on
+the first click. While
 Sound is on, the 59 interface sounds (1.5 MB together) are fetched ahead of their first play, a few
 at a time, so none lags (`loadSounds` in `src/ui/sound.ts`): at once when Sound is switched on, and
 once the page is up for a visitor who left it on. Switched off part way, no further download
@@ -807,7 +821,11 @@ ruling.
   any, so every other build's code is what it was; `checkBuild` keeps the well-formed ones (a dotted
   name, a boolean, at most 64).
 
-It is persisted per browser tab (sessionStorage, with a localStorage fallback for new tabs). It
+It is persisted per browser tab (sessionStorage, with a localStorage fallback for new tabs:
+`src/state/store/remembered.ts`). A use of localStorage or sessionStorage goes through `tryStorage`
+(`src/io/storage.ts`), which comes back with a fallback when the storage is blocked or what it
+holds cannot be read. Two things keep their own code: the crash screen, which imports nothing of
+the planner's, and the saved builds in IndexedDB (`src/io/library.ts`). It
 is mirrored into the address bar as `#b=<share code>` with `history.replaceState`, so a reload or
 a copied address brings back exactly that build. The tab title names a named build
 ("HCP: <name>", `src/state/tabtitle.ts`), so a bookmark carries the name too.

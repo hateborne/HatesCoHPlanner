@@ -4,6 +4,7 @@
  * of reopening that build straight away. A per-browser convenience: with storage blocked there is no
  * remembered build to reopen either.
  */
+import { LOCAL_STORAGE, tryStorage } from '../io/storage.ts';
 
 /** The localStorage key holding the time of the last use (ms since the epoch). */
 export const LAST_USED_KEY = 'hcp.lastUsed';
@@ -27,13 +28,9 @@ const SKEW = 60 * 1000;
  * @param storage Where the time is kept (localStorage; tests pass their own).
  * @return True only when a recorded last use is RETURN_AFTER or longer ago.
  */
-export function returning(now: number, storage: () => Pick<Storage, 'getItem'> = () => localStorage): boolean {
-  let raw: string | null;
-  try {
-    raw = storage().getItem(LAST_USED_KEY);
-  } catch {
-    return false;
-  }
+export function returning(now: number, storage: () => Pick<Storage, 'getItem'> = LOCAL_STORAGE): boolean {
+  // unreadable storage reads as no time on record (null), which is no break
+  const raw = tryStorage(storage, (held) => held.getItem(LAST_USED_KEY), null);
   const t = raw === null || !/^\d{1,15}$/.test(raw) ? NaN : Number(raw);
   if (!Number.isFinite(t) || t > now + SKEW) return false;
   return now - t >= RETURN_AFTER;
@@ -45,12 +42,12 @@ export function returning(now: number, storage: () => Pick<Storage, 'getItem'> =
  * @param now The time now (ms since the epoch).
  * @param storage Where the time is kept (localStorage; tests pass their own).
  */
-export function markUsed(now: number, storage: () => Pick<Storage, 'setItem'> = () => localStorage): void {
-  try {
-    storage().setItem(LAST_USED_KEY, String(Math.floor(now)));
-  } catch {
-    /* storage unavailable: nothing is remembered to come back to either */
-  }
+export function markUsed(now: number, storage: () => Pick<Storage, 'setItem'> = LOCAL_STORAGE): void {
+  tryStorage(
+    storage,
+    (held) => held.setItem(LAST_USED_KEY, String(Math.floor(now))),
+    /* storage unavailable: nothing is remembered to come back to either */ undefined,
+  );
 }
 
 // a use is written at most this often per tab (the 4-hour window needs nothing finer)
