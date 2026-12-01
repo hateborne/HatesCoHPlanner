@@ -5,29 +5,18 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { GameData } from '../src/data/gamedata.ts';
-import { newBuild, type Build } from '../src/engine/build.ts';
+import type { Build } from '../src/engine/build.ts';
 import { damageBoost } from '../src/engine/boost.ts';
 import { powerInfo, segText } from '../src/engine/powerinfo.ts';
 import { BuildRules } from '../src/engine/rules.ts';
-import { loadData, pid, sid } from './helpers/data.ts';
+import { loadData, pid } from './helpers/data.ts';
+import { newBuildOf } from './helpers/builds.ts';
 
 const gd = loadData();
 const L50 = 49;
 const SMASHING = 0;
 const FIRE = 8;
 
-/** A new level-50 build of an archetype and its two sets. */
-function makeBuild(serverGd: GameData, classKey: string, primary: string, secondary: string): Build {
-  return newBuild({
-    dataVersion: serverGd.core.manifest.dataVersion,
-    at: serverGd.archetypeByName.get(classKey.toLowerCase())!.id,
-    origin: serverGd.core.origins[0]!.id,
-    alignment: 'Hero',
-    primary: sid(serverGd, primary),
-    secondary: sid(serverGd, secondary),
-    pickCount: serverGd.core.schedule.power.length,
-  });
-}
 /** Put a power in pick i, unslotted, with its totals switch. */
 function put(serverGd: GameData, build: Build, i: number, power: string, on?: boolean): void {
   const level = serverGd.core.schedule.power[i]!;
@@ -35,7 +24,7 @@ function put(serverGd: GameData, build: Build, i: number, power: string, on?: bo
 }
 /** A Fire/Fire Brute with Scorch, Build Up and Fiery Embrace, the two clicks switched as given. */
 function brute(buildUp?: boolean, embrace?: boolean): Build {
-  const build = makeBuild(gd, 'Class_Brute', 'Brute_Melee.Fiery_Melee', 'Brute_Defense.Fiery_Aura');
+  const build = newBuildOf(gd, 'Class_Brute', 'Brute_Melee.Fiery_Melee', 'Brute_Defense.Fiery_Aura');
   put(gd, build, 0, 'Brute_Melee.Fiery_Melee.Scorch');
   put(gd, build, 2, 'Brute_Melee.Fiery_Melee.Build_Up', buildUp);
   put(gd, build, 3, 'Brute_Defense.Fiery_Aura.Fiery_Embrace', embrace);
@@ -82,7 +71,7 @@ describe('damageBoost', () => {
 
   it("reads the archetype's damage cap", () => {
     expect(boostOf(brute()).cap.get(SMASHING)).toBe(7);
-    const scrapper = makeBuild(gd, 'Class_Scrapper', 'Scrapper_Melee.Fiery_Melee', 'Scrapper_Defense.Fiery_Aura');
+    const scrapper = newBuildOf(gd, 'Class_Scrapper', 'Scrapper_Melee.Fiery_Melee', 'Scrapper_Defense.Fiery_Aura');
     expect(boostOf(scrapper).cap.get(SMASHING)).toBe(5);
   });
 
@@ -93,7 +82,12 @@ describe('damageBoost', () => {
   });
 
   it('Dominator Embrace of Fire is a plain damage buff: strength, no tag', () => {
-    const build = makeBuild(gd, 'Class_Dominator', 'Dominator_Control.Fire_Control', 'Dominator_Assault.Fiery_Assault');
+    const build = newBuildOf(
+      gd,
+      'Class_Dominator',
+      'Dominator_Control.Fire_Control',
+      'Dominator_Assault.Fiery_Assault',
+    );
     put(gd, build, 3, 'Dominator_Assault.Fiery_Assault.Fiery_Embrace', true);
     const bo = boostOf(build);
     expect(bo.tags).toEqual([]);
@@ -163,7 +157,7 @@ describe('powerInfo with damage boosts', () => {
     // Incinerate's Fiery Embrace group is damage over time, which the client's own total counts
     // at its tick chance whatever the mode; with the build's boosts it follows the switch
     const tanker = (embrace?: boolean): Build => {
-      const build = makeBuild(gd, 'Class_Tanker', 'Tanker_Defense.Fiery_Aura', 'Tanker_Melee.Fiery_Melee');
+      const build = newBuildOf(gd, 'Class_Tanker', 'Tanker_Defense.Fiery_Aura', 'Tanker_Melee.Fiery_Melee');
       put(gd, build, 0, 'Tanker_Melee.Fiery_Melee.Incinerate');
       put(gd, build, 3, 'Tanker_Defense.Fiery_Aura.Fiery_Embrace', embrace);
       return build;
@@ -181,7 +175,7 @@ describe('powerInfo with damage boosts', () => {
   it("Rage: Super Strength's Might damage counts only while Rage is switched on", () => {
     // a Super Strength Brute with Knockout Blow and Rage, Rage switched as given
     const ss = (rage?: boolean): Build => {
-      const build = makeBuild(gd, 'Class_Brute', 'Brute_Melee.Super_Strength', 'Brute_Defense.Fiery_Aura');
+      const build = newBuildOf(gd, 'Class_Brute', 'Brute_Melee.Super_Strength', 'Brute_Defense.Fiery_Aura');
       put(gd, build, 0, 'Brute_Melee.Super_Strength.Knockout_Blow');
       put(gd, build, 2, 'Brute_Melee.Super_Strength.Rage', rage);
       return build;
@@ -195,13 +189,13 @@ describe('powerInfo with damage boosts', () => {
     expect(on.numbers.damage.base).toBeGreaterThan(off.numbers.damage.base);
     expect(on.numbers.damageBoosted).toBeGreaterThan(on.numbers.damage.enhanced);
     // a build without Rage keeps the client's rule: the Might group counts
-    const none = makeBuild(gd, 'Class_Brute', 'Brute_Melee.Super_Strength', 'Brute_Defense.Fiery_Aura');
+    const none = newBuildOf(gd, 'Class_Brute', 'Brute_Melee.Super_Strength', 'Brute_Defense.Fiery_Aura');
     put(gd, none, 0, KO);
     expect(info(none, KO).numbers.damage.base).toBeCloseTo(on.numbers.damage.base, 6);
   });
 
   it('only damage is boosted: a heal, a shield and a power without damage read as before', () => {
-    const build = makeBuild(gd, 'Class_Tanker', 'Tanker_Defense.Fiery_Aura', 'Tanker_Melee.Fiery_Melee');
+    const build = newBuildOf(gd, 'Class_Tanker', 'Tanker_Defense.Fiery_Aura', 'Tanker_Melee.Fiery_Melee');
     put(gd, build, 0, 'Tanker_Defense.Fiery_Aura.Healing_Flames');
     put(gd, build, 1, 'Tanker_Defense.Fiery_Aura.Fire_Shield');
     put(gd, build, 2, 'Tanker_Melee.Fiery_Melee.Build_Up', true);
@@ -222,7 +216,7 @@ describe('powerInfo with damage boosts', () => {
   it("a pet that copies its creator's mods by its villain def takes the boost (Rain of Fire); one that doesn't takes none (Caltrops)", () => {
     // a Fire Blast Blaster with Aim switched as given (Gadgets is the secondary for Caltrops)
     const blaster = (aim?: boolean): Build => {
-      const build = makeBuild(gd, 'Class_Blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Gadgets');
+      const build = newBuildOf(gd, 'Class_Blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Gadgets');
       put(gd, build, 2, 'Blaster_Ranged.Fire_Blast.Aim', aim);
       return build;
     };
@@ -241,16 +235,16 @@ describe('powerInfo with damage boosts', () => {
   });
 
   it('a strike-from-stealth bonus is not counted as always on (Mask Presence, Shinobi)', () => {
-    const scrapper = makeBuild(gd, 'Class_Scrapper', 'Scrapper_Melee.Claws', 'Scrapper_Defense.Psionic_Armor');
+    const scrapper = newBuildOf(gd, 'Class_Scrapper', 'Scrapper_Melee.Claws', 'Scrapper_Defense.Psionic_Armor');
     put(gd, scrapper, 5, 'Scrapper_Defense.Psionic_Armor.Mask_Presence');
     expect(boostOf(scrapper).strength.get(SMASHING)).toBe(0);
-    const blaster = makeBuild(gd, 'Class_Blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Ninja_Training');
+    const blaster = newBuildOf(gd, 'Class_Blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Ninja_Training');
     put(gd, blaster, 5, 'Blaster_Support.Ninja_Training.Kyokan');
     expect(boostOf(blaster).strength.get(SMASHING)).toBe(0);
   });
 
   it("a foe debuff is not counted against its caster (Stalker Genetic Corruption's damage debuff)", () => {
-    const build = makeBuild(gd, 'Class_Stalker', 'Stalker_Melee.Claws', 'Stalker_Defense.Bio_Organic_Armor');
+    const build = newBuildOf(gd, 'Class_Stalker', 'Stalker_Melee.Claws', 'Stalker_Defense.Bio_Organic_Armor');
     put(gd, build, 5, 'Stalker_Defense.Bio_Organic_Armor.Genetic_Corruption');
     expect(boostOf(build).strength.get(SMASHING)).toBe(0);
   });
@@ -271,7 +265,7 @@ describe('powerInfo with damage boosts', () => {
   it("a pseudo-pet that copies its creator's mods takes the boost (Burn), by base x (1 + 0.7)", () => {
     // a Fiery Aura Tanker with Burn and Build Up, Build Up switched as given
     const tanker = (buildUp?: boolean): Build => {
-      const build = makeBuild(gd, 'Class_Tanker', 'Tanker_Defense.Fiery_Aura', 'Tanker_Melee.Fiery_Melee');
+      const build = newBuildOf(gd, 'Class_Tanker', 'Tanker_Defense.Fiery_Aura', 'Tanker_Melee.Fiery_Melee');
       put(gd, build, 1, 'Tanker_Defense.Fiery_Aura.Burn');
       put(gd, build, 2, 'Tanker_Melee.Fiery_Melee.Build_Up', buildUp);
       return build;
@@ -301,7 +295,7 @@ describe('powerInfo with damage boosts', () => {
 describe('Thunderspy', () => {
   it('Build Up switched on boosts a Thunderspy build the same way', () => {
     const thunderspyGd = loadData(undefined, 'thunderspy');
-    const build = makeBuild(thunderspyGd, 'Class_Brute', 'Brute_Melee.Fiery_Melee', 'Brute_Defense.Fiery_Aura');
+    const build = newBuildOf(thunderspyGd, 'Class_Brute', 'Brute_Melee.Fiery_Melee', 'Brute_Defense.Fiery_Aura');
     put(thunderspyGd, build, 0, 'Brute_Melee.Fiery_Melee.Scorch');
     put(thunderspyGd, build, 2, 'Brute_Melee.Fiery_Melee.Build_Up', true);
     const bo = boostOf(build, thunderspyGd);

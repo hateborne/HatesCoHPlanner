@@ -4,11 +4,12 @@
  * the totals count it under the piece's name and Set Bonuses never lists it as a "(1)".
  */
 import { describe, expect, it } from 'vitest';
-import { newBuild, type Build, type SlottedEnh } from '../src/engine/build.ts';
+import type { Build, SlottedEnh } from '../src/engine/build.ts';
 import { BuildRules, type BuildEntry } from '../src/engine/rules.ts';
 import { earnedBonuses, isBoostGlobal } from '../src/engine/boostsetbonus.ts';
 import { computeTotals } from '../src/engine/totals.ts';
-import { loadData, loadVersionIndex, pid, sid } from './helpers/data.ts';
+import { loadData, loadVersionIndex, pid } from './helpers/data.ts';
+import { newBuildOf } from './helpers/builds.ts';
 
 const gd = loadData();
 const P = gd.core.schedule.power;
@@ -16,15 +17,7 @@ const GLOBAL = 'Set_Bonus.Global_Bonus.Luck_of_the_Gambler';
 
 /** A new level-50 Fire/Fire Blaster. */
 function blaster(): Build {
-  return newBuild({
-    dataVersion: gd.core.manifest.dataVersion,
-    at: gd.archetypeByName.get('class_blaster')!.id,
-    origin: gd.core.origins[0]!.id,
-    alignment: 'Hero',
-    primary: sid(gd, 'Blaster_Ranged.Fire_Blast'),
-    secondary: sid(gd, 'Blaster_Support.Fire_Manipulation'),
-    pickCount: P.length,
-  });
+  return newBuildOf(gd, 'class_blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation');
 }
 
 /** Put a power in pick i with Luck of the Gambler pieces by letter, at level 50. */
@@ -95,15 +88,7 @@ describe('one piece of a set earns no set bonus', () => {
       const VP = vd.core.schedule.power;
       // a new level-50 Fire Blast / Fire Manipulation Blaster build on this game version
       const blank = () =>
-        newBuild({
-          dataVersion: vd.core.manifest.dataVersion,
-          at: vd.archetypeByName.get('class_blaster')!.id,
-          origin: vd.core.origins[0]!.id,
-          alignment: 'Hero',
-          primary: sid(vd, 'Blaster_Ranged.Fire_Blast'),
-          secondary: sid(vd, 'Blaster_Support.Fire_Manipulation'),
-          pickCount: VP.length,
-        });
+        newBuildOf(vd, 'class_blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation');
       // a blank build with the power in pick 3 and one slot, holding the boost when given
       const withBoost = (powerId: number, boost?: number): Build => {
         const build = blank();

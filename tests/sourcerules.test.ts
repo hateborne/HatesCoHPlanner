@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { GameData } from '../src/data/gamedata.ts';
-import { newBuild, type Build, type SlottedEnh } from '../src/engine/build.ts';
+import type { Build, SlottedEnh } from '../src/engine/build.ts';
 import {
   defaultLevel,
   effectiveness,
@@ -19,6 +19,7 @@ import { BuildRules, startingSets } from '../src/engine/rules.ts';
 import { earnedBonuses } from '../src/engine/boostsetbonus.ts';
 import { computeTotals } from '../src/engine/totals.ts';
 import { loadData, pid, sid } from './helpers/data.ts';
+import { newBuildOf } from './helpers/builds.ts';
 
 const gd = loadData();
 const P = gd.core.schedule.power;
@@ -26,15 +27,7 @@ const FT = 21; // ft/s per 1.0 of speed
 
 /** A new level-50 build of an archetype with the given primary and secondary. */
 function makeBuild(classKey: string, primary: string, secondary: string): Build {
-  return newBuild({
-    dataVersion: gd.core.manifest.dataVersion,
-    at: gd.archetypeByName.get(classKey.toLowerCase())!.id,
-    origin: gd.core.origins[0]!.id,
-    alignment: 'Hero',
-    primary: sid(gd, primary),
-    secondary: sid(gd, secondary),
-    pickCount: P.length,
-  });
+  return newBuildOf(gd, classKey, primary, secondary);
 }
 // A new level-50 Blaster build (Fire Blast, Fire Manipulation) with no picks.
 const blaster = () => makeBuild('Class_Blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation');

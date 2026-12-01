@@ -4,6 +4,7 @@ import { evalRequirement, type EvalContext } from '../src/engine/requirement.ts'
 import { BuildRules } from '../src/engine/rules.ts';
 import { levelSteps } from '../src/engine/schedule.ts';
 import { loadData, pid, sid } from './helpers/data.ts';
+import { newBuildOf } from './helpers/builds.ts';
 
 const gd = loadData();
 
@@ -13,16 +14,7 @@ const gd = loadData();
  * @return The build.
  */
 function blaster(): Build {
-  const at = gd.archetypeByName.get('class_blaster')!;
-  return newBuild({
-    dataVersion: gd.core.manifest.dataVersion,
-    at: at.id,
-    origin: gd.core.origins[0]!.id,
-    alignment: 'Hero',
-    primary: sid(gd, 'Blaster_Ranged.Fire_Blast'),
-    secondary: sid(gd, 'Blaster_Support.Fire_Manipulation'),
-    pickCount: gd.core.schedule.power.length,
-  });
+  return newBuildOf(gd, 'class_blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation');
 }
 
 /**

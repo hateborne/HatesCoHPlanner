@@ -4,26 +4,19 @@
  * (OnDeactivate / OnExpire), and toggle costs that use the character's whole End Discount.
  */
 import { describe, expect, it } from 'vitest';
-import { newBuild, type Build } from '../src/engine/build.ts';
+import type { Build } from '../src/engine/build.ts';
 import { powerStrength } from '../src/engine/enhance.ts';
 import { BuildRules } from '../src/engine/rules.ts';
 import { computeTotals } from '../src/engine/totals.ts';
-import { loadData, pid, sid } from './helpers/data.ts';
+import { loadData, pid } from './helpers/data.ts';
+import { newBuildOf } from './helpers/builds.ts';
 
 const gd = loadData();
 const P = gd.core.schedule.power;
 
 /** A new level-50 build of an archetype and its two sets. */
 function makeBuild(classKey: string, primary: string, secondary: string): Build {
-  return newBuild({
-    dataVersion: gd.core.manifest.dataVersion,
-    at: gd.archetypeByName.get(classKey)!.id,
-    origin: gd.core.origins[0]!.id,
-    alignment: 'Hero',
-    primary: sid(gd, primary),
-    secondary: sid(gd, secondary),
-    pickCount: P.length,
-  });
+  return newBuildOf(gd, classKey, primary, secondary);
 }
 
 /** Put a power in pick i with the given enhancements (level 50 IOs), one slot each. */

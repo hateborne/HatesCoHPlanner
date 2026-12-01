@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newBuild, type Build } from '../src/engine/build.ts';
+import type { Build } from '../src/engine/build.ts';
 import {
   applyED,
   boostHelpText,
@@ -16,7 +16,8 @@ import {
 import { BuildRules } from '../src/engine/rules.ts';
 import { earnedBonuses } from '../src/engine/boostsetbonus.ts';
 import { computeTotals } from '../src/engine/totals.ts';
-import { loadData, pid, sid } from './helpers/data.ts';
+import { loadData, pid } from './helpers/data.ts';
+import { newBuildOf } from './helpers/builds.ts';
 
 const gd = loadData();
 const blasterAt = gd.archetypeByName.get('class_blaster')!;
@@ -32,13 +33,8 @@ const DEFENSE = gd.attribByName.get('DefenseType00')!;
  * @return The new build.
  */
 function blaster(originName = 'Magic'): Build {
-  return newBuild({
-    dataVersion: gd.core.manifest.dataVersion,
-    at: blasterAt.id,
+  return newBuildOf(gd, 'class_blaster', 'Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation', {
     origin: gd.core.origins[originIndexOf(originName)]!.id,
-    alignment: 'Hero',
-    primary: sid(gd, 'Blaster_Ranged.Fire_Blast'),
-    secondary: sid(gd, 'Blaster_Support.Fire_Manipulation'),
     pickCount: 24,
   });
 }

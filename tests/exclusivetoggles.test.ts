@@ -6,11 +6,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { newBuild, type Build } from '../src/engine/build.ts';
+import type { Build } from '../src/engine/build.ts';
 import { BuildRules } from '../src/engine/rules.ts';
 import { computeTotals, defaultsOf, exclusiveGroups, isEmergencyToggle } from '../src/engine/totals.ts';
 import { exportMbd, importMbd, type MidsMap } from '../src/io/mids.ts';
-import { loadData, pid, sid } from './helpers/data.ts';
+import { loadData, pid } from './helpers/data.ts';
+import { newBuildOf } from './helpers/builds.ts';
 
 const gd = loadData();
 const P = gd.core.schedule.power;
@@ -20,15 +21,7 @@ const map = JSON.parse(
 
 /** A new level-50 build. */
 function makeBuild(classKey: string, primary: string, secondary: string): Build {
-  return newBuild({
-    dataVersion: gd.core.manifest.dataVersion,
-    at: gd.archetypeByName.get(classKey)!.id,
-    origin: gd.core.origins[0]!.id,
-    alignment: 'Hero',
-    primary: sid(gd, primary),
-    secondary: sid(gd, secondary),
-    pickCount: P.length,
-  });
+  return newBuildOf(gd, classKey, primary, secondary);
 }
 /**
  * Put a power in pick i with one empty slot.
