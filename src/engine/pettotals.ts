@@ -59,6 +59,7 @@ export function petPowerDefault(gd: GameData, power: Power): boolean {
   if (power.type === 'Auto' || power.type === 'Toggle') return true;
   if (power.type !== 'Click') return false;
   let lasts = 0;
+  // the longest duration among the mods that move a line
   const walk = (effects: Effect[] | undefined) => {
     for (const effect of effects ?? []) {
       for (const attribMod of effect.m ?? [])
@@ -167,6 +168,7 @@ function placeOf(power: Power, attribMod: AttribMod): number {
   if (!places) {
     const map = new Map<AttribMod, number>();
     let i = 0;
+    // numbers each group's mods in order, then its sub-groups' (the order HenchmenFile.collective counts)
     const walk = (effects: Effect[] | undefined) => {
       for (const effect of effects ?? []) {
         for (const attribMod of effect.m ?? []) map.set(attribMod, i++);
@@ -204,6 +206,7 @@ function reaches(power: Power, attribMod: AttribMod, from: ReadonlySet<string>):
  */
 export function buffsPets(gd: GameData, power: Power): boolean {
   if (power.life) return false;
+  // whether any mod in the groups, sub-groups included, moves a line
   const any = (effects: Effect[] | undefined): boolean =>
     (effects ?? []).some((e) => (e.m ?? []).some((m) => movesLine(gd, power, m)) || any(e.sub));
   return any(power.eff) || any(power.act);
@@ -251,6 +254,13 @@ export function petTotals(input: PetTotalsInput, pet: TotalsPet): Totals {
   // Cover gives the others) reaches the pet and one "for the caster only" doesn't. Said here for
   // every caster, as the creator's context comes from the totals, where the target is the source.
   const isClass = (propName: string) => propName.startsWith('arch') || propName === 'class';
+  /**
+   * A caster's context aimed at the pet.
+   *
+   * @param ctx The caster's context.
+   * @param own Whether the caster is the pet itself (the target is then its own caster).
+   * @return The context with the pet as its target.
+   */
   const atPet = (ctx: EvalContext, own: boolean): EvalContext =>
     aimedAt(ctx, {
       type: 'critter',
@@ -265,10 +275,12 @@ export function petTotals(input: PetTotalsInput, pet: TotalsPet): Totals {
               ? pet.classKey
               : undefined,
     });
+  // whether a mod is one the pets share rather than each adding its own (HenchmenFile.collective)
   const collective = (power: Power, attribMod: AttribMod) =>
     !!file.collective?.[power.n]?.includes(placeOf(power, attribMod));
   // collective mods already counted, by power and place: a second caster adds nothing
   const once = new Set<string>();
+  // true the first time a collective mod is asked for, false after
   const firstCopy = (power: Power, attribMod: AttribMod) => {
     const k = `${power.n}#${placeOf(power, attribMod)}`;
     if (once.has(k)) return false;
@@ -294,6 +306,7 @@ export function petTotals(input: PetTotalsInput, pet: TotalsPet): Totals {
   for (const power of pet.powers) {
     if (power.life || !petPowerOn(gd, build, power)) continue;
     const self = atPet(pet.ctx, /*own=*/ true);
+    // adds a mod of its own power that lands on the pet
     const own = (attribMod: AttribMod) => {
       if (!affectsSelf(power, attribMod) && !OWNER_AND_PETS.has(attribMod.tg)) return;
       if (collective(power, attribMod)) firstCopy(power, attribMod);
@@ -317,6 +330,11 @@ export function petTotals(input: PetTotalsInput, pet: TotalsPet): Totals {
     for (const power of f.powers) {
       if (power.life || !petPowerOn(gd, build, power)) continue;
       const main = !AIMED_ELSEWHERE.has(power.tgt);
+      /**
+       * Adds a mod of another pet's power that reaches this pet, once per caster (once in all when collective).
+       *
+       * @param attribMod The mod.
+       */
       const other = (attribMod: AttribMod) => {
         if (!reaches(power, attribMod, FROM_PET)) return;
         const copies = collective(power, attribMod) ? (firstCopy(power, attribMod) ? 1 : 0) : casters;
@@ -339,6 +357,7 @@ export function petTotals(input: PetTotalsInput, pet: TotalsPet): Totals {
   const fromOwner = atPet(ownerCtx, /*own=*/ false);
   for (const { power, strength } of owner) {
     const main = !AIMED_ELSEWHERE.has(power.tgt);
+    // adds a mod of the creator's power that reaches its pets
     const mine = (attribMod: AttribMod) => {
       if (reaches(power, attribMod, FROM_OWNER))
         take(attribMod, power, gd.table(at, attribMod.tbl, level), strength, 1, `${power.dn} (yours)`);

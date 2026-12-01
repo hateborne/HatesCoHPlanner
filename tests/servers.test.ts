@@ -77,6 +77,7 @@ describe('server list', () => {
   });
 
   it('gives every server its own id, address and data, with files the site serves', () => {
+    // Lower-cases each text.
     const lower = (xs: string[]) => xs.map((x) => x.toLowerCase());
     expect(new Set(SERVERS.map((s) => s.id)).size).toBe(SERVERS.length);
     expect(new Set(lower(SERVERS.map((s) => s.path))).size).toBe(SERVERS.length);
@@ -199,6 +200,7 @@ describe("the site's copy on its own domain (built for the root path)", () => {
   });
 
   it("reads another site's link by its code alone, as GitHub Pages does", () => {
+    // Reads a link as the site's own domain copy would, with its own host.
     const here = (text: string) => serverInLink(text, OWN, OWN_HOST);
     // every path is under "/", so the host tells this copy's own links from another site's
     for (const shareLink of [
@@ -288,6 +290,7 @@ describe('the 404 page redirect', () => {
   });
 
   it("on the site's own domain, sends a link made at the GitHub Pages address to the same page there", () => {
+    // Where the 404 page sends a path on the site's own domain (null: nowhere).
     const own = (p: string) => notFoundRedirect(p, OWN, paths, PAGES_BASE);
     expect(own('/HatesCoHPlanner/Homecoming/')).toBe('/Homecoming/');
     expect(own('/HatesCoHPlanner/Homecoming')).toBe('/Homecoming/');
@@ -304,6 +307,7 @@ describe('the 404 page redirect', () => {
   });
 
   it("on the site's own domain, still leaves an unknown server and a missing file on the 404 page", () => {
+    // Where the 404 page sends a path on the site's own domain (null: nowhere).
     const own = (p: string) => notFoundRedirect(p, OWN, paths, PAGES_BASE);
     expect(own('/HatesCoHPlanner/Rebirth/')).toBeNull();
     expect(own('/Rebirth/')).toBeNull();
@@ -397,6 +401,7 @@ describe('builds and servers', () => {
       'Level 1: Blaster_Support Fire_Manipulation Ring_of_Fire',
       '\tEMPTY',
     ].join('\n');
+    // Reads the build.txt text and finishes it as a Hero Respec build from a server's game data.
     const finish = (data: GameData) =>
       finishBuildTxt(data, readBuildTxt(data, text), { alignment: 'Hero', respec: true });
     expect('server' in finish(gd)).toBe(false);

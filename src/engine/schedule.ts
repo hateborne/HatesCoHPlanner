@@ -31,6 +31,7 @@ export interface LevelStep {
  */
 export function levelSteps(core: Core): LevelStep[] {
   const byLevel = new Map<number, LevelStep>();
+  // the step of a level, made on first use
   const get = (l: number): LevelStep => {
     let s = byLevel.get(l);
     if (!s) {

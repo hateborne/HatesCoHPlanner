@@ -164,6 +164,7 @@ export function buildDiff(
     };
     const raw = derived?.raw;
     if (raw) {
+      // the uncapped figure when it is past the capped one, else undefined
       const past = (totals: Totals) => (raw(totals) > derived.of(totals) + OVER ? raw(totals) : undefined);
       r.rawBefore = past(totalsBefore);
       r.rawAfter = past(totalsAfter);
@@ -174,6 +175,7 @@ export function buildDiff(
     } else if (!derived) {
       r.rawBefore = pastCap(lineBefore);
       r.rawAfter = pastCap(lineAfter);
+      // whether a line stands at its cap (a defense line, at the soft cap)
       const isAtCap = (line: TotalsLine | undefined) =>
         key.startsWith('def.')
           ? (line?.value ?? 0) >= DEFENSE_SOFT_CAP - EPSILON
@@ -190,6 +192,7 @@ export function buildDiff(
   const before = new Map(rules.entries().map((e) => [e.key, e]));
   const recharge0 = totalsBefore.lines.get('rech')?.capped ?? 0;
   const recharge1 = totalsAfter.lines.get('rech')?.capped ?? 0;
+  // whether a power's slots hold a damage proc that counts at the level worked out
   const holdsProc = (slots: readonly Slot[]) =>
     slots.some((slot) => {
       // an enhancement the data doesn't know holds no proc, nor does a slot placed past the level worked out
@@ -210,6 +213,15 @@ export function buildDiff(
     const a = slottedNumbers(gd, rules.at, entry.power, was.slots, totalsBefore.level, recharge0);
     const b = slottedNumbers(gd, rules.at, entry.power, entry.slots, totalsAfter.level, recharge1);
     const own: DiffRow[] = [];
+    /**
+     * Adds one before-and-after row for this power.
+     *
+     * @param key Row key.
+     * @param label Row label.
+     * @param x The figure before.
+     * @param y The figure after.
+     * @param lowerIsBetter Whether a lower figure is the better one.
+     */
     const row = (key: string, label: string, x: number, y: number, lowerIsBetter = false) =>
       own.push({ key, label, before: x, after: y, lowerIsBetter });
     if (changed) {
@@ -221,8 +233,15 @@ export function buildDiff(
       if (a.endurance.base)
         row('endurance', 'Endurance cost', a.endurance.enhanced, b.endurance.enhanced, /*lowerIsBetter=*/ true);
     }
-    // each damage proc on either side: its damage a minute, named with the rate it has where it is
-    // slotted (two of one proc and type in a power are one row: their rates and damage added up)
+    /**
+     * Each damage proc on one side: its damage a minute, named with the rate it has where it is
+     * slotted (two of one proc and type in a power are one row: their rates and damage added up).
+     *
+     * @param slots The power's slots on that side.
+     * @param level The level the totals are worked out at.
+     * @param n The power's slotted numbers on that side.
+     * @return The proc rows by key, each with its damage type, procs a minute and damage.
+     */
     const sum = (slots: readonly Slot[], level: number, n: typeof a) => {
       const by = new Map<string, { type: number; perMin: number; damage: number }>();
       for (const f of procFigures(gd, rules.at, entry.power, slots, level, n)) {

@@ -14,6 +14,7 @@ test('Arachnos builds are planned as Respec builds only', async ({ page }, info)
   const soldier = gd.archetypeByName.get('class_arachnos_soldier')!;
   const blaster = gd.archetypeByName.get('class_blaster')!;
   const note = respecOnlyNote(gd, soldier)!;
+  // on the phone layout the screen's choices sit on tabs; the desktop shows them all
   const tab = async (t: string) => {
     if (me.phone) await me.press(me.id(`tab:${t}`));
   };

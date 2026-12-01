@@ -22,6 +22,7 @@ const FILES = ['core.json', 'powersets.json', 'powers.json', 'boosts.json'];
 // each server keeps its own versions and stable ids (pipeline/ids.json, pipeline/ids-<server>.json)
 describe.each(SERVERS.map((s) => [s.label, s] as const))('published game versions: %s', (_, server) => {
   const DATA = dataDirectory(server.id);
+  // Reads a file under this server's data folder as text.
   const read = (...p: string[]) => readFileSync(join(DATA, ...p), 'utf-8');
   const versions = JSON.parse(read('versions.json')) as GameVersions;
   const idsFile = server.id === DEFAULT_SERVER ? 'ids.json' : `ids-${server.id}.json`;
@@ -71,6 +72,13 @@ describe.each(SERVERS.map((s) => [s.label, s] as const))('published game version
     const core = JSON.parse(read(version.id, 'core.json')) as Core;
     const boosts = JSON.parse(read(version.id, 'boosts.json')) as BoostsFile;
     const wrong: string[] = [];
+    /**
+     * Records a mismatch when the ids file has a different id for the name than the published folder.
+     *
+     * @param table The ids file's table (power, powerset, boostset, archetype or origin).
+     * @param name The object's internal name (looked up in lower case).
+     * @param id The numeric id the published version's data gives it.
+     */
     const check = (table: string, name: string, id: number) => {
       if (ids[table]?.[name.toLowerCase()] !== id)
         wrong.push(`${table} ${name} = ${id}, ${idsFile} ${ids[table]?.[name.toLowerCase()]}`);

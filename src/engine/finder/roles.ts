@@ -66,6 +66,7 @@ const AREAS = new Set(['Sphere', 'Cone', 'Location', 'Chain']);
 
 /** @return The first mod of a power's effects (sub effects included) that passes a test. */
 function findAttribMod(power: Power, test: (attribMod: AttribMod) => boolean): AttribMod | undefined {
+  // the first passing mod in the effects, own mods before sub-effects' ones
   const walk = (effects: Effect[] | undefined): AttribMod | undefined => {
     for (const effect of effects ?? []) {
       const hit = (effect.m ?? []).find(test) ?? walk(effect.sub);
@@ -98,6 +99,7 @@ export function isSelfHeal(gd: GameData, power: Power): boolean {
   if (power.type !== 'Click') return false;
   const heal = gd.attribByName.get('DamageType07');
   if (heal === undefined) return false;
+  // whether the mod lands on the caster (directly, or on an affected target the power can aim at itself)
   const onCaster = (attribMod: AttribMod) =>
     attribMod.tg === 'Caster' || (attribMod.tg === 'Affected' && (power.ea ?? [power.tgt]).includes('Caster'));
   return !!findAttribMod(power, (m) => m.asp === 'Absolute' && m.a.includes(heal) && onCaster(m));
@@ -120,6 +122,7 @@ export function isSelfHeal(gd: GameData, power: Power): boolean {
  */
 export function rolesOf(gd: GameData, power: Power): PowerRoles {
   const types = boostTypes(gd, power);
+  // the index of an attribute by its name
   const attribOf = (name: string) => gd.attribByName.get(name);
   const roles: PowerRole[] = [];
 

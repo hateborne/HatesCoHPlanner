@@ -42,6 +42,7 @@ function texture(url: string): HTMLImageElement {
   }
   return image;
 }
+// whether the texture's image has finished loading and can be drawn
 const ready = (image: HTMLImageElement) => image.complete && image.naturalWidth > 0;
 
 /**
@@ -83,6 +84,7 @@ function glowImage(l: HTMLImageElement, r: HTMLImageElement): HTMLCanvasElement 
 
 /** C's rand() % n. */
 const rand = (limit: number) => Math.floor(Math.random() * limit);
+// a random whole-degree angle in radians
 const randAngle = () => (rand(360) / 360) * 2 * Math.PI;
 
 /** One of ElectricFlash's three sparks (its sc / scspeed stay fixed for a non-light flash). */
@@ -199,6 +201,15 @@ export function ElectricFlash({
       return;
     }
 
+    /**
+     * Draws one animation frame of the glow, the three sparks and the burst, then schedules the next
+     * frame unless the flash is over (then it clears both canvases).
+     *
+     * Each spark runs an on phase (fading in and out as a sine of its progress) and an off phase of
+     * random lengths, like the client's electric_initEx effect; time advances in client ticks.
+     *
+     * @param now Frame timestamp from requestAnimationFrame.
+     */
     const frame = (now: number) => {
       const step = tickStep(last, now); // TIMESTEP
       last = now;

@@ -95,6 +95,7 @@ const RESPEC_HELP = {
     'Respec: Advanced -- on a Respec build, a click on a power takes it and moves straight to the next pick, and swaps on the build screen ask nothing. Click for Normal.',
 };
 
+// the tooltip text of an on/off switch: its state and what a click does
 const onOffHelp = (label: string, on: boolean) =>
   on ? `${label} is on (click to turn off)` : `${label} is off (click to turn on)`;
 
@@ -266,6 +267,7 @@ function PhoneMenu({ skin }: { skin: Skin }) {
   // the screen (Overview.tsx, PickGuard): the menu stays shut
   const picking = useFinderOpen((s) => s.picking);
   const notify = useStore((s) => s.notify);
+  // opens or closes the phone's settings menu (refused with a notice while powers are being picked)
   const toggle = () => {
     // refused out loud: a button that does nothing reads as broken
     if (picking) return notify('Finish selecting powers first: press Done.');

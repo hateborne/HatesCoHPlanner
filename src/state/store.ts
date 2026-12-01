@@ -49,6 +49,7 @@ import { lastServer, rememberServer } from './lastserver.ts';
 import { returning, trackUse } from './lastused.ts';
 import { tabTitle } from './tabtitle.ts';
 
+/** The screen the stage shows: the loading and error screens, New Build (setup), a level-up step, or the overview. */
 export type ScreenId = 'loading' | 'error' | 'setup' | 'level' | 'overview';
 
 /** The changes made when an import was moved to another game patch, kept on the overview until dismissed. */
@@ -65,9 +66,9 @@ export interface DialogChoice {
 /** Hover tooltips: Enabled (description / slot details; Shift shows Advanced), Advanced, Disabled. */
 export type TooltipMode = 'enabled' | 'advanced' | 'disabled';
 export const TOOLTIP_MODES: TooltipMode[] = ['enabled', 'advanced', 'disabled'];
+/** The part of a level-up step on screen: a power pick, a pool or epic set picker, or the slot screen. */
 export type LevelSub = 'power' | 'pool' | 'epic' | 'slots';
 
-/** Where the level-up flow is and what the user has chosen but not yet confirmed. */
 /** A list under a dialog's text, with the line that introduces it (askConfirm's `sections`). */
 export interface DialogSection {
   heading: string; // the line above the list ("will drop the following enhancements:")
@@ -83,6 +84,10 @@ export interface DialogLink {
   href: string; // https address
 }
 
+/**
+ * Where the level-up flow is and what the user has chosen but not yet confirmed: the wizard
+ * (a new build, level by level) or the editing of one level from the overview.
+ */
 export interface LevelContext {
   step: number; // index into levelSteps()
   pickInStep: number; // which of the step's picks (level 1 has two)
@@ -99,6 +104,11 @@ export interface LevelContext {
   then?: number[]; // picks of the same level to reopen after this one (level 1's orb: its secondary pick)
 }
 
+/**
+ * The app's one store: the game data and versions shown, the build, the level-up flow, the dialogs
+ * and notices, and the browser settings (sound, tooltips, Advanced Respec). Screens read it and
+ * call its actions; the rules live in engine/.
+ */
 interface Store {
   serverId: string; // the game server whose data is shown (the build's, or the one picked on New Build)
   /**
@@ -395,6 +405,7 @@ function kept<T>(
 
 // one fetch of each server's version list per page (revalidated on every visit: see loadVersions)
 const versionCache = new Map<string, Promise<GameVersions>>();
+// a server's game version list, kept once per page (`retry` as for `kept`)
 function versionsFor(server: GameServer, retry = false): Promise<GameVersions> {
   return kept(
     versionCache,
@@ -426,6 +437,14 @@ export function shareServer(named: { server?: GameServer }, versionId: string | 
 
 // one fetch per game version per page: switching back to a version already seen is instant
 const dataCache = new Map<string, Promise<GameData>>();
+/**
+ * Fetch (once per page) the game data of one game version on one server.
+ *
+ * @param server The server.
+ * @param version The game version.
+ * @param retry Whether a cached download that has stalled is given up and started anew (see `kept`).
+ * @return The game data.
+ */
 function dataFor(server: GameServer, version: GameVersion, retry = false): Promise<GameData> {
   return kept(
     dataCache,
@@ -763,7 +782,9 @@ function withoutLevel(
       i === pickIndex || (dropLater && rank(i) > rank(pickIndex)) ? null : p,
     );
   else if (dropLater) updated.picks = updated.picks.map((p) => (p && p.level > step.level ? null : p));
+  // whether a slot at this level goes: the level's own, or (dropLater) this one and every later
   const drop = (level: number) => (dropLater ? level >= first : levels.includes(level));
+  // a power's slots without the dropped ones (its first slot always stays; enhanced ones too if kept)
   const filt = <T extends { level: number; enh?: unknown }>(slots: T[]) =>
     slots.filter((s, i) => i === 0 || !drop(s.level) || (keepEnhanced && !!s.enh));
   for (const pick of updated.picks) if (pick) pick.slots = filt(pick.slots);
@@ -792,6 +813,7 @@ function dropsEnhancements(
   order?: number[],
 ): boolean {
   const after = withoutLevel(build, step, pickIndex, dropLater, false, order);
+  // how many enhancements a build holds
   const count = (given: Build) =>
     new BuildRules(gd, given).entries().reduce((n, e) => n + e.slots.filter((s) => s.enh).length, 0);
   return count(after) < count(build);
@@ -1024,10 +1046,12 @@ async function finishSwap(gd: GameData, steps: LevelStep[], level: LevelContext)
     const from = gd.power(old.power).dn;
     const to = gd.power(powerId).dn;
     const key = `pick:${pickIndex}`;
+    // an enhancement's line in the question, named against the build before the swap
     const label = (swapBoost: SwapBoost) => swapBoostLabel(gd, level.orig, swapBoost, key);
     // a kept piece the game would refuse in the new power stays (flagged in red on the overview): say so
     const after = new BuildRules(gd, sw.build);
     const entry = after.entries().find((e) => e.key === key);
+    // a kept enhancement's line: its label, with why the new power refuses it when it does
     const keptLabel = (swapBoost: SwapBoost) => {
       const why = entry ? after.enhRefusal(entry, swapBoost.slot, swapBoost.enh) : null;
       return why ? `${label(swapBoost)} - kept, but flagged: ${why}` : label(swapBoost);
@@ -1142,6 +1166,7 @@ async function takeEarlierFlow(
   const atE = (gd.core.schedule.power[pickIndex] ?? 0) + 1;
   const atL = (gd.core.schedule.power[later] ?? 0) + 1;
   const key = `pick:${pickIndex}`;
+  // an enhancement's line in the question, named against the build the move starts from
   const label = (swapBoost: SwapBoost) => swapBoostLabel(gd, orig, swapBoost, key);
   if (old && !inRespec(gd, orig, later)) {
     // leveling: more guardrails. A must be legal at L, else nothing changes
@@ -1241,16 +1266,30 @@ export const useStore = create<Store>((set, get) => ({
     (typeof location !== 'undefined' ? serverFromPath(location.pathname, import.meta.env.BASE_URL).server : undefined)
       ?.id ?? defaultServer().id,
   serverAsk: null,
+  /**
+   * Open the server list dialog and wait for its answer; a question still unanswered is cancelled.
+   *
+   * @see Store::askServer()
+   */
   askServer(cancellable, preselect, resume) {
     get().serverAsk?.resolve(null); // a newer question replaces an unanswered one
     return new Promise<string | null>((resolve) => set({ serverAsk: { cancellable, preselect, resume, resolve } }));
   },
+  // closes the server list dialog, answering its question with the pick (null: cancelled)
   closeServerAsk(id) {
     const a = get().serverAsk;
     if (!a) return;
     set({ serverAsk: null });
     a.resolve(id);
   },
+  /**
+   * Switch New Build to another server's data on its default game version, and clear the build.
+   *
+   * Only on the setup screen. The data is downloaded first; it is shown only if New Build is still
+   * open and no newer switch was asked for, and a failed download is told in plain words.
+   *
+   * @see Store::selectServer()
+   */
   async selectServer(id) {
     const server = serverById(id);
     if (!server || get().screenId !== 'setup') return false;
@@ -1294,11 +1333,13 @@ export const useStore = create<Store>((set, get) => ({
 
   menuOpen: false,
   advancedRespec: readSwitch('hcp.advancedRespec'),
+  // sets the Advanced Respec browser setting and remembers it
   setAdvancedRespec(on) {
     writeSwitch('hcp.advancedRespec', on);
     set({ advancedRespec: on });
   },
   enhAtCap: readSwitch('hcp.enhAtCap'),
+  // sets the Max Slot/Build Level browser setting and remembers it
   setEnhAtCap(on) {
     writeSwitch('hcp.enhAtCap', on);
     set({ enhAtCap: on });
@@ -1308,16 +1349,19 @@ export const useStore = create<Store>((set, get) => ({
   poolsBlinked: false,
   epicBlinked: false,
   patchNotes: null,
+  // shows (or with null, drops) the build's patch-move changes, and remembers them for this tab
   setPatchNotes(n) {
     persistNotes(n, get().build);
     set({ patchNotes: n });
   },
+  // a game version's data on the server shown (fetched once per page); throws when the site has no such version
   async dataForVersion(id) {
     const version = get().versions?.versions.find((x) => x.id === id);
     if (!version) throw new Error(`game version ${id} is not available`);
     return dataFor(shownServer(), version);
   },
   confirmDialog: null,
+  // asks a yes / no question in the dialog; resolves true on its OK button
   askConfirm(q) {
     // a newer question replaces an unanswered one (a countdown message: once it closes)
     return afterCountdown(() => {
@@ -1327,6 +1371,13 @@ export const useStore = create<Store>((set, get) => ({
       );
     });
   },
+  /**
+   * Open the dialog with two ways forward and Cancel, and wait for the answer.
+   *
+   * A newer dialog replacing it unanswered resolves it as 'replaced'.
+   *
+   * @see Store::askThreeWay()
+   */
   askThreeWay(q) {
     return afterCountdown(() => {
       get().confirmDialog?.resolve(false, undefined, /*replaced=*/ true);
@@ -1341,6 +1392,13 @@ export const useStore = create<Store>((set, get) => ({
       );
     });
   },
+  /**
+   * Open the dialog with a row of options per choice, and wait for the answer.
+   *
+   * Each row is copied, so picking in the dialog never changes the caller's rows.
+   *
+   * @see Store::askChoices()
+   */
   askChoices(q) {
     return afterCountdown(() => {
       get().confirmDialog?.resolve(false, undefined, /*replaced=*/ true);
@@ -1355,6 +1413,7 @@ export const useStore = create<Store>((set, get) => ({
       );
     });
   },
+  // shows a message with one OK button; with `wait` seconds, OK stays locked until they pass
   tell({ wait, ...q }) {
     return afterCountdown(() => {
       get().confirmDialog?.resolve(false, undefined, /*replaced=*/ true);
@@ -1364,12 +1423,21 @@ export const useStore = create<Store>((set, get) => ({
       );
     });
   },
+  // picks an option in a row of the open dialog, unless the option is blocked
   setConfirmChoice(row, id) {
     const c = get().confirmDialog;
     const option = c?.choices?.[row]?.options.find((o) => o.id === id);
     if (!c || !option || option.block !== undefined) return;
     set({ confirmDialog: { ...c, choices: c.choices!.map((x, i) => (i === row ? { ...x, value: id } : x)) } });
   },
+  /**
+   * Close the open dialog and answer its question.
+   *
+   * Ignored while a countdown message is still counting, and for 'alt' on a dialog that has no
+   * second button. The picked option of each row goes with the answer.
+   *
+   * @see Store::closeConfirm()
+   */
   closeConfirm(answer) {
     const c = get().confirmDialog;
     if (!c) return;
@@ -1381,6 +1449,7 @@ export const useStore = create<Store>((set, get) => ({
       c.choices?.map((x) => x.value),
     );
   },
+  // plays the refusal sound and flashes the power bar of an entry key with a refusal label for 1.6 s
   flashLocked(key, label = 'Remove Enhancements First!') {
     const id = (get().lockFlash?.id ?? 0) + 1;
     // loaded lazily: the sound module imports this store, so a static import would be circular
@@ -1391,6 +1460,7 @@ export const useStore = create<Store>((set, get) => ({
     }, 1600);
   },
   notice: null,
+  // shows a short red message (a refused change), which goes by itself after a few seconds
   notify(text) {
     const id = (get().notice?.id ?? 0) + 1;
     set({ notice: { id, text } });
@@ -1398,6 +1468,7 @@ export const useStore = create<Store>((set, get) => ({
       if (get().notice?.id === id) set({ notice: null });
     }, 3200); // the phone notice's stay (index.css .phone-notice); desktop's text fades by 2.2s
   },
+  // clears the notice at once (a tap on the phone's notice)
   dismissNotice() {
     set({ notice: null });
   },
@@ -1411,6 +1482,7 @@ export const useStore = create<Store>((set, get) => ({
   })(),
   shift: false,
 
+  // sets the tooltip mode and remembers it in this browser
   setTooltipMode(m) {
     try {
       localStorage.setItem('hcp.tooltips', m);
@@ -1420,10 +1492,19 @@ export const useStore = create<Store>((set, get) => ({
     set({ tooltipMode: m });
   },
 
+  // opens or closes the menu
   setMenu(menuOpen) {
     set({ menuOpen });
   },
 
+  /**
+   * Show another game version's data on New Build (its version picker).
+   *
+   * The data is downloaded first and shown only if New Build is still open on the same server and
+   * no newer pick replaced this one; a failed download is told in plain words.
+   *
+   * @see Store::selectVersion()
+   */
   async selectVersion(id) {
     const { versions, gd } = get();
     const version = versions?.versions.find((x) => x.id === id);
@@ -1447,6 +1528,15 @@ export const useStore = create<Store>((set, get) => ({
     }
   },
 
+  /**
+   * Open a build from outside (link, saved build, import) on its own server and game version.
+   *
+   * The build goes through checkBuild against that version's data before it replaces anything: a
+   * repairable one is repaired, an unusable one refused. A game version the site no longer has opens
+   * on the nearest one, with a note saying so.
+   *
+   * @see Store::openBuild()
+   */
   async openBuild(build) {
     const server = buildServer(build);
     const versions = await versionsFor(server);
@@ -1476,6 +1566,7 @@ export const useStore = create<Store>((set, get) => ({
     if (note) get().notify(note);
   },
 
+  // opens a build, telling the player in a dialog (not throwing) when it can't be opened
   async loadBuild(build) {
     try {
       await get().openBuild(build);
@@ -1487,6 +1578,12 @@ export const useStore = create<Store>((set, get) => ({
     }
   },
 
+  /**
+   * Load again after a failure (the error screen's Try again): downloads that have stalled are
+   * given up, the rest of what was cached is dropped, and load() runs anew.
+   *
+   * @see Store::retryLoad()
+   */
   retryLoad() {
     // A download still coming in is kept: the new load waits for it too, and starting it over
     // would only throw away what it has (and, for one that has no answer yet, its place in line).
@@ -1509,8 +1606,21 @@ export const useStore = create<Store>((set, get) => ({
     void get().load();
   },
 
+  /**
+   * Load the game data and open what the page starts with.
+   *
+   * In order: the build in the address's share link, else this tab's or the browser's remembered
+   * build (each checked against its own game version's data, and for the server the address
+   * names), else New Build on the server the address names or the player picks. After a long break
+   * the player's own build is not reopened unannounced: the server list asks first. A load that a
+   * newer load() overtook shows nothing. Every build found goes through checkBuild first: what it
+   * repairs is kept (and logged), and a build it refuses is not opened. A link that can't be opened
+   * is told in plain words; a remembered build that can't is told only when the player asked to
+   * continue it or it could not be read at all.
+   */
   async load() {
     const run = ++loadSeq;
+    // a newer load() has started: this one shows nothing
     const stale = () => run !== loadSeq;
     const read = location.hash; // the address's link as this load reads it
     try {
@@ -1735,12 +1845,23 @@ export const useStore = create<Store>((set, get) => ({
     }
   },
 
+  /**
+   * Start a new build's wizard on the game data shown.
+   *
+   * Refused (with a notice) when the archetype, power sets or origin don't belong to that data, as
+   * New Build's choices may be from another server's or version's data that was swapped out
+   * meanwhile. An archetype whose training forces a respec starts as a Respec build, to that level
+   * at least.
+   *
+   * @see Store::startBuild()
+   */
   startBuild(args) {
     const { gd } = get();
     if (!gd) return;
     // the choices must belong to the data shown: New Build's may have been made on another server's
     // or version's data that replaced it meanwhile (each server numbers its archetypes and sets)
     const at = gd.archetypeById.get(args.at);
+    // whether a power set (by id) is one of an archetype's category
     const inCategory = (category: string | undefined, id: number) =>
       !!category && gd.setsInCategory(category).some((s) => s.id === id);
     if (
@@ -1776,15 +1897,25 @@ export const useStore = create<Store>((set, get) => ({
     });
   },
 
+  // replaces the build and remembers it
   setBuild(build) {
     persist(build);
     set({ build });
   },
 
+  // shows New Build, leaving any level-up flow
   toSetup() {
     set({ screenId: 'setup', level: undefined });
   },
 
+  /**
+   * Show the overview.
+   *
+   * When New Build switched to another game version or server meanwhile, the open build's own data
+   * is loaded again first (loadBuild), and its invalid power sets warning is not repeated.
+   *
+   * @see Store::toOverview()
+   */
   toOverview() {
     // the New Build screen may have switched to another game version or server: show the build's own again
     const { build, gd } = get();
@@ -1802,6 +1933,7 @@ export const useStore = create<Store>((set, get) => ({
     set({ screenId: 'overview', level: undefined });
   },
 
+  // picks the power (or none) on the power screen; a new pool or epic set stays only while the power belongs to it
   choosePower(powerId) {
     const { level, gd } = get();
     if (!level || !gd) return;
@@ -1813,11 +1945,13 @@ export const useStore = create<Store>((set, get) => ({
     set({ level: { ...level, pendingPower: powerId, pendingSet: keepSet ? level.pendingSet : undefined } });
   },
 
+  // shows the pool or epic power set picker in place of the power screen
   openSetPicker(kind) {
     const { level } = get();
     if (level) set({ level: { ...level, sub: kind } });
   },
 
+  // back to the power screen, with the set and power picked on the set picker (none when it was cancelled)
   closeSetPicker(setId, powerId) {
     const { level } = get();
     if (!level) return;
@@ -1828,16 +1962,26 @@ export const useStore = create<Store>((set, get) => ({
     set({ level: { ...level, sub: 'power', pendingSet: setId, pendingPower: powerId } });
   },
 
+  // places one more slot of this level on the entry with this key (not yet confirmed)
   addPendingSlot(key) {
     const { level } = get();
     if (level) set({ level: { ...level, pendingSlots: [...level.pendingSlots, key] } });
   },
 
+  // takes back the pending slot at this index in the list
   removePendingSlot(index) {
     const { level } = get();
     if (level) set({ level: { ...level, pendingSlots: level.pendingSlots.filter((_, i) => i !== index) } });
   },
 
+  /**
+   * Confirm the screen's choices and move on.
+   *
+   * Reopening a power from the overview goes through finishSwap (which asks when the swap drops
+   * enhancements); reopening slots returns to the overview. In the wizard it goes to the next
+   * pick, then the level's slot screen, then the next level, and after the last step to the
+   * overview.
+   */
   finishLevel() {
     const { gd, steps, level } = get();
     if (!gd || !level) return;
@@ -1898,6 +2042,13 @@ export const useStore = create<Store>((set, get) => ({
     });
   },
 
+  /**
+   * Go back one screen in the wizard, discarding the level it lands on and everything after it.
+   *
+   * Refused (with a notice) while any of what it would discard holds an enhancement. Before the
+   * first step it returns to New Build. When a level was reopened from the overview it leaves, and
+   * the build as it was is restored.
+   */
   backLevel() {
     const { gd, steps, level, build } = get();
     if (!gd || !level || !build) return;
@@ -1962,12 +2113,19 @@ export const useStore = create<Store>((set, get) => ({
     }
   },
 
+  // Cancel: a reopened level goes back to the overview as it was; in the wizard it is a step back
   cancelLevel() {
     const { level } = get();
     if (level?.mode === 'edit') set({ screenId: 'overview', level: undefined, build: level.orig });
     else get().backLevel();
   },
 
+  /**
+   * Reopen a pick of the build on its power screen, the pick emptied in the working copy while the
+   * build itself stays as it was (Cancel restores it).
+   *
+   * @see Store::editPick()
+   */
   editPick(pickIndex, then) {
     const { build, steps } = get();
     if (!build) return;
@@ -1994,6 +2152,14 @@ export const useStore = create<Store>((set, get) => ({
     });
   },
 
+  /**
+   * Reopen the slots gained at a level on the slot screen.
+   *
+   * Slots holding enhancements stay where they are (locked); only the empty ones can move. A
+   * Respec build's level within its respec is refused (with a notice) until every power is chosen.
+   *
+   * @param level The level (0-based).
+   */
   editSlots(level) {
     const { gd, build, steps } = get();
     if (!gd || !build) return;
@@ -2020,6 +2186,12 @@ export const useStore = create<Store>((set, get) => ({
     });
   },
 
+  /**
+   * End the wizard at the level it is on (View Build, Save, Share mid-leveling): the build keeps
+   * its choices so far and the overview hides the levels after it.
+   *
+   * @param openMenu Whether the menu is open on the overview.
+   */
   stopHere(openMenu) {
     // View Build / Save / Share mid-leveling: the build ends at this level (its choices so far
     // included) and the overview hides the levels after it
@@ -2037,6 +2209,11 @@ export const useStore = create<Store>((set, get) => ({
     set({ build, screenId: 'overview', level: undefined, menuOpen: openMenu });
   },
 
+  /**
+   * Pick the wizard up where it stopped (Continue Leveling, Continue Respec), at the first step
+   * that is not finished (continueTarget). The build's stop level is cleared (a respec's goes back
+   * to its respec level).
+   */
   continueLeveling() {
     const { gd, build, steps } = get();
     if (!gd || !build) return;
@@ -2058,6 +2235,7 @@ export const useStore = create<Store>((set, get) => ({
     });
   },
 
+  // sets Sound off (muted) or on for this tab and remembers it in this browser
   setMuted(m) {
     try {
       localStorage.setItem('hcp.muted', m ? '1' : '0');
@@ -2067,6 +2245,7 @@ export const useStore = create<Store>((set, get) => ({
     set({ muted: m });
   },
 
+  // sets the login-screen music on or off for this tab and remembers it in this browser
   setMusicOn(on) {
     try {
       localStorage.setItem('hcp.music', on ? '1' : '0');
@@ -2156,6 +2335,7 @@ if (typeof window !== 'undefined') {
 
 // The tab's title names the build ("HCP: <name>"), so a bookmark or a copied tab carries the name
 if (typeof document !== 'undefined') {
+  // sets the tab's title from the build's name
   const showTitle = (build: Build | undefined) => {
     const t = tabTitle(build?.name);
     if (document.title !== t) document.title = t;
@@ -2275,6 +2455,7 @@ if (typeof window !== 'undefined') {
 
 // Shift held anywhere switches Enabled tooltips to their Advanced view
 if (typeof window !== 'undefined') {
+  // tracks the Shift key going down or up
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Shift' && useStore.getState().shift !== (e.type === 'keydown'))
       useStore.setState({ shift: e.type === 'keydown' });
@@ -2352,6 +2533,7 @@ let reopens = 0; // toOverview's reopenings still loading (Back pressed again be
  * @return What `openNow` returns.
  */
 function afterCountdown<T>(openNow: () => Promise<T>): Promise<T> {
+  // whether a countdown message is up (it can't be closed before its time)
   const counting = () => useStore.getState().confirmDialog?.waitUntil !== undefined;
   if (!counting()) return openNow();
   return new Promise<T>((resolve, reject) => {
@@ -2398,6 +2580,10 @@ export function warnInvalidPair(): void {
     const c = useStore.getState().confirmDialog;
     return c?.title === PAIR_WARNING_TITLE && c.text === text;
   };
+  /**
+   * Show the warning, unless a later open warns for itself, it is up already, or the open build
+   * is no longer this one.
+   */
   const show = () => {
     const s = useStore.getState();
     // a later open warns for itself

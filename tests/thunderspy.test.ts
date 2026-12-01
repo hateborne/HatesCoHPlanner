@@ -74,6 +74,7 @@ describe('Thunderspy data', () => {
 });
 
 describe('Thunderspy icons', () => {
+  // The file under public/ that an icon address names.
   const file = (url: string) => join(process.cwd(), 'public', url.slice(import.meta.env.BASE_URL.length));
 
   it('resolves its own art to its folder and everything else to the shared icons', () => {
@@ -87,6 +88,13 @@ describe('Thunderspy icons', () => {
 
   it('has a file for every icon a player sees: powers of every set offered, enhancements, archetypes, origins', () => {
     const missing: string[] = [];
+    /**
+     * Records an icon with no file behind it.
+     *
+     * @param kind The icon's kind.
+     * @param name The icon's name, if the object has one.
+     * @param what The object's name, for the failure message.
+     */
     const need = (kind: 'powers' | 'enh' | 'at' | 'origin', name: string | undefined, what: string) => {
       if (name && !existsSync(file(icon(kind, name)))) missing.push(`${what}: ${name}`);
     };
@@ -108,6 +116,7 @@ describe('Thunderspy icons', () => {
 
   it("shows only its own copies, so a later Homecoming redraw can't change them", () => {
     const shared: string[] = [];
+    // Records an icon that is not Thunderspy's own copy.
     const own = (name: string | undefined, what: string) => {
       if (name && !name.startsWith('thunderspy:')) shared.push(`${what}: ${name}`);
     };
@@ -186,6 +195,7 @@ describe('Thunderspy builds', () => {
 });
 
 describe('Thunderspy power set pairs', () => {
+  // A Thunderspy power set by its internal name, in any case.
   const set = (name: string) => thunderspyGd.setByName.get(name.toLowerCase())!;
   // the pairs ts9-6 forbids: Shield Defense with Claws, Dual Blades, Katana, Staff Fighting or Titan
   // Weapons (Scrappers and Brutes; Spines is allowed, unlike Homecoming), with Dual Blades, Staff
@@ -397,7 +407,9 @@ describe('Thunderspy set bonuses', () => {
 });
 
 describe('Thunderspy enhancement levels (its client, not the source)', () => {
+  // The Crafted Accuracy IO's boost power.
   const inventionBoost = (gd: typeof thunderspyGd) => gd.powerByName.get('boosts.crafted_accuracy.crafted_accuracy')!;
+  // The Magic Accuracy single-origin enhancement's boost power.
   const so = (gd: typeof thunderspyGd) => gd.powerByName.get('boosts.magic_accuracy.magic_accuracy')!;
 
   it('works an IO or set piece only at or above its own level (power_MinBoostUseLevel)', () => {

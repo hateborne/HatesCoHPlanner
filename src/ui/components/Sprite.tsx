@@ -82,6 +82,7 @@ function useTinted(source: string, tint?: { r: number; g: number; b: number }): 
   return ready;
 }
 
+/** The props of Sprite: the texture, its quad's position and size in stage px, and an optional tint. */
 interface SpriteProps {
   source: string;
   x: number;

@@ -12,6 +12,7 @@ function scrollColor(skin: Skin): string {
       : 'rgba(42,119,255,1)';
 }
 
+/** The props of GameScroll: the scroll viewport and the bar's position, in stage px. */
 interface GameScrollProps {
   skin: Skin;
   left: number; // scroll viewport (stage px)
@@ -83,8 +84,14 @@ export function GameScroll({
   const t = doc > viewport ? (offset / (doc - viewport)) * scrollH : 0;
   const yp = barTop / SY;
   const thumbY = (yp + 9 + t) * SY;
+  // scrolls the content smoothly by dy virtual units (the arrows' click)
   const step = (dy: number) => ref.current?.scrollBy({ top: dy * SY, behavior: 'smooth' });
 
+  /**
+   * Starts dragging the thumb: moving the pointer scrolls the content until the pointer is released.
+   *
+   * @param e The pointer-down event on the thumb.
+   */
   const drag = (e: React.PointerEvent) => {
     const element = ref.current;
     if (!element || scrollH <= 0) return;
@@ -93,11 +100,13 @@ export function GameScroll({
     const off0 = element.scrollTop;
     // screen px per stage px (the stage is CSS-scaled to the window)
     const stageScale = (e.currentTarget as HTMLElement).getBoundingClientRect().width / (18 * s) || 1;
+    // scrolls the content by the pointer's travel since the press
     const move = (ev: PointerEvent) => {
       const dyStage = (ev.clientY - y0) / stageScale;
       // thumb travel (virtual) maps onto (doc - view) of scroll (virtual); both scale by SY
       element.scrollTop = off0 + dyStage * ((doc - viewport) / scrollH);
     };
+    // ends the drag by removing both window listeners
     const up = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);

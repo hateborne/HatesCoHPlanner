@@ -6,15 +6,23 @@
  */
 import type { PetsFile } from './types.ts';
 
+/** A parsed JSON object whose fields are still unchecked. */
 type Rec = Record<string, unknown>;
 
+// a plain object: not null, not an array
 const isRec = (value: unknown): value is Rec => typeof value === 'object' && value !== null && !Array.isArray(value);
+// a number that is neither NaN nor infinite
 const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+// a string
 const isString = (value: unknown): value is string => typeof value === 'string';
+// an array whose every item passes the item check
 const isList = <T>(value: unknown, item: (x: unknown) => x is T): value is T[] =>
   Array.isArray(value) && value.every(item);
+// a field that may be left out, but passes the test when present
 const optional = (value: unknown, test: (x: unknown) => boolean) => value === undefined || test(value);
+// an array of strings
 const isStrings = (value: unknown): value is string[] => isList(value, isString);
+// an array of finite numbers
 const isFiniteNumbers = (value: unknown): value is number[] => isList(value, isFiniteNumber);
 
 // how deep effect groups may nest (the client's deepest is a few levels)
@@ -93,9 +101,11 @@ export function readPetsFile(raw: unknown): PetsFile | null {
   if (!isRec(powers) || !Object.values(powers).every(isPetPower)) return null;
   if (!Array.isArray(tables) || !tables.every(isFiniteNumbers)) return null;
   if (!optional(raw.names, (n) => isRec(n) && Object.values(n).every(isString))) return null;
+  // an exec entry: a list of power names and an optional boosts count
   const isExec = (x: unknown) => isRec(x) && isStrings(x.p) && optional(x.boosts, isFiniteNumber);
   if (!optional(raw.exec, (e) => isRec(e) && Object.values(e).every((xs) => Array.isArray(xs) && xs.every(isExec))))
     return null;
+  // an integer that points into the file's shared tables list
   const isIndex = (i: unknown) => Number.isInteger(i) && (i as number) >= 0 && (i as number) < tables.length;
   if (!isRec(classes) || !Object.values(classes).every((t) => isRec(t) && Object.values(t).every(isIndex))) return null;
   const file: PetsFile = {

@@ -47,6 +47,7 @@ const slotted = (build: Build): string[][] =>
 /** @return The pick holding a power. */
 const pickOf = (build: Build, name: string) => build.picks.find((p) => p?.power === pid(gd, name))!;
 
+// Opens the player's reported share link as a checked build.
 const reported = async () => checkBuild(gd, await decodeShare(REPORTED)).build!;
 
 /** @return The .mbd as a Mids user without the planner's link would have it: no comment, no planner app name. */
@@ -157,6 +158,7 @@ describe('Mids export of set pieces', () => {
     moon.SlotEntries[1]!.Enhancement = null;
     const back = pickOf((await reopen(edited)).build, 'Blaster_Ranged.Dark_Blast.Moonbeam');
     const was = pickOf(build, 'Blaster_Ranged.Dark_Blast.Moonbeam');
+    // The internal name of each slot's enhancement in a pick, "-" for an empty slot.
     const names = (pick: typeof back) => pick.slots.map((s) => (s.enh ? gd.power(s.enh.boost).n : '-'));
     expect(names(back)).toEqual(['Boosts.Crafted_Apocalypse_A.Crafted_Apocalypse_A', '-', ...names(was).slice(2)]);
     // the attuned piece left as it was stays attuned
@@ -287,6 +289,7 @@ describe('Mids power names', () => {
   it('reads a Mids build by what Mids names, and the planner own exports exactly', async () => {
     const build = stalker();
     const { mbd } = await exported(build);
+    // The internal names of a build's first four picks' powers.
     const powers = (given: Build) => given.picks.slice(0, 4).map((p) => gd.power(p!.power).n);
     const want = build.picks.slice(0, 4).map((p) => gd.power(p!.power).n);
     expect(powers(importMbd(gd, map, asMids(mbd)).build)).toEqual(want);

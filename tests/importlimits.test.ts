@@ -103,6 +103,7 @@ describe('decompression has a ceiling', () => {
 });
 
 describe('Mids build files with the wrong shape', () => {
+  // A small valid Mids build (Blaster, Fire Blast and Fire Manipulation, no powers) to break one part at a time.
   const base = (): Mbd => ({
     Class: 'Class_Blaster',
     Origin: 'Magic',

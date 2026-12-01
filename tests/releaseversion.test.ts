@@ -136,6 +136,7 @@ describe('a deploy of changes the site is not built from', () => {
 
   it('compares with the newest version, and only for an untagged tip of main', () => {
     const asked: { name: string; commit: string }[] = [];
+    // Stands in for the files changed since a release: records what was asked and lists a doc only.
     const changed = (release: { name: string; commit: string }) => {
       asked.push(release);
       return ['README.md'];
@@ -236,6 +237,7 @@ describe('affectsSite', () => {
       'tsconfig.node.json',
       'vite.config.ts',
     ];
+    // The names git lists at the top of HEAD's tree, with the given ls-tree arguments (-d for folders only).
     const list = (...args: string[]) =>
       execFileSync('git', ['ls-tree', ...args, '--name-only', 'HEAD'], { encoding: 'utf8' })
         .split('\n')

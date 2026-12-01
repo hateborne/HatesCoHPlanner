@@ -75,6 +75,7 @@ function request() {
  * @param rawDirectory The folder its record goes into, as <tag>.json.
  */
 function record(tag, askedPath, rawDirectory) {
+  // the hash of package-lock.json at a git ref
   const lock = (ref) => git(ROOT, 'rev-parse', `${ref}:package-lock.json`);
   if (lock(tag) !== lock('HEAD'))
     throw new Error(

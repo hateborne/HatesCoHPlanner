@@ -40,7 +40,21 @@ const MARK = {
 // the states that are as they should be; any other is an error on the run
 const FINE = ['live', 'done', 'unchanged', 'skipped'];
 
+/**
+ * Work out what a deploy did for each target from its jobs' results.
+ *
+ * A target counts on its own: one whose build or publishing failed is reported as left on the
+ * version it had, whatever the other did. Only what both share takes both down: the first job's
+ * checks, and the release's tag. A target the run was not started for is left out, and a new
+ * version's changelog stamp is reported on its own.
+ *
+ * @param needs The reporting job's `needs` context: each job of pages.yml by its id.
+ * @param target What the run was started for (its `target` input); both when omitted.
+ * @return The report; `ok` is false when a target the run was for failed, was not seen live, was
+ *   not checked, or could not be done at all, or when a new version's changelog was not stamped.
+ */
 export function deployReport(needs, target = 'both') {
+  // a job's result, "skipped" when it has none
   const result = (job) => needs?.[job]?.result ?? 'skipped';
   // a job that was stopped (its time ran out) left its target as undone as one that failed
   const bad = (job) => result(job) === 'failure' || result(job) === 'cancelled';
@@ -71,6 +85,7 @@ export function deployReport(needs, target = 'both') {
     changelog = { state: 'done', text: `Stamped already: CHANGELOG.md on main has ${version}'s heading.` };
   else changelog = { state: 'done', text: `Stamped: ${version}'s lines are under their own heading on main.` };
 
+  // the finished report for the given targets
   const done = (targets) => ({
     ok: targets.every((t) => FINE.includes(t.state)) && FINE.includes(changelog.state),
     version,
@@ -79,8 +94,17 @@ export function deployReport(needs, target = 'both') {
     todo: [...new Set(todo)],
   });
 
-  // A run started for one target alone leaves the other out (pages.yml's `target` input). After a
-  // new version that site is a version behind, which is said here, as nothing else will say it.
+  /**
+   * The report line for the target a run started for the other target alone left out.
+   *
+   * A run started for one target alone leaves the other out (pages.yml's `target` input). After a
+   * new version that site is a version behind, which is said here, as nothing else will say it.
+   *
+   * @param site The left-out target's name, as the line says it.
+   * @param other The target the run was started for, as the line says it.
+   * @param flag The `target` input that deploys the left-out site.
+   * @return The target's state and text.
+   */
   const leftOut = (site, other, flag) => ({
     state: 'skipped',
     text:
@@ -107,6 +131,7 @@ export function deployReport(needs, target = 'both') {
   }
   if (bad('release')) return both(`Not deployed: ${version} could not be tagged. ${STAYS}`, RETRY_ALL);
 
+  // a failed target's state; also queues the advice to re-run its failed jobs
   const failed = (text) => {
     todo.push(RETRY);
     return { state: 'failed', text: `${text} ${STAYS}` };
@@ -179,6 +204,12 @@ export function deployReport(needs, target = 'both') {
   ]);
 }
 
+/**
+ * Write a report out for GitHub.
+ *
+ * @param report The report `deployReport` made.
+ * @return The run summary (Markdown), and one workflow error command per target that needs attention.
+ */
 export function renderReport(report) {
   const summary = [
     `## Deploy of ${report.version}: ${report.ok ? 'every target is where it should be' : 'a target needs attention'}`,

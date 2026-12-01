@@ -168,9 +168,14 @@ export class Scorer {
     const roles = this.rolesOf(entry);
     const running = entry.level <= base.level && base.totalsState.isOn(entry);
     const crippled: Crippled[] = [];
-    // over the attributes an aspect is made of: the mean change in strength, and the largest share
-    // of a multiplier lost (a debuff toggle slotted for one of the three things it takes is gutted
-    // when that one goes)
+    /**
+     * Over the attributes an aspect is made of: the mean change in strength, and the largest share
+     * of a multiplier lost (a debuff toggle slotted for one of the three things it takes is gutted
+     * when that one goes).
+     *
+     * @param attribs The attribute ids the aspect is made of.
+     * @return The mean strength change and the largest share lost.
+     */
     const change = (attribs: number[]): { gain: number; lost: number } => {
       if (!attribs.length) return { gain: 0, lost: 0 };
       let gain = 0;
@@ -183,6 +188,15 @@ export class Scorer {
       }
       return { gain: gain / attribs.length, lost };
     };
+    /**
+     * Adds the score and asked-for amount of one role's aspect, and notes the role when the change
+     * cripples it.
+     *
+     * @param role The role the power plays.
+     * @param aspect The aspect (output, accuracy, recharge or endurance).
+     * @param attribs The attribute ids the aspect is made of.
+     * @param guard Whether a crippling loss counts against the swap (not for endurance).
+     */
     const count = (role: Role, aspect: Aspect, attribs: number[], guard: boolean) => {
       const { gain, lost } = change(attribs);
       if (!gain) return;
@@ -211,6 +225,7 @@ export class Scorer {
       if (!moved || typical <= 0) continue;
       const before = base.value(lineKey);
       const after = before + moved;
+      // a value kept between 0 and the typical amount
       const held = (value: number) => Math.min(Math.max(value, 0), typical);
       score += (NEED_WEIGHT * (held(after) - held(before))) / typical;
       if (after < before && after < typical) needs.push({ lineKey, before, after, typical });

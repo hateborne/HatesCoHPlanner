@@ -176,6 +176,11 @@ export function ask(url: string, watch: Watch, init: RequestInit = {}): Promise<
     };
     watch.signal.addEventListener('abort', givenUpToo, { once: true });
 
+    /**
+     * Send one more ask for the file; the first to be answered is the file's, the rest are let go of.
+     *
+     * @param cache Fetch's cache setting for this ask ({} for the first, `reload` for a later one).
+     */
     const one = (cache: { cache?: RequestCache }): void => {
       const mine = new AbortController();
       if (watch.signal.aborted) mine.abort();
@@ -205,8 +210,13 @@ export function ask(url: string, watch: Watch, init: RequestInit = {}): Promise<
       );
     };
 
-    // looks again when the watch would be quiet, and this file's last ask old enough, if nothing
-    // more arrived
+    /**
+     * Ask again when the watch has been quiet, and this file's last ask is old enough, if nothing
+     * more has arrived.
+     *
+     * Otherwise it waits out the rest of the quiet time first, and gives up asking once the file has
+     * been asked for EXTRA_ASKS more times than the first.
+     */
     const look = (): void => {
       if (over || watch.signal.aborted) return;
       const wait = Math.max(watch.quietIn(STALLED_MS), STALLED_MS - (performance.now() - asked));

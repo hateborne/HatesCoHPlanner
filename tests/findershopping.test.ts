@@ -25,6 +25,7 @@ import { dataDirectory, loadData, pid } from './helpers/data.ts';
 
 const gd = loadData();
 const versionId = gd.core.manifest.dataVersion;
+// the parsed recipe file of the default game version, as read from disk
 const raw = (): unknown =>
   JSON.parse(readFileSync(join(dataDirectory(), RECIPES_FOLDER, `${versionId}.json`), 'utf-8'));
 const recipes = checkRecipes(raw())!;

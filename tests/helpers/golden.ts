@@ -124,6 +124,7 @@ export function differences(base: Plain | undefined, other: Plain | undefined): 
   if (other === undefined) return base === undefined ? undefined : NOT_THERE;
   if (base === undefined) return other;
   if (JSON.stringify(base) === JSON.stringify(other)) return undefined;
+  // whether a value is an object with fields (not a list, a figure or null)
   const isFields = (value: Plain): value is { [key: string]: Plain } =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
   if (!isFields(base) || !isFields(other)) return other;
@@ -175,6 +176,7 @@ export function digest(lines: readonly string[]): string {
  */
 export function lineChanges(recorded: readonly string[], now: readonly string[], most = 30): string[] {
   if (recorded.length === now.length && recorded.every((line, index) => line === now[index])) return [];
+  // each line by its path, the text before the separator
   const byPath = (lines: readonly string[]) =>
     new Map(lines.map((line) => [line.slice(0, Math.max(0, line.indexOf(SEPARATOR))), line]));
   const before = byPath(recorded);

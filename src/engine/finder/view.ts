@@ -241,6 +241,7 @@ export function nextSort(sort: FinderSort): FinderSort {
 export function sortSwaps<T extends RankedSwap>(gd: GameData, swaps: readonly T[], sort: FinderSort): T[] {
   if (sort.by === 'default') return swaps.slice();
   const sign = sort.descending ? -1 : 1;
+  // the display name of the power a swap goes into
   const name = (s: T) => gd.powerById.get(s.power)?.dn ?? '';
   const cmp = sort.by === 'power' ? (a: T, b: T) => name(a).localeCompare(name(b)) : (a: T, b: T) => a.count - b.count;
   return swaps

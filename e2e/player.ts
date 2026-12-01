@@ -213,6 +213,7 @@ export class Player {
   async newBuild(build: Build, type: 'respec' | 'leveling'): Promise<void> {
     this.next = type === 'respec' ? 'Next' : 'Finish';
     await this.press(this.button('New Build'));
+    // on the phone layout the screen's choices sit on tabs; the desktop shows them all
     const tab = async (t: string) => {
       if (this.phone) await this.press(this.id(`tab:${t}`));
     };

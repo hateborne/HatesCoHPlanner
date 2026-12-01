@@ -35,8 +35,11 @@ const buildStatistics = JSON.parse(
   readFileSync(join(process.cwd(), 'public', 'data', 'finder', 'stats.json'), 'utf-8'),
 ) as FinderStatistics;
 const map = loadMidsMapFile(gd.core.manifest.dataVersion);
+// the text of a forum build fixture
 const fixture = (name: string) => readFileSync(join(process.cwd(), 'tests', 'fixtures', 'builds', name), 'utf-8');
+// a power by its full name
 const powerNamed = (name: string) => gd.power(pid(gd, name));
+// the id of an enhancement power by its short name, such as 'Crafted_Damage'
 const boost = (short: string) => pid(gd, `Boosts.${short}.${short}`);
 
 /** @return The Symphony / Dark Dominator forum build: a finished level 50 build full of sets and procs. */
@@ -73,6 +76,13 @@ function brute(): Build {
     secondary: sid(gd, 'Brute_Defense.Fiery_Aura'),
     pickCount: gd.core.schedule.power.length,
   });
+  /**
+   * Put a power in pick i with one slot per boost, each an IO at level 50.
+   *
+   * @param i Pick index.
+   * @param name Full name of the power.
+   * @param boostNames Short names of the boosts, one per slot.
+   */
   const put = (i: number, name: string, boostNames: string[]) => {
     const level = gd.core.schedule.power[i]!;
     build.picks[i] = {
@@ -119,6 +129,7 @@ function expectExact(build: Build, rules: BuildRules, after: Build, quick: Map<s
   }
 }
 
+// a finder query for high-importance recharge, with the given fields laid over it
 const query = (q: Partial<FinderQuery>): FinderQuery => ({
   goals: [{ goal: 'recharge', importance: 'high' }],
   tags: [],
@@ -126,10 +137,12 @@ const query = (q: Partial<FinderQuery>): FinderQuery => ({
   ...q,
 });
 const ALL_TAGS: FinderQuery['tags'] = ['pvp', 'seasonal', 'purple', 'archetype'];
+// the enhancement set a swap puts in
 const setOf = (s: Swap) => gd.boostSetById.get(s.set)!;
 
 describe('finder: what a power is for', () => {
   it('reads roles from the enhancements a power accepts and what it does', () => {
+    // the role names of a power, by its full name
     const role = (name: string) => rolesOf(gd, powerNamed(name)).roles.map((r) => r.role);
     expect(role('Sentinel_Ranged.Fire_Blast.Fire_Ball')).toEqual(['aoe']);
     expect(role('Sentinel_Ranged.Fire_Blast.Blaze')).toEqual(['singleTarget']);
@@ -146,6 +159,7 @@ describe('finder: what a power is for', () => {
   });
 
   it("tells a unique piece's global and a proc from a plain piece", () => {
+    // the kind of an enhancement ('global', 'proc' or 'plain'), by its short name
     const kind = (short: string) => boostKind(gd, gd.power(boost(short)));
     expect(kind('Crafted_Luck_of_the_Gambler_F')).toBe('global'); // +7.5% recharge, named by its set's global entry
     expect(kind('Crafted_Miracle_F')).toBe('global'); // +recovery, an effect of its own
@@ -255,6 +269,7 @@ describe('finder: search', () => {
 
   it('looks at uncommon and rare sets unless a tag lets more in', () => {
     const build = corruptor();
+    // the rarity kinds of the sets the finder offers swaps from, for the given tags
     const kinds = (tags: FinderQuery['tags']) =>
       new Set(
         findSwaps({ gd, buildStatistics, build, query: query({ tags }), limit: 500 }).swaps.map(
@@ -273,6 +288,7 @@ describe('finder: search', () => {
 
   it('keeps to the wanted bonus and its depth', () => {
     const build = brute();
+    // the swaps the finder offers for a wanted bonus line at the given depth
     const run = (lineKey: string, depth: '2-3' | '4-6' | 'any') =>
       findSwaps({ gd, buildStatistics, build, query: query({ main: { lineKey, depth } }), limit: 500 }).swaps;
     const shallow = run('recov', '2-3');
@@ -284,6 +300,14 @@ describe('finder: search', () => {
     for (const s of [...shallow, ...deep]) expect(new Map(s.lines).get('recov') ?? 0).toBeGreaterThan(0);
     // the recovery comes from a bonus of the asked depth, not from a shallower one on the way there
     const base = new FinderBase(gd, new BuildRules(gd, build), build);
+    /**
+     * Whether the swap's set has a bonus that gives recovery and that the swap earns.
+     *
+     * @param s Swap to check.
+     * @param lo Fewest set pieces the bonus may need.
+     * @param hi Most set pieces the bonus may need.
+     * @return True when a bonus needing lo to hi pieces, no more than the swap's count, gives recovery.
+     */
     const givesRecovery = (s: Swap, lo: number, hi: number) =>
       setOf(s).bon.some(
         (x) =>
@@ -346,6 +370,7 @@ describe('finder: search', () => {
     const build = corruptor();
     const rules = new BuildRules(gd, build);
     const issues = issuesOf(rules);
+    // the build's total recharge value
     const recharge = (given: Build) => computeTotals(gd, rules.reslotted(given), given).lines.get('rech')?.value ?? 0;
     let kept: Swap[] = [];
     let total = recharge(build);
@@ -457,11 +482,13 @@ describe('finder: search', () => {
 });
 
 describe('finder: review fixes', () => {
+  // the build entry of a power, by its full name
   const entryOf = (rules: BuildRules, name: string): BuildEntry => rules.entries().find((e) => e.power.n === name)!;
 
   it('counts a piece held by two running powers once, as the totals do', () => {
     const build = brute();
     const level = gd.core.schedule.power[9]!;
+    // a new slot holding Impervious Skin's resist piece at level 30
     const skin = (): Slot => ({ level, enh: { boost: boost('Crafted_Impervious_Skin_E'), ioLevel: 29 } });
     build.picks[1]!.slots.push(skin()); // Fire Shield
     build.picks[9] = {
@@ -517,6 +544,7 @@ describe('finder: review fixes', () => {
       secondary: sid(gd, 'Defender_Ranged.Radiation_Blast'),
       pickCount: gd.core.schedule.power.length,
     });
+    // a new slot holding a Defense Debuff IO at level 50
     const debuff = (): Slot => ({ level: 0, enh: { boost: boost('Crafted_Defense_DeBuff'), ioLevel: 49 } });
     build.picks[0] = {
       power: pid(gd, 'Defender_Buff.Radiation_Emission.Radiation_Infection'),
@@ -650,7 +678,14 @@ describe('finder: swaps together', () => {
     const build = brute();
     const rules = new BuildRules(gd, build);
     const set = gd.boostSets.find((s) => s.n === 'Steadfast_Protection')!.id;
-    // Steadfast Protection's defense piece is unique: one per build
+    /**
+     * A swap of Steadfast Protection's defense piece into the named power's slot 0.
+     *
+     * The piece is unique: one per build, so two of these swaps can never be taken together.
+     *
+     * @param name Full name of the power.
+     * @return The swap, one piece strong.
+     */
     const unique = (name: string): Swap => {
       const entry = rules.entries().find((x) => x.power.n === name)!;
       return {

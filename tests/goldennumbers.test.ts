@@ -290,7 +290,13 @@ async function linkBuilds(target: Target): Promise<Map<string, string>> {
 async function withMissingBuilds(target: Target, recorded: Record<string, string>): Promise<Record<string, string>> {
   const gd = dataOf(target);
   const builds = { ...recorded };
-  // record a build that was just made, once its link is seen to hold it
+  /**
+   * Record a build that was just made as a share code, once its link is seen to hold it.
+   *
+   * @param name Name the build is recorded under.
+   * @param made The build that was made.
+   * @throws When the build is refused, or its link does not give the numbers the build gives.
+   */
   const add = async (name: string, made: Build) => {
     const shareCode = await encodeShare(made);
     // what opens from the link must give the numbers the made build gives (a link writes some

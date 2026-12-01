@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { ALLOWED, sortAdvisories, type AllowedAdvisory } from '../scripts/audit-dev.mjs';
 
-// an npm audit report (npm 7 or later) as the development tools' audit reads it
+/**
+ * One advisory entry of an npm audit report (npm 7 or later) as the development tools' audit reads it.
+ *
+ * @param name Package name; also makes up the advisory title.
+ * @param ghsa GitHub advisory id the url points at.
+ * @param severity Severity word, such as 'high'.
+ * @return The advisory object, with a fixed source and range.
+ */
 const advisory = (name: string, ghsa: string, severity: string) => ({
   source: 1,
   name,
@@ -10,6 +17,7 @@ const advisory = (name: string, ghsa: string, severity: string) => ({
   severity,
   range: '<=1.0.0',
 });
+// an audit report whose picomatch entry carries the given advisories, beside a vite entry naming packages
 const report = (...vias: object[]) => ({
   vulnerabilities: {
     picomatch: { severity: 'high', via: vias },

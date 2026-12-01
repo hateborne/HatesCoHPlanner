@@ -17,6 +17,7 @@ export const PHONE_MAX_W = 1013;
 // A sideways phone (touch screen, landscape, shorter than this) is asked to turn upright.
 export const ROTATE_MAX_H = 500;
 
+/** The stage's size in stage px and whether it is the phone layout. */
 export type StageSize = { w: number; h: number; phone: boolean };
 
 /** The layout for one window size. */

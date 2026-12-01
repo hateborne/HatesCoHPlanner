@@ -34,6 +34,7 @@ export function useFontsReady(): boolean {
   const [ready, setReady] = useState(fontsReady);
   useEffect(() => {
     if (fontsReady) return;
+    // the waiter: re-renders the component once the fonts have loaded
     const w = () => setReady(true);
     waiters.add(w);
     return () => {
@@ -43,6 +44,7 @@ export function useFontsReady(): boolean {
   return ready;
 }
 
+/** The props of GameText: the text, its font and scale, and where it is drawn on the stage. */
 interface GameTextProps {
   font: FontKey;
   scale: number; // the client's draw scale argument (already includes s, e.g. 1.2*s)

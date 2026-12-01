@@ -384,6 +384,10 @@ it, and the full list of what counts: `docs/releases.md`.
 - **Bare boolean arguments** get the parameter name at the call site: `/*keepEnhanced=*/ true`.
 - Use `@TODO` for known gaps.
 - Python follows the same bands in docstrings (`@param`, `@return`, `@raise`).
+- `tests/codestyle.test.ts` holds this for the TypeScript and the scripts, by reading the source:
+  a doc block on every exported function and on any function with three or more parameters or a
+  body of more than ten lines; one line (a doc block or a `//` line above it) on a smaller one; a
+  doc block on an interface, a type and a class; never a doc block on an interface's field.
 
 **Tests**
 - Engine, I/O and pipeline-facing changes come with vitest tests (`tests/*.test.ts`). Tests load

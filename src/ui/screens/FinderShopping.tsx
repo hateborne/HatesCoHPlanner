@@ -320,6 +320,7 @@ function SearchLine({ line, testId }: { line: string; testId: string }) {
     const t = setTimeout(() => setState('idle'), 2000);
     return () => clearTimeout(t);
   }, [state]);
+  // copies the line to the clipboard and shows "Copied" (or "Select it" when that fails) for two seconds
   const copy = () => {
     // no clipboard (an old browser, a page without permission): the line can still be selected by hand
     if (!navigator.clipboard) return setState('failed');
@@ -378,11 +379,21 @@ export function ShopNeeds({
 }) {
   const text: CSSProperties = { fontSize: phone ? 19 : 16, color: TEXT };
   const small: CSSProperties = { fontSize: phone ? 16 : 13, color: MUTED };
+  // a section heading; the first one has no space above it
   const heading = (t: string, first = false) => (
     <TitleText style={{ fontSize: 18, marginTop: first ? 0 : 14, marginBottom: 4 }}>{t}</TitleText>
   );
   if (!list.sets.length) return null;
   if (recipes === 'loading') return <div className="description-text">Loading the recipes...</div>;
+  /**
+   * A titled list of needed items, one row each.
+   *
+   * @param title The section's heading.
+   * @param id The section's id (`recipes`, `salvage` or `buy`), used for the test id and to tell recipes.
+   * @param items The rows to list.
+   * @param first Whether this is the first section shown (no space above its heading).
+   * @return The section, or null when there are no items.
+   */
   const rows = (title: string, id: string, items: ShopRow[], first: boolean): ReactNode =>
     items.length ? (
       <div data-testid={`shop:${id}`}>
@@ -392,6 +403,14 @@ export function ShopNeeds({
         ))}
       </div>
     ) : null;
+  /**
+   * A titled list of auction house search lines, each with a copy button.
+   *
+   * @param title The list's caption.
+   * @param id The list's id, used in the test ids.
+   * @param items The search lines.
+   * @return The list, or null when there are no lines.
+   */
   const lines = (title: string, id: string, items: string[]): ReactNode =>
     items.length ? (
       <div>

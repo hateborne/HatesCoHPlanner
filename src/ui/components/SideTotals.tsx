@@ -47,6 +47,7 @@ export function SideTotals({ skin }: { skin: Skin }) {
   );
   const pets = usePetCards(gd, preview?.rules ?? null, preview?.build ?? null, preview?.stepLevel ?? 49);
   if (!gd) return null;
+  // shows or hides the totals panel
   const toggle = () => setTotalsOpen(!totalsOpen);
   const line = phoneGeometry(stage).line;
   const zoom = stage.phone ? 1.15 : 1;

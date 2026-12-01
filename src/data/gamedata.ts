@@ -393,7 +393,16 @@ export async function loadGameData(
   // given up just as its last file arrived: nobody waits for it, so its extra files aren't fetched
   if (watch?.signal.aborted) throw new Error(`the download of ${version.id} was given up`);
   const gd = new GameData({ core, powerSets, powers, boosts }, server.id);
-  // the optional files beside the version folder: fetched now, never waited for
+  /**
+   * Fetch one optional file beside the version folder: started now, never waited for.
+   *
+   * A missing, refused or unreadable file is ignored: the version works without it.
+   *
+   * @param folder The folder beside the version folders (pets, info, ...) that holds this version's
+   *   file, `<folder>/<version id>.json`.
+   * @param take Hands the parsed JSON (null when the answer was not ok) to the game data.
+   * @param done Called once the fetch has settled, whatever its outcome.
+   */
   const extra = (folder: string, take: (raw: unknown) => boolean, done?: () => void): void => {
     void (async (): Promise<unknown> => {
       const r = await fetch(`${data}${folder}/${version.id}.json${q}`);

@@ -7,16 +7,25 @@
 import { isEffects } from './pets.ts';
 import type { HenchmenFile, PetClass, PetCreation, PetKind, PetMake, Power } from './types.ts';
 
+/** A parsed JSON object whose fields are still unchecked. */
 type Rec = Record<string, unknown>;
 
+// a plain object: not null, not an array
 const isRec = (value: unknown): value is Rec => typeof value === 'object' && value !== null && !Array.isArray(value);
+// a number that is neither NaN nor infinite
 const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+// a string
 const isString = (value: unknown): value is string => typeof value === 'string';
+// an array whose every item passes the item check
 const isList = <T>(value: unknown, item: (x: unknown) => x is T): value is T[] =>
   Array.isArray(value) && value.every(item);
+// a field that may be left out, but passes the test when present
 const optional = (value: unknown, test: (x: unknown) => boolean) => value === undefined || test(value);
+// an array of strings
 const isStrings = (value: unknown): value is string[] => isList(value, isString);
+// an array of finite numbers
 const isFiniteNumbers = (value: unknown): value is number[] => isList(value, isFiniteNumber);
+// one finite number or an array of them
 const isFiniteNumberOrNumbers = (value: unknown) => isFiniteNumber(value) || isFiniteNumbers(value);
 
 // the numeric fields of a pet's power the power info reads
@@ -119,8 +128,11 @@ export function readHenchmenFile(raw: unknown): HenchmenFile | null {
     return null;
   if (!Array.isArray(tables) || !tables.every(isFiniteNumbers)) return null;
   if (!optional(collective, (c) => isRec(c) && Object.values(c).every(isFiniteNumbers))) return null;
+  // an integer that points into the file's shared tables list
   const isIndex = (i: unknown) => Number.isInteger(i) && (i as number) >= 0 && (i as number) < tables.length;
+  // an attribute table: a record of numbers or number lists
   const isAttribTable = (r: unknown) => isRec(r) && Object.values(r).every(isFiniteNumberOrNumbers);
+  // a pet class: optional attribute tables plus a mod record of table indexes
   const isClass = (c: unknown): c is PetClass =>
     isRec(c) &&
     CLASS_TABLES.every((k) => optional(c[k], isAttribTable)) &&

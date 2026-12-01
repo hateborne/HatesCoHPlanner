@@ -7,10 +7,14 @@
 import { isEffects } from './pets.ts';
 import type { InfoFile, InfoNode } from './types.ts';
 
+/** A parsed JSON object whose fields are still unchecked. */
 type Rec = Record<string, unknown>;
 
+// a plain object: not null, not an array
 const isRec = (value: unknown): value is Rec => typeof value === 'object' && value !== null && !Array.isArray(value);
+// a string
 const isString = (value: unknown): value is string => typeof value === 'string';
+// a record whose values are all strings
 const isStringMap = (value: unknown): value is Record<string, string> =>
   isRec(value) && Object.values(value).every(isString);
 
@@ -26,6 +30,7 @@ function isNode(value: unknown, depth: number): value is InfoNode {
   return notesOk && subNodesOk;
 }
 
+// a list of notes nodes, or none
 const isNodes = (value: unknown) => value === undefined || (Array.isArray(value) && value.every((x) => isNode(x, 0)));
 
 /** @return A copy of a record without a prototype, so a name like "constructor" finds nothing. */

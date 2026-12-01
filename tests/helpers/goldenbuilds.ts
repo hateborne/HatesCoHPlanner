@@ -79,6 +79,7 @@ interface PowerSetPair {
  */
 export function sweepBuilds(gd: GameData): SweepBuild[] {
   const out = new Map<string, SweepBuild>();
+  // keep a build only if its name is not taken (the first of a name wins)
   const add = (build: SweepBuild) => {
     if (!out.has(build.name)) out.set(build.name, build);
   };
@@ -150,6 +151,7 @@ function preferredSets(gd: GameData, at: Archetype, pair: PowerSetPair): PowerSe
   const branches = [at.cats.pri, at.cats.sec].map((category) =>
     gd.setsInCategory(category).filter((powerset) => powerset.spa),
   );
+  // the list's set at the index, wrapping round, as a one-set list; empty when the list is
   const inTurn = (powerSets: PowerSet[], index: number) =>
     powerSets.length > 0 ? [powerSets[index % powerSets.length]!] : [];
   const builds = Math.max(

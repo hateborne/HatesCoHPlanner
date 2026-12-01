@@ -12,6 +12,12 @@ import { S } from '../skin/metrics.ts';
 // The character creator's sounds (UI/Hybrid): every bar click plays N_Select (drawHybridBar), an
 // origin also plays N_Origin_<origin>; hovering a bar plays N_MouseEnter and leaving N_MouseExit.
 export const SELECT = ['n_select'];
+/**
+ * The sounds an origin bar plays on a click.
+ *
+ * @param originData The origin.
+ * @return The select sound, then the origin's own sound.
+ */
 export const originSounds = (originData: Origin) => [...SELECT, `n_origin_${originData.n}`];
 
 const ROW = 47;

@@ -214,6 +214,7 @@ export function shoppingList(gd: GameData, recipes: RecipeData | null, items: re
       });
     for (const i of made.salvage) salvageCount.set(i, (salvageCount.get(i) ?? 0) + 1);
   });
+  // list order: by name, then by level
   const byNameThenLevel = (a: ShopRow, b: ShopRow) => a.name.localeCompare(b.name) || (a.level ?? 0) - (b.level ?? 0);
   const recipeList = [...recipeRows.values()].sort(byNameThenLevel);
   const buy = [...buyRows.values()].sort(byNameThenLevel);

@@ -35,7 +35,9 @@ function put(build: Build, i: number, power: string, boostNames: string[] = []):
   build.picks[i] = { power: pid(gd, power), level: P[i]!, slots };
 }
 
+// The build's totals at level 50.
 const totalsOf = (build: Build) => computeTotals(gd, new BuildRules(gd, build), build);
+// The names of the sources on one totals line of a build, none when it has no such line.
 const sourcesOf = (build: Build, key: string) =>
   totalsOf(build)
     .lines.get(key)
@@ -62,6 +64,7 @@ describe('only what lands on the character', () => {
 describe('toggle endurance use', () => {
   it("divides a toggle's cost by the character's End Discount plus its own slotted End Reduction", () => {
     const build = makeBuild('class_tanker', 'Tanker_Melee.Super_Strength', 'Tanker_Defense.Invulnerability');
+    // The Crafted Unbreakable Guard piece with a letter (A to E), by its internal name.
     const ug = (l: string) => `Boosts.Crafted_Unbreakable_Guard_${l}.Crafted_Unbreakable_Guard_${l}`;
     put(build, 0, 'Tanker_Defense.Invulnerability.Temp_Invulnerability', ['A', 'B', 'C', 'D', 'E'].map(ug));
     const totals = totalsOf(build);

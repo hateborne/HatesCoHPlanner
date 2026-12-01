@@ -53,6 +53,7 @@ interface GoalDefinition {
   channels: Partial<Record<Channel, number>>; // the power channels it is made of, each with its part
 }
 
+// the channels of one aspect across every role, each with the same part
 const each = (aspect: Aspect, part: number): Partial<Record<Channel, number>> =>
   Object.fromEntries(ROLES.map((r) => [`${r}.${aspect}`, part]));
 
@@ -199,12 +200,14 @@ export function weightsFor(gd: GameData, buildStatistics: FinderStatistics, clas
     const g = weightKey(key);
     if (g) inFamily.set(g, (inFamily.get(g) ?? 0) + 1);
   }
+  // how much of a family's weight one of its stats takes: half for defense and resistance, else an even split
   const spread = (name: string): number => (name === 'def' || name === 'res' ? 0.5 : 1 / (inFamily.get(name) ?? 1));
   const topShare = new Map<string, number>();
   for (const key of unit.keys()) {
     const g = weightKey(key);
     if (g) topShare.set(g, Math.max(topShare.get(g) ?? 0, group.stats[key]?.share ?? 0));
   }
+  // how much a stat counts toward a goal: its weight, the family split, and its share of the best in the family
   const part = (definition: GoalDefinition, key: string): number => {
     const name = weightKey(key);
     const p = name ? (definition.lineWeights[name] ?? 0) : 0;

@@ -9,6 +9,7 @@ const DMG0 = gd.attribByName.get('DamageType00')!;
 const RECHARGE = gd.attribByName.get('RechargeTime')!;
 const IMMOB = gd.attribByName.get('Immobilized')!;
 
+// Turns a figures or rows list into an object of its values' text by label.
 const rows = (r: { label: string; value: { text: string }[] }[]) =>
   Object.fromEntries(r.map((x) => [x.label, segText(x.value)]));
 
@@ -141,8 +142,17 @@ describe("powerInfo: damage by the client's chance rule (getTotalDamage)", () =>
 });
 
 describe("powerInfo: the client's wording and rows (Homecoming, the owner's screenshots, November 17, 2026)", () => {
+  /**
+   * A power's info, unenhanced.
+   *
+   * @param classKey The archetype's lower-case internal name.
+   * @param name The power's lower-case internal name.
+   * @param level The level (0-based; 49 is level 50).
+   * @return The power info.
+   */
   const info = (classKey: string, name: string, level = 49) =>
     powerInfo(gd, gd.archetypeByName.get(classKey)!, gd.powerByName.get(name)!, level, null);
+  // The effect lines of a power info, each joined with its notes by " / ".
   const lines = (i: ReturnType<typeof info>) =>
     i.effects.map((e) => [segText(e.line), ...e.notes.map(segText)].join(' / '));
 
@@ -179,8 +189,10 @@ describe("powerInfo: the client's wording and rows (Homecoming, the owner's scre
 });
 
 describe("powerInfo: the owner's second round of checks (Homecoming, level 50, November 17, 2026)", () => {
+  // A power's info at level 50, unenhanced.
   const info = (classKey: string, name: string) =>
     powerInfo(gd, gd.archetypeByName.get(classKey)!, gd.powerByName.get(name)!, 49, null);
+  // The effect lines of a power info, each joined with its notes by " / ".
   const lines = (i: ReturnType<typeof info>) =>
     i.effects.map((e) => [segText(e.line), ...e.notes.map(segText)].join(' / '));
 
@@ -230,6 +242,7 @@ describe("powerInfo: the owner's second round of checks (Homecoming, level 50, N
 describe('powerInfo: "all damage" and "all defense" groups (markAllTypes, both clients)', () => {
   const at = gd.archetypeByName.get('class_blaster')!;
   const base = gd.powerByName.get('blaster_ranged.fire_blast.flares')!;
+  // A resistance mod on the caster for the given damage types, at a scale of Ranged_Res_Dmg.
   const resistanceAttribMod = (a: number[], scale: number) => ({
     a,
     asp: 'Resistance',
@@ -238,6 +251,7 @@ describe('powerInfo: "all damage" and "all defense" groups (markAllTypes, both c
     tbl: 'Ranged_Res_Dmg',
     sc: scale,
   });
+  // The effect lines of Flares rebuilt with only these mods, without each line's leading value.
   const lines = (m: ReturnType<typeof resistanceAttribMod>[]) =>
     powerInfo(gd, at, { ...base, act: undefined, eff: m.map((x) => ({ m: [x] })) }, 49, null).effects.map((e) =>
       segText(e.line).replace(/^\+?[\d.]+% /, ''),

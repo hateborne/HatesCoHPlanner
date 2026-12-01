@@ -19,6 +19,7 @@ export interface ElementColors {
   highlight: string;
 }
 
+/** One UI skin (hero, villain or Praetorian): the colours the screens use and the texture prefix. */
 export interface Skin {
   name: SkinName;
   prefix: '' | 'v_' | 'p_';

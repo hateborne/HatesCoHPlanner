@@ -55,6 +55,7 @@ export function unpacksBrotli(): boolean {
 async function viaCopy(url: string, watch?: Watch): Promise<Fetched> {
   const fetchAbort = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
+  // rejects the stall race with the reason: set below, once the race's promise exists
   let giveUp: (why: Error) => void = () => undefined;
   const stalled = new Promise<never>((_, reject) => (giveUp = reject));
   // called for every sign of life: the copy has another COPY_STALL_MS
@@ -83,6 +84,7 @@ async function viaCopy(url: string, watch?: Watch): Promise<Fetched> {
     // a host that names the encoding has had the browser unpack the copy already
     const unpacked = /\bbr\b/i.test(r.headers.get('content-encoding') ?? '');
     const seen = new TransformStream<Uint8Array, Uint8Array>({
+      // passes each chunk on, counting it as a sign of life for the stall timer and the watch
       transform(chunk, to) {
         alive();
         watch?.received();
@@ -124,6 +126,7 @@ export function heard(r: Response, watch: Watch, address: string): Fetched {
     return { ok: r.ok, status: r.status, json: () => r.json().finally(() => watch.end(address)) };
   }
   const seen = new TransformStream<Uint8Array, Uint8Array>({
+    // passes each chunk on, telling the watch a part has arrived
     transform(chunk, to) {
       watch.received();
       to.enqueue(chunk);

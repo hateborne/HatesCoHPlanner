@@ -14,10 +14,13 @@ import type { GameVersion } from '../src/data/versions.ts';
 import { powerInfo, segText } from '../src/engine/powerinfo.ts';
 import { dataDirectory, loadData, loadVersionIndex } from './helpers/data.ts';
 
+/** A parsed JSON object whose fields the tests read or change without a fixed shape. */
 type Rec = Record<string, unknown>;
 
+// Reads a version's power-info extras file as plain JSON.
 const raw = (serverId = 'homecoming', id = 'i28p4'): Rec =>
   JSON.parse(readFileSync(join(dataDirectory(serverId), INFO_FOLDER, `${id}.json`), 'utf-8')) as Rec;
+// Builds a GameData from i28p4's parts, so it holds no info file of its own.
 const fresh = () => {
   const gd = loadData('i28p4');
   return new GameData({
@@ -128,6 +131,7 @@ describe('what the info file changes in the power info', () => {
   const thunderspyGd = loadData('ts9-6', 'thunderspy');
 
   it("lists no grant of a power the client keeps out of the inventory (Crushing Uppercut's Assassin's Focus)", () => {
+    // The lines of Crushing Uppercut's power info in `gd`.
     const cu = (gd: GameData) => show(gd, 'class_stalker', 'stalker_melee.brawling.crushing_uppercut').lines;
     expect(cu(hc).some((l) => l.includes("Assassin's Focus"))).toBe(false);
     expect(without(hc, () => cu(hc))).toContain("Grants power Assassin's Focus");
@@ -142,6 +146,7 @@ describe('what the info file changes in the power info', () => {
   });
 
   it("writes the client's names and note texts, else the planner's", () => {
+    // The lines of Hail of Bullets' power info in `gd`.
     const hob = (gd: GameData) => show(gd, 'class_sentinel', 'sentinel_ranged.dual_pistols.hail_of_bullets').lines;
     expect(hob(hc)).toContain(
       '10.00% chance for 0.40 magnitude knock for 2.30s on target / Only using Standard Ammo / Within 20ft radius',

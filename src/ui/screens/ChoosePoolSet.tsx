@@ -23,6 +23,7 @@ const PATRON_GAP = 15;
 // planner: the Patron pools always show in the villain skin, whatever the build's, to set them apart
 const PATRON_SKIN = SKINS.villain;
 
+/** One power set offered on the picker, with the reason it cannot be chosen (`block`) if so. */
 type SetChoice = ReturnType<BuildRules['newSetChoices']>[number];
 
 /**
@@ -126,6 +127,16 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
       patronIds={patronIds}
     />
   );
+  /**
+   * A column of check bars, one per power set; a click chooses the set (and may tell about Patron arcs).
+   *
+   * @param list The sets to list.
+   * @param sk The skin the bars are drawn in.
+   * @param x0 Centre x of the bars.
+   * @param y0 Centre y of the first bar.
+   * @param w Width of a bar.
+   * @return The bars.
+   */
   const setBars = (list: SetChoice[], sk: Skin, x0: number, y0: number, w: number) =>
     list.map((c, i) => (
       <CheckBar
@@ -159,8 +170,16 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
         onHover={(on) => useHover.setState({ description: on ? { powerSet: c.powerSet } : null })}
       />
     ));
-  // both groups of sets, each in its own frame (the frame 10/270 narrower than the bars, as uiPowers.c
-  // draws it: 260 wide under 270 wide bars); `frameOthers` false leaves the others' frame to the caller
+  /**
+   * Both groups of sets, each in its own frame (the frame 10/270 narrower than the bars, as
+   * uiPowers.c draws it: 260 wide under 270 wide bars).
+   *
+   * @param x0 Centre x of the bars.
+   * @param y0 Centre y of the first bar.
+   * @param w Width of a bar.
+   * @param frameOthers False leaves the other sets' frame to the caller.
+   * @return The frames and bars.
+   */
   const setLists = (x0: number, y0: number, w: number, frameOthers: boolean) => (
     <>
       {frameOthers && others.length ? (
@@ -181,6 +200,7 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
   );
   // Advanced Respec (a Respec build): a click on a power takes it and moves on, as on Choose a New Power
   const auto = advanced && inRespec(gd, level.base, pickIndex) && setId !== undefined;
+  // a click on a power: chooses it (a second click clears it), or in Advanced Respec takes it and moves on
   const choosePower = (id: number) => {
     if (auto) {
       // the second click of a double-click would take a power on the next screen too
@@ -191,6 +211,14 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
     }
     setPowerId(id === powerId ? undefined : id);
   };
+  /**
+   * A column of check bars, one per power of the chosen set.
+   *
+   * @param x0 Centre x of the bars.
+   * @param y0 Centre y of the first bar.
+   * @param w Width of a bar.
+   * @return The bars.
+   */
   const powerBars = (x0: number, y0: number, w: number) =>
     powers.map((o, i) => (
       <CheckBar
@@ -278,6 +306,7 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
   const barH = vy(452);
   const L = { left: vx(85), width: vx(355) };
   const R = { left: vx(590), width: vx(370) };
+  // the scroll content's height for a list `h` virtual px tall (the client's scroll range, h - 452)
   const contentH = (h: number) => Math.max(0, clipH + vy(h - 452));
   const setY = vy(151) - clipTop;
   const powY = vy(133) - clipTop;

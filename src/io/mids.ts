@@ -35,6 +35,10 @@ import { PLANNER_APP } from './midspatches.ts';
 import { decodeShare } from './share.ts';
 import { numericVersion } from '../version.ts';
 
+/**
+ * A game version's mids-map.json: how MidsReborn's powers and enhancements (its StaticIndex and
+ * uids) line up with the game's ids and names. Only Mids import and export read it.
+ */
 export interface MidsMap {
   dbVersion: string;
   renames: Record<string, string>;
@@ -46,6 +50,7 @@ export interface MidsMap {
   exportNames?: Record<string, string>;
 }
 
+/** What a Mids import gives back: the build, and the plain-words notes on what could not be brought over. */
 export interface ImportResult {
   build: Build;
   warnings: string[];
@@ -129,6 +134,7 @@ export function loadMidsMap(gd: GameData): Promise<MidsMap> {
   return p;
 }
 
+// a name for comparing: lower case, whitespace runs made one space, trimmed
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
 
 /**
@@ -302,6 +308,7 @@ class Translator {
    */
   boostByLongName(midsEntry: MidsMap['enh'][number]): number | undefined {
     if (!midsEntry.long) return undefined;
+    // the version prefix of a piece's name (crafted, attuned, superior), or ''
     const version = (boostShortName: string) =>
       /^(Superior_Attuned|Superior|Attuned|Crafted)_/.exec(boostShortName)?.[1] ?? '';
     const want = version(midsEntry.uid);
@@ -383,6 +390,7 @@ class Translator {
 
 // ---- .mbd JSON --------------------------------------------------------------------------------
 
+/** One enhancement in a Mids .mbd slot, as the file writes it (all fields are untrusted until read). */
 interface MbdEnh {
   Uid?: string;
   Enhancement?: string;
@@ -391,12 +399,14 @@ interface MbdEnh {
   RelativeLevel?: string;
   Obtained?: boolean;
 }
+/** One slot of a power in a Mids .mbd file: the level it was added at and its enhancement, if any. */
 interface MbdSlot {
   Level: number;
   IsInherent?: boolean;
   Enhancement: MbdEnh | null;
   FlippedEnhancement?: MbdEnh | null;
 }
+/** One power entry of a Mids .mbd file: the power's name, the level it was taken at and its slots. */
 interface MbdPower {
   PowerName: string;
   Level: number;
@@ -407,6 +417,7 @@ interface MbdPower {
   SubPowerEntries?: unknown[];
   SlotEntries: MbdSlot[];
 }
+/** A MidsReborn build file (.mbd) as JSON: the character's fields, its power sets and its power entries. */
 export interface Mbd {
   // GameVersion: the planner's game version id, in its own exports (Mids ignores unknown fields)
   BuiltWith?: { App?: string; Version?: string; Database?: string; DatabaseVersion?: string; GameVersion?: string };
@@ -422,6 +433,15 @@ export interface Mbd {
   PowerEntries: MbdPower[];
 }
 
+/**
+ * Find the game's power set for a Mids power set name, going by a renamed power under it when the
+ * set's own name is not the game's.
+ *
+ * @param gd Game data.
+ * @param t The translator holding the map's power renames.
+ * @param name The Mids power set name.
+ * @return The power set's id, or undefined when the game has no such set.
+ */
 function setIdFor(gd: GameData, t: Translator, name: string): number | undefined {
   const direct = gd.setByName.get(name.toLowerCase());
   if (direct) return direct.id;
@@ -528,6 +548,7 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
   const primary = setIdFor(gd, t, sets[0] ?? '');
   const secondary = setIdFor(gd, t, sets[1] ?? '');
   if (primary === undefined || secondary === undefined) {
+    // a power set's last name part for the message, made safe to show
     const name = (s: string | undefined) => readable((s ?? '').split('.').pop() || 'none');
     throw new ImportProblem(
       `its power sets (${name(sets[0])} / ${name(sets[1])}) aren't ones the planner has`,
@@ -553,6 +574,7 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
   // the planner's exports from before they carried a share link wrote the game's power names, and
   // are read as they were
   const legacy = m.BuiltWith?.App === PLANNER_APP && !linkCodes(m).length;
+  // the game's power id for a name in the file, or undefined when the game lacks it
   const powerOf = (name: string): number | undefined => {
     if (!reading.gameNames) return t.power(name, legacy);
     const found = gd.powerByName.get(name.toLowerCase());
@@ -569,6 +591,17 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
       : undefined;
   const ref = from ? exportMbd(gd, map, from) : undefined;
   const fromEntries = from ? new BuildRules(gd, from).entries() : [];
+  /**
+   * Turn one slot's Mids enhancement into the planner's, or drop it with a warning.
+   *
+   * It is found by its Mids uid or name, then by the game's own name for it; a TO/DO/SO/HO gets its
+   * relative level from Mids' relative level, an IO its own level and, from a relative level above
+   * Even, its boosters.
+   *
+   * @param e The file's enhancement (null or undefined: an empty slot).
+   * @param where The power it is in, as the warning names it.
+   * @return The slotted enhancement, or undefined when the slot is empty or the game lacks it.
+   */
   const toEnh = (e: MbdEnh | null | undefined, where: string): SlottedEnh | undefined => {
     if (!e) return undefined;
     const midsEntry =
@@ -596,6 +629,7 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
   // Mids' StatInclude, by entry key: applied once the build is put together (applyIncluded), since a
   // power's default can depend on the rest of the build
   const included = new Map<string, boolean>();
+  // a Mids power's slots as build slots, each at its level (0-based) with its enhancement
   const toSlots = (midsPower: MbdPower, where: string): Slot[] =>
     midsPower.SlotEntries.map((s) => ({ level: Math.max(0, s.Level - 1), enh: toEnh(s.Enhancement, where) }));
   /**
@@ -766,12 +800,14 @@ const sameSlots = (a: MbdPower, b: MbdPower): boolean =>
  * @param included StatInclude by entry key ('pick:<index>' / 'grant:<powerId>').
  */
 function applyIncluded(gd: GameData, build: Build, included: Map<string, boolean>): void {
+  // sets (or clears, with undefined) the on/off switch of the pick or granted power an entry key names
   const setOn = (key: string, on: boolean | undefined) => {
     const [kind, raw] = key.split(':');
     const keyNumber = Number(raw);
     if (kind === 'pick' && build.picks[keyNumber]) build.picks[keyNumber]!.on = on;
     if (kind === 'grant' && build.granted[keyNumber]) build.granted[keyNumber]!.on = on;
   };
+  // the power id an entry key names (a pick's power, or the granted power's own id)
   const powerOf = (key: string) => {
     const [kind, raw] = key.split(':');
     const keyNumber = Number(raw);
@@ -844,10 +880,26 @@ export function exportMbd(
   while (pools.length < 4) pools.push('');
   // pieces Mids has no record of, by warning: one warning per set or kind, not per piece
   const standIns = new Map<string, { one: string; many: string; count: number }>();
+  /**
+   * Note one more piece sent to Mids as a stand-in (or left empty), under the warning it belongs to.
+   *
+   * @param key The warning's lead, shared by every piece it covers.
+   * @param one The warning's ending when a single piece is covered.
+   * @param many The warning's ending for several pieces, with '#' for their count.
+   */
   const count = (key: string, one: string, many: string) => {
     const c = standIns.get(key);
     standIns.set(key, { one, many, count: (c?.count ?? 0) + 1 });
   };
+  /**
+   * Write one slot's enhancement the way Mids holds it.
+   *
+   * A piece Mids has no record of goes as its nearest stand-in, or leaves the slot empty; either
+   * way it is counted for a warning.
+   *
+   * @param slot The build's slot.
+   * @return The Mids enhancement, or null for an empty slot or one Mids cannot hold.
+   */
   const midsEnh = (slot: Slot): MbdEnh | null => {
     if (!slot.enh) return null;
     const boostPower = gd.power(slot.enh.boost);
@@ -892,6 +944,18 @@ export function exportMbd(
   const entries = rules.entries();
   const defaults = defaultsOf(gd, rules.entries());
   const powers: (number | null)[] = [];
+  /**
+   * Write one power entry for the file, and record which power it holds.
+   *
+   * A power Mids has no record of is noted so its set can be warned about.
+   *
+   * @param key The entry key ('pick:<index>' or 'grant:<powerId>'; '' for an empty pick).
+   * @param pid The power id, or null for an empty pick.
+   * @param level The level the power was taken at (0-based).
+   * @param slots The power's slots.
+   * @param on The power's own on/off switch, when the build set one.
+   * @return The Mids power entry.
+   */
   const midsPowerFor = (
     key: string,
     pid: number | null,
@@ -1109,6 +1173,7 @@ export async function buildToMxDz(
   return { text: `|MxDz;${raw.length};${comp.length};${hex.length};HEX;|\r\n${breakString(hex)}`, warnings };
 }
 
+// the text after a code's header match, without its line bars and whitespace
 function payloadAfterHeader(text: string, header: RegExpMatchArray): string {
   return text.slice((header.index ?? 0) + header[0].length).replace(/[|\s]/g, '');
 }
@@ -1174,9 +1239,17 @@ function planNames(
   }
   const inherent = gd.archetypeByName.get(classKey.toLowerCase())?.cats.inherent;
   for (const id of (inherent && gd.core.categories[inherent]) || []) ids.add(id);
+  // a power name for matching: whitespace made single, trimmed, lower case
   const key = (x: string) => x.replace(/\s+/g, ' ').trim().toLowerCase();
   const byDisplay = new Map<string, Set<number>>();
   const byInternal = new Map<string, Set<number>>();
+  /**
+   * Add a power id to the set of powers that share a name in one of the lookup maps.
+   *
+   * @param m The lookup map (by display name or by internal name).
+   * @param k The name, as `key` writes it.
+   * @param pid The power id.
+   */
   const add = (m: Map<string, Set<number>>, k: string, pid: number) => m.set(k, (m.get(k) ?? new Set()).add(pid));
   for (const id of ids) {
     const powerSet = gd.setById.get(id);
@@ -1249,6 +1322,13 @@ async function mxdzToMbd(
   const hasInherent = formatVersion >= 3.2 - 1e-4;
   const pickCount = gd.core.schedule.power.length;
   let held = false; // the current power's slots hold an enhancement (identified or not)
+  /**
+   * Read one slot's enhancement from the chunk: by its uid in a qualified chunk, else by its static index.
+   *
+   * Sets `held` when the slot holds an enhancement, identified or not.
+   *
+   * @return The enhancement, or null for an empty slot or one that could not be identified.
+   */
   const readSlot = (): MbdEnh | null => {
     const si = qualified ? -2 : r.i32();
     if (qualified) {
@@ -1262,6 +1342,13 @@ async function mxdzToMbd(
     held = true;
     return readTail(t.bySi.get(si));
   };
+  /**
+   * Read the two bytes that follow an enhancement's id and finish its record: a TO/DO/SO/HO has a
+   * relative level and a grade, anything else an IO level and a relative level.
+   *
+   * @param e The Mids record the id named (undefined: unknown, so the slot is left empty with a warning).
+   * @return The enhancement, or null when it is unknown.
+   */
   const readTail = (e: MidsMap['enh'][number] | undefined): MbdEnh | null => {
     const a = r.i8();
     const bb = r.i8();
@@ -1443,9 +1530,12 @@ const DAMAGED_CODE = () =>
 // counts no real Mids build comes near
 const LIMITS = IMPORT_LIMITS.mids;
 
+// a plain object: not null, not an array
 const isObj = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
+// a field that is a string when it is there (a missing or null one is fine)
 const optionalString = (value: unknown) => value === undefined || value === null || typeof value === 'string';
+// a field that is a finite number when it is there (a missing or null one is fine)
 const optionalNumber = (value: unknown) =>
   value === undefined || value === null || (typeof value === 'number' && Number.isFinite(value));
 

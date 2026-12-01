@@ -25,7 +25,9 @@ import { loadData, pid, sid } from './helpers/data.ts';
 
 // a published version's data never changes, so its pairs stay as listed here
 const gd = loadData('i28p4');
+// An archetype by its internal name, in any case.
 const atNamed = (name: string) => gd.archetypeByName.get(name.toLowerCase())!;
+// A power set by its internal name.
 const set = (name: string) => gd.powerset(sid(gd, name));
 
 // every pair Homecoming forbids: Shield Defense with the bladed and spiked melee sets
@@ -190,6 +192,7 @@ describe("New Build's greyed sets (startingLocks)", () => {
   const shield = set('Tanker_Defense.Shield_Defense');
   const blades = set('Tanker_Melee.Dual_Blades');
   const tanker = SHIELD_PAIRS.find((g) => g.classKey === 'Class_Tanker')!;
+  // The sorted internal names of the power sets a locks map greys.
   const names = (locks: Map<number, string>) => [...locks.keys()].map((id) => gd.powerset(id).n).sort();
 
   it('greys nothing until a set is chosen', () => {
@@ -246,6 +249,7 @@ describe('New Build reads requirements as the level-up screens do', () => {
   const at = atNamed('Class_Tanker');
   const shield = set('Tanker_Defense.Shield_Defense');
   const superStrength = set('Tanker_Melee.Super_Strength');
+  // An origin's id by its name.
   const originIdOf = (originName: string) => gd.core.origins.find((o) => o.n === originName)!.id;
   /** @return Whether the level-up wizard's first pick could take a power of `sec` (BuildRules.newSetBlock). */
   const wizard = (secondary: PowerSet, originId: number) =>
@@ -395,6 +399,11 @@ describe('the warning such a build opens with (warnInvalidPair)', () => {
     ),
   );
 
+  /**
+   * A new Hero Tanker build with Shield Defense as its primary and Super Strength as its secondary, no picks.
+   *
+   * @return The build.
+   */
   const fits = () => {
     const at = atNamed('Class_Tanker');
     return newBuild({
@@ -490,6 +499,7 @@ describe('links made before this change open the same build (load, openBuild)', 
     { name: 'Blaster', code: BLASTER, warns: false },
     { name: 'Shield and blades', code: LINK, warns: true },
   ];
+  // Puts the store back to a loading screen with no build and no dialog.
   const reset = () => useStore.setState({ confirmDialog: null, build: undefined, screenId: 'loading' });
   afterEach(() => {
     vi.unstubAllGlobals();

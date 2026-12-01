@@ -8,6 +8,12 @@ import { newBuild } from '../src/engine/build.ts';
 import { loadData, sid } from './helpers/data.ts';
 
 const gd = loadData();
+/**
+ * A new named Hero Blaster build (Fire Blast, Fire Manipulation) with no picks, stamped with the data's server.
+ *
+ * @param name The build's name.
+ * @return The build.
+ */
 const makeBuild = (name: string) =>
   newBuild({
     dataVersion: gd.core.manifest.dataVersion,

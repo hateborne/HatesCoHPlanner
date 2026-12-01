@@ -27,6 +27,7 @@ const GAZE = ['A', 'B', 'C', 'E'].map((l) => gaze(l, 30));
 describe('slotted bonuses on the power info', () => {
   const strength = powerStrength(gd, at, blind, GAZE, LEVEL).post;
   const info = powerInfo(gd, at, blind, LEVEL, strength);
+  // The power info's figures row with a label.
   const figure = (label: string) => info.figures.find((r) => r.label === label)!;
 
   it('puts each bonus on the row it changes', () => {

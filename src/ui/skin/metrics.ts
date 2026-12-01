@@ -55,6 +55,7 @@ export const FONTS = {
   smf_12: { ...MONT, size: 12, italic: false, outline: false },
 } satisfies Record<string, GameFont>;
 
+/** The name of one of the game fonts in FONTS. */
 export type FontKey = keyof typeof FONTS;
 
 /** Shear angle of the synthetic italic: atan(0.15). */

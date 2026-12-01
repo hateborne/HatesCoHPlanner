@@ -32,6 +32,7 @@ const PSI = 'Epic.Tank_Psionic_Mastery';
 const base = { 0: `${BIO}.Hardened_Carapace`, 1: 'Tanker_Melee.Battle_Axe.Gash', 4: `${BIO}.Evolution` };
 
 describe('epic pool unlocks (Epic ownPowerNum? N >)', () => {
+  // the pick index that takes the power chosen at the given level (1-based)
   const pickAt = (level: number) => P.indexOf(level - 1);
   it('unlocks the third and fourth powers after one epic power', () => {
     expect(new BuildRules(gd, tanker(base)).powerOption(pid(gd, `${PSI}.Harmonic_Mind`), pickAt(38)).state).toBe(
@@ -157,6 +158,7 @@ describe('totals sections', () => {
     const totals = computeTotals(gd, new BuildRules(gd, build), build);
     const g = totals.setGroups.find((x) => x.boostSet.dn === 'Decimation')!;
     expect(g.counts).toEqual([6]);
+    // the value of the set group's figure with the label, NaN when it has none
     const figure = (label: string) => g.figures.find((s) => s.label === label)?.value ?? NaN;
     expect(figure('Energy (Res)')).toBeCloseTo(0.015, 6);
     expect(figure('Negative Energy (Res)')).toBeCloseTo(0.015, 6);

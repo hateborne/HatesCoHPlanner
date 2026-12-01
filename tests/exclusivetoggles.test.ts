@@ -30,14 +30,25 @@ function makeBuild(classKey: string, primary: string, secondary: string): Build 
     pickCount: P.length,
   });
 }
+/**
+ * Put a power in pick i with one empty slot.
+ *
+ * @param build Build to change.
+ * @param i Pick index.
+ * @param power Full name of the power.
+ */
 const put = (build: Build, i: number, power: string) => {
   build.picks[i] = { power: pid(gd, power), level: P[i]!, slots: [{ level: P[i]! }] };
 };
 const NOVA = 'Warshade_Offensive.Umbral_Blast.Dark_Nova';
 const DWARF = 'Warshade_Defensive.Umbral_Aura.Black_Dwarf';
+// a new Umbral Blast / Umbral Aura Warshade build
 const warshade = () => makeBuild('class_warshade', 'Warshade_Offensive.Umbral_Blast', 'Warshade_Defensive.Umbral_Aura');
+// which toggles count by default for a build, by entry key
 const defaults = (build: Build) => defaultsOf(gd, new BuildRules(gd, build).entries());
+// the entry key of the pick holding a power
 const keyOf = (build: Build, power: string) => `pick:${build.picks.findIndex((p) => p?.power === pid(gd, power))}`;
+// the names of the sources the totals count on a line
 const counted = (build: Build, key: string) =>
   computeTotals(gd, new BuildRules(gd, build), build)
     .lines.get(key)
@@ -68,6 +79,7 @@ describe('toggles that switch each other off', () => {
 
 describe('emergency toggles', () => {
   it('finds the untouchable, intangible and self-only toggles from their effects', () => {
+    // whether the power is an emergency toggle
     const is = (fullName: string) => isEmergencyToggle(gd, gd.power(pid(gd, fullName)));
     for (const fullName of [
       'Tanker_Defense.Ice_Armor.Hibernate',
@@ -104,6 +116,7 @@ describe('Mids files', () => {
     for (const midsPower of mbd.PowerEntries) if (midsPower.PowerName) midsPower.StatInclude = true;
     const back = importMbd(gd, map, mbd).build;
     const d = defaults(back);
+    // whether the imported build counts the power: its own switch, else the default
     const on = (power: string) => back.picks.find((p) => p?.power === pid(gd, power))?.on ?? d.get(keyOf(back, power));
     expect(on(NOVA)).toBe(true);
     expect(on(DWARF)).toBe(false);

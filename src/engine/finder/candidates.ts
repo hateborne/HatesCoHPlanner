@@ -138,7 +138,9 @@ export function boostKind(gd: GameData, boost: Power): BoostKind {
   if (ref?.boostSet.bon.some((b) => isBoostGlobal(b) && (b.req ?? []).some((t) => t.toLowerCase() === name)))
     return 'global';
   const enhancing = new Set(boostAttribMods(boost));
+  // an effect that fires on a chance (a proc, or any chance below 1)
   const isChance = (effect: Effect) => effect.ppm !== undefined || (effect.ch !== undefined && effect.ch < 1);
+  // a non-chance effect that gives the caster something of its own (a global), not an enhancement value
   const own = (effect: Effect) =>
     !isChance(effect) &&
     (effect.m ?? []).some(

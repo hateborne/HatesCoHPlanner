@@ -47,6 +47,7 @@ const states = (needs: Record<string, NeededJob> | null, target?: 'both' | 'page
 
 describe('deployReport', () => {
   it("reports the changelog's stamp on its own, failing the run but neither site", () => {
+    // a deploy run whose changelog stamp job succeeded with the given outcome
     const stamped = (outcome: string) => ({ ...run(), 'stamp-changelog': { result: 'success', outputs: { outcome } } });
     expect(deployReport(stamped('stamped')).changelog).toEqual({
       state: 'done',

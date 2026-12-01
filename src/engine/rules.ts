@@ -16,7 +16,9 @@ import { isExclusiveToggle } from './totals.ts';
 export const MAX_LEVEL = 49;
 export const MAX_BOUGHT_SLOTS = 5;
 
+/** What a power set is to a build: primary, secondary, a pool, an epic or patron pool, an inherent, or other. */
 export type SetKind = 'primary' | 'secondary' | 'branch' | 'pool' | 'epic' | 'inherent' | 'other';
+/** Whether a power is already in the build, can be picked now, or can't be. */
 export type PowerState = 'owned' | 'available' | 'unavailable';
 
 /** A power as shown on a "Choose a New Power" panel. */
@@ -48,6 +50,7 @@ export interface BuildEntry {
   inherent?: boolean; // a piece of the archetype's inherent: always on (isArchetypeInherent)
 }
 
+/** A rule a build breaks, shown in red with its reason. */
 export interface Issue {
   key: string; // entry key or 'build'
   slot?: number;
@@ -210,6 +213,10 @@ export function startingSets(gd: GameData, category: string, at: Archetype): Pow
     .filter((s) => s.p.some((p, i) => s.av[i] === 0 && evalRequirement(gd.power(p).br, ctx)));
 }
 
+/**
+ * The rules view of one build: its entries, what each pick may offer, slots, and the issues it breaks.
+ * Read-only; a changed build gets a new instance (reslotted() for a slot change).
+ */
 export class BuildRules {
   readonly at: Archetype;
   readonly pickLevels: number[];
@@ -431,6 +438,7 @@ export class BuildRules {
     const ownedLater = this.build.picks.some((pk, i) => pk && i !== pickIndex && pk.power === pid);
     if (current?.power === pid) return { power, av, state: 'owned' };
     if (owned.has(pid) || ownedLater) return { power, av, state: 'owned' };
+    // the power as unavailable, with the reason
     const fail = (reason: string): PowerOption => ({ power, av, state: 'unavailable', reason });
     if (!ref) return fail('Unknown powerset');
     if (power.auto || av < 0) return fail('Granted automatically');
@@ -472,6 +480,7 @@ export class BuildRules {
     // so they are left off the lists
     const buyable = (powerSet: PowerSet) =>
       powerSet.p.filter((pid, index) => (powerSet.av[index] ?? 0) >= 0 && !this.gd.powerById.get(pid)?.auto);
+    // adds a power set's option with its buyable powers
     const add = (powerSet: PowerSet) => {
       out.push({
         powerSet,
@@ -543,6 +552,7 @@ export class BuildRules {
       g.members.push(power);
       by.set(key, g);
     }
+    // the power's position in its power set
     const index = (power: Power) => this.gd.setOfPower.get(power.id)?.index ?? 0;
     const out = new Map<number, Power[]>();
     for (const g of by.values()) {
@@ -613,6 +623,7 @@ export class BuildRules {
   inherentShown(): Set<string> {
     const names = new Set<string>();
     const out = new Set<string>();
+    // the entry's power's position in its power set
     const index = (entry: BuildEntry) => this.gd.setOfPower.get(entry.power.id)?.index ?? 0;
     for (const entry of this.entries()
       .filter((x) => x.inherent && x.power.sm === 0)

@@ -106,6 +106,7 @@ export function listenCopy(answer: () => CopyAnswer | null, done: (ok: boolean) 
       })
       .catch(() => done(/*ok=*/ false));
   };
+  // the browser's copy event: puts the screen's answer on the clipboard, unless the browser's own copy applies
   const onCopy = (e: ClipboardEvent) => {
     heard = true;
     if (!e.clipboardData || browsersOwn()) return;
@@ -116,6 +117,7 @@ export function listenCopy(answer: () => CopyAnswer | null, done: (ok: boolean) 
     e.clipboardData.setData('text/plain', a.text);
     done(/*ok=*/ true);
   };
+  // the copy keys, for browsers that send no copy event: copies the screen's answer after a tick
   const onKey = (e: KeyboardEvent) => {
     if (e.key.toLowerCase() !== 'c' || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
     heard = false;
@@ -150,11 +152,13 @@ export function listenCopy(answer: () => CopyAnswer | null, done: (ok: boolean) 
 export function useCopyHoveredSlot(gd: GameData | null, on: boolean): void {
   useEffect(() => {
     if (!gd || !on) return;
+    // starts the recipes' download for this game version (a failure is only logged)
     const load = () => void recipesOf(gd).catch((e: unknown) => console.warn('the recipes did not load', e));
     if (useHover.getState().ringTooltip) load();
     const unsubscribe = useHover.subscribe((h, was) => {
       if (h.ringTooltip && !was.ringTooltip) load();
     });
+    // the recipe search for the hovered slotted enhancement: now if the recipes are here, else when they arrive
     const answer = (): CopyAnswer | null => {
       const tooltip = useHover.getState().ringTooltip;
       const enh = tooltip?.entry.slots[tooltip.slot]?.enh;

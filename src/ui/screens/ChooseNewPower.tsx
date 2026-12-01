@@ -61,7 +61,9 @@ function phoneTabState(
   extra: SetOption[],
 ): { tabsOpen: boolean[]; unlocked: boolean; epicUnlocked: boolean } {
   const options = rules.setOptions(pickIndex);
+  // whether any of the sets has a power that can be picked now
   const any = (sets: SetOption[]) => sets.some((o) => o.powers.some((p) => p.state === 'available'));
+  // whether a new pool or epic power set could be opened at pick i
   const newSet = (i: number) => rules.canAddNewSet('pool', i) || rules.canAddNewSet('epic', i);
   const pools = newSet(pickIndex) || any(extra);
   return {
@@ -125,6 +127,12 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
   // powers), and deciding the blink once per pick keeps the store flags set below from cutting it
   // short
   const pickKey = level ? `${level.step}:${level.pickInStep}:${level.mode}` : '';
+  /**
+   * Decides the phone state for the current pick: its tab and whether Pools or the epic tab blinks.
+   *
+   * @return The pick's key, the tab to show and the two blink flags (wizard mode only, and only
+   *   where the store has not yet recorded that blink).
+   */
   const fresh = () => {
     if (!gd || !level) return { key: pickKey, tab: 0, pools: false, epic: false };
     const tab = initialTab(gd, steps, level);
@@ -148,6 +156,7 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
   if (ps.key !== pickKey) setPs(fresh());
   const { tab } = ps;
   const blink = ps.pools || ps.epic;
+  // shows tab t and remembers it for this pick, so coming back from the pool picker finds it
   const setTab = (t: number) => {
     setPs({ ...ps, tab: t });
     if (level) tabMemo = { base: level.base, step: level.step, pickIndex: level.pickInStep, tab: t };
@@ -199,6 +208,12 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
   // Advanced Respec (the tray's Respec button) within a Respec build's respec: a click picks the
   // power and moves on (Next, or Finish when reopened from the overview)
   const auto = advanced && inRespec(gd, level.base, pickIndex);
+  /**
+   * Handles a click on a power: chooses it (a second click on the chosen one clears it), or in
+   * Advanced Respec takes it and moves straight on.
+   *
+   * @param power The clicked power.
+   */
   const onChoose = (power: Power) => {
     // a power from a set chosen on the pool picker keeps that set shown; others drop it. A swap
     // that drops enhancements or frees slots is asked about on Finish (store.finishSwap)
@@ -225,6 +240,7 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
   const tabs = phoneTabState(rules, pickIndex, extra);
   // a tab with nothing to pick is greyed out; the screen never sits on one
   const shownTab = tabs.tabsOpen[tab] || tab !== 2 ? tab : Math.max(0, tabs.tabsOpen.indexOf(true));
+  // opens the pool or epic power set picker, remembering that this screen was on the third tab
   const openPicker = (kind: 'pool' | 'epic') => {
     tabMemo = { base: level.base, step: level.step, pickIndex: level.pickInStep, tab: 2 };
     openSetPicker(kind);
@@ -276,8 +292,17 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
       ) : null}
     </>
   );
-  // uiLevelPower.c: drawMenuBar centered on the third panel at y 85 (55 and 85 when both show),
-  // FRAME_WIDTH wide, over the panel's top edge; the panel's contents do not move
+  /**
+   * The "Choose from new pool / Epic power set" bars (uiLevelPower.c: drawMenuBar centered on the
+   * third panel at y 85, or 55 and 85 when both show, FRAME_WIDTH wide, over the panel's top edge;
+   * the panel's contents do not move).
+   *
+   * @param cx Centre x of the bars.
+   * @param y0 Centre y of the first bar.
+   * @param step Distance from the first bar to the second, when both show.
+   * @param w Width of a bar.
+   * @return The bars for the sets that can be opened.
+   */
   const newSetBars = (cx: number, y0: number, step: number, w: number) => (
     <>
       {canPool ? (
@@ -304,6 +329,13 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
       ) : null}
     </>
   );
+  /**
+   * The level text at the top of the screen: "Current Respec Level" in a respec, else the level.
+   *
+   * @param x Right edge of the text, for the phone and the plain level (stage px).
+   * @param y Baseline of the same texts (stage px).
+   * @return The text.
+   */
   const levelLabel = (x: number, y: number) =>
     respecLabel && phone ? (
       <GameText

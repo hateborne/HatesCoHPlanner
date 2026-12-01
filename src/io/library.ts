@@ -1,10 +1,11 @@
 /** Builds saved in this browser (IndexedDB), with save / list / delete. */
 import type { Build } from '../engine/build.ts';
 
+/** A build as the browser's saved builds keep it: the build with the facts the saved list shows. */
 export interface SavedBuild {
-  id?: number;
-  name: string;
-  at: number;
+  id?: number; // the record's key, assigned on its first save
+  name: string; // the name it was saved under (savedName)
+  at: number; // the build's archetype id, for the list
   saved: string; // ISO time
   build: Build;
 }
@@ -12,6 +13,12 @@ export interface SavedBuild {
 const DB = 'hates-coh-planner';
 const STORE = 'builds';
 
+/**
+ * Open the browser's IndexedDB database of saved builds, creating its builds store on first use.
+ *
+ * @return The open database.
+ * @raise Error when IndexedDB is unavailable.
+ */
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB, 1);
@@ -24,6 +31,7 @@ function openDatabase(): Promise<IDBDatabase> {
   });
 }
 
+// runs one request against the builds store in its own transaction and resolves with its result
 function tx<T>(mode: IDBTransactionMode, makeRequest: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   return openDatabase().then(
     (db) =>

@@ -43,6 +43,7 @@ const PARTS = ['problem', 'build', 'link', 'reopened', 'numbers', 'notes'] as co
  */
 export function localChanges(before: Record<string, LocalEntry>, now: Record<string, LocalEntry>): LocalChange[] {
   const lists = new Map<string, string[]>();
+  // list a build id under the respect it differs in
   const add = (what: string, id: string) => lists.set(what, [...(lists.get(what) ?? []), id]);
   for (const [id, localEntry] of Object.entries(before)) {
     const other = now[id];

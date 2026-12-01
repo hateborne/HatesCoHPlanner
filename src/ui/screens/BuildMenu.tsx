@@ -36,6 +36,7 @@ import { useStage } from '../components/Stage.tsx';
 import { TitleText } from '../components/GameText.tsx';
 import { safeFileName } from '../../io/filename.ts';
 
+// the absolute position of a menu button, in stage px
 const buttonAt = (left: number, top: number) => ({ left, top, position: 'absolute' as const });
 
 // the most gaps the "Imported, with gaps" list shows before "... and N more"
@@ -102,6 +103,7 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
   const [dropping, setDropping] = useState(false); // a file is being dragged over the import box
   const stage = useStage();
   const { phone } = stage;
+  // reloads the list of builds saved in this browser (an empty list when the library can't be read)
   const refresh = () =>
     listBuilds()
       .then(setSaved)
@@ -120,7 +122,9 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
     ...(shown.buildSave ? ['a /build_save file from the game (build.txt)'] : []),
   ];
   const fileKinds = [...(shown.midsDb ? ['.mbd'] : []), ...(shown.buildSave ? ['build.txt'] : [])];
+  // sets the menu's status lines
   const say = (...lines: string[]) => setStatus(lines);
+  // puts a text in the box and on the clipboard, and says which (or that only the box has it)
   const copy = async (s: string, what: string) => {
     setText(s);
     try {
@@ -130,6 +134,7 @@ export function BuildMenu({ skin, onClose }: { skin: Skin; onClose: () => void }
       say(`${what} is in the box below (clipboard not available).`);
     }
   };
+  // saves a text as a JSON file named `name` (made safe for a file name)
   const download = (name: string, content: string) => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([content], { type: 'application/json' }));

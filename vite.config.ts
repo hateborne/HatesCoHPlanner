@@ -16,6 +16,7 @@ function serverPages(): Plugin {
     name: 'server-pages',
     apply: 'build',
     enforce: 'post',
+    // adds a copy of index.html at each server's path
     generateBundle(_, bundle) {
       const page = bundle['index.html'];
       if (!page || page.type !== 'asset') return this.error('index.html is missing from the build');
@@ -75,9 +76,18 @@ function notFoundPage(): Plugin {
   return {
     name: 'not-found-page',
     apply: 'build',
+    // keeps the build's base for the page
     configResolved(config) {
       base = config.base;
     },
+    /**
+     * Check the redirect on its own, then add 404.html to the build.
+     *
+     * The redirect is rebuilt from its source text and run as the page runs it: a known case variant
+     * must go to the server's page, and the server's own page must be left alone. For a build with
+     * another base than GitHub Pages' a GitHub Pages link must land on the page under this base. A
+     * failed check stops the build.
+     */
     generateBundle() {
       const own = SERVERS[0]!.path;
       const run = new Function(`return (${notFoundRedirect.toString()})`)() as typeof notFoundRedirect;

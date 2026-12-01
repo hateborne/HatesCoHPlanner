@@ -229,6 +229,12 @@ export const useFinder = create<FinderStore>((set, get) => {
     const steps = searchSwaps({ gd, buildStatistics, build, kept, query });
     running = query;
     set({ progress: 0, note: null });
+    /**
+     * Run the search for up to SLICE_MS, then give the page its turn and come back for the next slice.
+     *
+     * A newer search (or the search being stopped) ends this one at its next slice; a search that
+     * throws is reported in the pane and left.
+     */
     const slice = (): void => {
       if (run !== searchRun) return;
       const until = performance.now() + SLICE_MS;
@@ -304,6 +310,12 @@ export const useFinder = create<FinderStore>((set, get) => {
     shopOwned: {},
     settled: [],
 
+    /**
+     * Get ready for the build the pane opened on.
+     *
+     * The build statistics are downloaded the first time (Homecoming's only: another server's
+     * builds are told why without a download), and the problem, if any, is set.
+     */
     prepare() {
       const { gd, build, serverId } = useStore.getState();
       if (!gd || !build) return;
@@ -338,28 +350,39 @@ export const useFinder = create<FinderStore>((set, get) => {
         });
     },
 
+    // changes part of the form's search; the list shown is not searched again until Search
     setQuery(patch) {
       set({ query: { ...get().query, ...patch } });
     },
 
+    // ranks swaps for the form's search as it is now
     search() {
       rank(get().query);
     },
 
+    // ends the running search: its next slice sees a newer run number and gives up
     stopSearch() {
       searchRun++;
       running = null;
       if (get().progress !== null) set({ progress: null });
     },
 
+    // picks the swap whose gains and losses show (null: none)
     select(id) {
       set({ selected: id });
     },
 
+    // moves the lists on to the next sort order
     stepSort() {
       set({ sort: nextSort(get().sort) });
     },
 
+    /**
+     * Keep a swap in place of the one its power had, and rank the list again.
+     *
+     * It is refused (with a note) when it no longer fits with the swaps kept, and ignored while a
+     * search runs, as the list on screen is on its way out.
+     */
     keep(swap) {
       const { gd, build } = useStore.getState();
       // while a search runs the list on screen is the old one: what it offers may no longer fit
@@ -375,6 +398,7 @@ export const useFinder = create<FinderStore>((set, get) => {
       rerank();
     },
 
+    // lets go of the kept swap of the power with this key and ranks the list again
     drop(key) {
       set({ kept: get().kept.filter((k) => k.key !== key), note: null });
       pruneOwned();
@@ -382,6 +406,12 @@ export const useFinder = create<FinderStore>((set, get) => {
       rerank();
     },
 
+    /**
+     * Put every kept swap into the build, after the player agrees.
+     *
+     * Their pieces go on the shopping list and the pane closes. Nothing is applied when the build,
+     * or the kept swaps, changed while the question was up.
+     */
     async apply() {
       const main = useStore.getState();
       const { kept } = get();
@@ -408,6 +438,12 @@ export const useFinder = create<FinderStore>((set, get) => {
       if (warning) main.notify(warning);
     },
 
+    /**
+     * Show the shopping list the browser keeps and fetch the build's game version's recipes.
+     *
+     * The recipes are asked for once per game version; a download that failed is asked for again the
+     * next time the list opens, and a version the site has none for (an approximate one) is not.
+     */
     openShopping() {
       const { gd } = useStore.getState();
       if (!gd) return;
@@ -434,6 +470,13 @@ export const useFinder = create<FinderStore>((set, get) => {
         });
     },
 
+    /**
+     * Mark items of the list shown (shopItems) as owned or not, by their indexes in it.
+     *
+     * Items already on the saved list are stored; a kept swap's pieces are marked in the store only
+     * (they join the saved list when the swap is applied). If another tab changed the saved list
+     * meanwhile, nothing is marked and the list is shown as it is now.
+     */
     setOwned(indexes, owned) {
       const shown = get().shop;
       // the list as it is kept now: another tab (the changed build, opened in one) may have added to it
@@ -477,6 +520,12 @@ export const useFinder = create<FinderStore>((set, get) => {
       }
     },
 
+    /**
+     * Empty the shopping list the browser keeps, after the player agrees.
+     *
+     * The pieces of the swaps still kept show again as not on the list yet. If the browser refuses
+     * the empty list, a note says the old one will be back when the page loads again.
+     */
     async clearShopping() {
       const main = useStore.getState();
       const build = main.build;
@@ -498,6 +547,7 @@ export const useFinder = create<FinderStore>((set, get) => {
       });
     },
 
+    // the kept swaps' pieces go on the saved shopping list; a note says if the browser would not store it
     openedNewBuild() {
       const warning = settle();
       if (warning) set({ note: warning });
@@ -543,6 +593,7 @@ export function shoppingChangedElsewhere(key: string | null): void {
   const { shopFor, unsavedFor } = useFinder.getState();
   if (shopFor && unsavedFor !== shopFor) useFinder.setState({ shop: readShopping(shopFor) });
 }
+// the browser's storage event: another tab wrote something
 const onStorage = (e: StorageEvent): void => shoppingChangedElsewhere(e.key);
 // (tests run without a window)
 const listening = typeof window !== 'undefined' && typeof window.addEventListener === 'function';

@@ -57,6 +57,7 @@ export interface FinderStatistics {
  */
 export function checkFinderStatistics(raw: unknown): FinderStatistics | null {
   const s = raw as Partial<FinderStatistics> | null;
+  // a plain object: not null, not an array
   const isObject = (value: unknown) => !!value && typeof value === 'object' && !Array.isArray(value);
   if (!s || s.v !== 1 || typeof s.dataVersion !== 'string' || typeof s.minGroup !== 'number') return null;
   if (!isObject(s.groups) || !isObject(s.groups?.['all']?.stats) || !isObject(s.needs)) return null;

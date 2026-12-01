@@ -65,6 +65,7 @@ export function ServerLogo({
 }) {
   const server = useStore((s) => serverById(s.serverId) ?? defaultServer());
   const active = useStore((s) => s.screenId === 'setup');
+  // a click on the logo: tells the screen, then opens the server list
   const open = () => {
     onChoose?.();
     void switchServer();
@@ -148,6 +149,7 @@ function ServerList({
   const tiles = useRef<(HTMLDivElement | null)[]>([]);
   const resumeRef = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLDivElement>(null);
+  // answers the list with server i (or Continue when i is the extra last item), after the select sound
   const chooseServer = (i: number) => {
     const id = resume && i === serverCount ? CONTINUE_BUILD : SERVERS[i]?.id;
     if (!id) return;
@@ -162,6 +164,11 @@ function ServerList({
   // Enter / Space / arrows belong to the list wherever the focus is: caught before anything else
   // (capture on window, ahead of React's handlers) so nothing behind the dialog acts on them
   useEffect(() => {
+    /**
+     * Moves the highlight with the arrow keys and picks the highlighted item with Enter or Space.
+     *
+     * @param e The key press, caught on the window before anything else sees it.
+     */
     const onKey = (e: KeyboardEvent) => {
       const keys = ['Enter', ' ', 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'];
       if (!keys.includes(e.key)) return; // Escape and Tab go on as usual

@@ -35,6 +35,7 @@ export function loadData(versionId?: string, serverId: string = DEFAULT_SERVER):
   const key = `${serverId}/${id}`;
   const hit = cached.get(key);
   if (hit) return hit;
+  // a version folder's JSON file, parsed
   const read = <T>(f: string): T => JSON.parse(readFileSync(join(root, id, f), 'utf-8')) as T;
   const gd = new GameData(
     {

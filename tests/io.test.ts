@@ -15,6 +15,14 @@ const map = JSON.parse(
   readFileSync(join(process.cwd(), 'public', 'data', gd.core.manifest.dataVersion, 'mids-map.json'), 'utf-8'),
 ) as MidsMap;
 
+/**
+ * A small Magic Blaster build (Fire Blast, Fire Manipulation) with slotted enhancements for round-trip tests.
+ *
+ * It holds a Flares pick with a Crafted Damage IO and an empty slot, a Ring of Fire pick with a Magic Accuracy
+ * enhancement, a switched-off Combat Jumping pick with a Luck of the Gambler IO, and a slotted Health.
+ *
+ * @return The build.
+ */
 function sample(): Build {
   const build = newBuild({
     dataVersion: gd.core.manifest.dataVersion,
@@ -301,7 +309,9 @@ describe('Mids interop', () => {
   function legacyCode(formatVersion: number, qualified: boolean): string {
     const proc = formatVersion >= 3.1 - 1e-4;
     const inherent = formatVersion >= 3.2 - 1e-4;
+    // The Mids index of a power, by its internal name.
     const siOf = (name: string) => map.powers.find(([, id]) => id === pid(gd, name))![0];
+    // The Mids index of an enhancement, by its Mids uid.
     const enhSi = (uid: string) => map.enh.find((e) => e.uid === uid)!.si;
     const sets = ['Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation'];
     // by pick: the power, its 0-based level, and each slot's enhancement with its two value bytes
