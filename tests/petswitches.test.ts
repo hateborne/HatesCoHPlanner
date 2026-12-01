@@ -118,7 +118,8 @@ describe("a pet upgrade's switch", () => {
     expect(defaultsOf(gd, new BuildRules(gd, build).entries()).get(key)).toBe(true);
     // Mids leaves clicks out of its stats: the import keeps the upgrade at its default
     const mbd = exportMbd(gd, map, build).mbd;
-    for (const e of mbd.PowerEntries) if (e.PowerName.endsWith('Equip_Robot')) e.StatInclude = false;
+    for (const midsPower of mbd.PowerEntries)
+      if (midsPower.PowerName.endsWith('Equip_Robot')) midsPower.StatInclude = false;
     const back = importMbd(gd, map, JSON.parse(JSON.stringify(mbd)) as Mbd).build;
     expect(back.picks.find((p) => p?.power === equip)?.on).toBeUndefined();
   });

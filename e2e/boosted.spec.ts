@@ -88,15 +88,15 @@ function plan(build: Build, rand: () => number): { want: Build; placements: Plac
   }
   const groups: Group[] = [];
   const enhOf = new Map<string, SlottedEnh>();
-  for (const e of new BuildRules(gd, build).entries()) {
+  for (const entry of new BuildRules(gd, build).entries()) {
     const byName = new Map<string, Group>();
-    e.slots.forEach((s, i) => {
+    entry.slots.forEach((s, i) => {
       if (!s.enh) return;
-      enhOf.set(`${e.key}:${i}`, s.enh);
+      enhOf.set(`${entry.key}:${i}`, s.enh);
       const ref = gd.boostSetOf.get(s.enh.boost);
       const name = ref ? ref.set.dn : 'pieces outside a set';
       let g = byName.get(name);
-      if (!g) byName.set(name, (g = { key: e.key, power: e.power.dn, name, slots: [] }));
+      if (!g) byName.set(name, (g = { key: entry.key, power: entry.power.dn, name, slots: [] }));
       g.slots.push(i);
     });
     groups.push(...byName.values());

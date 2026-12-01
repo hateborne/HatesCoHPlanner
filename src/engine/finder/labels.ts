@@ -198,11 +198,11 @@ export function shortPiece(name: string): string {
  * @return What an enhancement of no set enhances, from its name: after "Invention: ", or between
  *   the brackets of an origin's.
  */
-function plainName(b: Power): string {
-  const bracket = /\(([^)]+)\)\s*$/.exec(b.dn);
+function plainName(boost: Power): string {
+  const bracket = /\(([^)]+)\)\s*$/.exec(boost.dn);
   if (bracket) return bracket[1]!;
-  const i = b.dn.lastIndexOf(': ');
-  return i >= 0 ? b.dn.slice(i + 2).trim() : b.dn;
+  const i = boost.dn.lastIndexOf(': ');
+  return i >= 0 ? boost.dn.slice(i + 2).trim() : boost.dn;
 }
 
 /**
@@ -221,11 +221,11 @@ function plainName(b: Power): string {
 export function replacedLines(gd: GameData, ids: readonly number[]): string[] {
   const bySet = new Map<number, { name: string; size: number; pieces: string[] }>();
   for (const id of ids) {
-    const b = gd.powerById.get(id);
-    const ref = b ? gd.boostSetOf.get(id) : undefined;
-    if (!b || !ref) continue;
+    const boost = gd.powerById.get(id);
+    const ref = boost ? gd.boostSetOf.get(id) : undefined;
+    if (!boost || !ref) continue;
     const current = bySet.get(ref.set.id) ?? { name: ref.set.dn, size: ref.set.slots.length, pieces: [] };
-    current.pieces.push(shortPiece(pieceName(b, ref.set.dn)));
+    current.pieces.push(shortPiece(pieceName(boost, ref.set.dn)));
     bySet.set(ref.set.id, current);
   }
   const whole: string[] = [];
@@ -237,14 +237,14 @@ export function replacedLines(gd: GameData, ids: readonly number[]): string[] {
   // the rest in slot order: a set's only piece, and the enhancements of no set
   const last: string[] = [];
   for (const id of ids) {
-    const b = gd.powerById.get(id);
-    const ref = b ? gd.boostSetOf.get(id) : undefined;
-    if (!b) last.push('an enhancement');
+    const boost = gd.powerById.get(id);
+    const ref = boost ? gd.boostSetOf.get(id) : undefined;
+    if (!boost) last.push('an enhancement');
     else if (!ref) {
-      const kind = KIND[enhKind(gd, b)];
-      last.push(kind ? `${kind}: ${shortPiece(plainName(b))}` : b.dn);
+      const kind = KIND[enhKind(gd, boost)];
+      last.push(kind ? `${kind}: ${shortPiece(plainName(boost))}` : boost.dn);
     } else if (bySet.get(ref.set.id)!.pieces.length === 1)
-      last.push(`${ref.set.dn}: ${shortPiece(pieceName(b, ref.set.dn))}`);
+      last.push(`${ref.set.dn}: ${shortPiece(pieceName(boost, ref.set.dn))}`);
   }
   return [...whole, ...part, ...(last.length ? [last.join(', ')] : [])];
 }

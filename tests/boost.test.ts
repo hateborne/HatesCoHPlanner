@@ -165,8 +165,8 @@ describe('powerInfo with damage boosts', () => {
       return build;
     };
     const INCINERATE = 'Tanker_Melee.Fiery_Melee.Incinerate';
-    const p = gd.powerByName.get(INCINERATE.toLowerCase())!;
-    const client = powerInfo(gd, gd.archetypeByName.get('class_tanker')!, p, L50, null).numbers.damage.base;
+    const power = gd.powerByName.get(INCINERATE.toLowerCase())!;
+    const client = powerInfo(gd, gd.archetypeByName.get('class_tanker')!, power, L50, null).numbers.damage.base;
     const off = info(tanker(), INCINERATE).numbers.damage.base;
     const on = info(tanker(true), INCINERATE).numbers.damage.base;
     expect(on).toBeCloseTo(client, 6);
@@ -254,9 +254,9 @@ describe('powerInfo with damage boosts', () => {
     const bo = { ...damageBoost(gd, rules, L50), strength: new Map<number, number>() };
     for (let off = 0; off < 80; off += 4) bo.strength.set(off, 0.8);
     const at = gd.archetypeByName.get('class_tanker')!;
-    const p = gd.powerByName.get('tanker_defense.fiery_aura.healing_flames')!;
+    const power = gd.powerByName.get('tanker_defense.fiery_aura.healing_flames')!;
     const lines = (b?: typeof bo) =>
-      powerInfo(gd, at, p, L50, new Map(), undefined, b).effects.map((e) => segText(e.line));
+      powerInfo(gd, at, power, L50, new Map(), undefined, b).effects.map((e) => segText(e.line));
     expect(lines(bo)).toEqual(lines());
     expect(lines().some((l) => l.includes('heal'))).toBe(true);
   });
@@ -283,9 +283,9 @@ describe('powerInfo with damage boosts', () => {
   });
 
   it("without a boost argument the info keeps the client's rule", () => {
-    const p = gd.powerByName.get(SCORCH.toLowerCase())!;
+    const power = gd.powerByName.get(SCORCH.toLowerCase())!;
     const at = gd.archetypeByName.get('class_brute')!;
-    const a = powerInfo(gd, at, p, L50, null);
+    const a = powerInfo(gd, at, power, L50, null);
     expect(a.numbers.damageBoosted).toBeCloseTo(a.numbers.damage.base, 6);
   });
 });

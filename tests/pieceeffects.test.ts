@@ -126,15 +126,15 @@ for (const { id } of loadVersionIndex().versions) {
     const added = new Set<string>();
     const inCombat = new Set<string>();
     for (const set of serverGd.boostSets) {
-      const power = set.elig[0];
-      if (power === undefined) continue;
+      const powerId = set.elig[0];
+      if (powerId === undefined) continue;
       for (const boost of set.slots
         .flat()
         .map((x) => serverGd.power(x))
         .filter((x) => hasOwnEffect(serverGd, x))) {
         const build = blaster(serverGd);
         build.picks[3] = {
-          power,
+          power: powerId,
           level: serverGd.core.schedule.power[3]!,
           slots: [{ level: serverGd.core.schedule.power[3]!, enh: { boost: boost.id, ioLevel: 49 } }],
           on: true,

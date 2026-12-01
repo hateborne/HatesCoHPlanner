@@ -192,7 +192,7 @@ function LevelLog({
     for (const k of step.picks) {
       const pk = build.picks[k];
       if (pk) {
-        const pw = gd.power(pk.power);
+        const power = gd.power(pk.power);
         rows.push(
           <CheckBar
             key={`p${k}`}
@@ -200,8 +200,8 @@ function LevelLog({
             x={56}
             y={y + ROW / 2 - 6}
             w={paneW - 100}
-            icon={icon('powers', pw.icon || 'power_missing')}
-            text={pw.dn}
+            icon={icon('powers', power.icon || 'power_missing')}
+            text={power.dn}
             state="standard"
             onClick={() => swap(k)}
           />,
@@ -233,9 +233,9 @@ function LevelLog({
     }
     if (step.slots > 0) {
       const placed = new Map<string, number>();
-      for (const e of entries)
-        for (const sl of e.slots.slice(1))
-          if (sl.level === step.level) placed.set(e.power.dn, (placed.get(e.power.dn) ?? 0) + 1);
+      for (const entry of entries)
+        for (const sl of entry.slots.slice(1))
+          if (sl.level === step.level) placed.set(entry.power.dn, (placed.get(entry.power.dn) ?? 0) + 1);
       const left = step.slots - [...placed.values()].reduce((a, b) => a + b, 0);
       const lines = [...placed].map(([n, c]) => ({ text: `${n} +${c}`, red: false }));
       if (left > 0) lines.push({ text: `${left} slot${left > 1 ? 's' : ''} to place`, red: true });
@@ -552,8 +552,8 @@ export function Overview({ skin }: { skin: Skin }) {
   // the pets the build makes, at the totals' level (computeTotals' default)
   const pets = usePetCards(gd, rules, build, build ? (build.exemplar ?? build.endLevel ?? 49) : 49);
   // the pet pane's switch: whether a pet power counts in the pets' stats (its default stored as none)
-  const switchPet = (p: Power, on: boolean) =>
-    !picking && build && setBuild(setPetOn(build, p.n, gd && on === petPowerDefault(gd, p) ? undefined : on));
+  const switchPet = (power: Power, on: boolean) =>
+    !picking && build && setBuild(setPetOn(build, power.n, gd && on === petPowerDefault(gd, power) ? undefined : on));
   const issues = useMemo(() => (rules ? rules.issues() : []), [rules]);
   // an older build whose power sets can't go together: its title alternates with INVALID_TITLE
   const pairInvalid = useMemo(() => !!(gd && build && buildPairProblem(gd, build)), [gd, build]);
@@ -597,24 +597,24 @@ export function Overview({ skin }: { skin: Skin }) {
   /** Entries of one panel grouped by powerset, sets in order of their first power. */
   const groups = (column: number): Group[] => {
     const by = new Map<number, Group>();
-    for (const e of entries) {
-      const ref = gd.setOfPower.get(e.power.id);
+    for (const entry of entries) {
+      const ref = gd.setOfPower.get(entry.power.id);
       if ((ref ? rules.column(ref.set) : 2) !== column) continue;
       const id = ref?.set.id ?? -1;
       const g = by.get(id) ?? { set: ref?.set ?? null, title: ref?.set.dn ?? 'Other', entries: [] };
-      g.entries.push(e);
+      g.entries.push(entry);
       by.set(id, g);
     }
     return [...by.values()];
   };
 
-  const hoverOn = (e: BuildEntry, on: boolean, anchor?: DOMRect) => {
+  const hoverOn = (entry: BuildEntry, on: boolean, anchor?: DOMRect) => {
     if (phone) return;
     useHover.setState((h) => ({
-      blink: e.source !== 'pick' ? h.blink : on ? e.level : h.blink === e.level ? null : h.blink,
+      blink: entry.source !== 'pick' ? h.blink : on ? entry.level : h.blink === entry.level ? null : h.blink,
       tip: on
-        ? { entry: e, x: mouse.current.x, y: mouse.current.y, anchor }
-        : h.tip?.entry.key === e.key
+        ? { entry, x: mouse.current.x, y: mouse.current.y, anchor }
+        : h.tip?.entry.key === entry.key
           ? null
           : h.tip,
     }));
@@ -648,45 +648,45 @@ export function Overview({ skin }: { skin: Skin }) {
           text={group.title}
         />,
       );
-      for (const e of group.entries) {
+      for (const entry of group.entries) {
         const y = primY;
-        const members = groupsOf.get(e.power.id);
+        const members = groupsOf.get(entry.power.id);
         const chosen = members?.find((m) => build.granted[m.id]?.on ?? defaultOn(m));
-        const fallback = onState.defaults.get(e.key) ?? defaultOn(e.power);
-        const on = members ? !!chosen : (e.on ?? fallback);
-        const flagged = issues.filter((i) => i.key === e.key);
+        const fallback = onState.defaults.get(entry.key) ?? defaultOn(entry.power);
+        const on = members ? !!chosen : (entry.on ?? fallback);
+        const flagged = issues.filter((i) => i.key === entry.key);
         // a group's drop-down replaces the switch and takes the bar's right end
         const SELECT_W = 150;
         const barW = members ? g.barW + g.sw + 4 - SELECT_W - 8 : g.barW;
         // phones: a long press shows the power's tooltip (with the rule it breaks, if any)
         const longBar = g.phone
           ? (pt: { x: number; y: number }) =>
-              useHover.setState({ press: { kind: 'power', entry: e, notes: flagged.map((f) => f.message), ...pt } })
+              useHover.setState({ press: { kind: 'power', entry, notes: flagged.map((f) => f.message), ...pt } })
           : undefined;
         const toggleOn = () => {
           // the archetype's inherent always runs: its switch stays on (and no switch moves while
           // the set finder's powers are picked)
-          if (e.inherent || picking) return;
-          let updated = setOn(build, e.key, !on === fallback ? undefined : !on);
+          if (entry.inherent || picking) return;
+          let updated = setOn(build, entry.key, !on === fallback ? undefined : !on);
           // as in the game, switching on one of toggles that exclude each other switches the rest off
           if (!on) {
-            for (const o of onState.groupOf.get(e.key) ?? [])
-              if (o.key !== e.key) updated = setOn(updated, o.key, onState.defaults.get(o.key) ? false : undefined);
+            for (const o of onState.groupOf.get(entry.key) ?? [])
+              if (o.key !== entry.key) updated = setOn(updated, o.key, onState.defaults.get(o.key) ? false : undefined);
           }
           setBuild(updated);
         };
         // the set finder's powers to consider: a power a set can go into is picked by its bar, and lit while picked
         const pickable =
           picking &&
-          rules.slottable(e.power) &&
-          e.level <= rules.lastLevel() &&
-          e.slots.some((s) => s.level <= rules.lastLevel());
-        const isPicked = picking && picked.some((x) => x.key === e.key && x.power === e.power.id);
+          rules.slottable(entry.power) &&
+          entry.level <= rules.lastLevel() &&
+          entry.slots.some((s) => s.level <= rules.lastLevel());
+        const isPicked = picking && picked.some((x) => x.key === entry.key && x.power === entry.power.id);
         if (isPicked) {
           items.push(
             <div
-              key={`${e.key}:picked`}
-              data-testid={`picked:${e.key}`}
+              key={`${entry.key}:picked`}
+              data-testid={`picked:${entry.key}`}
               className="abs"
               style={{
                 left: g.barCx - 19 * S,
@@ -703,12 +703,12 @@ export function Overview({ skin }: { skin: Skin }) {
             />,
           );
         }
-        if (e.source === 'pick') {
+        if (entry.source === 'pick') {
           // picked at the hovered orb's level: the bar lit half-white (LockFlash's shape)
           items.push(
             <OrbLight
-              key={`${e.key}:light`}
-              level={e.level}
+              key={`${entry.key}:light`}
+              level={entry.level}
               style={{
                 left: g.barCx - 19 * S,
                 top: y - 16 * S,
@@ -722,16 +722,16 @@ export function Overview({ skin }: { skin: Skin }) {
         }
         items.push(
           <CheckBar
-            key={e.key}
-            testId={`bar:${e.key}`}
+            key={entry.key}
+            testId={`bar:${entry.key}`}
             skin={skin}
             x={g.barCx}
             y={y}
             w={barW}
             halfText={!g.phone}
-            text={lockFlash?.key === e.key ? lockFlash.label : e.power.dn}
+            text={lockFlash?.key === entry.key ? lockFlash.label : entry.power.dn}
             state={flagged.length ? 'unselectable' : on ? 'selected' : 'standard'}
-            icon={icon('powers', e.power.icon || 'power_missing')}
+            icon={icon('powers', entry.power.icon || 'power_missing')}
             // while picking, the bar says what a press does (the gold ring is a picture only)
             title={
               picking
@@ -745,10 +745,10 @@ export function Overview({ skin }: { skin: Skin }) {
             onClick={
               picking
                 ? pickable
-                  ? () => togglePickedPower({ key: e.key, power: e.power.id })
-                  : () => flashLocked(e.key, 'Takes No Sets')
-                : e.pickIndex !== undefined
-                  ? () => editPick(e.pickIndex!)
+                  ? () => togglePickedPower({ key: entry.key, power: entry.power.id })
+                  : () => flashLocked(entry.key, 'Takes No Sets')
+                : entry.pickIndex !== undefined
+                  ? () => editPick(entry.pickIndex!)
                   : undefined
             }
             // a refused bar has the refusal's own sound (flashLocked), not the click's as well
@@ -756,18 +756,25 @@ export function Overview({ skin }: { skin: Skin }) {
             // a pick flagged in red still opens on a click, so the rule it breaks can be fixed
             fixable
             onLongPress={longBar}
-            onHover={(h, anchor) => hoverOn(e, h, anchor)}
+            onHover={(h, anchor) => hoverOn(entry, h, anchor)}
           />,
         );
-        if (lockFlash?.key === e.key)
+        if (lockFlash?.key === entry.key)
           items.push(
-            <LockFlash key={`${e.key}:flash-${lockFlash.id}`} flashKey={e.key} x={g.barCx} y={y} w={barW} s={S} />,
+            <LockFlash
+              key={`${entry.key}:flash-${lockFlash.id}`}
+              flashKey={entry.key}
+              x={g.barCx}
+              y={y}
+              w={barW}
+              s={S}
+            />,
           );
         // the level the power was taken, left of its icon (not for what every character starts with)
-        if (!(e.source === 'grant' && e.level <= 4)) {
+        if (!(entry.source === 'grant' && entry.level <= 4)) {
           items.push(
             <GameText
-              key={`${e.key}:lv`}
+              key={`${entry.key}:lv`}
               font="title_9"
               scale={S}
               x={g.barCx - 22 * S - 4}
@@ -775,7 +782,7 @@ export function Overview({ skin }: { skin: Skin }) {
               centerY
               align="right"
               colors={[skin.standard.text, skin.standard.text2]}
-              text={String(e.level + 1)}
+              text={String(entry.level + 1)}
             />,
           );
         }
@@ -783,7 +790,7 @@ export function Overview({ skin }: { skin: Skin }) {
           // one switch for the group: Off or the member that runs
           items.push(
             <select
-              key={`${e.key}:grp`}
+              key={`${entry.key}:grp`}
               className="abs body-text"
               value={chosen?.id ?? ''}
               title="Which one is running (counted in the totals)"
@@ -816,9 +823,9 @@ export function Overview({ skin }: { skin: Skin }) {
               }}
             >
               <option value="">Off</option>
-              {members.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.dn.replace(/ Adaptation$| Ammunition$/, '')}
+              {members.map((power) => (
+                <option key={power.id} value={power.id}>
+                  {power.dn.replace(/ Adaptation$| Ammunition$/, '')}
                 </option>
               ))}
             </select>,
@@ -826,10 +833,10 @@ export function Overview({ skin }: { skin: Skin }) {
         } else {
           items.push(
             <div
-              key={`${e.key}:on`}
+              key={`${entry.key}:on`}
               className="abs switch-hover"
               title={
-                e.inherent
+                entry.inherent
                   ? 'Always counted in totals'
                   : on
                     ? 'Counted in totals (click to exclude)'
@@ -843,7 +850,7 @@ export function Overview({ skin }: { skin: Skin }) {
                       useHover.setState({
                         press: {
                           kind: 'text',
-                          text: e.inherent
+                          text: entry.inherent
                             ? 'Always counted in the totals.'
                             : on
                               ? 'Counted in the totals (tap to leave it out).'
@@ -859,7 +866,7 @@ export function Overview({ skin }: { skin: Skin }) {
                 width: g.sw,
                 height: g.sw,
                 borderRadius: g.sw / 2,
-                cursor: e.inherent ? 'default' : 'pointer',
+                cursor: entry.inherent ? 'default' : 'pointer',
                 zIndex: 9,
               }}
             >
@@ -867,15 +874,15 @@ export function Overview({ skin }: { skin: Skin }) {
             </div>,
           );
         }
-        e.slots.forEach((s, i) => {
+        entry.slots.forEach((s, i) => {
           const boost = s.enh ? gd.powerById.get(s.enh.boost) : undefined;
           // a slot placed at a level (or a pick's own first slot) belongs to that level's orb
-          const orbLevel = i > 0 || e.source === 'pick' ? s.level : null;
+          const orbLevel = i > 0 || entry.source === 'pick' ? s.level : null;
           if (i > 0) {
             // placed at the hovered orb's level: the ring lit half-white
             items.push(
               <OrbLight
-                key={`${e.key}:${i}:light`}
+                key={`${entry.key}:${i}:light`}
                 level={s.level}
                 style={{
                   left: g.ringX + (i + 1) * g.ringStep - g.ring / 2,
@@ -891,8 +898,8 @@ export function Overview({ skin }: { skin: Skin }) {
           items.push(
             <SlotRing
               skin={skin}
-              key={`${e.key}:${i}`}
-              testId={`ring:${e.key}:${i}`}
+              key={`${entry.key}:${i}`}
+              testId={`ring:${entry.key}:${i}`}
               x={g.ringX + (i + 1) * g.ringStep}
               y={y + g.ringDy}
               size={g.ring}
@@ -910,20 +917,20 @@ export function Overview({ skin }: { skin: Skin }) {
                         // the enhancement's tooltip (filled slots), and the orb of the slot's level blinks
                         ringTip:
                           h && boost
-                            ? { entry: e, slot: i, x: mouse.current.x, y: mouse.current.y }
-                            : state.ringTip?.entry.key === e.key && state.ringTip.slot === i
+                            ? { entry, slot: i, x: mouse.current.x, y: mouse.current.y }
+                            : state.ringTip?.entry.key === entry.key && state.ringTip.slot === i
                               ? null
                               : state.ringTip,
                         blink: h ? orbLevel : state.blink === orbLevel ? null : state.blink,
                       }))
               }
-              onClick={() => (picking ? undefined : setPicker({ entry: e, slot: i, on: build }))}
+              onClick={() => (picking ? undefined : setPicker({ entry, slot: i, on: build }))}
               onLongPress={
                 g.phone
                   ? (pt) =>
                       useHover.setState({
                         press: boost
-                          ? { kind: 'enh', entry: e, slot: i, ...pt }
+                          ? { kind: 'enh', entry, slot: i, ...pt }
                           : {
                               kind: 'text',
                               text: `Empty slot (level ${s.level + 1}).\nTap it to choose an enhancement.`,
@@ -937,7 +944,7 @@ export function Overview({ skin }: { skin: Skin }) {
                   ? () => {
                       play('delete');
                       useHover.setState({ ringTip: null });
-                      setBuild(setEnh(build, e.key, i, undefined, e.level));
+                      setBuild(setEnh(build, entry.key, i, undefined, entry.level));
                     }
                   : undefined
               }
@@ -946,7 +953,7 @@ export function Overview({ skin }: { skin: Skin }) {
         });
         primY += g.row;
         // its slot rings, or the bar itself (CheckBar's 19s half height) for a power with no slots
-        const rowBottom = e.slots.length ? y + g.ringDy + g.ring / 2 : y + 19 * S;
+        const rowBottom = entry.slots.length ? y + g.ringDy + g.ring / 2 : y + 19 * S;
         bottom = Math.max(bottom, rowBottom);
         if (flagged.length) {
           const noteH = g.phone ? 22 : 18;
@@ -954,7 +961,7 @@ export function Overview({ skin }: { skin: Skin }) {
           bottom = Math.max(bottom, noteTop + noteH);
           items.push(
             <div
-              key={`${e.key}:issue`}
+              key={`${entry.key}:issue`}
               className="abs body-text"
               style={{
                 left: g.barCx,
@@ -1025,9 +1032,9 @@ export function Overview({ skin }: { skin: Skin }) {
       return names.length ? names.join('\n') : `Level ${s.level + 1}: choose a power`;
     }
     const placed = new Map<string, number>();
-    for (const e of entries)
-      for (const sl of e.slots.slice(1))
-        if (sl.level === s.level) placed.set(e.power.dn, (placed.get(e.power.dn) ?? 0) + 1);
+    for (const entry of entries)
+      for (const sl of entry.slots.slice(1))
+        if (sl.level === s.level) placed.set(entry.power.dn, (placed.get(entry.power.dn) ?? 0) + 1);
     return placed.size
       ? [...placed].map(([n, c]) => `${n} +${c} slot${c > 1 ? 's' : ''}`).join('\n')
       : `Level ${s.level + 1}: ${s.slots} enhancement slots`;
@@ -1193,9 +1200,9 @@ export function Overview({ skin }: { skin: Skin }) {
         // the build with every piece in, each piece judged in its slot as the game would (enhRefusal)
         const after = placed.reduce((b, x) => setEnh(b, picker.entry.key, x.slot, x.enh, picker.entry.level), build);
         const r = new BuildRules(gd, after);
-        const e = r.entries().find((x) => x.key === picker.entry.key);
+        const entry = r.entries().find((x) => x.key === picker.entry.key);
         for (const x of placed) {
-          const why = e && x.enh ? r.enhRefusal(e, x.slot, x.enh) : null;
+          const why = entry && x.enh ? r.enhRefusal(entry, x.slot, x.enh) : null;
           if (why) return `${gd.power(x.enh!.boost).dn} (slot ${x.slot + 1}): ${why}`;
         }
         return null;

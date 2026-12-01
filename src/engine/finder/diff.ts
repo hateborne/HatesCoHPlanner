@@ -197,15 +197,18 @@ export function buildDiff(
       return !!boost && isDamageProc(gd, boost);
     });
   const powers: PowerDiff[] = [];
-  for (const e of afterRules.entries()) {
-    const was = before.get(e.key);
+  for (const entry of afterRules.entries()) {
+    const was = before.get(entry.key);
     if (!was) continue;
-    const changed = !sameSlots(was.slots, e.slots);
+    const changed = !sameSlots(was.slots, entry.slots);
     // a click's procs fire more or less often when the build's recharge moves, though its own slots stay
-    if (!changed && !(Math.abs(recharge1 - recharge0) > EPSILON && e.power.type === 'Click' && holdsProc(e.slots)))
+    if (
+      !changed &&
+      !(Math.abs(recharge1 - recharge0) > EPSILON && entry.power.type === 'Click' && holdsProc(entry.slots))
+    )
       continue;
-    const a = slottedNumbers(gd, rules.at, e.power, was.slots, totalsBefore.level, recharge0);
-    const b = slottedNumbers(gd, rules.at, e.power, e.slots, totalsAfter.level, recharge1);
+    const a = slottedNumbers(gd, rules.at, entry.power, was.slots, totalsBefore.level, recharge0);
+    const b = slottedNumbers(gd, rules.at, entry.power, entry.slots, totalsAfter.level, recharge1);
     const own: DiffRow[] = [];
     const row = (key: string, label: string, x: number, y: number, lowerIsBetter = false) =>
       own.push({ key, label, before: x, after: y, lowerIsBetter });
@@ -222,7 +225,7 @@ export function buildDiff(
     // slotted (two of one proc and type in a power are one row: their rates and damage added up)
     const sum = (slots: readonly Slot[], level: number, n: typeof a) => {
       const by = new Map<string, { type: number; perMin: number; damage: number }>();
-      for (const f of procFigures(gd, rules.at, e.power, slots, level, n)) {
+      for (const f of procFigures(gd, rules.at, entry.power, slots, level, n)) {
         const key = `proc:${f.boost}:${f.type}`;
         const current = by.get(key);
         if (current)
@@ -232,7 +235,7 @@ export function buildDiff(
       return by;
     };
     const procs0 = sum(was.slots, totalsBefore.level, a);
-    const procs1 = sum(e.slots, totalsAfter.level, b);
+    const procs1 = sum(entry.slots, totalsAfter.level, b);
     for (const key of new Set([...procs0.keys(), ...procs1.keys()])) {
       const x = procs0.get(key);
       const y = procs1.get(key);
@@ -242,7 +245,7 @@ export function buildDiff(
     }
     const parts = split(own);
     if (changed || parts.gains.length || parts.losses.length)
-      powers.push({ key: e.key, power: e.power.id, slotted: changed, ...parts });
+      powers.push({ key: entry.key, power: entry.power.id, slotted: changed, ...parts });
   }
   return { ...split(rows), powers };
 }

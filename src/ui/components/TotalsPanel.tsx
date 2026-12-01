@@ -567,7 +567,7 @@ export const TotalsPanel = memo(function TotalsPanel({
         mezKeys.map((a) => resistanceRow(MEZ[a]!, lineOf(`mezres.${a}`))),
       )}
       {pets?.length
-        ? section('pets', 'Pets and Minions', () => pets.map((c) => <PetRow key={c.key} entry={c} />))
+        ? section('pets', 'Pets and Minions', () => pets.map((c) => <PetRow key={c.key} petEntry={c} />))
         : null}
       {nonZero && !hasSets
         ? null

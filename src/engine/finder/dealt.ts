@@ -53,31 +53,31 @@ export function damageTypesDealt(gd: GameData, rules: BuildRules): Set<number> |
           for (const attrib of attribMod.a)
             if (attrib >= first && attrib < hp && attrib !== heal) out.add((attrib - first) / 4);
         for (const id of attribMod.pw ?? []) {
-          const p = gd.powerById.get(id);
-          if (p) power(p.n, p, depth + 1);
+          const power = gd.powerById.get(id);
+          if (power) walkPower(power.n, power, depth + 1);
         }
         for (const n of attribMod.pwn ?? []) {
           const p = gd.pets?.powers[n] ?? gd.powerByName.get(n.toLowerCase()) ?? gd.henchmen?.powers[n];
-          if (p) power(n, p, depth + 1);
+          if (p) walkPower(n, p, depth + 1);
         }
       }
       made += walk(effect.sub, depth);
     }
     return made;
   };
-  const power = (name: string, p: Walked, depth: number): void => {
+  const walkPower = (name: string, p: Walked, depth: number): void => {
     if (depth > MAX_DEPTH || seen.has(name)) return;
     seen.add(name);
     const made = walk(p.eff, depth) + walk(p.act, depth);
     // the power stands for the ones it redirects to: the game runs one of them in its place
     for (const r of p.redir ?? []) {
       const to = gd.powerById.get(r.p);
-      if (to) power(to.n, to, depth + 1);
+      if (to) walkPower(to.n, to, depth + 1);
     }
     const run = (names: readonly string[]) => {
       for (const n of names) {
         const q = gd.pets?.powers[n] ?? gd.henchmen?.powers[n];
-        if (q) power(n, q, depth + 1);
+        if (q) walkPower(n, q, depth + 1);
         else unread = true;
       }
     };
@@ -94,9 +94,9 @@ export function damageTypesDealt(gd: GameData, rules: BuildRules): Set<number> |
     }
   };
   const last = rules.lastLevel();
-  for (const e of rules.entries()) {
-    if (e.level > last || e.inherent || e.power.n.startsWith('Inherent.')) continue;
-    power(e.power.n, e.power, 0);
+  for (const entry of rules.entries()) {
+    if (entry.level > last || entry.inherent || entry.power.n.startsWith('Inherent.')) continue;
+    walkPower(entry.power.n, entry.power, 0);
   }
   return unread ? null : out;
 }

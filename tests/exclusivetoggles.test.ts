@@ -101,7 +101,7 @@ describe('Mids files', () => {
     put(build, 5, NOVA);
     put(build, 10, DWARF);
     const { mbd } = exportMbd(gd, map, build);
-    for (const e of mbd.PowerEntries) if (e.PowerName) e.StatInclude = true;
+    for (const midsPower of mbd.PowerEntries) if (midsPower.PowerName) midsPower.StatInclude = true;
     const back = importMbd(gd, map, mbd).build;
     const d = defaults(back);
     const on = (power: string) => back.picks.find((p) => p?.power === pid(gd, power))?.on ?? d.get(keyOf(back, power));
@@ -114,9 +114,9 @@ describe('Mids files', () => {
     put(build, 5, NOVA);
     put(build, 10, DWARF);
     const { mbd } = exportMbd(gd, map, build);
-    for (const e of mbd.PowerEntries) {
-      if (e.PowerName.endsWith('Dark_Nova')) e.StatInclude = false;
-      if (e.PowerName.endsWith('Black_Dwarf')) e.StatInclude = true;
+    for (const midsPower of mbd.PowerEntries) {
+      if (midsPower.PowerName.endsWith('Dark_Nova')) midsPower.StatInclude = false;
+      if (midsPower.PowerName.endsWith('Black_Dwarf')) midsPower.StatInclude = true;
     }
     const back = importMbd(gd, map, mbd).build;
     expect(back.picks[5]?.on).toBe(false);

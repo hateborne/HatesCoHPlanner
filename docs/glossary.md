@@ -200,11 +200,11 @@ Bare `sets`: `string[]` 10, `Powerset[]` 5, `BoostSet[]` 2, others 12.
 | An origin: its id, and its data (`Origin`) | `originId`, `originData` | "origin" | `o` (27), and bare `origin` as a variable (18), which is the browser's `window.origin`; the stored `Build.origin` keeps its spelling. Its name is `originName`, its place in the data's list `originIndex` (`oi` goes) |
 | An alignment | `alignment` | the same | `a` (6), and `align` for it (`setupAlign`, `onAlign`, `OriginAlignPane`). `align` stays for a text's alignment (`GameText`'s `align`), the browser's word |
 | A level, 0-based as the data has it | `level` | "level" (shown as level + 1) | `lvl`, `lv`, `lev` |
-| A power (`Power`) | `power` | "power" | `p` (97), `pw`, `m` (9), `b` (46) |
+| A power (`Power`) | `power` | "power" | `p` (97), `pw`, `m` (9), `b` (46). Its id is `powerId` (the stored `Pick.power` holds an id and keeps its spelling); an enhancement's `Power` is `boost` (section 3), `boostPower` where `boost` holds its id; a test's own helper that finds one by its name is `powerNamed` |
 | A power chosen at a level (`Build.picks`) | `pick` (noun only); the type is `BuildPick` | "pick" | `p` (72); the type's name `Pick`, which is TypeScript's own `Pick<T, K>` |
 | The act of choosing | `choose`, `chosen` | "choose" | `pick`, `picked` as verbs (`pickEnhancement`, `isPicked`; about 50). `pickEntry` is a lookup, not a verb: it becomes `entryForPick` |
-| A power the build has, picked or granted, with its slots (`BuildEntry`) | `entry` | "entry" | `e` (142), `x` (22). Bare `entry` is a `BuildEntry`; another kind says whose: a pet's row is `petEntry` (`PetEntry`), a Mids one `midsEntry` |
-| A power the game grants (`GrantedState`, `Build.granted`) | `granted` | "granted power" | `g` (9); stored (section 8) |
+| A power the build has, picked or granted, with its slots (`BuildEntry`) | `entry` | "entry" | `e` (142), `x` (22). Bare `entry` is a `BuildEntry`; another kind says whose: a pet's row is `petEntry` (`PetEntry`), a Mids map's one `midsEntry`, a power of a Mids build (`MbdPower`) `midsPower` |
+| A power the game grants (`GrantedState`, `Build.granted`) | `granted` | "granted power" | `g` (9); stored (section 8). Where the build's whole `granted` record is in scope too, one power's is `grantedState` |
 | A slot (`Slot`) | `slot` | "slot" | `s` (116) |
 | The rules of one build (`BuildRules`) | `rules` | "the build's rules" | `r` (29) |
 | An exemplar level | `exemplar` | "exemplar level" | stored (section 8) |

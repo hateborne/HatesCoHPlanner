@@ -266,13 +266,13 @@ describe('what a card counts', () => {
   });
 
   it("leaves the Singularity's Gravitational Pull as it was: the other missing table (Ones) is an Expression's, which reads none", () => {
-    const p = gd.henchmen!.powers['Pets.Singularity.Gravitational_Pull']! as unknown as Power;
-    expect(p.eff![0]!.m![0]).toMatchObject({ t: 'Expression', tbl: 'Ones' });
+    const power = gd.henchmen!.powers['Pets.Singularity.Gravitational_Pull']! as unknown as Power;
+    expect(power.eff![0]!.m![0]).toMatchObject({ t: 'Expression', tbl: 'Ones' });
     expect(gd.classTable('Class_Minion_Pets', 'Ones', 49)).toBe(1); // the class lacks it
     const at = gd.archetypeByName.get('class_controller')!;
     const lines = () =>
-      powerInfo(gd, at, p, 49, null, { classKey: 'Class_Minion_Pets', creator: 'Class_Controller' }).effects.map((e) =>
-        segText(e.line),
+      powerInfo(gd, at, power, 49, null, { classKey: 'Class_Minion_Pets', creator: 'Class_Controller' }).effects.map(
+        (e) => segText(e.line),
       );
     const now = lines();
     const spy = vi.spyOn(gd, 'classTable').mockReturnValue(0);
@@ -716,8 +716,8 @@ describe("a pet power's detailed info", () => {
       expect(rows.some((r) => r.startsWith('Average Damage:'))).toBe(true);
       expect(rows.some((r) => r.startsWith('Damage Per Cast Cycle:'))).toBe(false);
       // and nothing any of the card's powers shows reads as no number at all
-      for (const pw of [...trap.attacks.map((a) => a.power), ...trap.powers.map((x) => x.power)]) {
-        const all = powerInfo(data, at, pw, trap.level, trap.strength, trap.run).figures.map(
+      for (const power of [...trap.attacks.map((a) => a.power), ...trap.powers.map((x) => x.power)]) {
+        const all = powerInfo(data, at, power, trap.level, trap.strength, trap.run).figures.map(
           (r) => `${r.label} ${segText(r.value)}`,
         );
         expect(all.filter((r) => /NaN|Infinity/.test(r))).toEqual([]);

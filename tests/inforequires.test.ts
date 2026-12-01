@@ -101,9 +101,9 @@ describe("Thunderspy's client checks an effect's own group only", () => {
     // Thunderspy's Twilight Shield nests its 7 mods under "kWarshade_Blaster_Mode Source.Mode? !",
     // which reads false (the ? pops two, the ! negates); Homecoming's client would hide them all
     expect(infoRequires(r('kWarshade_Blaster_Mode Source.Mode? !'), 'Class_Warshade', null)).toBe(false);
-    const p = thunderspyGd.powerByName.get('warshade_defensive.umbral_aura.twilight_shield')!;
+    const power = thunderspyGd.powerByName.get('warshade_defensive.umbral_aura.twilight_shield')!;
     expect(
-      powerInfo(thunderspyGd, thunderspyGd.archetypeByName.get('class_warshade')!, p, 49, null).effects.length,
+      powerInfo(thunderspyGd, thunderspyGd.archetypeByName.get('class_warshade')!, power, 49, null).effects.length,
     ).toBeGreaterThan(0);
   });
 });

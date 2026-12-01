@@ -357,9 +357,10 @@ describe('Mids power names', () => {
       Database: 'Homecoming',
       DatabaseVersion: '2026.1.1242',
     };
-    for (const p of saved.PowerEntries) {
-      p.StatInclude = true;
-      for (const s of p.SlotEntries) if (s.Enhancement && s.Enhancement.Grade !== 'None') s.Enhancement.IoLevel = 1;
+    for (const midsPower of saved.PowerEntries) {
+      midsPower.StatInclude = true;
+      for (const s of midsPower.SlotEntries)
+        if (s.Enhancement && s.Enhancement.Grade !== 'None') s.Enhancement.IoLevel = 1;
     }
     saved.PowerEntries[3] = { PowerName: '', Level: -1, SlotEntries: [] };
     saved.PowerEntries.splice(gd.core.schedule.power.length, 0, saved.PowerEntries.pop()!);

@@ -57,7 +57,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 const store = () => useStore.getState();
 
 /** Open the overview on a build and reopen one of its picks with another power chosen. */
-function swap(build: Build, pick: number, power: number, advanced = false) {
+function swap(build: Build, pick: number, powerId: number, advanced = false) {
   useStore.setState({
     gd,
     steps,
@@ -68,7 +68,7 @@ function swap(build: Build, pick: number, power: number, advanced = false) {
     advancedRespec: advanced,
   });
   store().editPick(pick);
-  store().choosePower(power);
+  store().choosePower(powerId);
   store().finishLevel();
 }
 

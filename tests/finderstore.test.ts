@@ -305,15 +305,15 @@ describe('finder store', () => {
     const bite = gd.boostSets.find((s) => s.n === 'Winters_Bite')!.id;
     const piece = pid(gd, 'Boosts.Attuned_Winters_Bite_A.Attuned_Winters_Bite_A');
     const into = (name: string): RankedSwap => {
-      const e = rules.entries().find((x) => x.power.n === name)!;
+      const entry = rules.entries().find((x) => x.power.n === name)!;
       return {
-        key: e.key,
-        power: e.power.id,
-        freeLevel: e.level,
+        key: entry.key,
+        power: entry.power.id,
+        freeLevel: entry.level,
         set: bite,
         count: 1,
         pieces: [{ slot: 0, enh: { boost: piece } }],
-        before: slotIds(e.slots),
+        before: slotIds(entry.slots),
         score: 0,
         lines: [],
         warnings: [],

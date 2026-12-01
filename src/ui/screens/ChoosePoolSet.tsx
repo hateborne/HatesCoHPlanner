@@ -44,7 +44,7 @@ function PoolDescription({
   patronIds: ReadonlySet<number>;
 }) {
   const hover = useHover((h) => h.description);
-  const shownP = hover?.p ?? (phone && !hover ? power : undefined);
+  const shownP = hover?.power ?? (phone && !hover ? power : undefined);
   const shownS = hover?.s ?? (hover || !phone ? undefined : chosen);
   const descriptionText = hover?.s
     ? hover.s.lh || hover.s.sh
@@ -89,7 +89,7 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
   const pick = level ? currentPick(steps, level) : -1;
   const rules = useMemo(() => (gd && level ? new BuildRules(gd, level.base) : null), [gd, level]);
   const [setId, setSetId] = useState<number | undefined>(level?.pendingSet);
-  const [power, setPower] = useState<number | undefined>(
+  const [powerId, setPowerId] = useState<number | undefined>(
     level?.pendingSet !== undefined ? level.pendingPower : undefined,
   );
   const [tab, setTab] = useState(level?.pendingSet !== undefined ? 1 : 0);
@@ -121,7 +121,7 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
     <PoolDescription
       skin={skin}
       phone={phone}
-      power={power !== undefined ? gd.power(power) : undefined}
+      power={powerId !== undefined ? gd.power(powerId) : undefined}
       chosen={chosen}
       patronIds={patronIds}
     />
@@ -144,7 +144,7 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
             ? undefined
             : () => {
                 setSetId(c.set.id);
-                setPower(undefined);
+                setPowerId(undefined);
                 setTab(1);
                 // the Patron arcs that unlock these are villain content: say so, once a visit (not to Arachnos
                 // Soldiers and Widows, for whom they are the only choice)
@@ -188,7 +188,7 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
       finishLevel();
       return;
     }
-    setPower(id === power ? undefined : id);
+    setPowerId(id === powerId ? undefined : id);
   };
   const powerBars = (x0: number, y0: number, w: number) =>
     powers.map((o, i) => (
@@ -201,9 +201,9 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
         w={w}
         text={o.power.dn}
         state={o.state === 'available' ? 'selected' : 'unselectable'}
-        down={o.power.id === power}
+        down={o.power.id === powerId}
         isPower
-        icon={o.power.id === power ? icon('powers', o.power.icon || 'power_missing') : undefined}
+        icon={o.power.id === powerId ? icon('powers', o.power.icon || 'power_missing') : undefined}
         title={o.reason}
         onClick={o.state === 'available' ? () => pickPower(o.power.id) : undefined}
         onLongPress={
@@ -211,7 +211,7 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
             ? (pt) => pressPickTip(rules, o.power, pick, pt, o.state === 'available' ? undefined : o.reason)
             : undefined
         }
-        onHover={(on, anchor) => useHover.setState({ description: on ? { p: o.power, anchor } : null })}
+        onHover={(on, anchor) => useHover.setState({ description: on ? { power: o.power, anchor } : null })}
       />
     ));
 
@@ -258,8 +258,8 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
           skin={skin}
           direction="right"
           text="Finish"
-          locked={power === undefined}
-          onClick={() => closeSetPicker(setId, power)}
+          locked={powerId === undefined}
+          onClick={() => closeSetPicker(setId, powerId)}
         />
         <PhoneTipLayer gd={gd} skin={skin} at={rules.at} level={rules.pickLevel(pick)} rules={rules} />
       </>
@@ -356,8 +356,8 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
         skin={skin}
         direction="right"
         text="Finish"
-        locked={power === undefined}
-        onClick={() => closeSetPicker(setId, power)}
+        locked={powerId === undefined}
+        onClick={() => closeSetPicker(setId, powerId)}
       />
       <PickTip gd={gd} skin={skin} rules={rules} pick={pick} />
     </>

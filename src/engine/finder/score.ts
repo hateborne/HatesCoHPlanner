@@ -94,13 +94,13 @@ export class Scorer {
     // heal's hit points over its activation and recharge time (a toggle's: its activation period)
     const output = new Map<string, number>();
     const totals: Record<Role, number> = { singleTarget: 0, aoe: 0, heal: 0, control: 0, other: 0 };
-    for (const e of base.totalsState.entries) {
-      if (!base.rules.slottable(e.power)) continue;
-      const roles = this.rolesOf(e).roles;
+    for (const entry of base.totalsState.entries) {
+      if (!base.rules.slottable(entry.power)) continue;
+      const roles = this.rolesOf(entry).roles;
       const n = roles.some((r) => r.role !== 'control' && r.role !== 'other')
-        ? powerInfo(gd, base.at, e.power, base.level, null).numbers
+        ? powerInfo(gd, base.at, entry.power, base.level, null).numbers
         : undefined;
-      const cycle = e.power.type === 'Click' ? (n?.cast ?? 0) + (n?.recharge.base ?? 0) : (e.power.ap ?? 0);
+      const cycle = entry.power.type === 'Click' ? (n?.cast ?? 0) + (n?.recharge.base ?? 0) : (entry.power.ap ?? 0);
       for (const r of roles) {
         this.counts[r.role]++;
         const amount =
@@ -110,7 +110,7 @@ export class Scorer {
               ? (n?.damage.base ?? 0)
               : 1;
         const perSecond = r.role === 'control' || r.role === 'other' ? 1 : amount / Math.max(0.5, cycle);
-        output.set(`${e.key}|${r.role}`, perSecond);
+        output.set(`${entry.key}|${r.role}`, perSecond);
         totals[r.role] += perSecond;
       }
     }
@@ -123,14 +123,14 @@ export class Scorer {
   }
 
   /** @return A power's share of what the build's powers of a role put out (0..1). */
-  shareOf(e: BuildEntry, role: Role): number {
-    return this.shares.get(`${e.key}|${role}`) ?? 1 / Math.max(1, this.counts[role]);
+  shareOf(entry: BuildEntry, role: Role): number {
+    return this.shares.get(`${entry.key}|${role}`) ?? 1 / Math.max(1, this.counts[role]);
   }
 
   /** @return A power's roles (kept after the first look). */
-  rolesOf(e: BuildEntry): PowerRoles {
-    let r = this.roles.get(e.power.id);
-    if (!r) this.roles.set(e.power.id, (r = rolesOf(this.base.gd, e.power)));
+  rolesOf(entry: BuildEntry): PowerRoles {
+    let r = this.roles.get(entry.power.id);
+    if (!r) this.roles.set(entry.power.id, (r = rolesOf(this.base.gd, entry.power)));
     return r;
   }
 
@@ -142,14 +142,14 @@ export class Scorer {
   /**
    * Score one power going from the slotting the build has to another.
    *
-   * @param e The power's entry.
+   * @param entry The power's entry.
    * @param from Its state as the build has it.
    * @param to Its state with the other slotting.
    * @return The score with what it was made from.
    */
-  score(e: BuildEntry, from: EntryState, to: EntryState): Scored {
+  score(entry: BuildEntry, from: EntryState, to: EntryState): Scored {
     const { base, weights } = this;
-    const { lines, wasted, counted } = base.delta(e, from, to);
+    const { lines, wasted, counted } = base.delta(entry, from, to);
     let score = 0;
     let asked = 0;
 
@@ -165,8 +165,8 @@ export class Scorer {
       if (unit) asked += ((weights.asked.get(key) ?? 0) * real) / unit;
     }
 
-    const roles = this.rolesOf(e);
-    const running = e.level <= base.level && base.totalsState.isOn(e);
+    const roles = this.rolesOf(entry);
+    const running = entry.level <= base.level && base.totalsState.isOn(entry);
     const crippled: Crippled[] = [];
     // over the attributes an aspect is made of: the mean change in strength, and the largest share
     // of a multiplier lost (a debuff toggle slotted for one of the three things it takes is gutted
@@ -188,8 +188,9 @@ export class Scorer {
       if (!gain) return;
       const channel: Channel = `${role}.${aspect}`;
       const w = (gain < 0 ? weights.channelLoss : weights.channel).get(channel) ?? 0;
-      score += (w * gain * this.shareOf(e, role)) / weights.channelUnit[channel];
-      asked += ((weights.askedChannel.get(channel) ?? 0) * gain * this.shareOf(e, role)) / weights.channelUnit[channel];
+      score += (w * gain * this.shareOf(entry, role)) / weights.channelUnit[channel];
+      asked +=
+        ((weights.askedChannel.get(channel) ?? 0) * gain * this.shareOf(entry, role)) / weights.channelUnit[channel];
       if (guard && lost >= 1 - CRIPPLE_RATIO && !crippled.some((c) => c.aspect === aspect && aspect !== 'output')) {
         crippled.push({ role, aspect, lost, only: this.counts[role] === 1 });
         score -= CRIPPLE_PENALTY * lost;

@@ -37,20 +37,20 @@ export const PICKER_TAB: Record<EnhKind, string> = {
 export const gd = loadData();
 
 /** @return The power set a power belongs to (its full name is Category.Set.Power). */
-export function setOf(gd: GameData, p: Power): Powerset {
-  const s = gd.setByName.get(p.n.split('.').slice(0, 2).join('.').toLowerCase());
-  if (!s) throw new Error(`no power set for ${p.n}`);
+export function setOf(gd: GameData, power: Power): Powerset {
+  const s = gd.setByName.get(power.n.split('.').slice(0, 2).join('.').toLowerCase());
+  if (!s) throw new Error(`no power set for ${power.n}`);
   return s;
 }
 
 /** @return The values of an enhancement the planner uses: level for IOs, relative level for TO/DO/SO, boosters. */
 export function enhShape(gd: GameData, e: SlottedEnh): Record<string, string | number | undefined> {
-  const b = gd.power(e.boost);
+  const boost = gd.power(e.boost);
   return {
-    boost: b.n,
-    ioLevel: b.bie && !b.bup ? e.ioLevel : undefined,
-    rel: b.bie ? undefined : (e.rel ?? 0),
-    boosters: b.bb ? (e.boosters ?? 0) : undefined,
+    boost: boost.n,
+    ioLevel: boost.bie && !boost.bup ? e.ioLevel : undefined,
+    rel: boost.bie ? undefined : (e.rel ?? 0),
+    boosters: boost.bb ? (e.boosters ?? 0) : undefined,
   };
 }
 
@@ -72,10 +72,10 @@ export function shape(gd: GameData, build: Build, levels = false) {
     primary: gd.powerset(build.primary).n,
     secondary: gd.powerset(build.secondary).n,
     picks: build.picks.map((p) => (p ? gd.power(p.power).n : null)),
-    powers: new BuildRules(gd, build).entries().map((e) => ({
-      key: e.key,
-      power: e.power.n,
-      slots: e.slots.map((s) => {
+    powers: new BuildRules(gd, build).entries().map((entry) => ({
+      key: entry.key,
+      power: entry.power.n,
+      slots: entry.slots.map((s) => {
         const enh = s.enh ? enhShape(gd, s.enh) : null;
         return levels ? { level: s.level + 1, enh } : enh;
       }),
@@ -291,10 +291,10 @@ export class Player {
         await expect(this.button(this.next)).toHaveCount(0); // locked again: the next pick or the slots
       }
       if (!step.slots) continue;
-      for (const e of entries) {
-        const n = e.slots.filter((s, i) => i > 0 && s.level === step.level).length;
+      for (const entry of entries) {
+        const n = entry.slots.filter((s, i) => i > 0 && s.level === step.level).length;
         if (!n) continue;
-        const bar = await this.reveal(`slotbar:${e.key}`, POWER_TABS);
+        const bar = await this.reveal(`slotbar:${entry.key}`, POWER_TABS);
         for (let i = 0; i < n; i++) await this.press(bar);
       }
       await this.press(this.button(this.next));
@@ -309,10 +309,10 @@ export class Player {
    * @param build The build to recreate.
    */
   async placeSlots(build: Build): Promise<void> {
-    for (const e of new BuildRules(gd, build).entries()) {
-      if (e.slots.length < 2) continue;
-      const bar = await this.reveal(`slotbar:${e.key}`, POWER_TABS);
-      for (let i = 1; i < e.slots.length; i++) await this.press(bar);
+    for (const entry of new BuildRules(gd, build).entries()) {
+      if (entry.slots.length < 2) continue;
+      const bar = await this.reveal(`slotbar:${entry.key}`, POWER_TABS);
+      for (let i = 1; i < entry.slots.length; i++) await this.press(bar);
     }
     await this.press(this.button(this.next));
     await expect(this.button('New Build')).toBeVisible(); // the overview
@@ -325,16 +325,16 @@ export class Player {
    * @param e The enhancement.
    */
   async pickEnhancement(e: SlottedEnh): Promise<void> {
-    const b = gd.power(e.boost);
-    const ref = gd.boostSetOf.get(b.id);
-    await this.press(this.id(`tab:${PICKER_TAB[enhKind(gd, b)]}`));
+    const boost = gd.power(e.boost);
+    const ref = gd.boostSetOf.get(boost.id);
+    await this.press(this.id(`tab:${PICKER_TAB[enhKind(gd, boost)]}`));
     if (ref) {
       await this.press(this.id(`pickerset:${ref.set.id}`));
       // a set lists each piece once; the other version (attuned) is a check box away
       const listed = ref.set.slots[ref.letter]![0]!;
       await this.press(this.id(`boost:${listed}`));
-      if (listed !== b.id) await this.press(this.id('picker:attuned'));
-    } else await this.press(this.id(`boost:${b.id}`));
+      if (listed !== boost.id) await this.press(this.id('picker:attuned'));
+    } else await this.press(this.id(`boost:${boost.id}`));
     const level = this.id('picker:level');
     if (e.ioLevel !== undefined && (await level.count())) await level.fill(String(e.ioLevel + 1));
     if (e.rel) await this.id('picker:rel').selectOption(String(e.rel));
@@ -347,10 +347,10 @@ export class Player {
    * @param build The build to recreate.
    */
   async placeEnhancements(build: Build): Promise<void> {
-    for (const e of new BuildRules(gd, build).entries()) {
-      for (const [i, s] of e.slots.entries()) {
+    for (const entry of new BuildRules(gd, build).entries()) {
+      for (const [i, s] of entry.slots.entries()) {
         if (!s.enh) continue;
-        await this.press(await this.reveal(`ring:${e.key}:${i}`, POWER_TABS));
+        await this.press(await this.reveal(`ring:${entry.key}:${i}`, POWER_TABS));
         await this.pickEnhancement(s.enh);
         await this.press(this.id('picker:place'));
         await expect(this.id('picker:place')).toHaveCount(0);

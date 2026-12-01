@@ -100,11 +100,11 @@ export async function changeOrigin(id: number): Promise<void> {
   const { gd, build, setBuild, askConfirm } = useStore.getState();
   if (!gd || !build || id === build.origin) return;
   const originIndex = gd.core.origins.findIndex((o) => o.id === id);
-  const bound: { e: BuildEntry; slot: number }[] = [];
-  for (const e of new BuildRules(gd, build).entries()) {
-    e.slots.forEach((s, i) => {
+  const bound: { entry: BuildEntry; slot: number }[] = [];
+  for (const entry of new BuildRules(gd, build).entries()) {
+    entry.slots.forEach((s, i) => {
       const boost = s.enh ? gd.powerById.get(s.enh.boost) : undefined;
-      if (boost && !canSlot(gd, e.power, boost, originIndex)) bound.push({ e, slot: i });
+      if (boost && !canSlot(gd, entry.power, boost, originIndex)) bound.push({ entry, slot: i });
     });
   }
   if (bound.length) {
@@ -118,6 +118,6 @@ export async function changeOrigin(id: number): Promise<void> {
     if (!ok) return;
   }
   let updated = { ...build, origin: id };
-  for (const { e, slot } of bound) updated = setEnh(updated, e.key, slot, undefined, e.level);
+  for (const { entry, slot } of bound) updated = setEnh(updated, entry.key, slot, undefined, entry.level);
   setBuild(updated);
 }

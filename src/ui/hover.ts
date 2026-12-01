@@ -12,7 +12,7 @@ import type { BuildEntry } from '../engine/rules.ts';
  */
 export interface HoverState {
   // power / set under the pointer (the green description boxes) and its bar (window px)
-  description: { p?: Power; s?: Powerset; anchor?: DOMRect } | null;
+  description: { power?: Power; s?: Powerset; anchor?: DOMRect } | null;
   // power bar under the pointer (tooltip), and the bar itself (window px)
   tip: { entry: BuildEntry; x: number; y: number; anchor?: DOMRect } | null;
   ringTip: { entry: BuildEntry; slot: number; x: number; y: number } | null; // filled slot ring under the pointer
@@ -77,9 +77,9 @@ export function useFreshHover(): void {
 /**
  * Describe a power while it is hovered (null: the pointer left it). Stable, so it never re-renders a list.
  *
- * @param p The power, or null.
+ * @param power The power, or null.
  * @param anchor Its bar (window px), which the tooltip keeps clear of.
  */
-export function hoverPower(p: Power | null, anchor?: DOMRect): void {
-  useHover.setState({ description: p ? { p, anchor } : null });
+export function hoverPower(power: Power | null, anchor?: DOMRect): void {
+  useHover.setState({ description: power ? { power, anchor } : null });
 }

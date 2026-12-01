@@ -148,7 +148,7 @@ describe('Issue 28 Page 3 (one event fewer than Page 4)', () => {
 });
 
 /** @return The names of the events a power's suppressions name, by a version's numbers ("#n": none). */
-function supNames(serverGd: GameData, power: string, names: readonly string[]): Set<string> {
+function supNames(serverGd: GameData, fullName: string, names: readonly string[]): Set<string> {
   const out = new Set<string>();
   const walk = (effects: Effect[] | undefined) => {
     for (const effect of effects ?? []) {
@@ -157,9 +157,9 @@ function supNames(serverGd: GameData, power: string, names: readonly string[]): 
       walk(effect.sub);
     }
   };
-  const p = serverGd.power(pid(serverGd, power));
-  walk(p.eff);
-  walk(p.act);
+  const power = serverGd.power(pid(serverGd, fullName));
+  walk(power.eff);
+  walk(power.act);
   return out;
 }
 
@@ -182,9 +182,9 @@ describe("every published version's event numbers", () => {
         const named = supNames(serverGd, power, names!);
         for (const n of events) expect(named.has(n), `${v.id} ${power}: ${[...named].join(', ')}`).toBe(true);
         // and every suppression in the data names an event the list has
-        for (const p of serverGd.powerById.values())
-          for (const n of supNames(serverGd, p.n, names!))
-            expect(n.startsWith('#'), `${v.id} ${p.n}: ${n}`).toBe(false);
+        for (const power of serverGd.powerById.values())
+          for (const n of supNames(serverGd, power.n, names!))
+            expect(n.startsWith('#'), `${v.id} ${power.n}: ${n}`).toBe(false);
       });
     }
   }

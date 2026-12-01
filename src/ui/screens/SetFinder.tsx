@@ -97,11 +97,11 @@ const PANE_LABEL: Record<string, string> = { endrdx: 'End Discount', stealth: 'S
  *
  * @param key The row's key: a totals line, or one of a power's own figures.
  * @param v The figure.
- * @param power Whether the row is a power's own figure ("heal" is hit points there, a percentage in the totals).
+ * @param ofPower Whether the row is a power's own figure ("heal" is hit points there, a percentage in the totals).
  * @return The text.
  */
-function figure(key: string, v: number, power: boolean): string {
-  if (power) {
+function figure(key: string, v: number, ofPower: boolean): string {
+  if (ofPower) {
     // a proc's damage a minute
     if (key.startsWith('proc:')) return v > 0 && v < 10 ? v.toFixed(1) : v.toFixed(0);
     if (key === 'accuracy') return `${v.toFixed(2)}x`;
@@ -128,11 +128,11 @@ interface ValuePart {
  * "cap (old -> new)", dropping out of it "cap (old) -> new". The figure at the cap is marked.
  *
  * @param r The row.
- * @param power Whether the row is a power's own figure.
+ * @param ofPower Whether the row is a power's own figure.
  * @return The value in parts, in reading order.
  */
-function rowParts(r: DiffRow, power: boolean): ValuePart[] {
-  const f = (v: number) => figure(r.key, v, power);
+function rowParts(r: DiffRow, ofPower: boolean): ValuePart[] {
+  const f = (v: number) => figure(r.key, v, ofPower);
   const { rawBefore: rb, rawAfter: ra } = r;
   const before: ValuePart = { text: f(r.before), cap: r.wasAtCap };
   const after: ValuePart = { text: f(r.after), cap: r.atCap };
@@ -146,32 +146,32 @@ function rowParts(r: DiffRow, power: boolean): ValuePart[] {
 }
 
 /** @return A row's value as plain text. */
-const rowText = (r: DiffRow, power: boolean): string =>
-  rowParts(r, power)
+const rowText = (r: DiffRow, ofPower: boolean): string =>
+  rowParts(r, ofPower)
     .map((x) => x.text)
     .join('');
 
 /**
  * @param r A row.
- * @param power Whether the row is a power's own figure.
+ * @param ofPower Whether the row is a power's own figure.
  * @return Whether the row's change shows in its figures as they are written: a change smaller than
  *   the last digit shown would read "1.85/s -> 1.85/s".
  */
-function shows(r: DiffRow, power: boolean): boolean {
-  const f = (v: number | undefined) => (v === undefined ? undefined : figure(r.key, v, power));
+function shows(r: DiffRow, ofPower: boolean): boolean {
+  const f = (v: number | undefined) => (v === undefined ? undefined : figure(r.key, v, ofPower));
   return f(r.before) !== f(r.after) || f(r.rawBefore) !== f(r.rawAfter);
 }
 
 /** @return A change's gains and losses without the rows whose change is too small to show (shows). */
 function shownDiff(d: BuildDiff): BuildDiff {
-  const keep = (rows: DiffRow[], power: boolean) => rows.filter((r) => shows(r, power));
+  const keep = (rows: DiffRow[], ofPower: boolean) => rows.filter((r) => shows(r, ofPower));
   return {
-    gains: keep(d.gains, /*power=*/ false),
-    losses: keep(d.losses, /*power=*/ false),
+    gains: keep(d.gains, /*ofPower=*/ false),
+    losses: keep(d.losses, /*ofPower=*/ false),
     powers: d.powers.map((p) => ({
       ...p,
-      gains: keep(p.gains, /*power=*/ true),
-      losses: keep(p.losses, /*power=*/ true),
+      gains: keep(p.gains, /*ofPower=*/ true),
+      losses: keep(p.losses, /*ofPower=*/ true),
     })),
   };
 }
@@ -188,10 +188,10 @@ const AT_SOFT_CAP: CSSProperties = {
 };
 
 /** A row's value, the figure at its cap glowing (amber for a cap, purple for a soft cap). */
-function RowValue({ r, power }: { r: DiffRow; power: boolean }) {
+function RowValue({ r, ofPower }: { r: DiffRow; ofPower: boolean }) {
   return (
     <>
-      {rowParts(r, power).map((x, i) =>
+      {rowParts(r, ofPower).map((x, i) =>
         x.cap ? (
           <span key={i} style={r.softCap ? AT_SOFT_CAP : AT_CAP} title={r.softCap ? SOFT_CAP_TITLE : undefined}>
             {x.text}
@@ -205,16 +205,16 @@ function RowValue({ r, power }: { r: DiffRow; power: boolean }) {
 }
 
 /** Rows of one side of the gains and losses, laid out like the totals pane. */
-function DiffRows({ gd, rows, gain, power }: { gd: GameData; rows: DiffRow[]; gain: boolean; power: boolean }) {
+function DiffRows({ gd, rows, gain, ofPower }: { gd: GameData; rows: DiffRow[]; gain: boolean; ofPower: boolean }) {
   // the damage bonuses of types the build's powers don't deal are folded into one row
   const [open, setOpen] = useState(false);
   const row = (r: DiffRow) => (
     // a proc's row carries two figures: say which is which
-    <div key={r.key} title={power && r.key.startsWith('proc:') ? PROC_TITLE : undefined}>
+    <div key={r.key} title={ofPower && r.key.startsWith('proc:') ? PROC_TITLE : undefined}>
       <TotalsRow
         // a line of a family ("def.03") is named by the totals with its type alone
-        label={power ? r.label : (PANE_LABEL[r.key] ?? (r.key.includes('.') ? lineLabel(gd, r.key) : r.label))}
-        value={<RowValue r={r} power={power} />}
+        label={ofPower ? r.label : (PANE_LABEL[r.key] ?? (r.key.includes('.') ? lineLabel(gd, r.key) : r.label))}
+        value={<RowValue r={r} ofPower={ofPower} />}
         tone={gain ? 1 : -1}
         noMark
         wrapRight
@@ -222,7 +222,7 @@ function DiffRows({ gd, rows, gain, power }: { gd: GameData; rows: DiffRow[]; ga
     </div>
   );
   const unused = rows.filter((r) => r.unused);
-  const values = new Set(unused.map((r) => rowText(r, power)));
+  const values = new Set(unused.map((r) => rowText(r, ofPower)));
   const fold = () => setOpen(!open);
   return (
     <>
@@ -265,31 +265,31 @@ function DiffRows({ gd, rows, gain, power }: { gd: GameData; rows: DiffRow[]; ga
 function PowerHead({
   gd,
   skin,
-  power,
+  powerId,
   phone,
   width,
 }: {
   gd: GameData;
   skin: Skin;
-  power: number;
+  powerId: number;
   phone: boolean;
   width: number;
 }) {
-  const p = gd.power(power);
+  const power = gd.power(powerId);
   // the overview's bar at a smaller scale; its ring reaches 19 units left of its center and its box
   // is 32 units tall (Overview.tsx)
   const scale = phone ? 1.25 : 1.1;
   return (
-    <div data-testid={`finder:power:${power}`} style={{ position: 'relative', height: 36 * scale, marginBottom: 2 }}>
+    <div data-testid={`finder:power:${powerId}`} style={{ position: 'relative', height: 36 * scale, marginBottom: 2 }}>
       <CheckBar
         skin={skin}
         x={20 * scale}
         y={18 * scale}
         w={width - 32 * scale}
         scale={scale}
-        text={p.dn}
+        text={power.dn}
         state="standard"
-        icon={icon('powers', p.icon || 'power_missing')}
+        icon={icon('powers', power.icon || 'power_missing')}
       />
     </div>
   );
@@ -331,7 +331,7 @@ function Diff({
       .map((p) => (
         <div key={p.key} style={{ marginTop: 6 }}>
           <div style={{ color: TEXT }}>{gd.power(p.power).dn}</div>
-          <DiffRows gd={gd} rows={p[side]} gain={side === 'gains'} power />
+          <DiffRows gd={gd} rows={p[side]} gain={side === 'gains'} ofPower />
         </div>
       ));
   const none = (side: 'gains' | 'losses') =>
@@ -342,9 +342,9 @@ function Diff({
         <div data-testid="finder:powers">
           {active.map((p) => (
             <div key={p.key} style={{ marginTop: 10 }}>
-              <PowerHead gd={gd} skin={skin} power={p.power} phone={phone} width={width} />
-              <DiffRows gd={gd} rows={p.gains} gain power />
-              <DiffRows gd={gd} rows={p.losses} gain={false} power />
+              <PowerHead gd={gd} skin={skin} powerId={p.power} phone={phone} width={width} />
+              <DiffRows gd={gd} rows={p.gains} gain ofPower />
+              <DiffRows gd={gd} rows={p.losses} gain={false} ofPower />
             </div>
           ))}
         </div>
@@ -352,13 +352,13 @@ function Diff({
       <TitleText style={{ fontSize: 18, marginTop: 12 }}>Net Gains</TitleText>
       <div data-testid="finder:gains">
         {none('gains')}
-        <DiffRows gd={gd} rows={diff.gains} gain power={false} />
+        <DiffRows gd={gd} rows={diff.gains} gain ofPower={false} />
         {afar('gains')}
       </div>
       <TitleText style={{ fontSize: 18, marginTop: 14 }}>Net Losses</TitleText>
       <div data-testid="finder:losses">
         {none('losses')}
-        <DiffRows gd={gd} rows={diff.losses} gain={false} power={false} />
+        <DiffRows gd={gd} rows={diff.losses} gain={false} ofPower={false} />
         {afar('losses')}
       </div>
     </>
@@ -410,10 +410,10 @@ function SwapLine({ gd, swap, phone }: { gd: GameData; swap: Swap; phone: boolea
       </div>
       <div style={{ display: 'flex', gap: 2, marginTop: 2 }}>
         {swap.pieces.map((p) => {
-          const b = gd.powerById.get(p.enh.boost);
-          return b ? (
-            <div key={p.slot} title={b.dn} style={{ flexShrink: 0 }}>
-              <EnhIcon gd={gd} b={b} size={phone ? 34 : 28} />
+          const boost = gd.powerById.get(p.enh.boost);
+          return boost ? (
+            <div key={p.slot} title={boost.dn} style={{ flexShrink: 0 }}>
+              <EnhIcon gd={gd} boost={boost} size={phone ? 34 : 28} />
             </div>
           ) : null;
         })}

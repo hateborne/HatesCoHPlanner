@@ -42,8 +42,8 @@ export function enhKind(gd: GameData, boost: Power): EnhKind {
 }
 
 /** @return Short (middle) name of a power: "Boosts.X.X" -> "X". */
-export function shortName(p: Power): string {
-  return p.n.split('.')[1] ?? p.n;
+export function shortName(power: Power): string {
+  return power.n.split('.')[1] ?? power.n;
 }
 
 /**
@@ -463,19 +463,21 @@ export function strengthLines(
  * "_Drain_Endurance" Endurance Modification enhancements, exact copies of their "_Recovery" twin.
  *
  * @param gd Game data.
- * @param b An enhancement (Boost power).
+ * @param boost An enhancement (Boost power).
  * @return True when an identical current enhancement covers it.
  */
-export function isLegacyDuplicate(gd: GameData, b: Power): boolean {
-  const inner = b.n.split('.')[1] ?? '';
-  if (/^Crafted_[A-Za-z_]+_\d+$/.test(inner) && !gd.boostSetOf.has(b.id)) return true;
+export function isLegacyDuplicate(gd: GameData, boost: Power): boolean {
+  const inner = boost.n.split('.')[1] ?? '';
+  if (/^Crafted_[A-Za-z_]+_\d+$/.test(inner) && !gd.boostSetOf.has(boost.id)) return true;
   if (inner.endsWith('_Cone')) {
-    const twin = gd.powerByName.get(b.n.replace(/_Cone/g, '_Range').toLowerCase());
-    return !!twin && twin.dn === b.dn;
+    const twin = gd.powerByName.get(boost.n.replace(/_Cone/g, '_Range').toLowerCase());
+    return !!twin && twin.dn === boost.dn;
   }
   if (inner.endsWith('_Drain_Endurance')) {
-    const twin = gd.powerByName.get(b.n.replace(/_Drain_Endurance/g, '_Recovery').toLowerCase());
-    return !!twin && twin.dn === b.dn && JSON.stringify(boostAttribMods(twin)) === JSON.stringify(boostAttribMods(b));
+    const twin = gd.powerByName.get(boost.n.replace(/_Drain_Endurance/g, '_Recovery').toLowerCase());
+    return (
+      !!twin && twin.dn === boost.dn && JSON.stringify(boostAttribMods(twin)) === JSON.stringify(boostAttribMods(boost))
+    );
   }
   return false;
 }
@@ -485,13 +487,13 @@ export function isLegacyDuplicate(gd: GameData, b: Power): boolean {
  * Damage/Recharge"). Names that don't start with the set's name ("Superior: Brute's Fury: ...")
  * keep what follows their last ": ".
  *
- * @param b The piece.
+ * @param boost The piece.
  * @param setName Its set's display name.
  */
-export function pieceName(b: Power, setName: string): string {
-  if (b.dn.startsWith(`${setName}:`)) return b.dn.slice(setName.length + 1).trim();
-  const i = b.dn.lastIndexOf(': ');
-  return i >= 0 ? b.dn.slice(i + 2).trim() : b.dn;
+export function pieceName(boost: Power, setName: string): string {
+  if (boost.dn.startsWith(`${setName}:`)) return boost.dn.slice(setName.length + 1).trim();
+  const i = boost.dn.lastIndexOf(': ');
+  return i >= 0 ? boost.dn.slice(i + 2).trim() : boost.dn;
 }
 
 /** One diminishing-returns curve with its precomputed basis values. */
@@ -605,9 +607,9 @@ export function powerStrength(
 }
 
 /** @return The power's slot-able enhancement types in the game's order (BoostsAllowed). */
-export function allowedTypes(gd: GameData, p: Power): string[] {
+export function allowedTypes(gd: GameData, power: Power): string[] {
   const out: string[] = [];
-  for (const v of p.ba ?? []) {
+  for (const v of power.ba ?? []) {
     const n = v >= 5 ? gd.core.attribNames.Boost[v - 5]?.dn : undefined;
     if (n && !out.includes(n)) out.push(n);
   }
@@ -618,9 +620,9 @@ export function allowedTypes(gd: GameData, p: Power): string[] {
  * @return The categories of the enhancement sets the power accepts: archetype sets first, then
  *   universal sets, then the rest (the order the game's tooltip lists them in).
  */
-export function allowedSetCategories(gd: GameData, p: Power): string[] {
+export function allowedSetCategories(gd: GameData, power: Power): string[] {
   const seen: string[] = [];
-  for (const s of gd.boostSets) if (s.elig.includes(p.id) && !seen.includes(s.grp)) seen.push(s.grp);
+  for (const s of gd.boostSets) if (s.elig.includes(power.id) && !seen.includes(s.grp)) seen.push(s.grp);
   const rank = (g: string) => (/archetype/i.test(g) ? 0 : /universal/i.test(g) ? 1 : 2);
   const rest = seen.filter((g) => rank(g) === 2).reverse();
   return [...seen.filter((g) => rank(g) === 0), ...seen.filter((g) => rank(g) === 1), ...rest];

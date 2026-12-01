@@ -81,15 +81,15 @@ function workOut(gd: GameData, rules: BuildRules, level: number, outOfCombat: bo
       modesOf(g.sub);
     }
   };
-  for (const e of state.entries) {
-    const p = e.power;
-    modesOf(p.eff);
-    modesOf(p.act);
-    if (!state.isOn(e)) continue;
-    const lower = p.n.toLowerCase();
+  for (const entry of state.entries) {
+    const power = entry.power;
+    modesOf(power.eff);
+    modesOf(power.act);
+    if (!state.isOn(entry)) continue;
+    const lower = power.n.toLowerCase();
     for (const [end, tag] of TAG_RAISERS) {
       if (!lower.endsWith(end) || tags.includes(tag)) continue;
-      const has = [...(p.eff ?? []), ...(p.act ?? [])].some((g) =>
+      const has = [...(power.eff ?? []), ...(power.act ?? [])].some((g) =>
         (g.m ?? []).some((m) => m.a.includes(globalChanceMod)),
       );
       if (has) tags.push(tag);

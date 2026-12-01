@@ -78,15 +78,15 @@ export function walkTo50(
   const count = new Map(entries.map((e) => [e.key, e.slots.length]));
   for (let level = 0; level <= 49; level++) {
     for (let n = r.slotsGranted(level); n > 0; n--) {
-      const e = entries.find(
-        (x) =>
-          x.level <= level &&
-          r.slottable(x.power) &&
-          count.get(x.key)! < Math.min(x.power.maxB ?? 0, MAX_BOUGHT_SLOTS + 1),
+      const entry = entries.find(
+        (entry) =>
+          entry.level <= level &&
+          r.slottable(entry.power) &&
+          count.get(entry.key)! < Math.min(entry.power.maxB ?? 0, MAX_BOUGHT_SLOTS + 1),
       );
-      if (!e) break;
-      count.set(e.key, count.get(e.key)! + 1);
-      build = addSlot(build, e.key, level, e.level);
+      if (!entry) break;
+      count.set(entry.key, count.get(entry.key)! + 1);
+      build = addSlot(build, entry.key, level, entry.level);
     }
   }
   return build;

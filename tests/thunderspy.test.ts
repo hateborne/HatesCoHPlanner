@@ -98,10 +98,10 @@ describe('Thunderspy icons', () => {
       }
     }
     for (const originData of thunderspyGd.core.origins) need('origin', originData.icon, originData.n);
-    for (const b of thunderspyGd.boosts) {
-      need('enh', b.icon, b.n);
-      for (const f of b.bf ?? []) need('enh', f, `${b.n} frame`);
-      need('enh', boostPog(thunderspyGd, b), `${b.n} pog`);
+    for (const boost of thunderspyGd.boosts) {
+      need('enh', boost.icon, boost.n);
+      for (const f of boost.bf ?? []) need('enh', f, `${boost.n} frame`);
+      need('enh', boostPog(thunderspyGd, boost), `${boost.n} pog`);
     }
     expect([...new Set(missing)]).toEqual([]);
   });
@@ -119,9 +119,9 @@ describe('Thunderspy icons', () => {
       }
     }
     for (const originData of thunderspyGd.core.origins) own(originData.icon, originData.n);
-    for (const b of thunderspyGd.boosts) {
-      own(b.icon, b.n);
-      for (const f of b.bf ?? []) own(f, `${b.n} frame`);
+    for (const boost of thunderspyGd.boosts) {
+      own(boost.icon, boost.n);
+      for (const f of boost.bf ?? []) own(f, `${boost.n} frame`);
     }
     expect([...new Set(shared)]).toEqual([]);
   });
@@ -400,17 +400,17 @@ describe('Thunderspy enhancement levels (its client, not the source)', () => {
       [hc, 1],
       [thunderspyGd, 0],
     ] as const) {
-      const b = io(gd);
-      expect(effectiveness(gd, b, { boost: b.id, ioLevel: 49 }, 46), gd.server).toBe(at47);
-      expect(effectiveness(gd, b, { boost: b.id, ioLevel: 49 }, 49), gd.server).toBe(1);
+      const boost = io(gd);
+      expect(effectiveness(gd, boost, { boost: boost.id, ioLevel: 49 }, 46), gd.server).toBe(at47);
+      expect(effectiveness(gd, boost, { boost: boost.id, ioLevel: 49 }, 49), gd.server).toBe(1);
     }
   });
 
   it('keeps TO/DO/SO-style pieces at full strength at any level: its tables are 50 flat entries', () => {
     expect(thunderspyGd.core.boostEffect.above).toHaveLength(50);
     for (const rel of [-10, -3, 0, 3, 10]) {
-      const b = so(thunderspyGd);
-      expect(effectiveness(thunderspyGd, b, { boost: b.id, rel }, 30), String(rel)).toBe(1);
+      const boost = so(thunderspyGd);
+      expect(effectiveness(thunderspyGd, boost, { boost: boost.id, rel }, 30), String(rel)).toBe(1);
     }
     // Homecoming's: +/- 3 levels, 5% a level above, 10% a level below
     const h = so(hc);

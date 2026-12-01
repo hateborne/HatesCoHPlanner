@@ -81,9 +81,9 @@ export function loadMidsMapFile(version: string): MidsMap {
 
 /** @return Power id by full name (throws when missing). */
 export function pid(gd: GameData, name: string): number {
-  const p = gd.powerByName.get(name.toLowerCase());
-  if (!p) throw new Error(`no power ${name}`);
-  return p.id;
+  const power = gd.powerByName.get(name.toLowerCase());
+  if (!power) throw new Error(`no power ${name}`);
+  return power.id;
 }
 
 /** @return Powerset id by full name (throws when missing). */

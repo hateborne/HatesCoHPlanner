@@ -229,9 +229,9 @@ describe('review fixes: enhancement values and text', () => {
     ]);
   });
   it('adds two mods on the same attribute instead of keeping the larger', () => {
-    const dup = g.boosts.find((b) => {
+    const dup = g.boosts.find((boost) => {
       const seen = new Set<number>();
-      return boostAttribMods(b).some((m) => m.a.some((a) => (seen.has(a) ? true : (seen.add(a), false))));
+      return boostAttribMods(boost).some((m) => m.a.some((a) => (seen.has(a) ? true : (seen.add(a), false))));
     });
     expect(dup).toBeDefined();
     const lines = enhLines(g, at, allTypes, { boost: dup!.id }, 49);

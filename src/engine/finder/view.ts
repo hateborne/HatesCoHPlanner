@@ -120,9 +120,9 @@ export function bonusChoices(gd: GameData, buildStatistics: FinderStatistics, cl
  */
 export function setGroupsOf(gd: GameData, entries: readonly BuildEntry[]): string[] {
   const seen = new Set<string>();
-  for (const e of entries) {
-    if (!e.slots.length) continue;
-    for (const set of setsOfPower(gd, e.power.id)) seen.add(set.grp);
+  for (const entry of entries) {
+    if (!entry.slots.length) continue;
+    for (const set of setsOfPower(gd, entry.power.id)) seen.add(set.grp);
   }
   const order = new Map<string, number>();
   gd.boostSets.forEach((s, i) => {
@@ -188,7 +188,7 @@ export function fitQuery(
  */
 export function pickablePowers(
   entries: readonly BuildEntry[],
-  slottable: (p: BuildEntry['power']) => boolean,
+  slottable: (power: BuildEntry['power']) => boolean,
   last: number,
 ): PowerPick[] {
   return entries

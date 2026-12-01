@@ -290,7 +290,7 @@ function NeedRow({ gd, row, phone, recipe }: { gd: GameData; row: ShopRow; phone
         {row.boost && recipe ? (
           <img src={icon('enh', row.boost.icon)} width={size} height={size} alt="" />
         ) : row.boost ? (
-          <EnhIcon gd={gd} b={row.boost} size={size} />
+          <EnhIcon gd={gd} boost={row.boost} size={size} />
         ) : row.icon ? (
           <img src={icon('salvage', row.icon)} width={size} height={size} alt="" />
         ) : null}

@@ -20,9 +20,9 @@ function info(
   power: string | Power,
 ): { figures: Record<string, string>; lines: string[] } {
   const at = gd.archetypeByName.get(classKey.toLowerCase());
-  const p = typeof power === 'string' ? gd.powerByName.get(power.toLowerCase()) : power;
-  if (!at || !p) throw new Error(`no ${classKey} or ${String(power)}`);
-  const pi = powerInfo(gd, at, p, L50, null);
+  const found = typeof power === 'string' ? gd.powerByName.get(power.toLowerCase()) : power;
+  if (!at || !found) throw new Error(`no ${classKey} or ${String(power)}`);
+  const pi = powerInfo(gd, at, found, L50, null);
   return {
     figures: Object.fromEntries(pi.figures.map((r) => [r.label, segText(r.value)])),
     lines: pi.effects.map((e) => [segText(e.line), ...e.notes.map(segText)].join(' / ')),
@@ -37,9 +37,9 @@ function info(
  * @return The power.
  */
 function madeUp(gd: GameData, effects: Effect[]): Power {
-  const p = gd.powerByName.get('blaster_ranged.fire_blast.flares');
-  if (!p) throw new Error('no Flares');
-  return { ...p, eff: effects, act: undefined };
+  const power = gd.powerByName.get('blaster_ranged.fire_blast.flares');
+  if (!power) throw new Error('no Flares');
+  return { ...power, eff: effects, act: undefined };
 }
 
 /** @return A group dealing 1 x Ranged_Damage fire damage (Blaster: 62.5631 at 50), with these fields. */
@@ -114,10 +114,10 @@ describe('tag modes on Homecoming', () => {
   });
 
   it("reads a tagged group's parents' first tags, passing over parents without tags", () => {
-    const p = madeUp(gd, [
+    const power = madeUp(gd, [
       { ch: 0, tag: ['FieryEmbrace'], sub: [{ sub: [fireGroup(gd, { tag: ['SentCrit', 'FireDamage'] })] }] },
     ]);
-    expect(info(gd, 'Class_Blaster', p).lines).toEqual(['62.56 fire damage on target / Only using Fiery Embrace']);
+    expect(info(gd, 'Class_Blaster', power).lines).toEqual(['62.56 fire damage on target / Only using Fiery Embrace']);
   });
 
   it("reads the template's own Duration field for the rule, not a duration from a table", () => {
@@ -148,13 +148,13 @@ describe('tag modes on Homecoming', () => {
   });
 
   it("doesn't list a tagged group of chance 0 whose tags name no mode (as the client)", () => {
-    const p = madeUp(gd, [fireGroup(gd, { ch: 0, tag: ['Combo1', 'FieryEmbrace'] })]); // first tag only
-    expect(info(gd, 'Class_Blaster', p).lines).toEqual([]);
+    const power = madeUp(gd, [fireGroup(gd, { ch: 0, tag: ['Combo1', 'FieryEmbrace'] })]); // first tag only
+    expect(info(gd, 'Class_Blaster', power).lines).toEqual([]);
   });
 
   it('lists an untagged group of chance 0, as the client does (it skips only a tagged one)', () => {
-    const p = madeUp(gd, [fireGroup(gd, { ch: 0 })]);
-    expect(info(gd, 'Class_Blaster', p).lines).toEqual(['0.00% chance for 62.56 fire damage on target']);
+    const power = madeUp(gd, [fireGroup(gd, { ch: 0 })]);
+    expect(info(gd, 'Class_Blaster', power).lines).toEqual(['0.00% chance for 62.56 fire damage on target']);
   });
 });
 
@@ -180,7 +180,7 @@ describe("tag modes on Thunderspy (its client reads a group's own first tag only
   });
 
   it('has no ASTeamCrit mode', () => {
-    const p = madeUp(gd, [fireGroup(gd, { ch: 0.07, tag: ['ASTeamCrit'] })]);
-    expect(info(gd, 'Class_Blaster', p).lines).toEqual(['7.00% chance for 62.56 fire damage on target']);
+    const power = madeUp(gd, [fireGroup(gd, { ch: 0.07, tag: ['ASTeamCrit'] })]);
+    expect(info(gd, 'Class_Blaster', power).lines).toEqual(['7.00% chance for 62.56 fire damage on target']);
   });
 });
