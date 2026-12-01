@@ -1018,10 +1018,12 @@ still opens each as its own release did.
 
 ## Local build check
 
-`tests/localbuilds.check.ts` runs a few thousand real builds through the planner, to see whether a
-change alters what it makes of any of them. The builds are the folder of community builds the
-build research reads (`HCP_BUILD_CORPUS`, `docs/pipeline.md`), which only the owner's machine has,
-so `npm test` and CI never run it:
+`tests/localbuilds.check.ts` runs a thousand real builds through the planner, to see whether a
+change alters what it makes of any of them. The builds come from the folder of community builds
+the build research reads (`HCP_BUILD_CORPUS`, `docs/pipeline.md`), which only the owner's machine
+has, so `npm test` and CI never run it. It takes the first thousand in the order of their texts'
+digests (`CHECKED_BUILDS`; builds for another server's database are passed over), so main and a
+branch look at the same builds, and a run takes a third of the time every build took:
 
 - on `main`: `npx vitest run --config tests/localbuildsbaseline.config.ts` writes the baseline;
 - on the branch: `npx vitest run --config tests/localbuilds.config.ts` compares with it and fails
@@ -1149,7 +1151,7 @@ level-up screens): add a step there before changing that screen.
     what says how the newest Chrome takes a change. The download is tried three times; if it still
     fails (its site is down), the tests run in the runner's own Chrome instead and the run carries
     a warning that names it, so an outage elsewhere never fails a pull request.
-  - Four workers, for the runner's four cores, where a run at home has two.
+  - Four workers, for the runner's four cores; a run at home has four too.
   - `boosted.spec.ts` gets one fixed seed (`HCP_E2E_SEED`), so a pull request never fails on a deal
     that is not its own doing. A local run stays random.
   - A `test.only` left in a spec fails the run (`forbidOnly`), where at home it runs that test alone.

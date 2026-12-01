@@ -1,10 +1,11 @@
 /**
- * The local build check: a few thousand real builds, read on this machine only, to see whether a
+ * The local build check: a thousand real builds, read on this machine only, to see whether a
  * change to the planner alters what it makes of any of them.
  *
- * It reads the folder of community builds the build research reads (HCP_BUILD_CORPUS) and takes a
- * record of each build: the build as imported and checked, its share link, the build the link
- * opens as, and every figure the screens show of it, each as a digest.
+ * It reads the folder of community builds the build research reads (HCP_BUILD_CORPUS), takes the
+ * first thousand in the order of their texts' digests (a fixed sample: the same builds on main and
+ * on a branch) and takes a record of each: the build as imported and checked, its share link, the
+ * build the link opens as, and every figure the screens show of it, each as a digest.
  *
  *   npx vitest run --config tests/localbuildsbaseline.config.ts   on main: writes the record
  *   npx vitest run --config tests/localbuilds.config.ts           on the branch: compares with it
@@ -52,6 +53,9 @@ declare module 'vitest' {
 const WRITE = inject('localBaseline') === true;
 // the folders and files of builds, as the build research names them
 const SETTING = process.env.HCP_BUILD_CORPUS;
+// how many builds the check looks at (the owner's ruling, December 1, 2026: all of some three thousand
+// took four minutes a run)
+const CHECKED_BUILDS = 1000;
 // where the baseline is kept: in the repository's folder, so it is there on main and on a branch, and ignored by git
 const BASELINE = join(process.cwd(), '.localbuilds', 'baseline.json');
 // a folder to write the full record of some builds to (none: nothing is dumped), and which builds
@@ -124,7 +128,8 @@ async function entryOf(
 }
 
 /**
- * Take the record of every build in the folder.
+ * Take the record of the builds the check looks at: the first CHECKED_BUILDS of the folder's, in the
+ * order of their texts' digests, leaving out the builds for another server's database.
  *
  * @param dumpOnly The builds to dump the figures of, by the digest of their text (none: no dump).
  * @return The record, and how many builds were for another server's database.
@@ -135,16 +140,24 @@ async function recordNow(dumpOnly: ReadonlySet<string>): Promise<{ record: Local
   const map = loadMidsMapFile(gd.core.manifest.dataVersion);
   const entries: Record<string, LocalEntry> = {};
   let other = 0;
+  const texts = new Map<string, string>();
   for (const item of readCorpus(corpusPaths(SETTING)).items) {
     const id = createHash('sha1').update(item.text).digest('hex').slice(0, 12);
-    if (id in entries) continue;
-    const localEntry = await entryOf(gd, map, item.text, (all) => {
+    if (!texts.has(id)) texts.set(id, item.text);
+  }
+  // in the order of their digests: the same builds on main and on a branch, whatever the files are called
+  let recorded = 0;
+  for (const id of [...texts.keys()].sort()) {
+    if (recorded >= CHECKED_BUILDS) break;
+    const localEntry = await entryOf(gd, map, texts.get(id)!, (all) => {
       if (!DUMP_DIRECTORY || !dumpOnly.has(id)) return;
       mkdirSync(DUMP_DIRECTORY, { recursive: true });
       writeFileSync(join(DUMP_DIRECTORY, `${id}.txt`), `${all.join('\n')}\n`);
     });
-    if (localEntry) entries[id] = localEntry;
-    else other++;
+    if (localEntry) {
+      entries[id] = localEntry;
+      recorded++;
+    } else other++;
   }
   return { record: { commit: commitNow(), entries }, other };
 }
