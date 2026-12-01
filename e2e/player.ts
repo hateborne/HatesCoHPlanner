@@ -4,7 +4,7 @@
  */
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { GameData } from '../src/data/gamedata.ts';
-import type { Power, Powerset } from '../src/data/types.ts';
+import type { Power, PowerSet } from '../src/data/types.ts';
 import type { Build, SlottedEnh } from '../src/engine/build.ts';
 import { boostFamily, type BoostFamily } from '../src/engine/enhance.ts';
 import { BuildRules } from '../src/engine/rules.ts';
@@ -37,10 +37,10 @@ export const PICKER_TAB: Record<BoostFamily, string> = {
 export const gd = loadData();
 
 /** @return The power set a power belongs to (its full name is Category.Set.Power). */
-export function setOf(gd: GameData, power: Power): Powerset {
-  const s = gd.setByName.get(power.n.split('.').slice(0, 2).join('.').toLowerCase());
-  if (!s) throw new Error(`no power set for ${power.n}`);
-  return s;
+export function setOf(gd: GameData, power: Power): PowerSet {
+  const powerSet = gd.setByName.get(power.n.split('.').slice(0, 2).join('.').toLowerCase());
+  if (!powerSet) throw new Error(`no power set for ${power.n}`);
+  return powerSet;
 }
 
 /** @return The values of an enhancement the planner uses: level for IOs, relative level for TO/DO/SO, boosters. */
@@ -75,9 +75,9 @@ export function shape(gd: GameData, build: Build, levels = false) {
     powers: new BuildRules(gd, build).entries().map((entry) => ({
       key: entry.key,
       power: entry.power.n,
-      slots: entry.slots.map((s) => {
-        const enh = s.enh ? enhShape(gd, s.enh) : null;
-        return levels ? { level: s.level + 1, enh } : enh;
+      slots: entry.slots.map((slot) => {
+        const enh = slot.enh ? enhShape(gd, slot.enh) : null;
+        return levels ? { level: slot.level + 1, enh } : enh;
       }),
     })),
   };
@@ -182,10 +182,10 @@ export class Player {
    */
   private async imported(): Promise<Build> {
     const overview = this.button('New Build');
-    const open = this.button('Open'); // the confirm dialog's OK (BuildMenu doImport)
-    await expect(overview.or(open).first()).toBeVisible();
-    const moved = await open.isVisible();
-    if (moved) await this.press(open);
+    const openButton = this.button('Open'); // the confirm dialog's OK (BuildMenu doImport)
+    await expect(overview.or(openButton).first()).toBeVisible();
+    const moved = await openButton.isVisible();
+    if (moved) await this.press(openButton);
     await expect(overview).toBeVisible();
     const who = `[${this.phone ? 'phone' : 'desktop'}]`;
     const gaps = this.page.getByText("couldn't be brought over"); // BuildMenu's tell after an import
@@ -240,19 +240,19 @@ export class Player {
    * @param powerId The power.
    */
   async choosePower(build: Build, powerId: number): Promise<void> {
-    const set = setOf(gd, gd.power(powerId));
-    const panel = set.id === build.primary ? 'Primary' : set.id === build.secondary ? 'Secondary' : 'Pools';
+    const powerSet = setOf(gd, gd.power(powerId));
+    const panel = powerSet.id === build.primary ? 'Primary' : powerSet.id === build.secondary ? 'Secondary' : 'Pools';
     if (this.phone) await this.press(this.id(`tab:${panel}`));
     const bar = this.id(`power:${powerId}`);
     if (await this.present(bar, 500)) await this.press(bar);
     else {
-      const kind = set.n.startsWith('Pool.') ? 'pool' : set.n.startsWith('Epic.') ? 'Epic' : null;
+      const kind = powerSet.n.startsWith('Pool.') ? 'pool' : powerSet.n.startsWith('Epic.') ? 'Epic' : null;
       if (!kind) throw new Error(`${gd.power(powerId).n} is not offered`);
       await this.press(this.button(`Choose from new ${kind} power set`));
-      await this.press(this.id(`set:${set.id}`));
+      await this.press(this.id(`set:${powerSet.id}`));
       await this.press(this.id(`power:${powerId}`)); // phones switch to "2. Power" on their own
       await this.press(this.button('Finish'));
-      await expect(this.id(`set:${set.id}`)).toHaveCount(0); // back on Choose a New Power
+      await expect(this.id(`set:${powerSet.id}`)).toHaveCount(0); // back on Choose a New Power
     }
     await expect(this.button(this.next)).toBeVisible();
   }
@@ -265,9 +265,9 @@ export class Player {
   async choosePowers(build: Build): Promise<void> {
     for (const step of respecSteps(levelSteps(gd.core), RESPEC_TO)) {
       for (const k of step.picks) {
-        const p = build.picks[k];
-        if (!p) throw new Error(`the build has no power at pick ${k}`);
-        await this.choosePower(build, p.power);
+        const pick = build.picks[k];
+        if (!pick) throw new Error(`the build has no power at pick ${k}`);
+        await this.choosePower(build, pick.power);
         await this.press(this.button(this.next));
         await expect(this.button(this.next)).toHaveCount(0); // locked again: on to the next pick
       }
@@ -284,9 +284,9 @@ export class Player {
     const entries = new BuildRules(gd, build).entries();
     for (const step of levelSteps(gd.core)) {
       for (const k of step.picks) {
-        const p = build.picks[k];
-        if (!p) throw new Error(`the build has no power at pick ${k}`);
-        await this.choosePower(build, p.power);
+        const pick = build.picks[k];
+        if (!pick) throw new Error(`the build has no power at pick ${k}`);
+        await this.choosePower(build, pick.power);
         await this.press(this.button(this.next));
         await expect(this.button(this.next)).toHaveCount(0); // locked again: the next pick or the slots
       }
@@ -324,14 +324,14 @@ export class Player {
    *
    * @param enh The enhancement.
    */
-  async pickEnhancement(enh: SlottedEnh): Promise<void> {
+  async chooseEnhancement(enh: SlottedEnh): Promise<void> {
     const boost = gd.power(enh.boost);
     const ref = gd.boostSetOf.get(boost.id);
     await this.press(this.id(`tab:${PICKER_TAB[boostFamily(gd, boost)]}`));
     if (ref) {
-      await this.press(this.id(`pickerset:${ref.set.id}`));
+      await this.press(this.id(`pickerset:${ref.boostSet.id}`));
       // a set lists each piece once; the other version (attuned) is a check box away
-      const listed = ref.set.slots[ref.letter]![0]!;
+      const listed = ref.boostSet.slots[ref.letter]![0]!;
       await this.press(this.id(`boost:${listed}`));
       if (listed !== boost.id) await this.press(this.id('picker:attuned'));
     } else await this.press(this.id(`boost:${boost.id}`));
@@ -348,10 +348,10 @@ export class Player {
    */
   async placeEnhancements(build: Build): Promise<void> {
     for (const entry of new BuildRules(gd, build).entries()) {
-      for (const [i, s] of entry.slots.entries()) {
-        if (!s.enh) continue;
+      for (const [i, slot] of entry.slots.entries()) {
+        if (!slot.enh) continue;
         await this.press(await this.reveal(`ring:${entry.key}:${i}`, POWER_TABS));
-        await this.pickEnhancement(s.enh);
+        await this.chooseEnhancement(slot.enh);
         await this.press(this.id('picker:place'));
         await expect(this.id('picker:place')).toHaveCount(0);
       }

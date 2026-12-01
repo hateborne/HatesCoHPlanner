@@ -40,7 +40,7 @@ function memory(init: Record<string, string> = {}) {
 /** @return A Blaster build on a server's data with one power picked (a build with work in it). */
 function blaster(gd: GameData, name: string, power = 'Blaster_Ranged.Fire_Blast.Flares'): Build {
   const build = newBuild({
-    server: gd.server,
+    server: gd.serverId,
     dataVersion: gd.core.manifest.dataVersion,
     name,
     at: gd.archetypeByName.get('class_blaster')!.id,
@@ -133,7 +133,7 @@ async function visit(
   const { useStore } = storeModule;
   const done = useStore.getState().load();
   await vi.waitFor(
-    () => expect(useStore.getState().serverAsk !== null || useStore.getState().view !== 'loading').toBe(true),
+    () => expect(useStore.getState().serverAsk !== null || useStore.getState().screenId !== 'loading').toBe(true),
     LOADED,
   );
   const fire = (type: string) => handlers.get(type)?.forEach((f) => f());
@@ -146,7 +146,7 @@ async function afterTile(tile: string) {
   expect(v.useStore.getState().serverAsk?.resume).toBeDefined();
   v.useStore.getState().closeServerAsk(tile);
   await v.done;
-  expect([v.useStore.getState().view, v.useStore.getState().build]).toEqual(['setup', undefined]);
+  expect([v.useStore.getState().screenId, v.useStore.getState().build]).toEqual(['setup', undefined]);
   expect(remembered(v.local)).toBe('Fire Guy'); // the browser's most recent build (this tab never held it)
   return v;
 }
@@ -173,10 +173,10 @@ describe("the dialog's three-way question", () => {
   it('answers ok or alt by its buttons, cancel by Escape, and replaced when a newer dialog takes its place', async () => {
     const { useStore } = await visit({ path: `${BASE}Homecoming/` });
     const q = { title: 'Q', text: 'T', okLabel: 'Start new', altLabel: 'Open it' };
-    const answer = async (close: (store: ReturnType<typeof useStore.getState>) => void) => {
+    const answer = async (closeDialog: (store: ReturnType<typeof useStore.getState>) => void) => {
       const p = useStore.getState().askThreeWay(q);
-      await vi.waitFor(() => expect(useStore.getState().confirm?.altLabel).toBe('Open it'));
-      close(useStore.getState());
+      await vi.waitFor(() => expect(useStore.getState().confirmDialog?.altLabel).toBe('Open it'));
+      closeDialog(useStore.getState());
       return p;
     };
     expect(await answer((store) => store.closeConfirm(true))).toBe('ok');
@@ -188,7 +188,7 @@ describe("the dialog's three-way question", () => {
     // a plain question has no second way: 'alt' leaves it open
     const plain = useStore.getState().askConfirm({ title: 'Plain', text: '' });
     useStore.getState().closeConfirm('alt');
-    expect(useStore.getState().confirm?.title).toBe('Plain');
+    expect(useStore.getState().confirmDialog?.title).toBe('Plain');
     useStore.getState().closeConfirm(false);
     expect(await plain).toBe(false);
   });
@@ -200,38 +200,40 @@ describe('a build the browser still remembers while none is open', () => {
     const ask = () => v.askOverRemembered('Replace your last build?', 'Loading "Other"', 'Replace');
     // Cancel (and Escape, and Enter: Cancel has the focus) stays on New Build and keeps it
     let p = ask();
-    await vi.waitFor(() => expect(v.useStore.getState().confirm?.title).toBe('Replace your last build?'));
-    const c = v.useStore.getState().confirm!;
+    await vi.waitFor(() => expect(v.useStore.getState().confirmDialog?.title).toBe('Replace your last build?'));
+    const c = v.useStore.getState().confirmDialog!;
     expect(c.text).toBe(
       'This browser still remembers your last build "Fire Guy". Loading "Other" replaces it. Open your last build to keep working on it, or to save it first (Saved builds / Import).',
     );
     expect([c.okLabel, c.altLabel, c.cancelLabel]).toEqual(['Replace', 'Open it', undefined]);
     v.useStore.getState().closeConfirm(false);
     expect(await p).toBe('cancel');
-    expect([v.useStore.getState().view, remembered(v.local), remembered(v.session)]).toEqual(['setup', 'Fire Guy', '']);
+    expect([v.useStore.getState().screenId, remembered(v.local), remembered(v.session)]).toEqual([
+      'setup',
+      'Fire Guy',
+      '',
+    ]);
     // Replace: the caller goes ahead
     p = ask();
-    await vi.waitFor(() => expect(v.useStore.getState().confirm).not.toBeNull());
+    await vi.waitFor(() => expect(v.useStore.getState().confirmDialog).not.toBeNull());
     v.useStore.getState().closeConfirm(true);
     expect(await p).toBe('go');
     // Open it: the remembered build opens instead, on its own server
     p = ask();
-    await vi.waitFor(() => expect(v.useStore.getState().confirm).not.toBeNull());
+    await vi.waitFor(() => expect(v.useStore.getState().confirmDialog).not.toBeNull());
     v.useStore.getState().closeConfirm('alt');
     expect(await p).toBe('opened');
-    expect([v.useStore.getState().view, v.useStore.getState().build?.name, v.useStore.getState().server]).toEqual([
-      'overview',
-      'Fire Guy',
-      'homecoming',
-    ]);
+    expect([v.useStore.getState().screenId, v.useStore.getState().build?.name, v.useStore.getState().serverId]).toEqual(
+      ['overview', 'Fire Guy', 'homecoming'],
+    );
     // with a build open, the open build's own question is the caller's
     expect(await ask()).toBe('go');
-    expect(v.useStore.getState().confirm).toBeNull();
+    expect(v.useStore.getState().confirmDialog).toBeNull();
   });
 
   it('asks nothing when the browser remembers no work', async () => {
     const v = await visit({ path: `${BASE}Homecoming/` });
-    expect(v.useStore.getState().view).toBe('setup');
+    expect(v.useStore.getState().screenId).toBe('setup');
     expect(await v.askOverRemembered('t', 'w', 'ok')).toBe('go');
     // a build with no power picked can't be opened again (checkBuild refuses it): nothing to offer back
     const empty = blaster(hc, 'Empty');
@@ -239,7 +241,7 @@ describe('a build the browser still remembers while none is open', () => {
     empty.granted = { 1: { slots: [{ level: 0, enh: { boost: 5 } }] } };
     v.local.setItem('hcp.current', JSON.stringify(empty));
     expect(await v.askOverRemembered('t', 'w', 'ok')).toBe('go');
-    expect(v.useStore.getState().confirm).toBeNull();
+    expect(v.useStore.getState().confirmDialog).toBeNull();
   });
 
   it('is asked about before a link pasted into the address bar replaces it', async () => {
@@ -249,15 +251,19 @@ describe('a build the browser still remembers while none is open', () => {
     // declined: New Build stays, the build stays remembered, and the address drops the link
     v.loc.hash = `#b=${other}`;
     v.fire('hashchange');
-    await vi.waitFor(() => expect(v.useStore.getState().confirm?.title).toBe('Replace your last build?'));
-    expect(v.useStore.getState().confirm?.text).toContain('Opening the link\'s build "Other" replaces it.');
+    await vi.waitFor(() => expect(v.useStore.getState().confirmDialog?.title).toBe('Replace your last build?'));
+    expect(v.useStore.getState().confirmDialog?.text).toContain('Opening the link\'s build "Other" replaces it.');
     v.useStore.getState().closeConfirm(false);
     await vi.waitFor(() => expect(v.loc.hash).toBe(''));
-    expect([v.useStore.getState().view, remembered(v.local), remembered(v.session)]).toEqual(['setup', 'Fire Guy', '']);
+    expect([v.useStore.getState().screenId, remembered(v.local), remembered(v.session)]).toEqual([
+      'setup',
+      'Fire Guy',
+      '',
+    ]);
     // agreed: it opens
     v.loc.hash = `#b=${other}`;
     v.fire('hashchange');
-    await vi.waitFor(() => expect(v.useStore.getState().confirm?.title).toBe('Replace your last build?'));
+    await vi.waitFor(() => expect(v.useStore.getState().confirmDialog?.title).toBe('Replace your last build?'));
     v.useStore.getState().closeConfirm(true);
     await vi.waitFor(() => expect(v.useStore.getState().build?.name).toBe('Other'), LOADED);
     expect(remembered(v.local)).toBe('Other');
@@ -268,9 +274,9 @@ describe('a build the browser still remembers while none is open', () => {
     const other = await encodeShare(blaster(hc, 'Other', 'Blaster_Ranged.Fire_Blast.Fire_Blast'));
     v.loc.hash = `#b=${other}`;
     v.fire('hashchange');
-    await vi.waitFor(() => expect(v.useStore.getState().confirm?.title).toBe('Replace your last build?'));
+    await vi.waitFor(() => expect(v.useStore.getState().confirmDialog?.title).toBe('Replace your last build?'));
     const told = v.useStore.getState().tell({ title: 'Something else', text: '' });
-    await vi.waitFor(() => expect(v.useStore.getState().confirm?.title).toBe('Something else'));
+    await vi.waitFor(() => expect(v.useStore.getState().confirmDialog?.title).toBe('Something else'));
     await new Promise((r) => setTimeout(r, 50));
     // nothing was decided: the link is still there, and the build still remembered
     expect([v.loc.hash, remembered(v.local), v.useStore.getState().build]).toEqual([
@@ -286,7 +292,7 @@ describe('a build the browser still remembers while none is open', () => {
 describe('starting a build', () => {
   it("refuses choices that aren't in the data shown, in words, and starts one that is", async () => {
     const v = await visit({ path: `${BASE}Thunderspy/` });
-    expect([v.useStore.getState().view, v.useStore.getState().server]).toEqual(['setup', 'thunderspy']);
+    expect([v.useStore.getState().screenId, v.useStore.getState().serverId]).toEqual(['setup', 'thunderspy']);
     const at = thunderspyGd.archetypeByName.get('class_blaster')!;
     const ok = {
       name: 'n',
@@ -298,13 +304,13 @@ describe('starting a build', () => {
     };
     for (const bad of [{ at: 999_999 }, { primary: ok.secondary }, { secondary: ok.primary }, { origin: 999_999 }]) {
       v.useStore.getState().startBuild({ ...ok, ...bad });
-      expect(v.useStore.getState().view).toBe('setup');
+      expect(v.useStore.getState().screenId).toBe('setup');
       expect(v.useStore.getState().notice?.text).toBe(
         'The game data changed while you chose: pick the archetype and power sets again.',
       );
     }
     v.useStore.getState().startBuild(ok);
-    expect([v.useStore.getState().view, v.useStore.getState().build?.server]).toEqual(['level', 'thunderspy']);
+    expect([v.useStore.getState().screenId, v.useStore.getState().build?.server]).toEqual(['level', 'thunderspy']);
   });
 
   it("says in plain words when another server's data won't load", async () => {
@@ -314,26 +320,24 @@ describe('starting a build', () => {
     expect(v.useStore.getState().notice?.text).toBe(
       "Couldn't load Thunderspy's game data. Check your connection, then try again.",
     );
-    expect(v.useStore.getState().server).toBe('homecoming');
+    expect(v.useStore.getState().serverId).toBe('homecoming');
   });
 });
 
 describe('a page load whose link fails', () => {
   it('keeps the address on the error screen, so Try again opens a Thunderspy link at the site root', async () => {
-    const code = await encodeShare(blaster(thunderspyGd, 'Spy'));
-    const v = await visit({ hash: `#b=${code}`, failing: /^data\/thunderspy\// });
+    const shareCode = await encodeShare(blaster(thunderspyGd, 'Spy'));
+    const v = await visit({ hash: `#b=${shareCode}`, failing: /^data\/thunderspy\// });
     await v.done;
-    expect(v.useStore.getState().view).toBe('error');
-    expect([v.loc.pathname, v.loc.hash]).toEqual([BASE, `#b=${code}`]);
+    expect(v.useStore.getState().screenId).toBe('error');
+    expect([v.loc.pathname, v.loc.hash]).toEqual([BASE, `#b=${shareCode}`]);
     // the network is back: Try again
     v.net.failing = undefined;
-    v.useStore.setState({ view: 'loading' });
+    v.useStore.setState({ screenId: 'loading' });
     await v.useStore.getState().load();
-    expect([v.useStore.getState().view, v.useStore.getState().server, v.useStore.getState().build?.name]).toEqual([
-      'overview',
-      'thunderspy',
-      'Spy',
-    ]);
+    expect([v.useStore.getState().screenId, v.useStore.getState().serverId, v.useStore.getState().build?.name]).toEqual(
+      ['overview', 'thunderspy', 'Spy'],
+    );
     await vi.waitFor(() => expect(v.loc.pathname).toBe(`${BASE}Thunderspy/`), LOADED);
   });
 
@@ -341,20 +345,20 @@ describe('a page load whose link fails', () => {
     const v = await visit({ hash: '#b=AAAAnotacode' });
     await v.done;
     expect(v.useStore.getState().serverAsk).toBeNull();
-    expect([v.useStore.getState().view, v.useStore.getState().server]).toEqual(['setup', 'homecoming']);
-    expect(v.useStore.getState().confirm?.title).toBe("Couldn't open the share link");
+    expect([v.useStore.getState().screenId, v.useStore.getState().serverId]).toEqual(['setup', 'homecoming']);
+    expect(v.useStore.getState().confirmDialog?.title).toBe("Couldn't open the share link");
     // kept for a reload to retry, on the address of the server it was read for
     expect([v.loc.pathname, v.loc.hash]).toEqual([`${BASE}Homecoming/`, '#b=AAAAnotacode']);
   });
 
   it("never opens an unknown server's link as Homecoming: the server list asks, as for any address naming none it carries", async () => {
-    const code = await encodeShare(blaster(hc, 'Elsewhere'));
-    const v = await visit({ path: `${BASE}Rebirth/`, hash: `#b=${code}` });
+    const shareCode = await encodeShare(blaster(hc, 'Elsewhere'));
+    const v = await visit({ path: `${BASE}Rebirth/`, hash: `#b=${shareCode}` });
     expect(v.useStore.getState().serverAsk).not.toBeNull();
     expect(v.useStore.getState().build).toBeUndefined();
     v.useStore.getState().closeServerAsk('homecoming');
     await v.done;
-    expect(v.useStore.getState().confirm?.title).toBe("Couldn't open the share link");
+    expect(v.useStore.getState().confirmDialog?.title).toBe("Couldn't open the share link");
   });
 
   it('drops a damaged link from the address once a tile shows another server than the default', async () => {
@@ -362,38 +366,41 @@ describe('a page load whose link fails', () => {
     expect(v.useStore.getState().serverAsk?.resume).toBeDefined();
     v.useStore.getState().closeServerAsk('thunderspy');
     await v.done;
-    expect([v.useStore.getState().view, v.useStore.getState().server]).toEqual(['setup', 'thunderspy']);
+    expect([v.useStore.getState().screenId, v.useStore.getState().serverId]).toEqual(['setup', 'thunderspy']);
     expect([v.loc.pathname, v.loc.hash]).toEqual([`${BASE}Thunderspy/`, '']);
   });
 
   it("opens New Build on a refused link's own server, the link moved to that server's address", async () => {
     const bad = blaster(thunderspyGd, 'Bad');
     bad.at = Math.max(...thunderspyGd.core.archetypes.map((a) => a.id)) + 1; // no such archetype: checkBuild refuses it
-    const code = await encodeShare(bad);
-    const v = await visit({ hash: `#b=${code}` });
+    const shareCode = await encodeShare(bad);
+    const v = await visit({ hash: `#b=${shareCode}` });
     await v.done;
     expect(v.useStore.getState().serverAsk).toBeNull();
-    expect([v.useStore.getState().view, v.useStore.getState().server]).toEqual(['setup', 'thunderspy']);
-    expect(v.useStore.getState().confirm?.title).toBe("Couldn't open the share link");
-    await vi.waitFor(() => expect([v.loc.pathname, v.loc.hash]).toEqual([`${BASE}Thunderspy/`, `#b=${code}`]), LOADED);
+    expect([v.useStore.getState().screenId, v.useStore.getState().serverId]).toEqual(['setup', 'thunderspy']);
+    expect(v.useStore.getState().confirmDialog?.title).toBe("Couldn't open the share link");
+    await vi.waitFor(
+      () => expect([v.loc.pathname, v.loc.hash]).toEqual([`${BASE}Thunderspy/`, `#b=${shareCode}`]),
+      LOADED,
+    );
   });
 
   it("opens a link pasted into the address bar while the first visit's server list is open", async () => {
     const v = await visit();
     expect(v.useStore.getState().serverAsk).not.toBeNull();
-    const code = await encodeShare(blaster(hc, 'Sent'));
-    v.loc.hash = `#b=${code}`;
+    const shareCode = await encodeShare(blaster(hc, 'Sent'));
+    v.loc.hash = `#b=${shareCode}`;
     v.fire('hashchange');
     await v.done; // the load that asked stops there
     await vi.waitFor(() => expect(v.useStore.getState().build?.name).toBe('Sent'), LOADED);
-    expect([v.useStore.getState().view, v.useStore.getState().serverAsk]).toEqual(['overview', null]);
+    expect([v.useStore.getState().screenId, v.useStore.getState().serverAsk]).toEqual(['overview', null]);
   });
 
   it('opens a link pasted into the address bar while the return question is open', async () => {
     const v = await visit({ build: blaster(hc, 'Fire Guy'), lastUsed: away });
     expect(v.useStore.getState().serverAsk?.resume).toBeDefined();
-    const code = await encodeShare(blaster(hc, 'Sent'));
-    v.loc.hash = `#b=${code}`;
+    const shareCode = await encodeShare(blaster(hc, 'Sent'));
+    v.loc.hash = `#b=${shareCode}`;
     v.fire('hashchange');
     await v.done;
     await vi.waitFor(() => expect(v.useStore.getState().build?.name).toBe('Sent'), LOADED);
@@ -415,7 +422,7 @@ describe("the logo's server list", () => {
     const v = await visit({ path: `${BASE}Homecoming/` });
     const list = v.useStore.getState().askServer(/*cancellable=*/ true, 'homecoming');
     const told = v.useStore.getState().tell({ title: 'A message', text: '' });
-    await vi.waitFor(() => expect(v.useStore.getState().confirm?.title).toBe('A message'));
+    await vi.waitFor(() => expect(v.useStore.getState().confirmDialog?.title).toBe('A message'));
     expect(v.useStore.getState().serverAsk).toBeNull();
     expect(await list).toBeNull();
     v.useStore.getState().closeConfirm(true);

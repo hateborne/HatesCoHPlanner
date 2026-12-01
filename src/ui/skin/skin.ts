@@ -29,10 +29,10 @@ export interface Skin {
   heading: [string, string]; // set headings: setHeadingFontFromSkin(1) (uiUtilMenu.c)
   description: string; // level-up description text (uiLevelPower.c gTextAttr)
   poolDescription: string; // pool picker description text (uiPowers.c gSmallTextAttr)
-  poolHeader: string; // drawMenuHeader bottom color ("POOL POWERS")
+  poolHeading: string; // drawMenuHeader bottom color ("POOL POWERS")
   menuBorder: string;
   button: [string, string]; // the planner's own buttons (.info-button): gradient top, bottom (also the glow)
-  setFill: string; // SetFrame's PSET_FRAME_CLR fill (uiPowers.c: 0000ff44 / ff000044 / 00000066)
+  setFill: string; // PowerSetFrame's PSET_FRAME_CLR fill (uiPowers.c: 0000ff44 / ff000044 / 00000066)
   // planner: hover boxes and the enhancement picker in the set frames' colour as seen on screen (the
   // skin's background_skyline_normal averaged over the overview's panels, x 0.467 for the panels'
   // 0x00000088, then setFill over it; the hero and villain skies are even, the Praetorian one a
@@ -99,7 +99,7 @@ export const SKINS: Record<SkinName, Skin> = {
     heading: ['#ffff00', '#ffa500'],
     description: '#48ff48',
     poolDescription: '#00ff00',
-    poolHeader: '#88b6ff',
+    poolHeading: '#88b6ff',
     menuBorder: rgba(0x4f94ffff),
     button: ['#1f6dff', '#0a3fb5'],
     setFill: 'rgba(0,0,255,0.153)',
@@ -132,7 +132,7 @@ export const SKINS: Record<SkinName, Skin> = {
     heading: ['#ffff00', '#ffa500'],
     description: '#48ff48',
     poolDescription: '#ff8800',
-    poolHeader: '#aaaaaa',
+    poolHeading: '#aaaaaa',
     menuBorder: rgba(0xff944fff),
     // the skin's own bar colours: selected meat over standard meat
     button: [rgba(0xa00008ff), rgba(0x580008ff)],
@@ -166,7 +166,7 @@ export const SKINS: Record<SkinName, Skin> = {
     heading: ['#ffffff', '#ffffff'],
     description: '#e8cc4c',
     poolDescription: '#e8cc4c',
-    poolHeader: '#ffffff',
+    poolHeading: '#ffffff',
     menuBorder: rgba(CLR_GREY),
     // the skin's own bar colours: selected meat over standard meat
     button: [rgba(0x989898ff), rgba(0x424242ff)],

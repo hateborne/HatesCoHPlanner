@@ -30,7 +30,7 @@ export interface ShopBoost {
 
 /** A set on the list, with every piece of it the list holds. */
 export interface ShopSet {
-  set: BoostSet; // the set
+  boostSet: BoostSet; // the set
   boosts: ShopBoost[]; // in the list's order
 }
 
@@ -105,7 +105,7 @@ export function recipeOf(
   if (!boost || item.level === null) return null;
   let map = byName.get(recipes);
   if (!map) {
-    map = new Map(Object.entries(recipes.recipes).map(([n, d]) => [n.toLowerCase(), d]));
+    map = new Map(Object.entries(recipes.recipes).map(([recipeName, d]) => [recipeName.toLowerCase(), d]));
     byName.set(recipes, map);
   }
   const definition = map.get(boost.n.toLowerCase());
@@ -181,8 +181,8 @@ export function shoppingList(gd: GameData, recipes: RecipeData | null, items: re
       unknown++;
       return;
     }
-    let group = sets.get(ref.set.id);
-    if (!group) sets.set(ref.set.id, (group = { set: ref.set, boosts: [] }));
+    let group = sets.get(ref.boostSet.id);
+    if (!group) sets.set(ref.boostSet.id, (group = { boostSet: ref.boostSet, boosts: [] }));
     group.boosts.push({ index, item, boost });
     if (item.owned) return;
     const made = recipes ? recipeOf(gd, recipes, item) : null;

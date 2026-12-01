@@ -19,27 +19,27 @@ const gd = loadData();
 /** A new build of an archetype with its first starting sets and their first level 1 powers. */
 function makeBuild(data: GameData, classKey: string): Build {
   const at = data.archetypeByName.get(classKey.toLowerCase())!;
-  const pri = startingSets(data, at.cats.pri, at)[0]!;
-  const sec = startingSets(data, at.cats.sec, at)[0]!;
+  const primary = startingSets(data, at.cats.pri, at)[0]!;
+  const secondary = startingSets(data, at.cats.sec, at)[0]!;
   const build = newBuild({
     dataVersion: data.core.manifest.dataVersion,
     at: at.id,
     origin: data.core.origins[0]!.id,
     alignment: 'Hero',
-    primary: pri.id,
-    secondary: sec.id,
+    primary: primary.id,
+    secondary: secondary.id,
     pickCount: data.core.schedule.power.length,
   });
-  build.picks[0] = { power: pri.p[pri.av.indexOf(0)]!, level: 0, slots: [{ level: 0 }] };
-  build.picks[1] = { power: sec.p[sec.av.indexOf(0)]!, level: 0, slots: [{ level: 0 }] };
+  build.picks[0] = { power: primary.p[primary.av.indexOf(0)]!, level: 0, slots: [{ level: 0 }] };
+  build.picks[1] = { power: secondary.p[secondary.av.indexOf(0)]!, level: 0, slots: [{ level: 0 }] };
   return build;
 }
 
 /** @return The names the Inherent section lists for the archetype's own inherent. */
 const shown = (data: GameData, build: Build) => {
-  const r = new BuildRules(data, build);
-  const keys = r.inherentShown();
-  return r
+  const rules = new BuildRules(data, build);
+  const keys = rules.inherentShown();
+  return rules
     .entries()
     .filter((e) => keys.has(e.key))
     .map((e) => e.power.dn);
@@ -80,10 +80,10 @@ describe('archetype inherents', () => {
     const plain = await encodeShare(build);
     // an older link may carry a switch for it (a Mids import's StatInclude)
     build.granted[fury] = { slots: [], on: false };
-    const code = await encodeShare(build);
-    expect(code).not.toBe(plain);
+    const shareCode = await encodeShare(build);
+    expect(shareCode).not.toBe(plain);
     // it still decodes as it did
-    const raw = await decodeShare(code);
+    const raw = await decodeShare(shareCode);
     expect(raw.granted[fury]?.on).toBe(false);
     // counted all the same: the same totals as with no switch stored
     const lines = (given: Build) => JSON.stringify([...computeTotals(gd, new BuildRules(gd, given), given).lines]);

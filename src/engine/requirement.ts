@@ -84,7 +84,7 @@ const LITERAL_FLOAT = /^[+-]?(\d+\.\d*|\.\d+|\d+\.)([eE][+-]?\d+)?$/;
  * @param ctx Character context.
  * @return True when the expression's final value is non-zero. An empty array is true.
  */
-export function evalRequires(tokens: readonly string[] | undefined, ctx: EvalContext): boolean {
+export function evalRequirement(tokens: readonly string[] | undefined, ctx: EvalContext): boolean {
   if (!tokens || tokens.length === 0) return true;
   return evalValue(tokens, ctx) !== 0;
 }
@@ -324,7 +324,7 @@ const INFO_BINARY_FIRST = new Set(['%', '*', '+', '-', '/', '>', '?']);
  * i28p4 0x1404dfdd0 and Thunderspy 9.6 0x1404d4cc0, called by power_AddEffects and getTotalDamage;
  * decompiled, both as the source).
  *
- * It is not the game's evaluator (evalRequires) but a cut-down stack machine that only tells the
+ * It is not the game's evaluator (evalRequirement) but a cut-down stack machine that only tells the
  * caster's archetype, the creator's archetype, a critter target from a player one, and PvP maps
  * apart. Everything else reads as true: a value, a comparison, `source.ownPower?` (and the `!`
  * after it), `Source.Mode?`, `target.HasTag?`. So the game lists every Combo Level line and the
@@ -346,7 +346,12 @@ const INFO_BINARY_FIRST = new Set(['%', '*', '+', '-', '/', '>', '?']);
  * @param pvp Whether PvP effects are shown (the planner shows PvE).
  * @return Whether the client counts the requirement as met.
  */
-export function infoRequires(tokens: readonly string[], classKey: string, owner: string | null, pvp = false): boolean {
+export function infoRequirement(
+  tokens: readonly string[],
+  classKey: string,
+  owner: string | null,
+  pvp = false,
+): boolean {
   const stack: number[] = [];
   const pop = (): number => (stack.length ? stack.pop()! : 0);
   const is = (a: string | undefined, b: string | null): boolean =>

@@ -15,7 +15,7 @@ import { useStage } from './Stage.tsx';
 import { POPUP_LAYER } from '../floating.ts';
 
 /** @return A server's logo URL. */
-const logoSource = (s: GameServer) => `${import.meta.env.BASE_URL}${s.logo}`;
+const logoSource = (server: GameServer) => `${import.meta.env.BASE_URL}${server.logo}`;
 
 /**
  * Open the server list from the logo on New Build, and show the server picked there. A build in
@@ -25,11 +25,11 @@ const logoSource = (s: GameServer) => `${import.meta.env.BASE_URL}${s.logo}`;
 async function switchServer(): Promise<void> {
   const store = useStore.getState();
   // only New Build switches (an open list, a first visit's above all, is never replaced)
-  if (store.serverAsk || store.view !== 'setup') return;
-  const id = await store.askServer(/*cancellable=*/ true, store.server);
+  if (store.serverAsk || store.screenId !== 'setup') return;
+  const id = await store.askServer(/*cancellable=*/ true, store.serverId);
   const to = serverById(id ?? undefined);
-  const { build, server, askConfirm, selectServer } = useStore.getState();
-  if (!to || to.id === server) return;
+  const { build, serverId, askConfirm, selectServer } = useStore.getState();
+  if (!to || to.id === serverId) return;
   // a build with nothing in it (left on its first power screen) is cleared without asking
   if (build && hasWork(build)) {
     const from = serverById(serverOf(build))?.label ?? 'another server';
@@ -55,18 +55,18 @@ export function ServerLogo({
   y,
   w,
   h,
-  onPick,
+  onChoose,
 }: {
   x: number;
   y: number;
   w: number;
   h: number;
-  onPick?: () => void;
+  onChoose?: () => void;
 }) {
-  const server = useStore((s) => serverById(s.server) ?? defaultServer());
-  const active = useStore((s) => s.view === 'setup');
+  const server = useStore((s) => serverById(s.serverId) ?? defaultServer());
+  const active = useStore((s) => s.screenId === 'setup');
   const open = () => {
-    onPick?.();
+    onChoose?.();
     void switchServer();
   };
   const help = active ? `Game server: ${server.label}. Click to choose a server.` : `Game server: ${server.label}`;
@@ -129,7 +129,7 @@ function ServerList({
   const { close, shown, alignment, hasBuild } = useStore(
     useShallow((s) => ({
       close: s.closeServerAsk,
-      shown: s.server,
+      shown: s.serverId,
       alignment: s.build?.alignment,
       hasBuild: !!s.build && hasWork(s.build),
     })),
@@ -148,13 +148,13 @@ function ServerList({
   const tiles = useRef<(HTMLDivElement | null)[]>([]);
   const resumeRef = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLDivElement>(null);
-  const pick = (i: number) => {
+  const chooseServer = (i: number) => {
     const id = resume && i === serverCount ? CONTINUE_BUILD : SERVERS[i]?.id;
     if (!id) return;
     play(SELECT[0]!);
     close(id);
   };
-  useEscape(() => (cancellable ? close(null) : pick(resume ? serverCount : first)));
+  useEscape(() => (cancellable ? close(null) : chooseServer(resume ? serverCount : first)));
   // the keyboard focus follows the highlight
   useEffect(() => {
     (hi < serverCount ? tiles.current[hi] : resumeRef.current)?.focus();
@@ -171,7 +171,7 @@ function ServerList({
       e.preventDefault();
       e.stopPropagation();
       if (e.repeat) return; // a key held down from opening the list (Enter on the logo) picks nothing
-      if (e.key === 'Enter' || e.key === ' ') pick(hi);
+      if (e.key === 'Enter' || e.key === ' ') chooseServer(hi);
       else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') setHi((hi + 1) % items);
       else setHi((hi + items - 1) % items);
     };
@@ -227,21 +227,21 @@ function ServerList({
       >
         {text}
       </div>
-      {SERVERS.map((s, i) => {
+      {SERVERS.map((server, i) => {
         const tx = phone ? rowLeft : rowLeft + i * (TILE.w + TILE.gap);
         const ty = phone ? rowTop + i * (tileH + labelH + 16) : rowTop;
         const on = i === hi;
         const note = cancellable
-          ? s.id === shown
+          ? server.id === shown
             ? ' (current)'
             : ''
-          : s.id === (last ?? DEFAULT_SERVER)
+          : server.id === (last ?? DEFAULT_SERVER)
             ? last
               ? ' (last used)'
               : ' (default)'
             : '';
         return (
-          <div key={s.id}>
+          <div key={server.id}>
             <div
               ref={(element) => {
                 tiles.current[i] = element;
@@ -249,14 +249,14 @@ function ServerList({
               className={`abs server-tile${on ? ' on' : ''}`}
               role="button"
               tabIndex={0}
-              aria-label={`${s.label}${note}`}
-              data-testid={`server:${s.id}`}
-              onClick={() => pick(i)}
+              aria-label={`${server.label}${note}`}
+              data-testid={`server:${server.id}`}
+              onClick={() => chooseServer(i)}
               onFocus={() => setHi(i)}
               style={{ left: tx, top: ty, width: tileW, height: tileH }}
             >
               <img
-                src={logoSource(s)}
+                src={logoSource(server)}
                 alt=""
                 draggable={false}
                 style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
@@ -273,7 +273,7 @@ function ServerList({
                 color: on ? '#ffffff' : '#8fa1b8',
               }}
             >
-              {s.label}
+              {server.label}
               {note}
             </div>
           </div>
@@ -296,22 +296,22 @@ function ServerList({
             ref={resumeRef}
             className={`info-button server-continue${hi === serverCount ? ' on' : ''}`}
             data-testid="server:continue"
-            title={`${resume.build} ${resume.server}`}
-            aria-label={`${resume.build} ${resume.server}`}
+            title={`${resume.build} ${resume.serverLabel}`}
+            aria-label={`${resume.build} ${resume.serverLabel}`}
             style={{ position: 'static', maxWidth: w - 2 * pad, padding: '0 28px' }}
             onFocus={() => setHi(serverCount)}
-            onClick={() => pick(serverCount)}
+            onClick={() => chooseServer(serverCount)}
           >
             {/* a long build name is cut short; the server it continues on always shows */}
             <span className="server-continue-build">{resume.build}</span>
-            <span className="server-continue-server">{resume.server}</span>
+            <span className="server-continue-server">{resume.serverLabel}</span>
           </button>
         ) : (
           <button
             className="info-button"
             data-testid="server:ok"
             style={{ position: 'static', width: buttonW, padding: 0 }}
-            onClick={() => pick(hi)}
+            onClick={() => chooseServer(hi)}
           >
             OK
           </button>

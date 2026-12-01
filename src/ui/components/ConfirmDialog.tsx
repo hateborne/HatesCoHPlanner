@@ -87,18 +87,18 @@ function y0(stageH: number, h: number): number {
 }
 
 export function ConfirmDialog() {
-  const { confirm, closeConfirm, setConfirmChoice, build } = useStore(
+  const { confirmDialog, closeConfirm, setConfirmChoice, build } = useStore(
     useShallow((s) => ({
-      confirm: s.confirm,
+      confirmDialog: s.confirmDialog,
       closeConfirm: s.closeConfirm,
       setConfirmChoice: s.setConfirmChoice,
       build: s.build,
     })),
   );
   const stage = useStage();
-  useEscape(() => closeConfirm(false), !!confirm); // closeConfirm waits out a countdown
+  useEscape(() => closeConfirm(false), !!confirmDialog); // closeConfirm waits out a countdown
   // a countdown message: redrawn while OK is locked, its seconds left on the button
-  const until = confirm?.waitUntil;
+  const until = confirmDialog?.waitUntil;
   const [, tick] = useState(0);
   useEffect(() => {
     if (until === undefined) return;
@@ -115,12 +115,12 @@ export function ConfirmDialog() {
   useEffect(() => {
     if (until !== undefined && left === 0) okRef.current?.focus();
   }, [until, left]);
-  if (!confirm) return null;
+  if (!confirmDialog) return null;
   const { phone } = stage;
   const skin = SKINS[build ? skinOf(build.alignment) : 'hero'];
-  const sections = confirm.sections?.length ? confirm.sections : undefined;
-  const list = confirm.lines?.length ? confirm.lines : undefined;
-  const choices = confirm.choices?.length ? confirm.choices : undefined;
+  const sections = confirmDialog.sections?.length ? confirmDialog.sections : undefined;
+  const list = confirmDialog.lines?.length ? confirmDialog.lines : undefined;
+  const choices = confirmDialog.choices?.length ? confirmDialog.choices : undefined;
   // a choice row: its heading, the bars, then (when an option is blocked) the reason
   const rowH = (c: NonNullable<typeof choices>[number]) =>
     (phone ? 112 : 104) + (c.options.some((o) => o.block) ? (phone ? 84 : 52) : 0);
@@ -143,7 +143,10 @@ export function ConfirmDialog() {
   const x = (stage.w - w) / 2;
   const y = (stage.h - h) / 2;
   // askThreeWay's three buttons share the row
-  const buttonW = Math.min(170, confirm.altLabel !== undefined && !confirm.alert ? (w - 96) / 3 : (w - 72) / 2);
+  const buttonW = Math.min(
+    170,
+    confirmDialog.altLabel !== undefined && !confirmDialog.alert ? (w - 96) / 3 : (w - 72) / 2,
+  );
   const pad = phone ? 24 : 40;
   const rows: ReactElement[] = [];
   let top = y + choicesTop;
@@ -203,7 +206,7 @@ export function ConfirmDialog() {
       style={{ left: 0, top: 0, width: stage.w, height: stage.h, zIndex: 105, background: 'rgba(0,0,0,0.55)' }}
     >
       <MenuFrame x={x} y={y} w={w} h={h} r25 skin={skin} style={{ background: skin.panel }} />
-      <SetTitle skin={skin} x={x + (phone ? 22 : 36)} y={y + 26} size={phone ? 26 : 28} text={confirm.title} />
+      <SetTitle skin={skin} x={x + (phone ? 22 : 36)} y={y + 26} size={phone ? 26 : 28} text={confirmDialog.title} />
       <div
         className="abs body-text"
         style={{
@@ -216,7 +219,9 @@ export function ConfirmDialog() {
           whiteSpace: 'pre-line',
         }}
       >
-        {confirm.link ? linked(confirm.text, confirm.link) : highlighted(confirm.text, confirm.highlight)}
+        {confirmDialog.link
+          ? linked(confirmDialog.text, confirmDialog.link)
+          : highlighted(confirmDialog.text, confirmDialog.highlight)}
       </div>
       {list ? (
         <GameScroll
@@ -275,27 +280,27 @@ export function ConfirmDialog() {
           style={{ position: 'static', width: buttonW, padding: 0 }}
           onClick={() => closeConfirm(true)}
           aria-disabled={left > 0 || undefined}
-          autoFocus={confirm.alert}
+          autoFocus={confirmDialog.alert}
         >
-          {left > 0 ? String(left) : (confirm.okLabel ?? 'Proceed')}
+          {left > 0 ? String(left) : (confirmDialog.okLabel ?? 'Proceed')}
         </button>
-        {confirm.alert || confirm.altLabel === undefined ? null : (
+        {confirmDialog.alert || confirmDialog.altLabel === undefined ? null : (
           <button
             className="info-button"
             style={{ position: 'static', width: buttonW, padding: 0 }}
             onClick={() => closeConfirm('alt')}
           >
-            {confirm.altLabel}
+            {confirmDialog.altLabel}
           </button>
         )}
-        {confirm.alert ? null : (
+        {confirmDialog.alert ? null : (
           <button
             className="info-button"
             style={{ position: 'static', width: buttonW, padding: 0 }}
             onClick={() => closeConfirm(false)}
             autoFocus
           >
-            {confirm.cancelLabel ?? 'Cancel'}
+            {confirmDialog.cancelLabel ?? 'Cancel'}
           </button>
         )}
       </div>

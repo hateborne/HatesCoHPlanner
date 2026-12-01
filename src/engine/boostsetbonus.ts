@@ -7,7 +7,7 @@ import type { BoostSet, BoostSetBonus, Power } from '../data/types.ts';
 import type { Slot } from './build.ts';
 import type { BuildEntry } from './rules.ts';
 import { nobody, withSlotted } from './context.ts';
-import { evalRequires } from './requires.ts';
+import { evalRequirement } from './requirement.ts';
 import { effectiveness, shortName } from './enhance.ts';
 
 export const RULE_OF_FIVE = 5;
@@ -18,7 +18,7 @@ export const BOOST_SET_BONUS_MIN_BOOSTS = 2;
 /** One earned bonus instance. */
 export interface EarnedBonus {
   power: Power; // the Set_Bonus.* power granted
-  set: BoostSet;
+  boostSet: BoostSet;
   entryKey: string; // power entry that earned it
   slotted: number; // distinct pieces of the set that count in that power
   suppressed: boolean; // true when over the rule-of-5 limit
@@ -58,26 +58,26 @@ export function earnedBonuses(gd: GameData, entries: BuildEntry[], level = 49): 
   const counts = new Map<number, number>();
   for (const entry of entries) {
     if (entry.level > level) continue;
-    const bySet = new Map<number, { set: BoostSet; letters: Set<number>; boosts: Power[] }>();
+    const bySet = new Map<number, { boostSet: BoostSet; letters: Set<number>; boosts: Power[] }>();
     const names: string[] = []; // every enhancement in the power, for PowerBoostsSlotted>
-    for (const s of entry.slots) {
-      if (!s.enh || s.level > level) continue;
-      const boost = gd.power(s.enh.boost);
+    for (const slot of entry.slots) {
+      if (!slot.enh || slot.level > level) continue;
+      const boost = gd.power(slot.enh.boost);
       names.push(shortName(boost).toLowerCase());
       const ref = gd.boostSetOf.get(boost.id);
       if (!ref) continue;
-      if (!boost.bac && effectiveness(gd, boost, s.enh, level) <= 0) continue;
-      const current = bySet.get(ref.set.id) ?? { set: ref.set, letters: new Set<number>(), boosts: [] };
+      if (!boost.bac && effectiveness(gd, boost, slot.enh, level) <= 0) continue;
+      const current = bySet.get(ref.boostSet.id) ?? { boostSet: ref.boostSet, letters: new Set<number>(), boosts: [] };
       current.letters.add(ref.letter);
       current.boosts.push(boost);
-      bySet.set(ref.set.id, current);
+      bySet.set(ref.boostSet.id, current);
     }
-    for (const { set, letters, boosts } of bySet.values()) {
+    for (const { boostSet, letters, boosts } of bySet.values()) {
       const boostCount = letters.size;
       const ctx = withSlotted(nobody(), { inPower: (name) => names.filter((x) => x === name.toLowerCase()).length });
-      for (const b of set.bon) {
+      for (const b of boostSet.bon) {
         if (boostCount < b.min || boostCount > b.max) continue;
-        if (b.req && !evalRequires(b.req, ctx)) continue;
+        if (b.req && !evalRequirement(b.req, ctx)) continue;
         const global = isBoostGlobal(b);
         // the piece a global's requirement names (its crafted or attuned version)
         const named = new Set((b.req ?? []).map((t) => t.toLowerCase()));
@@ -89,7 +89,7 @@ export function earnedBonuses(gd: GameData, entries: BuildEntry[], level = 49): 
           counts.set(pid, c);
           out.push({
             power,
-            set,
+            boostSet,
             entryKey: entry.key,
             slotted: boostCount,
             suppressed: c > RULE_OF_FIVE,
@@ -107,7 +107,7 @@ export function earnedBonuses(gd: GameData, entries: BuildEntry[], level = 49): 
 export type BonusState = 'earned' | 'new' | 'none';
 
 /** One line of a set's bonus list: a bonus power, the pieces it takes, and how it stands. */
-export interface SetBonusLine {
+export interface BoostSetBonusLine {
   min: number; // pieces of the set it takes
   power: number; // the bonus power's id
   state: BonusState;
@@ -124,22 +124,22 @@ export interface SetBonusLine {
  * @param gd Game data.
  * @param entries The build's entries (BuildRules.entries()).
  * @param key The power's entry key.
- * @param set The set.
+ * @param boostSet The set.
  * @param after The power's slots as the change would leave them.
  * @param level 0-based level the totals are worked out at.
  * @return The lines in the set's order (a piece's own global left out), each bonus power once per tier.
  */
-export function setBonusLines(
+export function boostSetBonusLines(
   gd: GameData,
   entries: BuildEntry[],
   key: string,
-  set: BoostSet,
+  boostSet: BoostSet,
   after: Slot[],
   level = 49,
-): SetBonusLine[] {
+): BoostSetBonusLine[] {
   /** @return The bonus powers the power earns from the set, unsuppressed, and its pieces that count. */
   const read = (list: BuildEntry[]): { got: Set<number>; boostCount: number } => {
-    const mine = earnedBonuses(gd, list, level).filter((b) => b.entryKey === key && b.set.id === set.id);
+    const mine = earnedBonuses(gd, list, level).filter((b) => b.entryKey === key && b.boostSet.id === boostSet.id);
     return {
       got: new Set(mine.filter((b) => !b.suppressed).map((b) => b.power.id)),
       boostCount: mine[0]?.slotted ?? 0,
@@ -147,8 +147,8 @@ export function setBonusLines(
   };
   const now = read(entries);
   const then = read(entries.map((e) => (e.key === key ? { ...e, slots: after } : e)));
-  const out: SetBonusLine[] = [];
-  for (const b of set.bon) {
+  const out: BoostSetBonusLine[] = [];
+  for (const b of boostSet.bon) {
     if (isBoostGlobal(b)) continue;
     for (const powerId of b.auto)
       out.push({

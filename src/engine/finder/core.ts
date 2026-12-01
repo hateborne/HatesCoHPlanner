@@ -15,7 +15,7 @@ import type { Archetype, BoostSet, Power } from '../../data/types.ts';
 import type { Build, Slot } from '../build.ts';
 import { powerStrength } from '../enhance.ts';
 import type { BuildEntry, BuildRules } from '../rules.ts';
-import { earnedBonuses, RULE_OF_FIVE } from '../setbonus.ts';
+import { earnedBonuses, RULE_OF_FIVE } from '../boostsetbonus.ts';
 import {
   computeTotals,
   lineCap,
@@ -25,7 +25,7 @@ import {
   type Totals,
   type TotalsState,
 } from '../totals.ts';
-import { addLines, BonusVecs, type Vec } from './bonusVec.ts';
+import { addLines, BonusVecs, type Vec } from './bonusvector.ts';
 
 // Defense past this buys nothing against an enemy of the character's level: its base chance to hit
 // is 50%, and the final chance never goes under 5% (CalcToHit, character_combat.c)
@@ -35,7 +35,7 @@ export const DEFENSE_SOFT_CAP = 0.45;
 export interface BonusRef {
   power: Power; // the bonus power
   global: boolean; // a unique piece's own global, not a set bonus
-  set: BoostSet; // the set whose pieces earn it
+  boostSet: BoostSet; // the set whose pieces earn it
 }
 
 /** One power read with one slotting. */
@@ -97,7 +97,8 @@ export class FinderBase {
     this.totals = computeTotals(gd, rules, build, this.level, 'travel');
     this.totalsState = totalsState(gd, rules, build, this.level, 'travel');
     this.vecs = new BonusVecs(gd, this.at, this.level, this.totalsState.ctx);
-    for (const bn of this.totals.bonuses) this.copies.set(bn.power.id, (this.copies.get(bn.power.id) ?? 0) + 1);
+    for (const earnedBonus of this.totals.bonuses)
+      this.copies.set(earnedBonus.power.id, (this.copies.get(earnedBonus.power.id) ?? 0) + 1);
     this.enduranceDiscount = gd.attribByName.get('EnduranceDiscount') ?? 368;
     for (const entry of this.totalsState.entries) {
       if (!this.totalsState.isOn(entry)) continue;
@@ -144,11 +145,15 @@ export class FinderBase {
       strength = powerStrength(this.gd, this.at, entry.power, usable, this.level).post;
     }
     const bonuses: EntryState['bonuses'] = new Map();
-    for (const bn of earnedBonuses(this.gd, [{ ...entry, slots }], this.level)) {
-      const key = `${bn.power.id}${bn.global ? 'g' : 's'}`;
+    for (const earnedBonus of earnedBonuses(this.gd, [{ ...entry, slots }], this.level)) {
+      const key = `${earnedBonus.power.id}${earnedBonus.global ? 'g' : 's'}`;
       const current = bonuses.get(key);
       if (current) current.copies++;
-      else bonuses.set(key, { ref: { power: bn.power, global: bn.global, set: bn.set }, copies: 1 });
+      else
+        bonuses.set(key, {
+          ref: { power: earnedBonus.power, global: earnedBonus.global, boostSet: earnedBonus.boostSet },
+          copies: 1,
+        });
     }
     return { slots, strength, lines, bonuses, discount: strength.get(this.enduranceDiscount) ?? 0 };
   }

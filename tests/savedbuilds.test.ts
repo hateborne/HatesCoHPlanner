@@ -18,7 +18,7 @@ const makeBuild = (name: string) =>
     primary: sid(gd, 'Blaster_Ranged.Fire_Blast'),
     secondary: sid(gd, 'Blaster_Support.Fire_Manipulation'),
     pickCount: gd.core.schedule.power.length,
-    server: gd.server,
+    server: gd.serverId,
   });
 
 describe('saved builds', () => {

@@ -65,12 +65,12 @@ interface Recorded {
  * @param key "<server>/<game version>".
  * @return The server's id, the version's data and its Mids map, when the version has one.
  */
-function dataOf(key: string): { server: string; gd: GameData; map: MidsMap | undefined } {
-  const [server, version] = key.split('/') as [string, string];
-  const mapPath = join(dataDirectory(server), version, 'mids-map.json');
+function dataOf(key: string): { serverId: string; gd: GameData; map: MidsMap | undefined } {
+  const [serverId, versionId] = key.split('/') as [string, string];
+  const mapPath = join(dataDirectory(serverId), versionId, 'mids-map.json');
   return {
-    server,
-    gd: loadData(version, server),
+    serverId,
+    gd: loadData(versionId, serverId),
     map: existsSync(mapPath) ? (JSON.parse(readFileSync(mapPath, 'utf-8')) as MidsMap) : undefined,
   };
 }
@@ -79,12 +79,12 @@ function dataOf(key: string): { server: string; gd: GameData; map: MidsMap | und
  * Open a share code as the planner opens a link on a server.
  *
  * @param gd The game version's data.
- * @param server The server's id.
- * @param link The share code.
+ * @param serverId The server's id.
+ * @param shareCode The share code.
  * @return The build, or null when the planner refuses it.
  */
-async function openLink(gd: GameData, server: string, link: string): Promise<Build | null> {
-  return checkBuild(gd, withServer(await decodeShare(link), server)).build;
+async function openLink(gd: GameData, serverId: string, shareCode: string): Promise<Build | null> {
+  return checkBuild(gd, withServer(await decodeShare(shareCode), serverId)).build;
 }
 
 /**
@@ -147,13 +147,13 @@ describe.runIf(WRITE)('recorded corpus, added to', () => {
               failed.push(
                 `${tag} ${key} ${name}: the release repaired it on the way in (${recorded.fixes.join('; ')})`,
               );
-            const { link, build, reopened, mxdz, mbd } = recorded;
+            const { link: shareCode, build, reopened, mxdz, mbd } = recorded;
             // a link is measured by what its own release opened it as: it cannot hold everything a build can
             addVariant(
               ((links[key] ??= {})[name] ??= []),
               tag,
-              { link, opens: buildDigest(reopened) },
-              (onRecord) => onRecord.link === link && onRecord.opens === buildDigest(reopened),
+              { link: shareCode, opens: buildDigest(reopened) },
+              (onRecord) => onRecord.link === shareCode && onRecord.opens === buildDigest(reopened),
             );
             if (!recordedInFull(name)) continue;
             addVariant(
@@ -203,11 +203,11 @@ describe.skipIf(WRITE)('recorded corpus', () => {
     it(
       'opens every link a release wrote as the build that release held',
       async () => {
-        const { server, gd } = dataOf(key);
+        const { serverId, gd } = dataOf(key);
         const changed: string[] = [];
         for (const [name, variants] of Object.entries(links[key]!)) {
           for (const variant of variants) {
-            const build = await openLink(gd, server, variant.link);
+            const build = await openLink(gd, serverId, variant.link);
             if (!build || buildDigest(build) !== variant.opens) changed.push(`${name} (${variant.tags.join(', ')})`);
           }
         }
@@ -219,11 +219,11 @@ describe.skipIf(WRITE)('recorded corpus', () => {
     it(
       'still writes the link the newest release wrote',
       async () => {
-        const { server, gd } = dataOf(key);
+        const { serverId, gd } = dataOf(key);
         const changed: string[] = [];
         for (const [name, variants] of Object.entries(links[key]!)) {
           const newest = variants[variants.length - 1]!;
-          const build = await openLink(gd, server, newest.link);
+          const build = await openLink(gd, serverId, newest.link);
           if (!build || (await encodeShare(build)) !== newest.link) changed.push(name);
         }
         expect(
@@ -248,8 +248,8 @@ describe.skipIf(WRITE)('recorded corpus', () => {
             // a build holds more than a link can (a relative level below the lowest a link keeps), so the
             // writer is tried on the build as held, against the link its newest release wrote for it
             const newest = variant.tags[variant.tags.length - 1]!;
-            const link = links[key]?.[name]?.find((candidate) => candidate.tags.includes(newest))?.link;
-            if (build && link !== (await encodeShare(build))) rewritten.push(`${name} (${newest})`);
+            const shareCode = links[key]?.[name]?.find((candidate) => candidate.tags.includes(newest))?.link;
+            if (build && shareCode !== (await encodeShare(build))) rewritten.push(`${name} (${newest})`);
           }
         }
         expect(changed, 'these stored builds no longer open as they were').toEqual([]);

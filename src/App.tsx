@@ -9,7 +9,7 @@ import { StopButtons } from './ui/components/StopButtons.tsx';
 import { ConfirmDialog } from './ui/components/ConfirmDialog.tsx';
 import { ServerDialog } from './ui/components/Servers.tsx';
 import { MenuFrame } from './ui/components/Chrome.tsx';
-import { phoneGeom } from './ui/components/Phone.tsx';
+import { phoneGeometry } from './ui/components/Phone.tsx';
 import { bottomLogoBox, Settings } from './ui/components/Settings.tsx';
 import { Stage, useStage } from './ui/components/Stage.tsx';
 import { AddEnhancementSlot } from './ui/screens/AddEnhancementSlot.tsx';
@@ -23,8 +23,8 @@ import { setMusicSkin } from './ui/sound.ts';
 import { TitleText } from './ui/components/GameText.tsx';
 import { versionLabel } from './version.ts';
 
-// the set finder's pane, once downloaded (see FinderPane)
-let finderPane: ComponentType<{ skin: Skin }> | null = null;
+// the set finder's pane, once downloaded (see FinderPanel)
+let finderPanel: ComponentType<{ skin: Skin }> | null = null;
 
 /**
  * The set finder's pane. Its screen and engine are downloaded when the pane is first opened, not
@@ -32,15 +32,15 @@ let finderPane: ComponentType<{ skin: Skin }> | null = null;
  * again. A page opened before the site was updated asks for a file the update replaced: the notice
  * says so, as the Mids code reader's does (io/mids.ts), since only a reload fixes that.
  */
-function FinderPane({ skin }: { skin: Skin }) {
-  const [Pane, setPane] = useState<ComponentType<{ skin: Skin }> | null>(() => finderPane);
+function FinderPanel({ skin }: { skin: Skin }) {
+  const [Panel, setPanel] = useState<ComponentType<{ skin: Skin }> | null>(() => finderPanel);
   useEffect(() => {
-    if (Pane) return;
+    if (Panel) return;
     let live = true;
     import('./ui/screens/SetFinder.tsx')
       .then((m) => {
-        finderPane = m.default;
-        if (live) setPane(() => m.default);
+        finderPanel = m.default;
+        if (live) setPanel(() => m.default);
       })
       .catch((e: unknown) => {
         console.warn('set finder: the pane did not load', e);
@@ -54,25 +54,25 @@ function FinderPane({ skin }: { skin: Skin }) {
     return () => {
       live = false;
     };
-  }, [Pane]);
-  return Pane ? <Pane skin={skin} /> : null;
+  }, [Panel]);
+  return Panel ? <Panel skin={skin} /> : null;
 }
 
 /**
  * A refused change ("Remove enhancements first"). Desktop: small red text at the bottom center
  * that fades after ~2s, kept clear of each screen's own bottom elements (Slots Available, the help
- * box). Phones: a toast that drops in under the title bar (PhoneToast).
+ * box). Phones: a notice that drops in under the title bar (PhoneNotice).
  */
 function Notice({ skin }: { skin: Skin }) {
-  const { notice, view, level, dismissNotice } = useStore(
-    useShallow((s) => ({ notice: s.notice, view: s.view, level: s.level, dismissNotice: s.dismissNotice })),
+  const { notice, screenId, level, dismissNotice } = useStore(
+    useShallow((s) => ({ notice: s.notice, screenId: s.screenId, level: s.level, dismissNotice: s.dismissNotice })),
   );
   const stage = useStage();
   if (!notice) return null;
-  if (stage.phone) return <PhoneToast key={notice.id} skin={skin} text={notice.text} onClose={dismissNotice} />;
+  if (stage.phone) return <PhoneNotice key={notice.id} skin={skin} text={notice.text} onClose={dismissNotice} />;
   // the slot screens' line sits above Slots Available; the others share the bottom bar's row with
   // the server logo
-  const slots = view === 'level' && level?.sub === 'slots';
+  const slots = screenId === 'level' && level?.sub === 'slots';
   return (
     <DesktopNotice
       key={notice.id}
@@ -137,16 +137,16 @@ function DesktopNotice({ text, y, clearOf }: { text: string; y: number; clearOf?
   );
 }
 
-// the toast's widest (stage px), and its text size: about 16 px on the phone's screen
-const TOAST_MAX_W = 460;
-const TOAST_PX = 20;
+// the notice's widest (stage px), and its text size: about 16 px on the phone's screen
+const PHONE_NOTICE_MAX_W = 460;
+const PHONE_NOTICE_PX = 20;
 
 /**
- * Phones: a refused change as a toast at the top center, framed like the power hover box with the
+ * Phones: a refused change as a notice at the top center, framed like the power hover box with the
  * red refusal text. It slides down over the tabs (and any pop-up), stays ~3s and fades; a tap
  * dismisses it early.
  */
-function PhoneToast({ skin, text, onClose }: { skin: Skin; text: string; onClose: () => void }) {
+function PhoneNotice({ skin, text, onClose }: { skin: Skin; text: string; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
   // the frame is drawn from sprites at a fixed size: measure the text first
@@ -155,17 +155,17 @@ function PhoneToast({ skin, text, onClose }: { skin: Skin; text: string; onClose
     if (element) setBox({ w: element.offsetWidth, h: element.offsetHeight });
   }, [text]);
   const stage = useStage();
-  const px = TOAST_PX;
-  const maxW = Math.min(TOAST_MAX_W, stage.w - 30);
+  const px = PHONE_NOTICE_PX;
+  const maxW = Math.min(PHONE_NOTICE_MAX_W, stage.w - 30);
   const w = box?.w ?? maxW;
   return (
     <div
-      className="abs phone-toast"
+      className="abs phone-notice"
       role="status"
       onClick={onClose}
       style={{
         left: (stage.w - w) / 2,
-        top: phoneGeom(stage).line + 8,
+        top: phoneGeometry(stage).line + 8,
         width: w,
         height: box?.h ?? 0,
         zIndex: 110,
@@ -225,7 +225,7 @@ function TryAgain({ px, onClick }: { px: number; onClick: () => void }) {
  */
 function LoadingScreen() {
   const stage = useStage();
-  const waiting = useStore((s) => !s.serverAsk && !s.confirm);
+  const waiting = useStore((s) => !s.serverAsk && !s.confirmDialog);
   const retryLoad = useStore((s) => s.retryLoad);
   const [tries, setTries] = useState(0);
   const [slow, setSlow] = useState(false);
@@ -283,7 +283,7 @@ function ErrorScreen({ text }: { text: string }) {
         <TryAgain
           px={stage.phone ? 20 : 24}
           onClick={() => {
-            useStore.setState({ view: 'loading' });
+            useStore.setState({ screenId: 'loading' });
             void useStore.getState().load();
           }}
         />
@@ -294,9 +294,9 @@ function ErrorScreen({ text }: { text: string }) {
 
 /** Top-level router: loading, setup, the level-up screens and the build overview. */
 export function App() {
-  const { view, error, build, level, load, menuOpen, setMenu, setupAlignment } = useStore(
+  const { screenId, error, build, level, load, menuOpen, setMenu, setupAlignment } = useStore(
     useShallow((s) => ({
-      view: s.view,
+      screenId: s.screenId,
       error: s.error,
       build: s.build,
       level: s.level,
@@ -306,47 +306,48 @@ export function App() {
       setupAlignment: s.setupAlignment,
     })),
   );
-  const finderOpen = useFinderOpen((s) => s.open);
+  const finderOpen = useFinderOpen((s) => s.panelOpen);
   useEffect(() => {
     void load();
   }, [load]);
   // the set finder's pane belongs to the overview: leaving it closes the pane, so it can't come back on return
   useEffect(() => {
-    if (view !== 'overview') closeSetFinder();
-  }, [view]);
+    if (screenId !== 'overview') closeSetFinder();
+  }, [screenId]);
   const skin = SKINS[build ? skinOf(build.alignment) : 'hero'];
   // the setup screen picks its own track from the alignment being chosen
   useEffect(() => {
-    if (view !== 'setup') setMusicSkin(view === 'loading' || view === 'error' ? null : skin.name);
-  }, [view, skin.name]);
+    if (screenId !== 'setup') setMusicSkin(screenId === 'loading' || screenId === 'error' ? null : skin.name);
+  }, [screenId, skin.name]);
 
-  const stageSkin = view === 'setup' ? SKINS[skinOf(setupAlignment)] : skin;
-  let screen = null;
-  if (view === 'loading') {
-    screen = <LoadingScreen />;
-  } else if (view === 'error') {
-    screen = <ErrorScreen text={error ?? ''} />;
-  } else if (view === 'setup') {
-    screen = <Setup />;
-  } else if (view === 'level' && level) {
-    if (level.sub === 'slots') screen = <AddEnhancementSlot skin={skin} />;
-    else if (level.sub === 'pool' || level.sub === 'epic') screen = <ChoosePoolSet skin={skin} kind={level.sub} />;
-    else screen = <ChooseNewPower skin={skin} />;
-    screen = (
+  const stageSkin = screenId === 'setup' ? SKINS[skinOf(setupAlignment)] : skin;
+  let screenElement = null;
+  if (screenId === 'loading') {
+    screenElement = <LoadingScreen />;
+  } else if (screenId === 'error') {
+    screenElement = <ErrorScreen text={error ?? ''} />;
+  } else if (screenId === 'setup') {
+    screenElement = <Setup />;
+  } else if (screenId === 'level' && level) {
+    if (level.sub === 'slots') screenElement = <AddEnhancementSlot skin={skin} />;
+    else if (level.sub === 'pool' || level.sub === 'epic')
+      screenElement = <ChoosePoolSet skin={skin} kind={level.sub} />;
+    else screenElement = <ChooseNewPower skin={skin} />;
+    screenElement = (
       <>
-        {screen}
+        {screenElement}
         <StopButtons skin={skin} />
         <SideTotals skin={skin} />
       </>
     );
-  } else if (view === 'overview') {
-    screen = <Overview skin={skin} />;
+  } else if (screenId === 'overview') {
+    screenElement = <Overview skin={skin} />;
   }
   return (
     <Stage skin={stageSkin}>
-      {screen}
+      {screenElement}
       {menuOpen ? <BuildMenu skin={stageSkin} onClose={() => setMenu(false)} /> : null}
-      {finderOpen && view === 'overview' ? <FinderPane skin={skin} /> : null}
+      {finderOpen && screenId === 'overview' ? <FinderPanel skin={skin} /> : null}
       <Notice skin={stageSkin} />
       <ConfirmDialog />
       <ServerDialog />
@@ -362,7 +363,7 @@ export function App() {
  */
 function Footer() {
   const { phone } = useStage();
-  const server = useStore((s) => serverById(s.server) ?? defaultServer());
+  const server = useStore((s) => serverById(s.serverId) ?? defaultServer());
   return (
     <div
       className="abs notice"

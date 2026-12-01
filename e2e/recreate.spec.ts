@@ -36,7 +36,7 @@ const BUILDS = [
 ];
 
 test.describe('forum builds, recreated with a respec', () => {
-  for (const { file, title, enhancements, version } of BUILDS) {
+  for (const { file, title, enhancements, version: versionId } of BUILDS) {
     test(title, async ({ page }, info) => {
       const me = new Player(page, info.project.name === 'phone');
       await page.goto('./Homecoming/'); // the site root asks for a server once there is more than one
@@ -45,7 +45,7 @@ test.describe('forum builds, recreated with a respec', () => {
       const target = await me.importBuild(
         readFileSync(join(process.cwd(), 'tests', 'fixtures', 'builds', file), 'utf-8'),
       );
-      expect(target.dataVersion).toBe(version ?? gd.core.manifest.dataVersion);
+      expect(target.dataVersion).toBe(versionId ?? gd.core.manifest.dataVersion);
       const vgd = loadData(target.dataVersion); // the build is checked on its own patch's data
       const rules = new BuildRules(vgd, target);
       expect(target.picks.filter(Boolean)).toHaveLength(24);

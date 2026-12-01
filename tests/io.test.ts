@@ -74,9 +74,9 @@ describe('alignment', () => {
 describe('share URL', () => {
   it('round-trips a build', async () => {
     const build = sample();
-    const code = await encodeShare(build);
-    expect(code.length).toBeLessThan(300);
-    expect(await decodeShare(code)).toEqual(build);
+    const shareCode = await encodeShare(build);
+    expect(shareCode.length).toBeLessThan(300);
+    expect(await decodeShare(shareCode)).toEqual(build);
   });
 
   it('keeps a relative level lower than -8 at -8 instead of wrapping it, and opens links made before as they were', async () => {
@@ -178,7 +178,7 @@ describe('Mids interop', () => {
    * A legacy chunk of a Fire Blast / Fire Manipulation Blaster whose pick 0 has a Mids index the
    * map lacks, and `head` above it.
    */
-  async function unknownPickChunk(head: string) {
+  async function unknownPickChunk(header: string) {
     const sets = ['Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation'];
     const w = new ByteWriter();
     w.bytes(new Uint8Array([77, 120, 68, 12]));
@@ -206,7 +206,11 @@ describe('Mids interop', () => {
     }
     const raw = w.done();
     const hex = Buffer.from(deflateSync(raw)).toString('hex').toUpperCase();
-    return importMidsText(gd, map, `${head}|MxDz;${raw.length};${hex.length / 2};${hex.length};HEX;|\n${hex}\n|----|`);
+    return importMidsText(
+      gd,
+      map,
+      `${header}|MxDz;${raw.length};${hex.length / 2};${hex.length};HEX;|\n${hex}\n|----|`,
+    );
   }
 
   it("names a power the chunk's index can't identify from the Hero Plan text above it", async () => {
@@ -230,13 +234,13 @@ describe('Mids interop', () => {
     expect(bare.build.picks[0]).toBeNull();
     // a name that matches nothing, a name at another level, or a power from a set the chunk lacks, leaves it lost
     // (two powers it could be, since both are plan lines at that level: left lost, not guessed)
-    for (const head of [
+    for (const header of [
       'Level 1: Nothing Like It -- x\n',
       'Level 2: Flares -- x\n',
       'Level 1: Ice Bolt -- x\n',
       'Level 1: Flares -- x\nLevel 1: Ring of Fire -- x\n',
     ]) {
-      expect((await unknownPickChunk(head)).warnings, head).toHaveLength(1);
+      expect((await unknownPickChunk(header)).warnings, header).toHaveLength(1);
     }
   });
 
@@ -290,13 +294,13 @@ describe('Mids interop', () => {
    * ThisVersion 3.20): a power's ProcInclude from 3.10, a power's InherentSlotsUsed and a slot's
    * IsInherent only from 3.20.
    *
-   * @param version The save version the code says it is.
+   * @param formatVersion The save version the code says it is.
    * @param qualified Powers and enhancements by name instead of by Mids index.
    * @return The code as posted.
    */
-  function legacyCode(version: number, qualified: boolean): string {
-    const proc = version >= 3.1 - 1e-4;
-    const inherent = version >= 3.2 - 1e-4;
+  function legacyCode(formatVersion: number, qualified: boolean): string {
+    const proc = formatVersion >= 3.1 - 1e-4;
+    const inherent = formatVersion >= 3.2 - 1e-4;
     const siOf = (name: string) => map.powers.find(([, id]) => id === pid(gd, name))![0];
     const enhSi = (uid: string) => map.enh.find((e) => e.uid === uid)!.si;
     const sets = ['Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation'];
@@ -310,7 +314,7 @@ describe('Mids interop', () => {
       };
     const w = new ByteWriter();
     w.bytes(new Uint8Array([77, 120, 68, 12]));
-    w.f32(version);
+    w.f32(formatVersion);
     w.bool(qualified);
     w.bool(true); // sub-power fields
     for (const s of ['Class_Blaster', 'Magic']) w.netString(s);
@@ -367,11 +371,11 @@ describe('Mids interop', () => {
       ioLevel: 49,
     });
     // every version, by index and by name, is the same build
-    for (const version of [1.01, 3.1, 3.2]) {
+    for (const formatVersion of [1.01, 3.1, 3.2]) {
       for (const qualified of [false, true]) {
-        const result = await importMidsText(gd, map, legacyCode(version, qualified));
-        expect(result.warnings, `version ${version}, qualified ${qualified}`).toEqual([]);
-        expect(result.build, `version ${version}, qualified ${qualified}`).toEqual(want);
+        const result = await importMidsText(gd, map, legacyCode(formatVersion, qualified));
+        expect(result.warnings, `version ${formatVersion}, qualified ${qualified}`).toEqual([]);
+        expect(result.build, `version ${formatVersion}, qualified ${qualified}`).toEqual(want);
       }
     }
   });
@@ -382,8 +386,8 @@ describe('Mids interop', () => {
   it.skipIf(!local || !existsSync(local))('imports a real Mids build (HCP_MIDS_SAMPLE)', () => {
     const mbd = JSON.parse(readFileSync(local, 'utf-8').replace(/^\uFEFF/, '')) as Mbd;
     const { build, warnings } = importMbd(gd, map, mbd);
-    const picked = build.picks.filter(Boolean).length;
-    expect(picked).toBeGreaterThanOrEqual(22);
+    const pickCount = build.picks.filter(Boolean).length;
+    expect(pickCount).toBeGreaterThanOrEqual(22);
     expect(warnings.length).toBeLessThan(6);
     const totals = computeTotals(gd, new BuildRules(gd, build), build);
     expect(totals.lines.get('res.02')?.capped ?? 0).toBeGreaterThan(0.5); // Fiery Aura fire resistance

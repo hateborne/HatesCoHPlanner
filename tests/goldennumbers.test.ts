@@ -35,7 +35,7 @@ import {
   infoDigests,
   makeSweepBuild,
   sweepBuilds,
-  unslottedBoostsets,
+  unslottedBoostSets,
   type InfoDigests,
 } from './helpers/goldenbuilds.ts';
 import { RECORDED_LINKS } from './helpers/links.ts';
@@ -65,7 +65,7 @@ const HOW_TO =
 /** One game version with golden numbers: its server, its id and its folder of records. */
 interface Target {
   server: GameServer; // the server the version belongs to
-  version: string; // the game version id
+  versionId: string; // the game version id
   directory: string; // tests/fixtures/golden/<server>/<version>
 }
 
@@ -109,8 +109,8 @@ function targets(): Target[] {
           (name) => name !== index.default && index.versions.some((version) => version.id === name),
         )
       : [];
-    for (const version of [index.default, ...others.sort()])
-      out.push({ server, version, directory: join(serverDirectory, version) });
+    for (const versionId of [index.default, ...others.sort()])
+      out.push({ server, versionId, directory: join(serverDirectory, versionId) });
   }
   return out;
 }
@@ -155,7 +155,7 @@ function fullName(name: string): string {
 
 /** @return Whether a version is its server's default, the one the forum builds and the links on record belong to. */
 function isDefault(target: Target): boolean {
-  return target.version === loadVersionIndex(target.server.id).default;
+  return target.versionId === loadVersionIndex(target.server.id).default;
 }
 
 /**
@@ -166,8 +166,8 @@ function isDefault(target: Target): boolean {
  * @return Its data.
  */
 function dataOf(target: Target): GameData {
-  const gd = loadData(target.version, target.server.id);
-  const hasHenchmen = existsSync(join(dataDirectory(target.server.id), HENCHMEN_FOLDER, `${target.version}.json`));
+  const gd = loadData(target.versionId, target.server.id);
+  const hasHenchmen = existsSync(join(dataDirectory(target.server.id), HENCHMEN_FOLDER, `${target.versionId}.json`));
   return hasHenchmen ? withHenchmen(gd, target.server.id) : gd;
 }
 
@@ -177,15 +177,15 @@ function dataOf(target: Target): GameData {
  * @param gd The version's data.
  * @param target The version.
  * @param name The build's name on record, for the error.
- * @param code Its share code.
+ * @param shareCode Its share code.
  * @return The build.
  * @throws When the code does not open, opens only with repairs, or was made on another game version.
  */
-async function openBuild(gd: GameData, target: Target, name: string, code: string): Promise<Build> {
-  const decoded = await decodeShare(code);
+async function openBuild(gd: GameData, target: Target, name: string, shareCode: string): Promise<Build> {
+  const decoded = await decodeShare(shareCode);
   // a build recorded in one version's folder is read with that version's ids, never another's
-  if (decoded.dataVersion !== target.version)
-    throw new Error(`${name}: recorded on ${decoded.dataVersion}, in the folder of ${target.version}`);
+  if (decoded.dataVersion !== target.versionId)
+    throw new Error(`${name}: recorded on ${decoded.dataVersion}, in the folder of ${target.versionId}`);
   const { build, fixes } = checkBuild(gd, withServer(decoded, target.server.id));
   if (!build || fixes.length > 0)
     throw new Error(`${name}: the recorded build does not open as it was (${fixes.join('; ') || 'refused'})`);
@@ -205,7 +205,12 @@ const dumped = new Set<string>();
 function dump(target: Target, name: string, lines: readonly string[]): void {
   if (!DUMP_DIRECTORY) return;
   const cut = name.lastIndexOf('/');
-  const path = join(DUMP_DIRECTORY, target.server.id, target.version, `${name.slice(0, cut).replace(/\//g, '-')}.txt`);
+  const path = join(
+    DUMP_DIRECTORY,
+    target.server.id,
+    target.versionId,
+    `${name.slice(0, cut).replace(/\//g, '-')}.txt`,
+  );
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, `${lines.map((line) => `${name.slice(cut + 1)} | ${line}`).join('\n')}\n`, {
     flag: dumped.has(path) ? 'a' : 'w',
@@ -229,9 +234,9 @@ async function eachRecord(
   take: (name: string, build: Build, lines: string[]) => void,
 ): Promise<void> {
   const gd = dataOf(target);
-  for (const [name, code] of Object.entries(builds)) {
+  for (const [name, shareCode] of Object.entries(builds)) {
     if (!keep(name)) continue;
-    const build = await openBuild(gd, target, name, code);
+    const build = await openBuild(gd, target, name, shareCode);
     const lines = flatten(buildRecord(gd, build, /*withIssues=*/ keptInFull(name)));
     dump(target, `build/${name.replace(/\//g, '-')}/all`, lines);
     take(name, build, lines);
@@ -266,8 +271,8 @@ function forumBuilds(target: Target): Map<string, string> {
 async function linkBuilds(target: Target): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   for (const recorded of Object.values(RECORDED_LINKS)) {
-    if ((await decodeShare(recorded.link)).dataVersion === target.version)
-      out.set(`link/${recorded.file}`, recorded.link);
+    if ((await decodeShare(recorded.shareCode)).dataVersion === target.versionId)
+      out.set(`link/${recorded.file}`, recorded.shareCode);
   }
   return out;
 }
@@ -287,31 +292,32 @@ async function withMissingBuilds(target: Target, recorded: Record<string, string
   const builds = { ...recorded };
   // record a build that was just made, once its link is seen to hold it
   const add = async (name: string, made: Build) => {
-    const code = await encodeShare(made);
+    const shareCode = await encodeShare(made);
     // what opens from the link must give the numbers the made build gives (a link writes some
     // things another way, an unset switch for one, so the builds themselves are not compared)
     const direct = checkBuild(gd, withServer(made, target.server.id)).build;
     if (!direct) throw new Error(`${name}: the build that was made is refused`);
-    const opened = await openBuild(gd, target, name, code);
+    const opened = await openBuild(gd, target, name, shareCode);
     const changes = lineChanges(
       flatten(buildRecord(gd, direct, /*withIssues=*/ true)),
       flatten(buildRecord(gd, opened, /*withIssues=*/ true)),
     );
     expect(changes, `${name}: its link does not hold the build that was made`).toEqual([]);
-    builds[name] = code;
+    builds[name] = shareCode;
   };
   const forum = forumBuilds(target);
   if (forum.size > 0) {
-    const mapPath = join(dataDirectory(target.server.id), target.version, 'mids-map.json');
-    if (!existsSync(mapPath)) throw new Error(`${target.version} has no mids-map.json to import the forum builds with`);
+    const mapPath = join(dataDirectory(target.server.id), target.versionId, 'mids-map.json');
+    if (!existsSync(mapPath))
+      throw new Error(`${target.versionId} has no mids-map.json to import the forum builds with`);
     const map = JSON.parse(readFileSync(mapPath, 'utf-8')) as MidsMap;
     for (const [name, file] of forum)
       if (!(name in builds)) await add(name, (await importFixture(gd, map, file)).build);
   }
-  for (const [name, code] of await linkBuilds(target)) {
+  for (const [name, shareCode] of await linkBuilds(target)) {
     if (name in builds) continue;
-    await openBuild(gd, target, name, code);
-    builds[name] = code;
+    await openBuild(gd, target, name, shareCode);
+    builds[name] = shareCode;
   }
   for (const sweep of sweepBuilds(gd)) if (!(sweep.name in builds)) await add(sweep.name, makeSweepBuild(gd, sweep));
   return builds;
@@ -340,7 +346,7 @@ async function workOut(target: Target, builds: Record<string, string>): Promise<
     },
   );
   const info = infoDigests(gd, (name, lines) => dump(target, name, lines));
-  return { builds, full, digests, info, unslotted: unslottedBoostsets(gd, opened) };
+  return { builds, full, digests, info, unslotted: unslottedBoostSets(gd, opened) };
 }
 
 /**
@@ -368,7 +374,7 @@ function infoChanges(recorded: InfoDigests, now: InfoDigests): string[] {
 
 describe.runIf(WRITE)('golden numbers, written again', () => {
   it.each(targets())(
-    '$server.label $version',
+    '$server.label $versionId',
     async (target) => {
       // everything is worked out first: a run that fails part way leaves the folder as it was
       const written = await workOut(
@@ -408,7 +414,7 @@ describe.skipIf(WRITE)('golden numbers', () => {
     expect(strays, 'these folders are no server or no listed game version, so nothing checks them').toEqual([]);
   });
 
-  describe.each(targets())('$server.label $version', (target) => {
+  describe.each(targets())('$server.label $versionId', (target) => {
     // the version's builds as they are on record, by name
     const recorded = () => readJson<Record<string, string>>(join(target.directory, 'builds.json')) ?? {};
 
@@ -491,8 +497,9 @@ describe.skipIf(WRITE)('golden numbers', () => {
       async () => {
         const gd = dataOf(target);
         const opened: Build[] = [];
-        for (const [name, code] of Object.entries(recorded())) opened.push(await openBuild(gd, target, name, code));
-        expect(unslottedBoostsets(gd, opened), HOW_TO).toEqual(
+        for (const [name, shareCode] of Object.entries(recorded()))
+          opened.push(await openBuild(gd, target, name, shareCode));
+        expect(unslottedBoostSets(gd, opened), HOW_TO).toEqual(
           readJson<string[]>(join(target.directory, 'unslotted.json')) ?? [],
         );
       },

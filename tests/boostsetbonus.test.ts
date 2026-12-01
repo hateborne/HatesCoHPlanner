@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { newBuild, type Build, type SlottedEnh } from '../src/engine/build.ts';
 import { BuildRules, type BuildEntry } from '../src/engine/rules.ts';
-import { earnedBonuses, isBoostGlobal } from '../src/engine/setbonus.ts';
+import { earnedBonuses, isBoostGlobal } from '../src/engine/boostsetbonus.ts';
 import { computeTotals } from '../src/engine/totals.ts';
 import { loadData, loadVersionIndex, pid, sid } from './helpers/data.ts';
 
@@ -41,14 +41,14 @@ function put(build: Build, i: number, power: string, letters: string): void {
 }
 
 const lotgGroup = (build: Build) =>
-  computeTotals(gd, new BuildRules(gd, build), build).setGroups.find((g) => g.set.n === 'Luck_of_the_Gambler');
+  computeTotals(gd, new BuildRules(gd, build), build).setGroups.find((g) => g.boostSet.n === 'Luck_of_the_Gambler');
 
 describe('one piece of a set earns no set bonus', () => {
   it("stores only unique pieces' globals as one-piece entries, each gated on its piece", () => {
-    for (const set of gd.boostSets) {
-      for (const bn of set.bon.filter(isBoostGlobal)) {
-        expect(bn.min, set.n).toBe(1);
-        expect(bn.req, set.n).toContain('PowerBoostsSlotted>');
+    for (const boostSet of gd.boostSets) {
+      for (const boostSetBonus of boostSet.bon.filter(isBoostGlobal)) {
+        expect(boostSetBonus.min, boostSet.n).toBe(1);
+        expect(boostSetBonus.req, boostSet.n).toContain('PowerBoostsSlotted>');
       }
     }
   });
@@ -56,8 +56,8 @@ describe('one piece of a set earns no set bonus', () => {
   it('a lone ordinary piece earns nothing and is not listed', () => {
     const build = blaster();
     put(build, 3, 'Pool.Leaping.Combat_Jumping', 'A');
-    const bon = earnedBonuses(gd, new BuildRules(gd, build).entries());
-    expect(bon.filter((x) => x.set.n === 'Luck_of_the_Gambler')).toEqual([]);
+    const bonuses = earnedBonuses(gd, new BuildRules(gd, build).entries());
+    expect(bonuses.filter((x) => x.boostSet.n === 'Luck_of_the_Gambler')).toEqual([]);
     expect(lotgGroup(build)).toBeUndefined();
   });
 
@@ -66,20 +66,20 @@ describe('one piece of a set earns no set bonus', () => {
     put(build, 3, 'Pool.Leaping.Combat_Jumping', 'F');
     put(build, 4, 'Pool.Fighting.Weave', 'F');
     const rules = new BuildRules(gd, build);
-    const bon = earnedBonuses(gd, rules.entries()).filter((x) => x.set.n === 'Luck_of_the_Gambler');
-    expect(bon.map((x) => [x.power.n, x.slotted, x.global])).toEqual([
+    const bonuses = earnedBonuses(gd, rules.entries()).filter((x) => x.boostSet.n === 'Luck_of_the_Gambler');
+    expect(bonuses.map((x) => [x.power.n, x.slotted, x.global])).toEqual([
       [GLOBAL, 1, true],
       [GLOBAL, 1, true],
     ]);
     const totals = computeTotals(gd, rules, build);
     // no set bonus at all: the set is not listed
-    expect(totals.setGroups.find((g) => g.set.n === 'Luck_of_the_Gambler')).toBeUndefined();
+    expect(totals.setGroups.find((g) => g.boostSet.n === 'Luck_of_the_Gambler')).toBeUndefined();
     // the piece's own effect still counts, under the piece's name: 2 x 7.5%
     const recharge = totals.lines.get('rech')!;
     expect(recharge.value).toBeCloseTo(0.15, 6);
     const boostDisplayName = 'Luck of the Gambler: Defense/Increased Global Recharge Speed';
     expect(recharge.sources.map((s) => s.name)).toEqual([boostDisplayName, boostDisplayName]);
-    expect(bon.map((x) => x.boost?.n)).toEqual([
+    expect(bonuses.map((x) => x.boost?.n)).toEqual([
       'Boosts.Crafted_Luck_of_the_Gambler_F.Crafted_Luck_of_the_Gambler_F',
       'Boosts.Crafted_Luck_of_the_Gambler_F.Crafted_Luck_of_the_Gambler_F',
     ]);
@@ -123,29 +123,29 @@ describe('one piece of a set earns no set bonus', () => {
       };
       let boostCount = 0;
       const globalSets = new Set<string>(); // sets whose global piece was seen earning its global
-      for (const set of vd.boostSets) {
-        const powerId = set.elig[0];
+      for (const boostSet of vd.boostSets) {
+        const powerId = boostSet.elig[0];
         if (powerId === undefined) continue;
-        for (const variants of set.slots) {
+        for (const variants of boostSet.slots) {
           for (const boost of variants) {
             const one: BuildEntry = { ...entryOf(powerId), slots: [{ level: VP[3]!, enh: { boost, ioLevel: 49 } }] };
-            const bon = earnedBonuses(vd, [one]).filter((x) => x.set.id === set.id);
+            const bonuses = earnedBonuses(vd, [one]).filter((x) => x.boostSet.id === boostSet.id);
             boostCount++;
             expect(
-              bon.filter((x) => !x.global).map((x) => x.power.n),
+              bonuses.filter((x) => !x.global).map((x) => x.power.n),
               `${vd.power(boost).n} alone`,
             ).toEqual([]);
-            if (bon.length === 0) continue;
+            if (bonuses.length === 0) continue;
             // a global is named after the piece that earns it
             expect(
-              bon.map((x) => x.boost?.id),
+              bonuses.map((x) => x.boost?.id),
               `${vd.power(boost).n} alone`,
-            ).toEqual(bon.map(() => boost));
-            globalSets.add(set.n);
+            ).toEqual(bonuses.map(() => boost));
+            globalSets.add(boostSet.n);
             const build = withBoost(powerId, boost);
             const totals = computeTotals(vd, new BuildRules(vd, build), build);
             expect(
-              totals.setGroups.find((g) => g.set.id === set.id),
+              totals.setGroups.find((g) => g.boostSet.id === boostSet.id),
               `${vd.power(boost).n} alone`,
             ).toBeUndefined();
           }
@@ -170,10 +170,12 @@ describe('one piece of a set earns no set bonus', () => {
     put(build, 6, 'Pool.Flight.Combat_Flight', 'C');
     const rules = new BuildRules(gd, build);
     const totals = computeTotals(gd, rules, build);
-    const g = totals.setGroups.find((x) => x.set.n === 'Luck_of_the_Gambler')!;
+    const g = totals.setGroups.find((x) => x.boostSet.n === 'Luck_of_the_Gambler')!;
     expect(g.counts).toEqual([3]);
     // the (2) and (3) bonuses of the one 3-piece power; the globals add no stat to the set
-    const twoThree = earnedBonuses(gd, rules.entries()).filter((x) => x.set.n === 'Luck_of_the_Gambler' && !x.global);
+    const twoThree = earnedBonuses(gd, rules.entries()).filter(
+      (x) => x.boostSet.n === 'Luck_of_the_Gambler' && !x.global,
+    );
     expect(twoThree.map((x) => x.power.n)).toEqual([
       'Set_Bonus.Set_Bonus.Improved_Regeneration_4',
       'Set_Bonus.Set_Bonus.Increased_Health_2',
@@ -233,11 +235,11 @@ describe('chance globals and list order', () => {
     const totals = computeTotals(gd, new BuildRules(gd, build), build);
     const sorted = (xs: string[]) =>
       [...xs].sort((x, y) => x.localeCompare(y, 'en', { sensitivity: 'base', numeric: true }));
-    expect(totals.setGroups.map((g) => g.set.dn)).toEqual(['Luck of the Gambler', 'Shield Wall']);
+    expect(totals.setGroups.map((g) => g.boostSet.dn)).toEqual(['Luck of the Gambler', 'Shield Wall']);
     for (const g of totals.setGroups)
       expect(
         g.figures.map((s) => s.label),
-        g.set.dn,
+        g.boostSet.dn,
       ).toEqual(sorted(g.figures.map((s) => s.label)));
     let multi = 0;
     for (const line of totals.lines.values()) {

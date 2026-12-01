@@ -24,8 +24,9 @@ import { slotSearch } from '../src/ui/copyenh.ts';
 import { dataDirectory, loadData, pid } from './helpers/data.ts';
 
 const gd = loadData();
-const version = gd.core.manifest.dataVersion;
-const raw = (): unknown => JSON.parse(readFileSync(join(dataDirectory(), RECIPES_FOLDER, `${version}.json`), 'utf-8'));
+const versionId = gd.core.manifest.dataVersion;
+const raw = (): unknown =>
+  JSON.parse(readFileSync(join(dataDirectory(), RECIPES_FOLDER, `${versionId}.json`), 'utf-8'));
 const recipes = checkRecipes(raw())!;
 
 const LOTG = pid(gd, 'Boosts.Crafted_Luck_of_the_Gambler_F.Crafted_Luck_of_the_Gambler_F');
@@ -39,7 +40,7 @@ const item = (boost: number, level: number | null, owned = false): ShopItem => (
 describe('recipe file', () => {
   it('is one the app reads, for the default game version', () => {
     expect(recipes).not.toBeNull();
-    expect(recipes.dataVersion).toBe(version);
+    expect(recipes.dataVersion).toBe(versionId);
     // the 108 pieces of invention salvage the game has
     expect(recipes.salvage).toHaveLength(108);
   });
@@ -47,21 +48,21 @@ describe('recipe file', () => {
   it('names only set pieces its game version has, and every crafted one at every level it is made at', () => {
     // every version that has a recipe file, against that version's own data
     const files = readdirSync(join(dataDirectory(), RECIPES_FOLDER)).filter((f) => f.endsWith('.json'));
-    expect(files).toContain(`${version}.json`);
+    expect(files).toContain(`${versionId}.json`);
     for (const file of files) {
       const id = file.slice(0, -'.json'.length);
       const data = loadData(id);
       const file_ = checkRecipes(JSON.parse(readFileSync(join(dataDirectory(), RECIPES_FOLDER, file), 'utf-8')))!;
       expect(file_, id).not.toBeNull();
       expect(file_.dataVersion).toBe(id);
-      const strangers = Object.keys(file_.recipes).filter((n) => {
-        const boost = data.powerByName.get(n.toLowerCase());
+      const strangers = Object.keys(file_.recipes).filter((recipeName) => {
+        const boost = data.powerByName.get(recipeName.toLowerCase());
         return !boost || !data.boostSetOf.get(boost.id);
       });
       expect(strangers, id).toEqual([]);
       const missing: string[] = [];
-      for (const set of data.boostSetById.values()) {
-        for (const boost of set.slots.flat()) {
+      for (const boostSet of data.boostSetById.values()) {
+        for (const boost of boostSet.slots.flat()) {
           const range = enhLevelRange(data, data.power(boost));
           if (!range) continue;
           for (let level = range[0]; level <= range[1]; level++) {
@@ -178,7 +179,7 @@ describe('shopping list', () => {
     // a recipe that does not come at every level between its first and last
     const gapped: RecipeData = {
       v: 1,
-      dataVersion: version,
+      dataVersion: versionId,
       salvage: [['Brass', 1, 'salvage_brass']],
       recipes: { [gd.power(LOTG).n]: { dn: 'X (Recipe)', r: 1, t: [[25, 35, [0]]], lv: [25, 30, 35] } },
     };
@@ -196,7 +197,7 @@ describe('shopping list', () => {
       item(999_999_999, 49),
     ]);
     // one bar per set, owned pieces included; an enhancement the data lacks is counted, not shown
-    expect(list.sets.map((s) => [s.set.n, s.boosts.map((p) => p.index)])).toEqual([
+    expect(list.sets.map((s) => [s.boostSet.n, s.boosts.map((p) => p.index)])).toEqual([
       ['Luck_of_the_Gambler', [0, 1, 2, 3]],
       ['Winters_Bite', [4]],
     ]);

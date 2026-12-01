@@ -2,7 +2,14 @@ import { useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { DEFAULT_SERVER } from '../../data/servers.ts';
 import { openSetFinder, useFinderOpen } from '../../state/finderopen.ts';
-import { continueTarget, respecUnfinished, stepsOf, TIP_MODES, useStore, type TipMode } from '../../state/store.ts';
+import {
+  continueTarget,
+  respecUnfinished,
+  stepsOf,
+  TOOLTIP_MODES,
+  useStore,
+  type TooltipMode,
+} from '../../state/store.ts';
 import { useEscape } from '../escape.ts';
 import { SET_FINDER } from '../flags.ts';
 import { fitScale, FONTS, S, snap } from '../skin/metrics.ts';
@@ -11,8 +18,8 @@ import type { Skin } from '../skin/skin.ts';
 import { MenuFrame } from './Chrome.tsx';
 import { FINDER_NAME } from './FinderIcon.tsx';
 import { GameText } from './GameText.tsx';
-import { PHONE_MENU_BUTTON, phoneGeom, phoneMenuButton } from './Phone.tsx';
-import { changeOrigin, ORIGIN_PANE_H, OriginAlignmentPanel } from './OriginAlignment.tsx';
+import { PHONE_MENU_BUTTON, phoneGeometry, phoneMenuButton } from './Phone.tsx';
+import { changeOrigin, ORIGIN_PANEL_H, OriginAlignmentPanel } from './OriginAlignment.tsx';
 import { ServerLogo } from './Servers.tsx';
 import { useStage } from './Stage.tsx';
 import { SupportDialog } from './SupportDialog.tsx';
@@ -72,8 +79,8 @@ function Pill({
   );
 }
 
-const TIP_LABEL: Record<TipMode, string> = { enabled: 'Enabled', advanced: 'Advanced', disabled: 'Disabled' };
-const TIP_HELP: Record<TipMode, string> = {
+const TOOLTIP_LABEL: Record<TooltipMode, string> = { enabled: 'Enabled', advanced: 'Advanced', disabled: 'Disabled' };
+const TOOLTIP_HELP: Record<TooltipMode, string> = {
   enabled:
     'Tooltips: Enabled -- hovering a power shows its description (build screen) or what it can slot (slot screens). Hold SHIFT to see the Advanced tooltip instead. Click to switch to Advanced.',
   advanced:
@@ -113,14 +120,14 @@ export function bottomLogoBox(stage: { w: number; h: number }): { x: number; y: 
  * switches and the Support button, side by side at the bottom center.
  */
 function BottomBar({ skin }: { skin: Skin }) {
-  const { muted, setMuted, musicOn, setMusicOn, tips, setTips, advanced, setAdvanced } = useStore(
+  const { muted, setMuted, musicOn, setMusicOn, tooltipMode, setTooltipMode, advanced, setAdvanced } = useStore(
     useShallow((s) => ({
       muted: s.muted,
       setMuted: s.setMuted,
       musicOn: s.musicOn,
       setMusicOn: s.setMusicOn,
-      tips: s.tips,
-      setTips: s.setTips,
+      tooltipMode: s.tooltipMode,
+      setTooltipMode: s.setTooltipMode,
       advanced: s.advancedRespec,
       setAdvanced: s.setAdvancedRespec,
     })),
@@ -163,11 +170,11 @@ function BottomBar({ skin }: { skin: Skin }) {
         w={170}
         h={24}
         fontSize={13}
-        dim={tips === 'disabled'}
-        title={TIP_HELP[tips]}
-        onClick={() => setTips(TIP_MODES[(TIP_MODES.indexOf(tips) + 1) % TIP_MODES.length]!)}
+        dim={tooltipMode === 'disabled'}
+        title={TOOLTIP_HELP[tooltipMode]}
+        onClick={() => setTooltipMode(TOOLTIP_MODES[(TOOLTIP_MODES.indexOf(tooltipMode) + 1) % TOOLTIP_MODES.length]!)}
       >
-        Tooltips: {TIP_LABEL[tips]}
+        Tooltips: {TOOLTIP_LABEL[tooltipMode]}
       </Pill>
       <Pill
         x={x0 + 446}
@@ -198,7 +205,7 @@ function BottomBar({ skin }: { skin: Skin }) {
 
 // Phone menu pane (stage px on the phone stage): it drops from the backdrop's frame line along the
 // right edge, under the menu button (phoneMenuButton), scrolling when it is taller than the phone.
-const PANE = { right: 8, maxW: 440, pad: 16 };
+const PANEL = { right: 8, maxW: 440, pad: 16 };
 const ROW_H = 56;
 const ROW_GAP = 12;
 const PILL_FONT = 20;
@@ -243,17 +250,17 @@ function PhoneMenu({ skin }: { skin: Skin }) {
       setMuted: s.setMuted,
       musicOn: s.musicOn,
       setMusicOn: s.setMusicOn,
-      wizard: s.view === 'level' && s.level?.mode === 'wizard',
+      wizard: s.screenId === 'level' && s.level?.mode === 'wizard',
       stopHere: s.stopHere,
       build: s.build,
       setBuild: s.setBuild,
-      overview: s.view === 'overview',
+      overview: s.screenId === 'overview',
       dismissNotice: s.dismissNotice,
       advanced: s.advancedRespec,
       setAdvanced: s.setAdvancedRespec,
     })),
   );
-  const [open, setOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [support, setSupport] = useState(false);
   // while the set finder's powers are picked on the overview nothing may change the build or leave
   // the screen (Overview.tsx, PickGuard): the menu stays shut
@@ -262,22 +269,24 @@ function PhoneMenu({ skin }: { skin: Skin }) {
   const toggle = () => {
     // refused out loud: a button that does nothing reads as broken
     if (picking) return notify('Finish selecting powers first: press Done.');
-    // a refusal toast still showing would cover the pane's first row
-    if (!open) dismissNotice();
-    setOpen(!open);
+    // a refusal notice still showing would cover the pane's first row
+    if (!settingsOpen) dismissNotice();
+    setSettingsOpen(!settingsOpen);
   };
   const stage = useStage();
-  useEscape(() => setOpen(false), open);
-  const g = phoneGeom(stage);
+  useEscape(() => setSettingsOpen(false), settingsOpen);
+  const g = phoneGeometry(stage);
   const button = phoneMenuButton(g);
-  const paneTop = g.line + 6;
+  const panelTop = g.line + 6;
 
-  const paneW = Math.min(PANE.maxW, stage.w - 2 * PANE.right);
-  const inner = paneW - 2 * PANE.pad;
+  const panelW = Math.min(PANEL.maxW, stage.w - 2 * PANEL.right);
+  const inner = panelW - 2 * PANEL.pad;
   const half = (inner - ROW_GAP) / 2;
   const rows: ReactNode[] = [];
-  let y = PANE.pad;
-  rows.push(<ServerLogo key="server" x={PANE.pad} y={y} w={inner} h={LOGO_H} onPick={() => setOpen(false)} />);
+  let y = PANEL.pad;
+  rows.push(
+    <ServerLogo key="server" x={PANEL.pad} y={y} w={inner} h={LOGO_H} onChoose={() => setSettingsOpen(false)} />,
+  );
   y += LOGO_H + ROW_GAP;
   if (overview && build && gd) {
     // the build's origin and archetype (the overview has no room for it on a phone)
@@ -289,7 +298,7 @@ function PhoneMenu({ skin }: { skin: Skin }) {
         key="who"
         font="title_14"
         scale={Math.min(S, fitScale(FONTS.title_14, who, inner))}
-        x={PANE.pad}
+        x={PANEL.pad}
         y={y + 22}
         colors={skin.heading}
         text={who}
@@ -323,14 +332,14 @@ function PhoneMenu({ skin }: { skin: Skin }) {
     rows.push(
       <Pill
         key="top"
-        x={PANE.pad}
+        x={PANEL.pad}
         y={y}
         w={inner}
         h={ROW_H}
         fontSize={PILL_FONT}
         title={t.title}
         onClick={() => {
-          setOpen(false);
+          setSettingsOpen(false);
           t.act();
         }}
       >
@@ -339,18 +348,18 @@ function PhoneMenu({ skin }: { skin: Skin }) {
     );
     y += ROW_H + ROW_GAP;
   }
-  if (SET_FINDER && overview && build && gd && gd.server === DEFAULT_SERVER) {
+  if (SET_FINDER && overview && build && gd && gd.serverId === DEFAULT_SERVER) {
     rows.push(
       <Pill
         key="finder"
-        x={PANE.pad}
+        x={PANEL.pad}
         y={y}
         w={inner}
         h={ROW_H}
         fontSize={PILL_FONT}
         title="Rank the sets this build could slot"
         onClick={() => {
-          setOpen(false);
+          setSettingsOpen(false);
           openSetFinder();
         }}
       >
@@ -363,7 +372,7 @@ function PhoneMenu({ skin }: { skin: Skin }) {
   rows.push(
     <Pill
       key="advanced"
-      x={PANE.pad}
+      x={PANEL.pad}
       y={y}
       w={inner}
       h={ROW_H}
@@ -377,7 +386,7 @@ function PhoneMenu({ skin }: { skin: Skin }) {
   rows.push(
     <Pill
       key="sound"
-      x={PANE.pad}
+      x={PANEL.pad}
       y={y}
       w={half}
       h={ROW_H}
@@ -389,7 +398,7 @@ function PhoneMenu({ skin }: { skin: Skin }) {
     </Pill>,
     <Pill
       key="music"
-      x={PANE.pad + half + ROW_GAP}
+      x={PANEL.pad + half + ROW_GAP}
       y={y}
       w={half}
       h={ROW_H}
@@ -404,20 +413,20 @@ function PhoneMenu({ skin }: { skin: Skin }) {
   rows.push(
     <Pill
       key="support"
-      x={PANE.pad}
+      x={PANEL.pad}
       y={y}
       w={inner}
       h={ROW_H}
       fontSize={PILL_FONT}
       onClick={() => {
-        setOpen(false);
+        setSettingsOpen(false);
         setSupport(true);
       }}
     >
       Support HateCoHPlanner
     </Pill>,
   );
-  y += ROW_H + PANE.pad;
+  y += ROW_H + PANEL.pad;
   if (overview && build) {
     rows.push(
       <OriginAlignmentPanel
@@ -425,7 +434,7 @@ function PhoneMenu({ skin }: { skin: Skin }) {
         skin={skin}
         x={0}
         y={y - 10}
-        w={paneW}
+        w={panelW}
         k={OA_SCALE}
         originId={build.origin}
         alignment={build.alignment}
@@ -433,16 +442,16 @@ function PhoneMenu({ skin }: { skin: Skin }) {
         onAlignment={(a) => setBuild({ ...build, alignment: a })}
       />,
     );
-    y += ORIGIN_PANE_H * OA_SCALE - 10;
+    y += ORIGIN_PANEL_H * OA_SCALE - 10;
   }
-  const paneH = Math.min(y, stage.h - paneTop - 40);
+  const panelH = Math.min(y, stage.h - panelTop - 40);
 
   return (
     <>
       <div
         className="abs"
         aria-label="Menu"
-        aria-expanded={open}
+        aria-expanded={settingsOpen}
         onClick={toggle}
         {...pressKeys(toggle, undefined, 'Menu')}
         style={{ left: button.x, top: button.y, width: button.w, height: button.h, cursor: 'pointer', zIndex: 72 }}
@@ -458,32 +467,32 @@ function PhoneMenu({ skin }: { skin: Skin }) {
               height: PHONE_MENU_BUTTON.bar,
               borderRadius: PHONE_MENU_BUTTON.bar / 2,
               background: 'var(--menu-border)',
-              boxShadow: open ? '0 0 8px var(--menu-border)' : 'none',
+              boxShadow: settingsOpen ? '0 0 8px var(--menu-border)' : 'none',
             }}
           />
         ))}
       </div>
-      {open ? (
+      {settingsOpen ? (
         <>
           <div
             {...POPUP_LAYER}
             className="abs"
             style={{ left: 0, top: 0, width: stage.w, height: stage.h, zIndex: 70 }}
-            onClick={() => setOpen(false)}
+            onClick={() => setSettingsOpen(false)}
           />
           {/* on whole device pixels, so the bars inside tile without seams */}
           <div
             className="abs"
             style={{
-              left: snap(stage.w - PANE.right - paneW),
-              top: snap(paneTop),
-              width: paneW,
-              height: paneH,
+              left: snap(stage.w - PANEL.right - panelW),
+              top: snap(panelTop),
+              width: panelW,
+              height: panelH,
               zIndex: 71,
             }}
           >
-            <MenuFrame x={0} y={0} w={paneW} h={paneH} skin={skin} style={{ background: skin.panel }} />
-            <div className="abs scroll-y" style={{ left: 0, top: 0, width: paneW, height: paneH }}>
+            <MenuFrame x={0} y={0} w={panelW} h={panelH} skin={skin} style={{ background: skin.panel }} />
+            <div className="abs scroll-y" style={{ left: 0, top: 0, width: panelW, height: panelH }}>
               <div style={{ position: 'relative', height: y }}>{rows}</div>
             </div>
           </div>

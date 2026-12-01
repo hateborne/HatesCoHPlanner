@@ -10,8 +10,8 @@ import {
   type SetRarity,
 } from '../../engine/enhance.ts';
 import type { Slot } from '../../engine/build.ts';
-import type { SetBonusLine } from '../../engine/setbonus.ts';
-import { useStore, useTipLevel } from '../../state/store.ts';
+import type { BoostSetBonusLine } from '../../engine/boostsetbonus.ts';
+import { useStore, useTooltipLevel } from '../../state/store.ts';
 import { useHover } from '../hover.ts';
 import { FONTS, S } from '../skin/metrics.ts';
 import { icon, ui, type Skin } from '../skin/skin.ts';
@@ -110,7 +110,7 @@ function onBoxWheel(e: WheelEvent): void {
     // a locked box cut short keeps every turn, at its end too, over a pop-up too
     const turn = lockedTurn(e, locked.element);
     if (turn.swallow) e.preventDefault();
-    if (!turn.scroll) return;
+    if (!turn.scrolls) return;
     const wrap = document.querySelector('.stage')?.parentElement?.getBoundingClientRect();
     locked.element.scrollTop += wheelStep(
       e,
@@ -124,7 +124,7 @@ function onBoxWheel(e: WheelEvent): void {
     e,
     performance.now(),
     wheelLatch,
-    tall && { box: tall.box, scroll: tall.element },
+    tall && { box: tall.box, boxScroll: tall.element },
     stillTall,
   );
   wheelLatch = route.latch;
@@ -382,8 +382,8 @@ export function DescriptionTooltip({
 }
 
 // the game's power tooltip (power name, short help, allowed enhancement types and set categories)
-export const TIP_PX = 11 * S;
-export const TIP = { name: '#a9dcff', text: '#ffffff', list: '#8fcfff' };
+export const TOOLTIP_PX = 11 * S;
+export const TOOLTIP = { name: '#a9dcff', text: '#ffffff', list: '#8fcfff' };
 
 /**
  * The slot details block: name, short help, allowed enhancements and set categories. Sizes are
@@ -397,24 +397,24 @@ export function SlotDetails({ gd, power, longColor }: { gd: GameData; power: Pow
   const categories = allowedSetCategories(gd, power);
   return (
     <>
-      <div style={{ color: TIP.name, fontWeight: 700, fontSize: '1.1em' }}>{power.dn}</div>
+      <div style={{ color: TOOLTIP.name, fontWeight: 700, fontSize: '1.1em' }}>{power.dn}</div>
       {longColor ? (
         <div style={{ color: longColor }}>{smf(power.lh || power.sh)}</div>
       ) : (
-        <div style={{ color: TIP.text }}>{smf(power.sh)}</div>
+        <div style={{ color: TOOLTIP.text }}>{smf(power.sh)}</div>
       )}
       {types.length ? (
         <>
-          <div style={{ color: TIP.text, marginTop: '0.9em' }}>Allowed Enhancements:</div>
-          <div style={{ color: TIP.list }}>{types.join(', ')}</div>
+          <div style={{ color: TOOLTIP.text, marginTop: '0.9em' }}>Allowed Enhancements:</div>
+          <div style={{ color: TOOLTIP.list }}>{types.join(', ')}</div>
         </>
       ) : (
-        <div style={{ color: TIP.list, marginTop: '0.9em' }}>This power cannot be enhanced.</div>
+        <div style={{ color: TOOLTIP.list, marginTop: '0.9em' }}>This power cannot be enhanced.</div>
       )}
       {categories.length ? (
         <>
-          <div style={{ color: TIP.text, marginTop: '0.9em' }}>Allowed Enhancements Set Categories:</div>
-          <div style={{ color: TIP.list }}>{categories.join(', ')}</div>
+          <div style={{ color: TOOLTIP.text, marginTop: '0.9em' }}>Allowed Enhancements Set Categories:</div>
+          <div style={{ color: TOOLTIP.list }}>{categories.join(', ')}</div>
         </>
       ) : null}
     </>
@@ -425,7 +425,7 @@ export function SlotDetails({ gd, power, longColor }: { gd: GameData; power: Pow
  * The game's power hover tooltip box (screenshot: a dark panel with a thin rounded blue border):
  * the slot details, and in the Advanced view a divider and the detailed info below them.
  */
-export function SlotTip({
+export function SlotTooltip({
   gd,
   skin,
   power,
@@ -465,24 +465,24 @@ export function SlotTip({
             width: (advanced ? 760 : w) + b.bar,
             maxHeight: b.maxH,
             boxSizing: 'border-box',
-            padding: `${TIP_PX * 0.6}px ${TIP_PX * 0.8 + b.gutter}px ${TIP_PX * 0.6}px ${TIP_PX * 0.8}px`,
+            padding: `${TOOLTIP_PX * 0.6}px ${TOOLTIP_PX * 0.8 + b.gutter}px ${TOOLTIP_PX * 0.6}px ${TOOLTIP_PX * 0.8}px`,
             background: skin.panel,
             border: `2px solid ${skin.panelBorder}`,
-            borderRadius: TIP_PX * 0.6,
+            borderRadius: TOOLTIP_PX * 0.6,
             fontFamily: "'Montreal'",
-            fontSize: TIP_PX,
+            fontSize: TOOLTIP_PX,
             lineHeight: 1.3,
-            color: TIP.text,
+            color: TOOLTIP.text,
           }}
         >
           <SlotDetails gd={gd} power={power} />
           {advanced ? (
             <>
-              <div style={{ borderTop: '1px solid #6d7fd8', margin: `${TIP_PX * 0.8}px 0` }} />
+              <div style={{ borderTop: '1px solid #6d7fd8', margin: `${TOOLTIP_PX * 0.8}px 0` }} />
               {advanced}
             </>
           ) : null}
-          {hint ? <div style={{ marginTop: 6, color: '#8fa1b8', fontSize: TIP_PX * 0.8 }}>{SHIFT_HINT}</div> : null}
+          {hint ? <div style={{ marginTop: 6, color: '#8fa1b8', fontSize: TOOLTIP_PX * 0.8 }}>{SHIFT_HINT}</div> : null}
         </div>
       )}
     />
@@ -491,7 +491,7 @@ export function SlotTip({
 
 /** @return Whether the Shift hint belongs on a normal tooltip (only while tooltips are Enabled). */
 export function useShiftHint(): boolean {
-  return useStore((s) => s.tips === 'enabled');
+  return useStore((s) => s.tooltipMode === 'enabled');
 }
 
 // the client's named SMF colors (smf_util.c)
@@ -581,7 +581,7 @@ function RarityText({ r }: { r: SetRarity }) {
  * @param props.slot Index of the hovered slot.
  * @param props.level 0-based character level (attuned values and help-text numbers).
  */
-export function EnhTip({
+export function EnhTooltip({
   gd,
   skin,
   at,
@@ -619,12 +619,12 @@ export function EnhTip({
             width: 620 + box.bar,
             maxHeight: box.maxH,
             boxSizing: 'border-box',
-            padding: `${TIP_PX * 0.6}px ${TIP_PX * 0.8 + box.gutter}px ${TIP_PX * 0.6}px ${TIP_PX * 0.8}px`,
+            padding: `${TOOLTIP_PX * 0.6}px ${TOOLTIP_PX * 0.8 + box.gutter}px ${TOOLTIP_PX * 0.6}px ${TOOLTIP_PX * 0.8}px`,
             background: skin.panel,
             border: `2px solid ${skin.panelBorder}`,
-            borderRadius: TIP_PX * 0.6,
+            borderRadius: TOOLTIP_PX * 0.6,
             fontFamily: "'Montreal'",
-            fontSize: TIP_PX,
+            fontSize: TOOLTIP_PX,
             lineHeight: 1.3,
             color: '#ffffff',
           }}
@@ -663,10 +663,10 @@ export function EnhDetails({
   const boost = enh ? gd.powerById.get(enh.boost) : undefined;
   if (!enh || !boost) return null;
   const ref = gd.boostSetOf.get(boost.id);
-  const set = ref?.set;
-  const rarity = set ? setRarity(set) : undefined;
+  const boostSet = ref?.boostSet;
+  const rarity = boostSet ? setRarity(boostSet) : undefined;
   const inPower = slots.map((s) => s.enh?.boost).filter((id): id is number => id !== undefined);
-  const slottedCount = set ? inPower.filter((id) => gd.boostSetOf.get(id)?.set.id === set.id).length : 0;
+  const slottedCount = boostSet ? inPower.filter((id) => gd.boostSetOf.get(id)?.boostSet.id === boostSet.id).length : 0;
   const notes: { text: string; color: string }[] = [];
   if (!boost.bcm) notes.push({ text: 'You may not combine this Enhancement with any others.', color: SMF.red });
   if (boost.ntr) notes.push({ text: 'You may not trade this Enhancement.', color: SMF.red });
@@ -686,7 +686,7 @@ export function EnhDetails({
     <>
       <div style={{ color: SMF.infoBlue, fontWeight: 700, fontSize: '1.1em' }}>{boost.dn}</div>
       <div style={{ color: SMF.paragon }}>{boost.sh}</div>
-      {!set && boost.cat ? <div style={{ color: SMF.paragon }}>{boost.cat}</div> : null}
+      {!boostSet && boost.cat ? <div style={{ color: SMF.paragon }}>{boost.cat}</div> : null}
       <div>{smf(boostHelpText(gd, at, enh, level))}</div>
       {notes.length ? (
         <div style={gap}>
@@ -697,19 +697,19 @@ export function EnhDetails({
           ))}
         </div>
       ) : null}
-      {set ? (
+      {boostSet ? (
         <>
           <div style={gap}>
             <div style={{ color: SMF.infoBlue }}>
-              Set: {set.dn} ({slottedCount}/{set.slots.length})
+              Set: {boostSet.dn} ({slottedCount}/{boostSet.slots.length})
             </div>
-            <div>Enhancements Set Category: {set.grp}</div>
+            <div>Enhancements Set Category: {boostSet.grp}</div>
             {rarity ? (
               <div>
                 Set Rarity: <RarityText r={rarity} />
               </div>
             ) : null}
-            {set.slots.map((variants, i) => {
+            {boostSet.slots.map((variants, i) => {
               const master = variants[0] !== undefined ? gd.powerById.get(variants[0]) : undefined;
               const here = variants.some((id) => inPower.includes(id));
               return (
@@ -720,7 +720,7 @@ export function EnhDetails({
             })}
           </div>
           <div style={gap}>
-            <SetBonusList gd={gd} set={set} boostCount={slottedCount} />
+            <BoostSetBonusList gd={gd} boostSet={boostSet} boostCount={slottedCount} />
           </div>
         </>
       ) : null}
@@ -738,18 +738,28 @@ const BONUS_NEW_GLOW = '0 0 5px rgba(255, 255, 255, 0.45), 0 0 12px #00ff7f';
  * A set's bonuses as the game's enhancement tooltip lists them: "Set Bonus:", then one line per
  * bonus with the pieces it takes, green once the power holds that many and grey until then.
  *
- * @param props.set The set.
+ * @param props.boostSet The set.
  * @param props.boostCount How many of its pieces the power holds.
  */
-export function SetBonusList({ gd, set, boostCount }: { gd: GameData; set: BoostSet; boostCount: number }) {
-  const lines = set.bon
+export function BoostSetBonusList({
+  gd,
+  boostSet,
+  boostCount,
+}: {
+  gd: GameData;
+  boostSet: BoostSet;
+  boostCount: number;
+}) {
+  const lines = boostSet.bon
     .filter((bn) => bn.min > 1)
-    .flatMap((bn) =>
-      [...bn.auto, ...(bn.bp !== undefined ? [bn.bp] : [])].map((powerId): SetBonusLine => ({
-        min: bn.min,
-        power: powerId,
-        state: boostCount >= bn.min ? 'earned' : 'none',
-      })),
+    .flatMap((boostSetBonus) =>
+      [...boostSetBonus.auto, ...(boostSetBonus.bp !== undefined ? [boostSetBonus.bp] : [])].map(
+        (powerId): BoostSetBonusLine => ({
+          min: boostSetBonus.min,
+          power: powerId,
+          state: boostCount >= boostSetBonus.min ? 'earned' : 'none',
+        }),
+      ),
     );
   return <BonusLines gd={gd} lines={lines} rest={SMF.gray} />;
 }
@@ -762,9 +772,19 @@ export function SetBonusList({ gd, set, boostCount }: { gd: GameData; set: Boost
  * @param props.glow The earned bonuses glow, and the newly earned ones are lighter and glow
  *   stronger (the enhancement picker); without it an earned bonus is plain green.
  */
-function BonusLines({ gd, lines, rest, glow }: { gd: GameData; lines: SetBonusLine[]; rest: string; glow?: boolean }) {
+function BonusLines({
+  gd,
+  lines,
+  rest,
+  glow,
+}: {
+  gd: GameData;
+  lines: BoostSetBonusLine[];
+  rest: string;
+  glow?: boolean;
+}) {
   /** @return A line's look. */
-  const look = (l: SetBonusLine): CSSProperties => {
+  const look = (l: BoostSetBonusLine): CSSProperties => {
     if (l.state === 'none') return { color: rest };
     if (!glow) return { color: SMF.springGreen };
     return l.state === 'earned'
@@ -788,32 +808,32 @@ function BonusLines({ gd, lines, rest, glow }: { gd: GameData; lines: SetBonusLi
  * long pressed on a phone). The bonuses not earned read white here, where the list is the whole
  * point; the earned ones glow, the newly earned more. Sizes are relative to the box's font size.
  *
- * @param props.set The set.
+ * @param props.boostSet The set.
  * @param props.lines Its bonuses as they stand for the power with the chosen pieces placed
- *   (setBonusLines).
+ *   (boostSetBonusLines).
  */
-export function SetDetails({ gd, set, lines }: { gd: GameData; set: BoostSet; lines: SetBonusLine[] }) {
+export function SetDetails({ gd, boostSet, lines }: { gd: GameData; boostSet: BoostSet; lines: BoostSetBonusLine[] }) {
   return (
     <>
-      <div style={{ color: SMF.infoBlue, fontWeight: 700, fontSize: '1.1em' }}>{set.dn}</div>
+      <div style={{ color: SMF.infoBlue, fontWeight: 700, fontSize: '1.1em' }}>{boostSet.dn}</div>
       <BonusLines gd={gd} lines={lines} rest="#ffffff" glow />
     </>
   );
 }
 
 /**
- * The enhancement picker's hover box for a set name (useHover.setTip): the set's bonuses, in the
+ * The enhancement picker's hover box for a set name (useHover.boostSetTooltip): the set's bonuses, in the
  * enhancement tooltip's box. Nothing while tooltips are Disabled.
  */
-export function SetTipLayer({ gd, skin }: { gd: GameData; skin: Skin }) {
-  const tip = useHover((h) => h.setTip);
-  const level = useTipLevel();
-  if (!tip || level === 'off') return null;
+export function BoostSetTooltipLayer({ gd, skin }: { gd: GameData; skin: Skin }) {
+  const tooltip = useHover((h) => h.boostSetTooltip);
+  const level = useTooltipLevel();
+  if (!tooltip || level === 'off') return null;
   return (
     <Floating
-      key={tip.set.id}
-      x={tip.x}
-      y={tip.y}
+      key={tooltip.boostSet.id}
+      x={tooltip.x}
+      y={tooltip.y}
       w={620}
       gap={34}
       left={30}
@@ -828,17 +848,17 @@ export function SetTipLayer({ gd, skin }: { gd: GameData; skin: Skin }) {
             width: 620 + box.bar,
             maxHeight: box.maxH,
             boxSizing: 'border-box',
-            padding: `${TIP_PX * 0.6}px ${TIP_PX * 0.8 + box.gutter}px ${TIP_PX * 0.6}px ${TIP_PX * 0.8}px`,
+            padding: `${TOOLTIP_PX * 0.6}px ${TOOLTIP_PX * 0.8 + box.gutter}px ${TOOLTIP_PX * 0.6}px ${TOOLTIP_PX * 0.8}px`,
             background: skin.panel,
             border: `2px solid ${skin.panelBorder}`,
-            borderRadius: TIP_PX * 0.6,
+            borderRadius: TOOLTIP_PX * 0.6,
             fontFamily: "'Montreal'",
-            fontSize: TIP_PX,
+            fontSize: TOOLTIP_PX,
             lineHeight: 1.3,
             color: '#ffffff',
           }}
         >
-          <SetDetails gd={gd} set={tip.set} lines={tip.lines} />
+          <SetDetails gd={gd} boostSet={tooltip.boostSet} lines={tooltip.lines} />
         </div>
       )}
     />

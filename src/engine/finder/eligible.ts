@@ -18,11 +18,11 @@ export function setsOfPower(gd: GameData, powerId: number): readonly BoostSet[] 
   let index = indexes.get(gd);
   if (!index) {
     index = new Map<number, BoostSet[]>();
-    for (const set of gd.boostSets) {
-      for (const pid of set.elig) {
+    for (const boostSet of gd.boostSets) {
+      for (const pid of boostSet.elig) {
         const list = index.get(pid);
-        if (list) list.push(set);
-        else index.set(pid, [set]);
+        if (list) list.push(boostSet);
+        else index.set(pid, [boostSet]);
       }
     }
     indexes.set(gd, index);

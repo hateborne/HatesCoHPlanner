@@ -11,7 +11,7 @@ import {
   MAX_PET_SWITCHES,
   toAlignment,
   type Build,
-  type Pick,
+  type BuildPick,
   type Slot,
   type SlottedEnh,
 } from './build.ts';
@@ -84,35 +84,35 @@ export function checkBuild(gd: GameData, raw: unknown): Checked {
   const slotsOk = (slots: unknown, where: string): Slot[] => {
     if (!Array.isArray(slots)) return [];
     const out: Slot[] = [];
-    for (const s of slots as Slot[]) {
-      if (!s || !isInt(s.level, 0, 49)) {
+    for (const slot of slots as Slot[]) {
+      if (!slot || !isInt(slot.level, 0, 49)) {
         fixes.push(`${where}: dropped a bad slot`);
         continue;
       }
-      const enh = s.enh;
+      const enh = slot.enh;
       if (enh && (!isInt(enh.boost, 1, 1e9) || gd.powerById.get(enh.boost)?.type !== 'Boost')) {
         fixes.push(`${where}: removed an unknown enhancement`);
-        out.push({ level: s.level });
-      } else out.push(enh ? { level: s.level, enh: enhOk(enh, where) } : { level: s.level });
+        out.push({ level: slot.level });
+      } else out.push(enh ? { level: slot.level, enh: enhOk(enh, where) } : { level: slot.level });
     }
     return out.slice(0, 6);
   };
 
   const rawPicks = Array.isArray(given.picks) ? given.picks : [];
   if (rawPicks.length !== sched.length) fixes.push(`picks: ${rawPicks.length} -> ${sched.length}`);
-  const picks: (Pick | null)[] = sched.map((lvl, i) => {
-    const p = rawPicks[i] as Pick | null | undefined;
-    if (!p) return null;
-    const power = isInt(p.power, 1, 1e9) ? gd.powerById.get(p.power) : undefined;
-    if (!power || !gd.setOfPower.has(p.power)) {
+  const picks: (BuildPick | null)[] = sched.map((level, i) => {
+    const pick = rawPicks[i] as BuildPick | null | undefined;
+    if (!pick) return null;
+    const power = isInt(pick.power, 1, 1e9) ? gd.powerById.get(pick.power) : undefined;
+    if (!power || !gd.setOfPower.has(pick.power)) {
       fixes.push(`pick ${i + 1}: removed an unknown power`);
       return null;
     }
     return {
-      power: p.power,
-      level: lvl,
-      slots: slotsOk(p.slots, power.dn),
-      on: typeof p.on === 'boolean' ? p.on : undefined,
+      power: pick.power,
+      level,
+      slots: slotsOk(pick.slots, power.dn),
+      on: typeof pick.on === 'boolean' ? pick.on : undefined,
     };
   });
 
@@ -136,7 +136,7 @@ export function checkBuild(gd: GameData, raw: unknown): Checked {
 
   const out: Build = {
     v: 1,
-    ...(gd.server !== DEFAULT_SERVER ? { server: gd.server } : {}), // tied to the data's server, like its version
+    ...(gd.serverId !== DEFAULT_SERVER ? { server: gd.serverId } : {}), // tied to the data's server, like its version
     dataVersion: gd.core.manifest.dataVersion, // checked against (and from now on tied to) this game version's data
     name: cleanName(given.name),
     at: given.at,

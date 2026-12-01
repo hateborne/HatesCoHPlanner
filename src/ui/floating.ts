@@ -18,7 +18,7 @@ export function toStage(r: DOMRect | undefined, stage: { w: number; h: number })
 }
 
 // Marks a pop-up's or dialog's full-stage layer (its click-catcher or backdrop): while one is on
-// screen, a tooltip left under it takes no wheel turn or Page key (PowerTip's popupOpen).
+// screen, a tooltip left under it takes no wheel turn or Page key (PowerTooltip's popupOpen).
 export const POPUP_LAYER = { 'data-popup': '' } as const;
 
 // The Back / Finish bar's height at the stage's foot, which a floating box keeps clear of.
@@ -30,7 +30,7 @@ const WHEEL_LINE = 40;
 
 /**
  * The tallest a floating box may be: from the top margin to the Back / Finish bar. A taller box
- * is cut to this and scrolls with the mouse wheel (Floating in PowerTip.tsx).
+ * is cut to this and scrolls with the mouse wheel (Floating in PowerTooltip.tsx).
  *
  * @param stage The stage size.
  * @return The height in stage px.
@@ -115,7 +115,7 @@ export function routeWheel<B>(
   e: { deltaY: number; ctrlKey: boolean },
   now: number,
   latch: WheelLatch<B> | null,
-  tall: { box: B; scroll: BoxScroll } | null,
+  tall: { box: B; boxScroll: BoxScroll } | null,
   shown: (b: B) => boolean,
 ): { box: B | null; latch: WheelLatch<B> | null } {
   const live = !!latch && now < latch.until && (latch.box === null || shown(latch.box));
@@ -124,7 +124,7 @@ export function routeWheel<B>(
   if (live && latch) {
     return { box: latch.box, latch: { box: latch.box, until: now + WHEEL_LATCH_MS } };
   }
-  const box = tall && wheelScrollsBox(e, tall.scroll) ? tall.box : null;
+  const box = tall && wheelScrollsBox(e, tall.boxScroll) ? tall.box : null;
   return { box, latch: { box, until: now + WHEEL_LATCH_MS } };
 }
 
@@ -141,9 +141,9 @@ export function routeWheel<B>(
 export function lockedTurn(
   e: { deltaY: number; ctrlKey: boolean },
   box: BoxScroll,
-): { swallow: boolean; scroll: boolean } {
-  if (e.ctrlKey || !isCut(box)) return { swallow: false, scroll: false };
-  return { swallow: true, scroll: wheelScrollsBox(e, box) };
+): { swallow: boolean; scrolls: boolean } {
+  if (e.ctrlKey || !isCut(box)) return { swallow: false, scrolls: false };
+  return { swallow: true, scrolls: wheelScrollsBox(e, box) };
 }
 
 /**
@@ -161,14 +161,14 @@ export function pageKeyStep(key: string, page: number): number {
 
 // The room a cut-short box keeps on its right for a scrollbar that floats over the content
 // (overlay scrollbars, macOS's default), which measures 0 wide, in stage px.
-const OVERLAY_BAR = 12;
+const POPUP_BAR = 12;
 
 /**
  * How a cut-short floating box makes room for its scrollbar without its text rewrapping.
  *
  * A scrollbar beside the content (measured wider than 0) narrows it, so the box widens by the
  * bar's width. One that floats over the content measures 0; the box then widens and pads its right
- * side by OVERLAY_BAR, so the bar sits in the padding instead of over the line ends.
+ * side by POPUP_BAR, so the bar sits in the padding instead of over the line ends.
  *
  * @param cut The box is cut short.
  * @param measured The scrollbar's measured width (offsetWidth - clientWidth - borders).
@@ -176,7 +176,7 @@ const OVERLAY_BAR = 12;
  */
 export function scrollRoom(cut: boolean, measured: number): { bar: number; gutter: number } {
   if (!cut) return { bar: 0, gutter: 0 };
-  return measured > 0 ? { bar: measured, gutter: 0 } : { bar: OVERLAY_BAR, gutter: OVERLAY_BAR };
+  return measured > 0 ? { bar: measured, gutter: 0 } : { bar: POPUP_BAR, gutter: POPUP_BAR };
 }
 
 // the gap between a pane that pops out of a row and the panel the row is in, in stage px

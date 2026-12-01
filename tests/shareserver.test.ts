@@ -91,20 +91,20 @@ describe('the server a share code opens on', () => {
 
 describe('version id prefixes', () => {
   it('give every published version, and every version folder, to its own server', () => {
-    for (const s of SERVERS) {
-      const index = loadVersionIndex(s.id);
-      const folders = readdirSync(dataDirectory(s.id), { withFileTypes: true })
+    for (const server of SERVERS) {
+      const index = loadVersionIndex(server.id);
+      const folders = readdirSync(dataDirectory(server.id), { withFileTypes: true })
         // a server's folders of side files (pseudo-pets, real pets, power-info extras, recipes, the
         // finder's statistics) sit beside its version folders and are none
         .filter(
           (d) =>
             d.isDirectory() &&
             ![PETS_FOLDER, HENCHMEN_FOLDER, INFO_FOLDER, RECIPES_FOLDER, FINDER_FOLDER].includes(d.name) &&
-            !SERVERS.some((o) => o.data === `${s.data}${d.name}/`),
+            !SERVERS.some((o) => o.data === `${server.data}${d.name}/`),
         )
         .map((d) => d.name);
       for (const id of [...index.versions.map((v) => v.id), ...folders])
-        expect(versionServer(id).id, `${s.id}/${id}`).toBe(s.id);
+        expect(versionServer(id).id, `${server.id}/${id}`).toBe(server.id);
     }
   });
 

@@ -13,7 +13,7 @@ import { damageBoost } from '../src/engine/boost.ts';
 import { newBuild, type Build } from '../src/engine/build.ts';
 import { combatHooks, VERSION_EVENTS, type CombatState } from '../src/engine/combat.ts';
 import { petEntries } from '../src/engine/petcards.ts';
-import { evalRequires } from '../src/engine/requires.ts';
+import { evalRequirement } from '../src/engine/requirement.ts';
 import { BuildRules } from '../src/engine/rules.ts';
 import { computeTotals } from '../src/engine/totals.ts';
 import { loadData, loadVersionIndex, pid, sid, withHenchmen } from './helpers/data.ts';
@@ -171,20 +171,21 @@ const KNOWN: Record<string, [string, string[]]> = {
 
 describe("every published version's event numbers", () => {
   for (const server of SERVERS) {
-    for (const v of loadVersionIndex(server.id).versions) {
-      it(`${server.id} ${v.id}: read from its own client, and they fit its data`, () => {
+    for (const version of loadVersionIndex(server.id).versions) {
+      it(`${server.id} ${version.id}: read from its own client, and they fit its data`, () => {
         // a new version: read its client's kPowerEvent table (docs/game-rules.md, "Combat state")
-        const names = VERSION_EVENTS[v.id];
-        expect(names, `VERSION_EVENTS has no entry for ${v.id}`).toBeDefined();
-        const serverGd = loadData(v.id, server.id);
+        const names = VERSION_EVENTS[version.id];
+        expect(names, `VERSION_EVENTS has no entry for ${version.id}`).toBeDefined();
+        const serverGd = loadData(version.id, server.id);
         // a known power's suppressions name the events they should
         const [power, events] = KNOWN[server.id]!;
         const named = supNames(serverGd, power, names!);
-        for (const n of events) expect(named.has(n), `${v.id} ${power}: ${[...named].join(', ')}`).toBe(true);
+        for (const eventName of events)
+          expect(named.has(eventName), `${version.id} ${power}: ${[...named].join(', ')}`).toBe(true);
         // and every suppression in the data names an event the list has
         for (const power of serverGd.powerById.values())
           for (const n of supNames(serverGd, power.n, names!))
-            expect(n.startsWith('#'), `${v.id} ${power.n}: ${n}`).toBe(false);
+            expect(n.startsWith('#'), `${version.id} ${power.n}: ${n}`).toBe(false);
       });
     }
   }
@@ -244,11 +245,11 @@ describe('the requirement context', () => {
     const inFight = { ...combatHooks('homecoming', 'i28p4', false) } as never;
     const outOfIt = { ...combatHooks('homecoming', 'i28p4', true) } as never;
     const ctx = (h: object) => ({ ownsPower: () => false, ownsSet: () => false, prop: () => 0, ...h });
-    expect(evalRequires(tokens('Attacked source.EventTimeSince> 10 >'), ctx(inFight))).toBe(false);
-    expect(evalRequires(tokens('Attacked source.EventTimeSince> 10 >'), ctx(outOfIt))).toBe(true);
+    expect(evalRequirement(tokens('Attacked source.EventTimeSince> 10 >'), ctx(inFight))).toBe(false);
+    expect(evalRequirement(tokens('Attacked source.EventTimeSince> 10 >'), ctx(outOfIt))).toBe(true);
     // not a fight's event: 0 for the source, long ago for the target, in either state
-    expect(evalRequires(tokens('NearGround source.EventTimeSince> 1 >='), ctx(outOfIt))).toBe(false);
-    expect(evalRequires(tokens('Held target.EventTimeSince> 5 >'), ctx(inFight))).toBe(true);
+    expect(evalRequirement(tokens('NearGround source.EventTimeSince> 1 >='), ctx(outOfIt))).toBe(false);
+    expect(evalRequirement(tokens('Held target.EventTimeSince> 5 >'), ctx(inFight))).toBe(true);
   });
 
   it("a suppression stops a mod only for a fight's event, numbered by the version", () => {

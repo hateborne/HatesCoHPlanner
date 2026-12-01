@@ -8,7 +8,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { aimedAt, nobody, withModes, withOwner, withProps, withSlotted } from '../src/engine/context.ts';
-import { evalRequires, evalValue, type EvalContext } from '../src/engine/requires.ts';
+import { evalRequirement, evalValue, type EvalContext } from '../src/engine/requirement.ts';
 
 // the requirement that tells a power's caster from everyone else (Grant Cover's two groups)
 const ON_CASTER = ['entref', 'target>', 'entref', 'source>', 'eq'];
@@ -25,8 +25,8 @@ describe('nobody', () => {
     expect(Object.keys(ctx).sort()).toEqual(['ownsPower', 'ownsSet', 'prop']);
     expect(nobody((n) => (n === 'level' ? 1 : 0)).prop('level')).toBe(1);
     // with no target named, a power lands on a foe that is not the caster
-    expect(evalRequires(ON_CASTER, ctx)).toBe(false);
-    expect(evalRequires(['enttype', 'target>', 'critter', 'eq'], ctx)).toBe(true);
+    expect(evalRequirement(ON_CASTER, ctx)).toBe(false);
+    expect(evalRequirement(['enttype', 'target>', 'critter', 'eq'], ctx)).toBe(true);
   });
 });
 
@@ -35,18 +35,18 @@ describe('aimedAt', () => {
     const pet = aimedAt(nobody(), {
       type: 'critter',
       isSource: false,
-      villain: (n) => n === 'MastermindPets_Droid',
-      prop: (n) => (n === 'group' ? 'Robots' : undefined),
+      villain: (villainName) => villainName === 'MastermindPets_Droid',
+      prop: (propName) => (propName === 'group' ? 'Robots' : undefined),
     });
-    expect(evalRequires(NOT_ON_CASTER, pet)).toBe(true);
-    expect(evalRequires(ON_CASTER, pet)).toBe(false);
-    expect(evalRequires(['enttype', 'target>', 'critter', 'eq'], pet)).toBe(true);
-    expect(evalRequires(['MastermindPets_Droid', 'target.VillainName>'], pet)).toBe(true);
-    expect(evalRequires(['MastermindPets_Zombie', 'target.VillainName>'], pet)).toBe(false);
-    expect(evalRequires(['group', 'target>', 'Robots', 'eq'], pet)).toBe(true);
+    expect(evalRequirement(NOT_ON_CASTER, pet)).toBe(true);
+    expect(evalRequirement(ON_CASTER, pet)).toBe(false);
+    expect(evalRequirement(['enttype', 'target>', 'critter', 'eq'], pet)).toBe(true);
+    expect(evalRequirement(['MastermindPets_Droid', 'target.VillainName>'], pet)).toBe(true);
+    expect(evalRequirement(['MastermindPets_Zombie', 'target.VillainName>'], pet)).toBe(false);
+    expect(evalRequirement(['group', 'target>', 'Robots', 'eq'], pet)).toBe(true);
     const self = aimedAt(nobody(), { type: 'player', isSource: true });
-    expect(evalRequires(ON_CASTER, self)).toBe(true);
-    expect(evalRequires(['enttype', 'target>', 'player', 'eq'], self)).toBe(true);
+    expect(evalRequirement(ON_CASTER, self)).toBe(true);
+    expect(evalRequirement(['enttype', 'target>', 'player', 'eq'], self)).toBe(true);
   });
 
   it('keeps nothing of the target a context had (the totals say the target is the caster; a pet is not)', () => {
@@ -56,9 +56,9 @@ describe('aimedAt', () => {
     expect(pet.targetIsSource).toBe(false);
     expect(pet.targetVillain).toBeUndefined();
     expect(pet.targetProp).toBeUndefined();
-    expect(evalRequires(ON_CASTER, pet)).toBe(false);
-    expect(evalRequires(NOT_ON_CASTER, pet)).toBe(true);
-    expect(evalRequires(['MastermindPets_Droid', 'target.VillainName>'], pet)).toBe(false);
+    expect(evalRequirement(ON_CASTER, pet)).toBe(false);
+    expect(evalRequirement(NOT_ON_CASTER, pet)).toBe(true);
+    expect(evalRequirement(['MastermindPets_Droid', 'target.VillainName>'], pet)).toBe(false);
     expect(evalValue(['group', 'target>'], pet)).toBe(0);
     // the context it started from is untouched
     expect([totals.targetEntType, totals.targetIsSource]).toEqual(['player', true]);
@@ -67,7 +67,7 @@ describe('aimedAt', () => {
   it('leaves everything that is not about the target as it was', () => {
     const who: EvalContext = {
       ...nobody((n) => (n === 'level' ? 50 : 0)),
-      ownsPower: (n) => n === 'x',
+      ownsPower: (fullName) => fullName === 'x',
       inMode: () => true,
       boostsSlotted: () => 2,
     };
@@ -113,9 +113,9 @@ describe('the other parts', () => {
       withModes(nobody(), (n) => n === 'kDefensiveAdaptation'),
       (n) => (n === 'arch' ? 'Class_Brute' : 0),
     );
-    expect(evalRequires(['kDefensiveAdaptation', 'Source.Mode?'], ctx)).toBe(true);
-    expect(evalRequires(['kOffensiveAdaptation', 'Source.Mode?'], ctx)).toBe(false);
-    expect(evalRequires(['arch', 'source.owner>', 'Class_Brute', 'eq'], ctx)).toBe(true);
+    expect(evalRequirement(['kDefensiveAdaptation', 'Source.Mode?'], ctx)).toBe(true);
+    expect(evalRequirement(['kOffensiveAdaptation', 'Source.Mode?'], ctx)).toBe(false);
+    expect(evalRequirement(['arch', 'source.owner>', 'Class_Brute', 'eq'], ctx)).toBe(true);
   });
 });
 

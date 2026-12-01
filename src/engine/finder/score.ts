@@ -14,7 +14,7 @@
  */
 import { powerInfo } from '../powerinfo.ts';
 import type { BuildEntry } from '../rules.ts';
-import type { Vec } from './bonusVec.ts';
+import type { Vec } from './bonusvector.ts';
 import type { BonusRef, EntryState, FinderBase } from './core.ts';
 import type { Channel, Weights } from './goals.ts';
 import { rolesOf, type Aspect, type PowerRoles, type Role } from './roles.ts';

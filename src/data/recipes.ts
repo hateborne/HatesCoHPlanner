@@ -91,16 +91,16 @@ export function checkRecipes(raw: unknown): RecipeData | null {
  * Download one game version's recipes.
  *
  * @param root The server's data folder as the site serves it (dataRoot), with its closing slash.
- * @param version The game version's id.
+ * @param versionId The game version's id.
  * @return The recipes; null when the site has none for that version (an approximate version: its
  *   client files are gone). The site answers 404 then; a dev server answers with its own page.
  * @raise Error when the download fails, or the file is not that version's recipe file.
  */
-export async function loadRecipes(root: string, version: string): Promise<RecipeData | null> {
-  const r = await fetch(`${root}${RECIPES_FOLDER}/${encodeURIComponent(version)}.json`, { cache: 'no-cache' });
+export async function loadRecipes(root: string, versionId: string): Promise<RecipeData | null> {
+  const r = await fetch(`${root}${RECIPES_FOLDER}/${encodeURIComponent(versionId)}.json`, { cache: 'no-cache' });
   if (r.status === 404 || (r.ok && /^text\/html/i.test(r.headers?.get('content-type') ?? ''))) return null;
-  if (!r.ok) throw new Error(`the recipes of ${version} did not load (HTTP ${r.status})`);
+  if (!r.ok) throw new Error(`the recipes of ${versionId} did not load (HTTP ${r.status})`);
   const data = checkRecipes(await r.json());
-  if (!data || data.dataVersion !== version) throw new Error('the recipe file is not in a form this version reads');
+  if (!data || data.dataVersion !== versionId) throw new Error('the recipe file is not in a form this version reads');
   return data;
 }

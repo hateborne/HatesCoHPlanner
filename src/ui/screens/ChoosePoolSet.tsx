@@ -1,19 +1,19 @@
 import { useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import type { Power, Powerset } from '../../data/types.ts';
+import type { Power, PowerSet } from '../../data/types.ts';
 import { earlierOption } from '../../engine/actions.ts';
 import { BuildRules, isPatronSet, patronArcNote } from '../../engine/rules.ts';
 import { autoAdvanceReady, currentPick, inRespec, useStore } from '../../state/store.ts';
 import { useEscape } from '../escape.ts';
 import { useFreshHover, useHover } from '../hover.ts';
 import { CheckBar } from '../components/CheckBar.tsx';
-import { DescriptionBox, MenuFrame, NextButton, SetFrame, TitleBar } from '../components/Chrome.tsx';
+import { DescriptionBox, MenuFrame, NextButton, PowerSetFrame, TitleBar } from '../components/Chrome.tsx';
 import { GameScroll } from '../components/GameScroll.tsx';
 import { GameText } from '../components/GameText.tsx';
 import { S, vx, vy } from '../skin/metrics.ts';
-import { PHONE_DESCRIPTION_H, phoneGeom, phonePanel, PhoneTabs } from '../components/Phone.tsx';
-import { PhoneTipLayer } from '../components/PhoneTip.tsx';
-import { PickTip, pressPickTip } from '../components/PickTip.tsx';
+import { PHONE_DESCRIPTION_H, phoneGeometry, phonePanel, PhoneTabs } from '../components/Phone.tsx';
+import { PhoneTooltipLayer } from '../components/PhoneTooltip.tsx';
+import { PickTooltip, pressPickTooltip } from '../components/PickTooltip.tsx';
 import { useStage } from '../components/Stage.tsx';
 import { icon, SKINS, type Skin } from '../skin/skin.ts';
 
@@ -40,14 +40,14 @@ function PoolDescription({
   skin: Skin;
   phone: boolean;
   power?: Power;
-  chosen?: Powerset;
+  chosen?: PowerSet;
   patronIds: ReadonlySet<number>;
 }) {
   const hover = useHover((h) => h.description);
   const shownP = hover?.power ?? (phone && !hover ? power : undefined);
-  const shownS = hover?.s ?? (hover || !phone ? undefined : chosen);
-  const descriptionText = hover?.s
-    ? hover.s.lh || hover.s.sh
+  const shownS = hover?.powerSet ?? (hover || !phone ? undefined : chosen);
+  const descriptionText = hover?.powerSet
+    ? hover.powerSet.lh || hover.powerSet.sh
     : shownP
       ? shownP.lh || shownP.sh
       : shownS
@@ -86,7 +86,7 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
   );
   useFreshHover(); // hover lives in useHover: hovering a bar redraws only the description box
   useEscape(() => closeSetPicker()); // back to the power list
-  const pick = level ? currentPick(steps, level) : -1;
+  const pickIndex = level ? currentPick(steps, level) : -1;
   const rules = useMemo(() => (gd && level ? new BuildRules(gd, level.base) : null), [gd, level]);
   const [setId, setSetId] = useState<number | undefined>(level?.pendingSet);
   const [powerId, setPowerId] = useState<number | undefined>(
@@ -98,13 +98,13 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
   const { phone } = stage;
   if (!gd || !level || !rules) return null;
 
-  const choices = rules.newSetChoices(kind, pick);
+  const choices = rules.newSetChoices(kind, pickIndex);
   // the Patron pools get their own villain-coloured box below the other epic sets; Arachnos Soldiers
   // and Widows, whose only epic sets they are, see them as plain epic sets
-  const patronSets = kind === 'epic' ? choices.filter((c) => isPatronSet(gd, c.set)) : [];
+  const patronSets = kind === 'epic' ? choices.filter((c) => isPatronSet(gd, c.powerSet)) : [];
   const patron = patronSets.length < choices.length ? patronSets : [];
   const others = choices.filter((c) => !patron.includes(c));
-  const patronIds = new Set(patron.map((c) => c.set.id));
+  const patronIds = new Set(patron.map((c) => c.powerSet.id));
   // first Patron bar below the first set bar: past the others' frame, the gap and its own top margin
   const patronOff = others.length && patron.length ? vy((others.length - 1) * 61 + 48 + PATRON_GAP + 48) : 0;
   const chosen = setId !== undefined ? gd.powerset(setId) : undefined;
@@ -114,8 +114,8 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
   const earlier = level.mode === 'edit';
   const powers = chosen
     ? chosen.p
-        .map((pid) => rules.powerOption(pid, pick))
-        .map((o) => (earlier ? earlierOption(gd, level.base, pick, o) : o))
+        .map((pid) => rules.powerOption(pid, pickIndex))
+        .map((o) => (earlier ? earlierOption(gd, level.base, pickIndex, o) : o))
     : [];
   const description = (
     <PoolDescription
@@ -129,33 +129,34 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
   const setBars = (list: SetChoice[], sk: Skin, x0: number, y0: number, w: number) =>
     list.map((c, i) => (
       <CheckBar
-        key={c.set.id}
-        testId={`set:${c.set.id}`}
+        key={c.powerSet.id}
+        testId={`set:${c.powerSet.id}`}
         skin={sk}
         x={x0}
         y={y0 + i * ROW}
         w={w}
-        text={c.set.dn}
-        state={c.block ? 'unselectable' : c.set.id === setId ? 'selected' : 'standard'}
-        down={c.set.id === setId}
+        text={c.powerSet.dn}
+        state={c.block ? 'unselectable' : c.powerSet.id === setId ? 'selected' : 'standard'}
+        down={c.powerSet.id === setId}
         title={c.block ?? undefined}
         onClick={
           c.block
             ? undefined
             : () => {
-                setSetId(c.set.id);
+                setSetId(c.powerSet.id);
                 setPowerId(undefined);
                 setTab(1);
                 // the Patron arcs that unlock these are villain content: say so, once a visit (not to Arachnos
                 // Soldiers and Widows, for whom they are the only choice)
-                const note = patronIds.has(c.set.id) && !patronTold ? patronArcNote(gd, level.base, c.set) : null;
+                const note =
+                  patronIds.has(c.powerSet.id) && !patronTold ? patronArcNote(gd, level.base, c.powerSet) : null;
                 if (note) {
                   setPatronTold(true);
                   void tell({ title: 'Patron Power Pool', ...note });
                 }
               }
         }
-        onHover={(on) => useHover.setState({ description: on ? { s: c.set } : null })}
+        onHover={(on) => useHover.setState({ description: on ? { powerSet: c.powerSet } : null })}
       />
     ));
   // both groups of sets, each in its own frame (the frame 10/270 narrower than the bars, as uiPowers.c
@@ -163,11 +164,11 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
   const setLists = (x0: number, y0: number, w: number, frameOthers: boolean) => (
     <>
       {frameOthers && others.length ? (
-        <SetFrame skin={skin} x={x0} y={y0 - vy(48)} w={(w * 26) / 27} h={vy((others.length - 1) * 61 + 96)} />
+        <PowerSetFrame skin={skin} x={x0} y={y0 - vy(48)} w={(w * 26) / 27} h={vy((others.length - 1) * 61 + 96)} />
       ) : null}
       {setBars(others, skin, x0, y0, w)}
       {patron.length ? (
-        <SetFrame
+        <PowerSetFrame
           skin={PATRON_SKIN}
           x={x0}
           y={y0 + patronOff - vy(48)}
@@ -179,8 +180,8 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
     </>
   );
   // Advanced Respec (a Respec build): a click on a power takes it and moves on, as on Choose a New Power
-  const auto = advanced && inRespec(gd, level.base, pick) && setId !== undefined;
-  const pickPower = (id: number) => {
+  const auto = advanced && inRespec(gd, level.base, pickIndex) && setId !== undefined;
+  const choosePower = (id: number) => {
     if (auto) {
       // the second click of a double-click would take a power on the next screen too
       if (!autoAdvanceReady()) return;
@@ -205,10 +206,10 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
         isPower
         icon={o.power.id === powerId ? icon('powers', o.power.icon || 'power_missing') : undefined}
         title={o.reason}
-        onClick={o.state === 'available' ? () => pickPower(o.power.id) : undefined}
+        onClick={o.state === 'available' ? () => choosePower(o.power.id) : undefined}
         onLongPress={
           phone
-            ? (pt) => pressPickTip(rules, o.power, pick, pt, o.state === 'available' ? undefined : o.reason)
+            ? (pt) => pressPickTooltip(rules, o.power, pickIndex, pt, o.state === 'available' ? undefined : o.reason)
             : undefined
         }
         onHover={(on, anchor) => useHover.setState({ description: on ? { power: o.power, anchor } : null })}
@@ -216,7 +217,7 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
     ));
 
   if (phone) {
-    const pg = phoneGeom(stage, false);
+    const pg = phoneGeometry(stage, false);
     const P = phonePanel(pg, PHONE_DESCRIPTION_H + 8);
     const count = tab === 0 ? choices.length : powers.length;
     // with a Patron box the sets (and their powers) get frames, so they start below the frame's top
@@ -241,7 +242,7 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
           <div style={{ position: 'relative', height: listH }}>
             {tab === 0 ? setLists(52, top, P.w - 90, framed) : null}
             {tab === 1 && framed && powers.length ? (
-              <SetFrame
+              <PowerSetFrame
                 skin={powSkin}
                 x={52}
                 y={top - vy(30)}
@@ -261,7 +262,7 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
           locked={powerId === undefined}
           onClick={() => closeSetPicker(setId, powerId)}
         />
-        <PhoneTipLayer gd={gd} skin={skin} at={rules.at} level={rules.pickLevel(pick)} rules={rules} />
+        <PhoneTooltipLayer gd={gd} skin={skin} at={rules.at} level={rules.pickLevel(pickIndex)} rules={rules} />
       </>
     );
   }
@@ -339,7 +340,7 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
       >
         <div style={{ position: 'relative', height: contentH(powers.length * 61) }}>
           {powers.length ? (
-            <SetFrame
+            <PowerSetFrame
               skin={powSkin}
               x={vx(636) - R.left}
               y={powY - vy(30)}
@@ -359,7 +360,7 @@ export function ChoosePoolSet({ skin, kind }: { skin: Skin; kind: 'pool' | 'epic
         locked={powerId === undefined}
         onClick={() => closeSetPicker(setId, powerId)}
       />
-      <PickTip gd={gd} skin={skin} rules={rules} pick={pick} />
+      <PickTooltip gd={gd} skin={skin} rules={rules} pickIndex={pickIndex} />
     </>
   );
 }

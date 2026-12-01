@@ -31,19 +31,14 @@ import {
 import { BuildRules } from '../../engine/rules.ts';
 import { readShopping } from '../../io/shopping.ts';
 import { swapId, useFinder } from '../../state/finder.ts';
-import {
-  closeSetFinder as close,
-  startPickingPowers,
-  stopPickingPowers,
-  useFinderOpen,
-} from '../../state/finderopen.ts';
+import { closeSetFinder, startPickingPowers, stopChoosingPowers, useFinderOpen } from '../../state/finderopen.ts';
 import { useStore } from '../../state/store.ts';
 import { CheckBar } from '../components/CheckBar.tsx';
 import { FlatFrame, InfoButton, MenuFrame, SetTitle } from '../components/Chrome.tsx';
 import { FINDER_NAME } from '../components/FinderIcon.tsx';
 import { GameText, TitleText } from '../components/GameText.tsx';
 import { PHONE_TAB_ROW, PhoneTabs } from '../components/Phone.tsx';
-import { rarityStyle } from '../components/PowerTip.tsx';
+import { rarityStyle } from '../components/PowerTooltip.tsx';
 import { Sprite } from '../components/Sprite.tsx';
 import { useStage } from '../components/Stage.tsx';
 import { MPH, TotalsRow } from '../components/TotalsPanel.tsx';
@@ -53,7 +48,7 @@ import { pressKeys } from '../press.ts';
 import { S } from '../skin/metrics.ts';
 import { icon, ui, type Skin } from '../skin/skin.ts';
 import { BoostIcon } from './EnhancementPicker.tsx';
-import { pickBox } from './finderPick.ts';
+import { chooseBox } from './finderchoose.ts';
 import { ShopNeeds, ShopSets, useShoppingList } from './FinderShopping.tsx';
 
 const IMPORTANCES: { id: Importance; name: string }[] = [
@@ -75,8 +70,8 @@ const DEPTHS: { id: Depth; name: string }[] = [
 ];
 
 // the set type box's two entries that are not set types: go pick the powers, and "N powers selected"
-const PICK_POWERS = '__pick';
-const POWERS_PICKED = '__picked';
+const CHOOSE_POWERS = '__pick';
+const POWERS_CHOSEN = '__picked';
 
 const TEXT = '#cfe8ff';
 const MUTED = '#8fa1b8';
@@ -90,7 +85,7 @@ const PROC_TITLE =
   'In brackets: how often the proc fires a minute, per target hit, with the power used whenever it is ready. The figures: its damage a minute, before and after.';
 
 // the totals pane's own names where they differ from the lines' labels
-const PANE_LABEL: Record<string, string> = { endrdx: 'End Discount', stealth: 'Stealth (PvE)' };
+const PANEL_LABEL: Record<string, string> = { endrdx: 'End Discount', stealth: 'Stealth (PvE)' };
 
 /**
  * A figure of a gains-and-losses row, written as the totals pane writes that stat.
@@ -207,13 +202,13 @@ function RowValue({ r, ofPower }: { r: DiffRow; ofPower: boolean }) {
 /** Rows of one side of the gains and losses, laid out like the totals pane. */
 function DiffRows({ gd, rows, gain, ofPower }: { gd: GameData; rows: DiffRow[]; gain: boolean; ofPower: boolean }) {
   // the damage bonuses of types the build's powers don't deal are folded into one row
-  const [open, setOpen] = useState(false);
+  const [unusedOpen, setUnusedOpen] = useState(false);
   const row = (r: DiffRow) => (
     // a proc's row carries two figures: say which is which
     <div key={r.key} title={ofPower && r.key.startsWith('proc:') ? PROC_TITLE : undefined}>
       <TotalsRow
         // a line of a family ("def.03") is named by the totals with its type alone
-        label={ofPower ? r.label : (PANE_LABEL[r.key] ?? (r.key.includes('.') ? lineLabel(gd, r.key) : r.label))}
+        label={ofPower ? r.label : (PANEL_LABEL[r.key] ?? (r.key.includes('.') ? lineLabel(gd, r.key) : r.label))}
         value={<RowValue r={r} ofPower={ofPower} />}
         tone={gain ? 1 : -1}
         noMark
@@ -223,7 +218,7 @@ function DiffRows({ gd, rows, gain, ofPower }: { gd: GameData; rows: DiffRow[]; 
   );
   const unused = rows.filter((r) => r.unused);
   const values = new Set(unused.map((r) => rowText(r, ofPower)));
-  const fold = () => setOpen(!open);
+  const fold = () => setUnusedOpen(!unusedOpen);
   return (
     <>
       {rows.filter((r) => !r.unused).map(row)}
@@ -236,7 +231,7 @@ function DiffRows({ gd, rows, gain, ofPower }: { gd: GameData; rows: DiffRow[]; 
             {...pressKeys(
               fold,
               undefined,
-              `Unused Damage: ${open ? 'hide' : 'show'} the ${unused.length} damage types this build does not deal`,
+              `Unused Damage: ${unusedOpen ? 'hide' : 'show'} the ${unused.length} damage types this build does not deal`,
             )}
             title="Damage types none of this build's powers deal"
             style={{
@@ -247,10 +242,10 @@ function DiffRows({ gd, rows, gain, ofPower }: { gd: GameData; rows: DiffRow[]; 
               padding: '1px 0',
             }}
           >
-            <span>{open ? '-' : '+'} Unused Damage</span>
+            <span>{unusedOpen ? '-' : '+'} Unused Damage</span>
             <span>{values.size === 1 ? [...values][0]! : ''}</span>
           </div>
-          {open ? <div style={{ paddingLeft: 18, opacity: 0.7 }}>{unused.map(row)}</div> : null}
+          {unusedOpen ? <div style={{ paddingLeft: 18, opacity: 0.7 }}>{unused.map(row)}</div> : null}
         </>
       ) : null}
     </>
@@ -262,7 +257,7 @@ function DiffRows({ gd, rows, gain, ofPower }: { gd: GameData; rows: DiffRow[]; 
  * (its icon in the ring, its name on the bar), so it reads as the power and not as one more list
  * title. It is a picture only: nothing happens on a click.
  */
-function PowerHead({
+function PowerHeading({
   gd,
   skin,
   powerId,
@@ -296,7 +291,7 @@ function PowerHead({
 }
 
 /**
- * The gains and losses of a change: the powers it re-slots first, each under its bar (PowerHead)
+ * The gains and losses of a change: the powers it re-slots first, each under its bar (PowerHeading)
  * with its own figures (the better ones, then the worse), then the totals' net gains and net losses. A
  * power the change only reaches from afar (its procs fire more or less often with the build's
  * recharge) comes under the gains or the losses, with its name over its rows. A row whose change
@@ -342,7 +337,7 @@ function Diff({
         <div data-testid="finder:powers">
           {active.map((p) => (
             <div key={p.key} style={{ marginTop: 10 }}>
-              <PowerHead gd={gd} skin={skin} powerId={p.power} phone={phone} width={width} />
+              <PowerHeading gd={gd} skin={skin} powerId={p.power} phone={phone} width={width} />
               <DiffRows gd={gd} rows={p.gains} gain ofPower />
               <DiffRows gd={gd} rows={p.losses} gain={false} ofPower />
             </div>
@@ -370,15 +365,15 @@ function Diff({
  * one line, the pieces as small icons under it.
  */
 function SwapLine({ gd, swap, phone }: { gd: GameData; swap: Swap; phone: boolean }) {
-  const set = gd.boostSetById.get(swap.set);
-  const [lo, hi] = set ? setLevelRange(set) : [0, 0];
+  const boostSet = gd.boostSetById.get(swap.set);
+  const [lo, hi] = boostSet ? setLevelRange(boostSet) : [0, 0];
   const power = gd.powerById.get(swap.power);
   return (
     <div style={{ minWidth: 0 }}>
       {/* one line where there is room: the set, its pieces, its levels, the power it goes into */}
       <div style={{ fontSize: phone ? 20 : 17, lineHeight: 1.2 }}>
-        <span style={{ color: TEXT, ...rarityStyle(set ? setRarity(set) : undefined) }}>
-          {set?.dn ?? 'Unknown set'}
+        <span style={{ color: TEXT, ...rarityStyle(boostSet ? setRarity(boostSet) : undefined) }}>
+          {boostSet?.dn ?? 'Unknown set'}
         </span>{' '}
         <span style={{ color: '#fff' }}>x{swap.count}</span>{' '}
         <span style={{ color: MUTED, fontSize: phone ? 15 : 13 }}>
@@ -498,8 +493,8 @@ function SearchForm({
   const { query, setQuery } = useFinder(useShallow((s) => ({ query: s.query, setQuery: s.setQuery })));
   /** The set type box changed: a set type, every set type, or off to the overview to pick the powers to consider. */
   const setType = (value: string) => {
-    if (value === PICK_POWERS) startPickingPowers(query.powers ?? []);
-    else if (value !== POWERS_PICKED) setQuery({ groups: value ? [value] : undefined, powers: undefined });
+    if (value === CHOOSE_POWERS) startPickingPowers(query.powers ?? []);
+    else if (value !== POWERS_CHOSEN) setQuery({ groups: value ? [value] : undefined, powers: undefined });
   };
   const select: CSSProperties = {
     fontFamily: "'Montreal'",
@@ -514,7 +509,9 @@ function SearchForm({
     minWidth: 0,
   };
   const option: CSSProperties = { background: skin.select[1] };
-  const head = (text: string) => <TitleText style={{ fontSize: 18, marginTop: 14, marginBottom: 4 }}>{text}</TitleText>;
+  const heading = (text: string) => (
+    <TitleText style={{ fontSize: 18, marginTop: 14, marginBottom: 4 }}>{text}</TitleText>
+  );
 
   /** Set, change or clear priority `i`, or its importance; a goal another row holds moves here. */
   const setGoal = (i: number, patch: { goal?: GoalId | null; importance?: Importance }) =>
@@ -540,7 +537,7 @@ function SearchForm({
 
   return (
     <div className="body-text" style={{ fontSize: phone ? 19 : 16, color: TEXT }}>
-      {head('Priorities')}
+      {heading('Priorities')}
       {Array.from({ length: MAX_GOALS }, (_, i) => {
         const current = query.goals[i];
         return (
@@ -588,7 +585,7 @@ function SearchForm({
         </div>
       ) : null}
 
-      {head('Sets to look at')}
+      {heading('Sets to look at')}
       <div style={{ color: MUTED, fontSize: phone ? 16 : 13, marginBottom: 4 }}>
         Uncommon and rare sets always. Add:
       </div>
@@ -614,7 +611,7 @@ function SearchForm({
         onChange={(on) => setQuery({ attuned: on })}
       />
 
-      {head('Set bonus wanted')}
+      {heading('Set bonus wanted')}
       <div style={row}>
         <select
           data-testid="finder:main"
@@ -651,7 +648,7 @@ function SearchForm({
         </select>
       </div>
 
-      {head('Also prefer')}
+      {heading('Also prefer')}
       {Array.from({ length: Math.min(MAX_EXTRA, query.extra.length + 1) }, (_, i) => (
         <div key={i} style={row}>
           <select
@@ -669,20 +666,20 @@ function SearchForm({
         </div>
       ))}
 
-      {head('Set type')}
+      {heading('Set type')}
       <div style={row}>
         <select
           data-testid="finder:group"
           aria-label="Set type"
-          value={query.powers ? POWERS_PICKED : (query.groups?.[0] ?? '')}
+          value={query.powers ? POWERS_CHOSEN : (query.groups?.[0] ?? '')}
           onChange={(e) => setType(e.target.value)}
           style={{ ...select, flex: 1 }}
         >
-          <option value={PICK_POWERS} style={option}>
+          <option value={CHOOSE_POWERS} style={option}>
             Select powers...
           </option>
           {query.powers ? (
-            <option value={POWERS_PICKED} style={option}>
+            <option value={POWERS_CHOSEN} style={option}>
               {query.powers.length} {query.powers.length === 1 ? 'power' : 'powers'} selected
             </option>
           ) : null}
@@ -1171,14 +1168,14 @@ function Shopping({
 
 /**
  * What shows in the pane's place while the player clicks the powers to consider on the overview:
- * a box (pickBox; red until a power is picked, then green), and Done beside it, which brings the
+ * a box (chooseBox; red until a power is picked, then green), and Done beside it, which brings the
  * pane back.
  */
-function PickPowers({ skin, onDone }: { skin: Skin; onDone: () => void }) {
+function ChoosePowers({ skin, onDone }: { skin: Skin; onDone: () => void }) {
   const stage = useStage();
-  const pickedCount = useFinderOpen((s) => s.picked.length);
-  const color = pickedCount > 0 ? '#00ff00' : '#ff0000';
-  const box = pickBox(stage);
+  const chosenCount = useFinderOpen((s) => s.chosenPowers.length);
+  const color = chosenCount > 0 ? '#00ff00' : '#ff0000';
+  const box = chooseBox(stage);
   // the pane that held the keyboard's place is gone: Done takes it, so it is one key away and not
   // behind every power of the build
   const ref = useRef<HTMLDivElement>(null);
@@ -1190,7 +1187,7 @@ function PickPowers({ skin, onDone }: { skin: Skin; onDone: () => void }) {
       data-testid="finder:picking"
       className="abs"
       role="status"
-      aria-label={`Select powers to consider: ${pickedCount} picked. Done or Escape returns to the set finder.`}
+      aria-label={`Select powers to consider: ${chosenCount} picked. Done or Escape returns to the set finder.`}
       style={{ left: 0, top: 0, zIndex: 60 }}
     >
       {stage.phone ? (
@@ -1246,11 +1243,11 @@ export default function SetFinder({ skin }: { skin: Skin }) {
   const {
     prepare,
     search,
-    stop,
+    stopSearch,
     buildStatistics,
     busy,
     kept,
-    link,
+    shareLink,
     apply,
     selected,
     result,
@@ -1265,11 +1262,11 @@ export default function SetFinder({ skin }: { skin: Skin }) {
     useShallow((s) => ({
       prepare: s.prepare,
       search: s.search,
-      stop: s.stop,
+      stopSearch: s.stopSearch,
       buildStatistics: s.buildStatistics,
       busy: s.progress !== null,
       kept: s.kept,
-      link: s.link,
+      shareLink: s.shareLink,
       apply: s.apply,
       selected: s.selected,
       result: s.result,
@@ -1280,7 +1277,7 @@ export default function SetFinder({ skin }: { skin: Skin }) {
       clearShopping: s.clearShopping,
       openedNewBuild: s.openedNewBuild,
       // the stored list's size, once it is this build's server's (Clear list is off until then)
-      saved: gd && s.shopFor === gd.server ? s.shop.length : 0,
+      saved: gd && s.shopFor === gd.serverId ? s.shop.length : 0,
     })),
   );
   const stage = useStage();
@@ -1297,19 +1294,19 @@ export default function SetFinder({ skin }: { skin: Skin }) {
   const picking = useFinderOpen((s) => s.picking);
   /** Bring the pane back with the powers picked on the overview (none picked: every power again). */
   const donePicking = () => {
-    const picked = useFinderOpen.getState().picked;
-    if (picked.length) setQuery({ powers: picked, groups: undefined });
+    const chosenPowers = useFinderOpen.getState().chosenPowers;
+    if (chosenPowers.length) setQuery({ powers: chosenPowers, groups: undefined });
     else if (useFinder.getState().query.powers) setQuery({ powers: undefined });
-    stopPickingPowers();
+    stopChoosingPowers();
   };
   // Escape closes the pane; from the desktop's shopping list it goes back to the search first, and
   // from picking powers back to the pane
-  useEscape(() => (picking ? donePicking() : shopping && !phone ? setShopping(false) : close()));
+  useEscape(() => (picking ? donePicking() : shopping && !phone ? setShopping(false) : closeSetFinder()));
   useFreshHover();
   // the statistics, and whether the finder can work on this build at all
   useEffect(() => prepare(), [prepare, gd, build?.dataVersion]);
   // a search still running when the pane closes is given up
-  useEffect(() => stop, [stop]);
+  useEffect(() => stopSearch, [stopSearch]);
   const rules = useMemo(() => (gd && build ? new BuildRules(gd, build) : null), [gd, build]);
   const sections = useMemo(
     () => (gd && build && buildStatistics ? bonusChoices(gd, buildStatistics, gd.archetype(build.at).n) : []),
@@ -1323,8 +1320,8 @@ export default function SetFinder({ skin }: { skin: Skin }) {
   // the shopping list has something to show: a kept swap's pieces, or what the browser keeps from
   // swaps applied before (read again when the kept swaps or the list shown change)
   // and when another tab of the planner saves its list, which the browser tells with a storage event)
-  const server = gd?.server;
-  const stored = useSyncExternalStore(onStorage, () => (server ? readShopping(server).length : 0));
+  const serverId = gd?.serverId;
+  const stored = useSyncExternalStore(onStorage, () => (serverId ? readShopping(serverId).length : 0));
   const canShop = kept.length > 0 || saved > 0 || stored > 0;
   // a form kept from another build drops what this build's lists can't show
   useEffect(() => {
@@ -1334,7 +1331,7 @@ export default function SetFinder({ skin }: { skin: Skin }) {
     if (fit !== q) setQuery(fit);
   }, [sections, groups, pickable, setQuery]);
   if (!gd || !build || !rules) return null;
-  if (picking) return <PickPowers skin={skin} onDone={donePicking} />;
+  if (picking) return <ChoosePowers skin={skin} onDone={donePicking} />;
 
   const hasSlots = rules.entries().some((e) => e.slots.length > 0);
   const runSearch = () => {
@@ -1342,7 +1339,12 @@ export default function SetFinder({ skin }: { skin: Skin }) {
     if (phone) setTab(1);
   };
   const closeButton = (width: number | string): ReactNode => (
-    <button data-testid="finder:close" className="info-button" style={{ position: 'static', width }} onClick={close}>
+    <button
+      data-testid="finder:close"
+      className="info-button"
+      style={{ position: 'static', width }}
+      onClick={closeSetFinder}
+    >
       Close
     </button>
   );
@@ -1358,12 +1360,12 @@ export default function SetFinder({ skin }: { skin: Skin }) {
       >
         {short ? 'Apply' : 'Apply to this build'}
       </button>
-      {link ? (
+      {shareLink ? (
         // a real link the code wrote, opened by the player's own click: no pop-up blocker fires
         <a
           data-testid="finder:newbuild"
           className="info-button"
-          href={link}
+          href={shareLink}
           target="_blank"
           rel="noopener noreferrer"
           // the changed build is being opened: its pieces go on the shopping list (a middle click opens it too)
@@ -1422,7 +1424,7 @@ export default function SetFinder({ skin }: { skin: Skin }) {
     const chosenKept = !!chosen && kept.some((k) => swapId(k) === selected);
     const buttonW = Math.floor((W - 32 - 2 * 10) / 3);
     return (
-      <div className="overlay" onClick={close}>
+      <div className="overlay" onClick={closeSetFinder}>
         <div onClick={(e) => e.stopPropagation()}>
           <MenuFrame x={6} y={6} w={W - 12} h={bottom - 6} r25 style={{ background: skin.panel }} skin={skin} />
           <SetTitle x={18} y={18} size={24} width={W - 60} text={FINDER_NAME} skin={skin} />
@@ -1501,17 +1503,17 @@ export default function SetFinder({ skin }: { skin: Skin }) {
 
   // desktop: the form, the lists and the gains and losses side by side
   const F = { x: 100, y: 70, w: 1800, h: 985 };
-  const paneY = 160;
-  const paneH = 790;
+  const panelY = 160;
+  const panelH = 790;
   const form = { x: 140, w: 500 };
   const list = { x: 670, w: 620 };
   const det = { x: 1310, w: 560 };
-  const buttonY = paneY + paneH + 22;
+  const buttonY = panelY + panelH + 22;
   if (shopping) {
     const sets = { x: 140, w: 850 };
     const needs = { x: 1010, w: 860 };
     return (
-      <div className="overlay" onClick={close}>
+      <div className="overlay" onClick={closeSetFinder}>
         <div onClick={(e) => e.stopPropagation()}>
           <MenuFrame x={F.x} y={F.y} w={F.w} h={F.h} r25 style={{ background: skin.panel }} skin={skin} />
           <SetTitle
@@ -1522,17 +1524,17 @@ export default function SetFinder({ skin }: { skin: Skin }) {
             text={`${FINDER_NAME}: Shopping List`}
             skin={skin}
           />
-          <MenuFrame x={sets.x} y={paneY} w={sets.w} h={paneH} skin={skin} />
+          <MenuFrame x={sets.x} y={panelY} w={sets.w} h={panelH} skin={skin} />
           <div
             className="abs scroll-y"
-            style={{ left: sets.x + 14, top: paneY + 12, width: sets.w - 28, height: paneH - 24 }}
+            style={{ left: sets.x + 14, top: panelY + 12, width: sets.w - 28, height: panelH - 24 }}
           >
             <Shopping gd={gd} skin={skin} phone={false} width={sets.w - 44} part="sets" />
           </div>
-          <MenuFrame x={needs.x} y={paneY} w={needs.w} h={paneH} skin={skin} />
+          <MenuFrame x={needs.x} y={panelY} w={needs.w} h={panelH} skin={skin} />
           <div
             className="abs scroll-y"
-            style={{ left: needs.x + 18, top: paneY + 14, width: needs.w - 36, height: paneH - 28 }}
+            style={{ left: needs.x + 18, top: panelY + 14, width: needs.w - 36, height: panelH - 28 }}
           >
             <Shopping gd={gd} skin={skin} phone={false} width={needs.w - 36} part="needs" />
           </div>
@@ -1568,24 +1570,24 @@ export default function SetFinder({ skin }: { skin: Skin }) {
     );
   }
   return (
-    <div className="overlay" onClick={close}>
+    <div className="overlay" onClick={closeSetFinder}>
       <div onClick={(e) => e.stopPropagation()}>
         <MenuFrame x={F.x} y={F.y} w={F.w} h={F.h} r25 style={{ background: skin.panel }} skin={skin} />
         <SetTitle x={F.x + 40} y={F.y + 20} size={34} width={F.w - 80} text={FINDER_NAME} skin={skin} />
-        <div className="abs scroll-y" style={{ left: form.x, top: paneY, width: form.w, height: paneH }}>
+        <div className="abs scroll-y" style={{ left: form.x, top: panelY, width: form.w, height: panelH }}>
           <SearchForm skin={skin} sections={sections} groups={groups} phone={false} />
         </div>
-        <MenuFrame x={list.x} y={paneY} w={list.w} h={paneH} skin={skin} />
+        <MenuFrame x={list.x} y={panelY} w={list.w} h={panelH} skin={skin} />
         <div
           className="abs scroll-y"
-          style={{ left: list.x + 14, top: paneY + 12, width: list.w - 28, height: paneH - 24 }}
+          style={{ left: list.x + 14, top: panelY + 12, width: list.w - 28, height: panelH - 24 }}
         >
           <ResultList gd={gd} phone={false} hasSlots={hasSlots} />
         </div>
-        <MenuFrame x={det.x} y={paneY} w={det.w} h={paneH} skin={skin} />
+        <MenuFrame x={det.x} y={panelY} w={det.w} h={panelH} skin={skin} />
         <div
           className="abs scroll-y"
-          style={{ left: det.x + 18, top: paneY + 14, width: det.w - 36, height: paneH - 28 }}
+          style={{ left: det.x + 18, top: panelY + 14, width: det.w - 36, height: panelH - 28 }}
         >
           <Detail
             gd={gd}

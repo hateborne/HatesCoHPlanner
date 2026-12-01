@@ -98,14 +98,14 @@ function Row({
   noMark,
   wrapRight,
 }: RowProps) {
-  const [open, setOpen] = useState(false);
+  const [rowOpen, setRowOpen] = useState(false);
   const chances = line?.chances ?? [];
   const has = !!detail || (!!line && (line.sources.length > 0 || chances.length > 0));
   const plain = cap ? CAPPED : PLAIN;
   return (
     <div>
       <div
-        onClick={() => has && setOpen(!open)}
+        onClick={() => has && setRowOpen(!rowOpen)}
         style={{
           display: 'flex',
           justifyContent: 'space-between',
@@ -118,19 +118,19 @@ function Row({
         {/* the marker sits in its own fixed column so every label starts at the same x */}
         <span style={{ display: 'flex' }}>
           {noMark ? null : (
-            <span style={{ width: MARK_W, flex: 'none', textAlign: 'center' }}>{has ? (open ? '-' : '+') : ''}</span>
+            <span style={{ width: MARK_W, flex: 'none', textAlign: 'center' }}>{has ? (rowOpen ? '-' : '+') : ''}</span>
           )}
           <span>{label}</span>
         </span>
         <span style={{ color: toneColor(tone, plain), textAlign: wrapRight ? 'right' : undefined }}>
-          {open ? (openValue ?? value) : value}
+          {rowOpen ? (openValue ?? value) : value}
           {/* chance sources aren't in the value: they're listed under Chance */}
           {chances.length ? ' (*)' : null}
           {over ? <span style={{ color: darken(toneColor(tone, plain)) }}> ({over})</span> : null}
         </span>
       </div>
-      {open && detail ? <div style={{ paddingLeft: MARK_W + 10, fontSize: 15, color: SOURCE }}>{detail}</div> : null}
-      {open && !detail && line ? (
+      {rowOpen && detail ? <div style={{ paddingLeft: MARK_W + 10, fontSize: 15, color: SOURCE }}>{detail}</div> : null}
+      {rowOpen && !detail && line ? (
         <div style={{ paddingLeft: MARK_W + 10, fontSize: 15, color: SOURCE }}>
           {line.sources.map((s, i) => (
             <div key={i} style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -188,16 +188,16 @@ function readOpen(key: string, fallback: Record<string, boolean>): Record<string
  * RedCircle's is a square block and Montreal's sits at x-height, half the plus's width. The
  * enhancement picker's collapsible groups use it too.
  *
- * @param props.open Whether the section is open (a minus) or closed (a plus).
+ * @param props.sectionOpen Whether the section is open (a minus) or closed (a plus).
  * @param props.size The heading's font size (px).
  */
-export function HeadMark({ open, size = 20 }: { open: boolean; size?: number }) {
+export function HeadingMark({ sectionOpen, size = 20 }: { sectionOpen: boolean; size?: number }) {
   const box = { position: 'absolute' as const };
   const fill = 'linear-gradient(var(--title-top), var(--title-bottom))';
   const ring = 'var(--dev-px, 1px)';
   const h = { left: '0.04em', top: '0.34em', width: '0.52em', height: '0.12em' };
   const v = { left: '0.24em', top: '0.14em', width: '0.12em', height: '0.52em' };
-  const bars = open ? [h] : [h, v];
+  const bars = sectionOpen ? [h] : [h, v];
   return (
     <span
       style={{
@@ -225,11 +225,11 @@ const figureText = (s: BoostSetBonusFigure) =>
   s.unit === '%' ? pct(s.value) : s.unit === 'ft' ? `${s.value.toFixed(1)} ft` : s.value.toFixed(2);
 
 // The totals panel is the planner's own (the client has none), so its sizes follow its own text:
-const HEAD_PX = 20; // a section heading's title text
+const HEADING_PX = 20; // a section heading's title text
 const LINE = 1.3; // the panel's line height
-const HEAD_LINE = HEAD_PX * LINE; // a section heading's line
-const COMBAT_SW = HEAD_PX + 2; // the Out of Combat switch: the heading's text plus the switch's outline
-export const COMBAT_ROW = HEAD_LINE; // the Out of Combat switch's line, above the scrolling totals
+const HEADING_LINE = HEADING_PX * LINE; // a section heading's line
+const COMBAT_SW = HEADING_PX + 2; // the Out of Combat switch: the heading's text plus the switch's outline
+export const COMBAT_ROW = HEADING_LINE; // the Out of Combat switch's line, above the scrolling totals
 
 /**
  * The Out of Combat switch: off (in combat), the totals leave out what a fight stops (Hide's and
@@ -299,7 +299,7 @@ export interface SectionMemory {
  * Totals in collapsible sections (Base, Movement, Damage Resistance, Defense, Debuff Resistance,
  * Status Protection, Status Resistance, Pets and Minions, Set Bonuses), every line expandable into
  * its sources. Pets and Minions lists each kind of pet the build makes; a click opens its pane
- * (PetPaneLayer). A build that makes none has no such section.
+ * (PetPanelLayer). A build that makes none has no such section.
  * A value above its stat's neutral value is green, below it red; positive numbers carry no sign;
  * a value past its archetype cap reads "cap (actual)", the actual 20% darker. Set Bonuses lists
  * each set with the piece counts of every power where it earns a bonus (two or more pieces) and its
@@ -350,7 +350,7 @@ export const TotalsPanel = memo(function TotalsPanel({
   };
   /** @return The uncapped percentage of a line past its cap, else undefined. */
   const overPct = (k: string, add = 0) => (capped(k) ? pct(add + lineOf(k)!.value) : undefined);
-  const dn = gd.core.attribNames;
+  const attribNames = gd.core.attribNames;
   /** @return A row, or null when it reads zero and only nonzero rows show. */
   const row = (zero: number, props: RowProps & { key?: string }): ReactElement | null => {
     if (nonZero && Math.abs(zero) < EPS) return null;
@@ -369,8 +369,8 @@ export const TotalsPanel = memo(function TotalsPanel({
           style={{ cursor: 'pointer', display: 'flex', alignItems: 'baseline', marginTop: 8 }}
           title={openSections[id] ? 'Click to collapse' : 'Click to expand'}
         >
-          <HeadMark open={!!openSections[id]} />
-          <TitleText style={{ fontSize: HEAD_PX }}>{title}</TitleText>
+          <HeadingMark sectionOpen={!!openSections[id]} />
+          <TitleText style={{ fontSize: HEADING_PX }}>{title}</TitleText>
         </div>
         {openSections[id] ? body : null}
       </div>
@@ -517,7 +517,7 @@ export const TotalsPanel = memo(function TotalsPanel({
           const k = `res.${String(i).padStart(2, '0')}`;
           return row(v(k), {
             key: k,
-            label: nice(dn.Damage[i]?.dn ?? ''),
+            label: nice(attribNames.Damage[i]?.dn ?? ''),
             value: pct(v(k)),
             tone: v(k),
             over: overPct(k),
@@ -531,7 +531,7 @@ export const TotalsPanel = memo(function TotalsPanel({
           const k = `def.${String(i).padStart(2, '0')}`;
           return row(v(k), {
             key: k,
-            label: nice(dn.Defense[i]?.dn ?? ''),
+            label: nice(attribNames.Defense[i]?.dn ?? ''),
             value: pct(v(k)),
             tone: v(k),
             over: overPct(k),
@@ -576,8 +576,8 @@ export const TotalsPanel = memo(function TotalsPanel({
               {totals.setGroups.length === 0 ? <Row label="No set bonuses yet" value="" /> : null}
               {totals.setGroups.map((g) => (
                 <Row
-                  key={g.set.id}
-                  label={`${g.set.dn} ${g.counts.map((c) => `(${c})`).join(' ')}`}
+                  key={g.boostSet.id}
+                  label={`${g.boostSet.dn} ${g.counts.map((c) => `(${c})`).join(' ')}`}
                   value=""
                   detail={g.figures.map((s, i) => (
                     <div key={i} style={{ display: 'flex', justifyContent: 'space-between' }}>

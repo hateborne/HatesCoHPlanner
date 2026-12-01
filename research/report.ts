@@ -81,12 +81,12 @@ function amount(key: string, value: number): string {
 }
 
 /** @return A markdown table. */
-function table(head: string[], rows: (string | number)[][]): string {
+function table(headings: string[], rows: (string | number)[][]): string {
   if (!rows.length) return '_None._\n';
   return (
     [
-      `| ${head.join(' | ')} |`,
-      `|${head.map(() => '---').join('|')}|`,
+      `| ${headings.join(' | ')} |`,
+      `|${headings.map(() => '---').join('|')}|`,
       ...rows.map((r) => `| ${r.join(' | ')} |`),
     ].join('\n') + '\n'
   );
@@ -119,7 +119,7 @@ function familyRows(g: FinderGroup): { family: string; share: number; offered: n
 export function reportText(gd: GameData, run: Run): string {
   const out: string[] = [];
   const all = run.buildStatistics.groups.all!;
-  const atDn = (n: string) => gd.archetypeByName.get(n.toLowerCase())?.dn ?? n;
+  const atDisplayName = (classKey: string) => gd.archetypeByName.get(classKey.toLowerCase())?.dn ?? classKey;
   const familyName = (f: string) => FAMILY[f] ?? lineLabel(gd, f);
   const failed = [...run.failures.values()].reduce((a, v) => a + v, 0);
 
@@ -185,7 +185,11 @@ export function reportText(gd: GameData, run: Run): string {
       Object.entries(run.buildStatistics.groups)
         .filter(([k]) => k !== 'all')
         .sort((a, b) => b[1].n - a[1].n)
-        .map(([k, g]) => [atDn(k), g.n, g.n < MIN_GROUP ? `under ${MIN_GROUP}: uses the all-archetype values` : '']),
+        .map(([k, g]) => [
+          atDisplayName(k),
+          g.n,
+          g.n < MIN_GROUP ? `under ${MIN_GROUP}: uses the all-archetype values` : '',
+        ]),
     ),
   );
 
@@ -252,7 +256,7 @@ export function reportText(gd: GameData, run: Run): string {
         .filter(([k]) => k !== 'all')
         .sort((a, b) => b[1].n - a[1].n)
         .map(([k, g]) => [
-          atDn(k),
+          atDisplayName(k),
           g.n,
           familyRows(g)
             .slice(0, 6)
@@ -268,7 +272,7 @@ export function reportText(gd: GameData, run: Run): string {
   out.push(
     "Share of a group's builds whose enhancements (set bonuses, globals or the pieces themselves) add protection, where at least half do.\n",
   );
-  const groupDn = (n: string) =>
+  const groupDisplayName = (n: string) =>
     gd.archetypeByName.get(n.toLowerCase())?.dn ?? gd.setByName.get(n.toLowerCase())?.dn ?? n;
   const kind = (n: string) =>
     gd.archetypeByName.has(n.toLowerCase()) ? 'Archetype' : (n.split('.')[0] ?? '').replace(/_/g, ' ');
@@ -279,23 +283,26 @@ export function reportText(gd: GameData, run: Run): string {
         .flatMap(([g, needs]) => Object.entries(needs).map(([k, n]) => ({ g, k, n })))
         .filter((r) => r.n.share >= 0.5)
         .sort((a, b) => kind(a.g).localeCompare(kind(b.g), 'en') || b.n.share - a.n.share)
-        .map((r) => [groupDn(r.g), kind(r.g), lineLabel(gd, r.k), pct(r.n.share), amount(r.k, r.n.typical)]),
+        .map((r) => [groupDisplayName(r.g), kind(r.g), lineLabel(gd, r.k), pct(r.n.share), amount(r.k, r.n.typical)]),
     ),
   );
 
   out.push('## Sets\n');
-  const setOf = (n: string) => gd.boostSets.find((s) => s.n === n)!;
-  const tier = (n: string) => setRarity(setOf(n))?.name ?? '?';
+  const setOf = (fullName: string) => gd.boostSets.find((s) => s.n === fullName)!;
+  const tier = (fullName: string) => setRarity(setOf(fullName))?.name ?? '?';
   const sets = Object.entries(run.buildStatistics.sets).sort((a, b) => b[1].builds - a[1].builds);
   out.push('The 40 sets most often slotted for a bonus (2 or more pieces in one power).\n');
   out.push(
     table(
       ['Set', 'Rarity', 'Category', 'Builds', 'x2', 'x3', 'x4', 'x5', 'x6'],
-      sets.slice(0, 40).map(([n, s]) => [setOf(n).dn, tier(n), setOf(n).grp, pct(s.builds), ...s.pieces]),
+      sets
+        .slice(0, 40)
+        .map(([fullName, s]) => [setOf(fullName).dn, tier(fullName), setOf(fullName).grp, pct(s.builds), ...s.pieces]),
     ),
   );
   const byTier = new Map<string, number>();
-  for (const [n, s] of sets) byTier.set(tier(n), (byTier.get(tier(n)) ?? 0) + s.pieces.reduce((a, v) => a + v, 0));
+  for (const [fullName, s] of sets)
+    byTier.set(tier(fullName), (byTier.get(tier(fullName)) ?? 0) + s.pieces.reduce((a, v) => a + v, 0));
   const uses = [...byTier.values()].reduce((a, v) => a + v, 0);
   out.push('Set placements by rarity:\n');
   out.push(
@@ -316,7 +323,7 @@ export function reportText(gd: GameData, run: Run): string {
       Object.entries(run.buildStatistics.pieces)
         .sort((a, b) => b[1] - a[1])
         .slice(0, 30)
-        .map(([n, value]) => [gd.powerByName.get(n.toLowerCase())?.dn ?? n, pct(value)]),
+        .map(([fullName, value]) => [gd.powerByName.get(fullName.toLowerCase())?.dn ?? fullName, pct(value)]),
     ),
   );
 

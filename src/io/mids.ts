@@ -69,12 +69,12 @@ const GRADES = ['None', 'TrainingO', 'DualO', 'SingleO'];
 const mapPromises = new Map<string, Promise<MidsMap>>(); // one per server and game version
 
 /** @return The server a data set is for (Homecoming when it names one the site doesn't carry). */
-const serverOfData = (gd: GameData): GameServer => serverById(gd.server) ?? defaultServer();
+const serverOfData = (gd: GameData): GameServer => serverById(gd.serverId) ?? defaultServer();
 
 /** @return The problem for Mids on a server MidsReborn has no database for. */
-export function midsUnavailable(s: GameServer): ImportProblem {
+export function midsUnavailable(server: GameServer): ImportProblem {
   return noMids(
-    s,
+    server,
     SERVERS.filter((x) => x.midsDb),
   );
 }
@@ -87,17 +87,17 @@ const TOO_LONG = tooLong;
  * share links only: Mids text (a share code, or a .mbd file's JSON) is refused as Mids, anything
  * else as text the planner doesn't read there.
  *
- * @param s The server.
+ * @param server The server.
  * @param text The pasted text (no share link in it).
  * @return The problem.
  */
-export function notReadableOn(s: GameServer, text: string): ImportProblem {
+export function notReadableOn(server: GameServer, text: string): ImportProblem {
   const t = text.trim();
   // the same limits as everywhere (parseMidsText), before anything looks at the text
   if (!t) return new ImportProblem("there's nothing to import", 'Paste a share link.');
   if (t.length > IMPORT_LIMITS.text) return TOO_LONG();
-  if (/\|(MBD|MxDz);/.test(t) || t.startsWith('{')) return midsUnavailable(s);
-  return new ImportProblem("it isn't a build the planner recognizes", readableOn(s));
+  if (/\|(MBD|MxDz);/.test(t) || t.startsWith('{')) return midsUnavailable(server);
+  return new ImportProblem("it isn't a build the planner recognizes", readableOn(server));
 }
 
 /**
@@ -108,12 +108,12 @@ export function loadMidsMap(gd: GameData): Promise<MidsMap> {
   const server = serverOfData(gd);
   // no Mids database for this server (Thunderspy): every Mids import and export stops here, in words
   if (!server.midsDb) return Promise.reject(midsUnavailable(server));
-  const version = gd.core.manifest.dataVersion;
-  const key = `${server.id}/${version}`;
+  const versionId = gd.core.manifest.dataVersion;
+  const key = `${server.id}/${versionId}`;
   const hit = mapPromises.get(key);
   if (hit) return hit;
   const p = fetch(
-    `${dataRoot(server, import.meta.env.BASE_URL)}${version}/mids-map.json?v=${gd.core.manifest.hash ?? ''}`,
+    `${dataRoot(server, import.meta.env.BASE_URL)}${versionId}/mids-map.json?v=${gd.core.manifest.hash ?? ''}`,
   )
     .then(async (r) => {
       if (!r.ok) throw new Error(`Mids data is not available for this game version (HTTP ${r.status})`);
@@ -251,9 +251,9 @@ class Translator {
    *   name to another).
    */
   midsPowerName(pid: number): string {
-    const n = this.gd.power(pid).n;
-    if (this.exportNames) return this.exportNames.get(n.toLowerCase()) ?? n;
-    return this.reverseRenames.get(n.toLowerCase()) ?? swapEpic(n, EPIC_TO_MIDS) ?? n;
+    const fullName = this.gd.power(pid).n;
+    if (this.exportNames) return this.exportNames.get(fullName.toLowerCase()) ?? fullName;
+    return this.reverseRenames.get(fullName.toLowerCase()) ?? swapEpic(fullName, EPIC_TO_MIDS) ?? fullName;
   }
 
   /** @return Whether Mids has the power (the map gives it a Mids index). */
@@ -276,10 +276,14 @@ class Translator {
       const want = midsEntry.normal.toLowerCase();
       const lowerName = originName.toLowerCase();
       const dual = this.gd.boosts.find((boost) => {
-        const n = shortName(boost);
-        const prefix = ORIGIN_PREFIX.exec(n)?.[0] ?? '';
+        const boostShortName = shortName(boost);
+        const prefix = ORIGIN_PREFIX.exec(boostShortName)?.[0] ?? '';
         const origins = prefix.toLowerCase().split('_').filter(Boolean);
-        return origins.length === 2 && origins.includes(lowerName) && n.slice(prefix.length).toLowerCase() === want;
+        return (
+          origins.length === 2 &&
+          origins.includes(lowerName) &&
+          boostShortName.slice(prefix.length).toLowerCase() === want
+        );
       });
       if (dual) return dual.id;
     }
@@ -298,7 +302,8 @@ class Translator {
    */
   boostByLongName(midsEntry: MidsMap['enh'][number]): number | undefined {
     if (!midsEntry.long) return undefined;
-    const version = (n: string) => /^(Superior_Attuned|Superior|Attuned|Crafted)_/.exec(n)?.[1] ?? '';
+    const version = (boostShortName: string) =>
+      /^(Superior_Attuned|Superior|Attuned|Crafted)_/.exec(boostShortName)?.[1] ?? '';
     const want = version(midsEntry.uid);
     return (this.boostsByDisplay.get(norm(midsEntry.long)) ?? []).find(
       (id) => version(shortName(this.gd.power(id))) === want,
@@ -329,15 +334,15 @@ class Translator {
    * @return The stand-in, or undefined when Mids has nothing near it.
    */
   standIn(boostId: number): StandIn | undefined {
-    const n = shortName(this.gd.power(boostId));
-    const prefixed = /^(Superior_Attuned|Superior|Attuned)_(.+)$/.exec(n);
+    const boostShortName = shortName(this.gd.power(boostId));
+    const prefixed = /^(Superior_Attuned|Superior|Attuned)_(.+)$/.exec(boostShortName);
     if (prefixed) {
       const crafted = this.gd.powerByName.get(`boosts.Crafted_${prefixed[2]}.Crafted_${prefixed[2]}`.toLowerCase());
       const m = crafted && this.midsFor(crafted.id);
       if (crafted && m) {
         const ioLevel = enhLevelRange(this.gd, crafted)?.[1] ?? 49;
         const kind = prefixed[1] === 'Attuned' ? 'attuned' : 'superior';
-        const set = this.gd.boostSetOf.get(crafted.id)?.set.dn ?? crafted.dn;
+        const set = this.gd.boostSetOf.get(crafted.id)?.boostSet.dn ?? crafted.dn;
         const tail = `to Mids as crafted at level ${ioLevel + 1}`;
         return {
           ...m,
@@ -348,8 +353,10 @@ class Translator {
         };
       }
     }
-    if (n.startsWith('Synthetic_')) {
-      const real = this.gd.powerByName.get(`boosts.${n.slice(10)}.${n.slice(10)}`.toLowerCase());
+    if (boostShortName.startsWith('Synthetic_')) {
+      const real = this.gd.powerByName.get(
+        `boosts.${boostShortName.slice(10)}.${boostShortName.slice(10)}`.toLowerCase(),
+      );
       const m = real && this.midsFor(real.id);
       if (m)
         return {
@@ -359,8 +366,8 @@ class Translator {
           many: '# go to Mids as the Hamidon enhancements they copy',
         };
     }
-    if (n.startsWith('Yins_')) {
-      const midsEntry = this.normalBySuffix.get(n.slice(5).replace(ORIGIN_PREFIX, '').toLowerCase());
+    if (boostShortName.startsWith('Yins_')) {
+      const midsEntry = this.normalBySuffix.get(boostShortName.slice(5).replace(ORIGIN_PREFIX, '').toLowerCase());
       if (midsEntry)
         return {
           midsEntry,
@@ -422,7 +429,7 @@ function setIdFor(gd: GameData, t: Translator, name: string): number | undefined
   for (const [from, to] of t.renames) {
     if (from.startsWith(`${name.toLowerCase()}.`)) {
       const s = gd.setOfPower.get(gd.powerByName.get(to.toLowerCase())?.id ?? -1);
-      if (s) return s.set.id;
+      if (s) return s.powerSet.id;
     }
   }
   return undefined;
@@ -432,7 +439,7 @@ function setIdFor(gd: GameData, t: Translator, name: string): number | undefined
 export interface MbdReading {
   // the build behind the share link in the file's comment (linkedBuild): what Mids still holds
   // as the planner exported it comes back exactly from it
-  link?: Build;
+  linked?: Build;
   // power names are the game's own (a legacy code read through the Mids database's indexes)
   gameNames?: boolean;
 }
@@ -457,12 +464,12 @@ function linkCodes(m: Mbd): string[] {
  * planner's `BuiltWith` (midsMadeOn). Lines end in CR LF: Mids' comment box shows a bare LF as
  * nothing, which would run the version into the link.
  *
- * @param link The build's share link.
- * @param version The game version id ("i28p4").
+ * @param shareLink The build's share link.
+ * @param versionId The game version id ("i28p4").
  * @return The comment.
  */
-function linkComment(link: string, version: string): string {
-  return `${LINK_LABEL}${link}\r\n${version}`;
+function linkComment(shareLink: string, versionId: string): string {
+  return `${LINK_LABEL}${shareLink}\r\n${versionId}`;
 }
 
 /**
@@ -477,11 +484,11 @@ function linkComment(link: string, version: string): string {
  * @return The linked build, or undefined.
  */
 export async function linkedBuild(gd: GameData, m: Mbd): Promise<Build | undefined> {
-  for (const code of linkCodes(m)) {
+  for (const shareCode of linkCodes(m)) {
     try {
-      const build = await decodeShare(code);
+      const build = await decodeShare(shareCode);
       if (build.dataVersion !== gd.core.manifest.dataVersion) continue;
-      const checked = checkBuild(gd, gd.server !== DEFAULT_SERVER ? { ...build, server: gd.server } : build).build;
+      const checked = checkBuild(gd, gd.serverId !== DEFAULT_SERVER ? { ...build, server: gd.serverId } : build).build;
       if (checked) return checked;
     } catch {
       // a damaged code: the file is read from its Mids fields alone
@@ -531,7 +538,7 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
   const build: Build = {
     v: 1,
     // mapped onto this server's data, so it is its build
-    ...(gd.server !== DEFAULT_SERVER ? { server: gd.server } : {}),
+    ...(gd.serverId !== DEFAULT_SERVER ? { server: gd.serverId } : {}),
     dataVersion: gd.core.manifest.dataVersion,
     name: m.Name ?? '',
     at: at.id,
@@ -554,11 +561,11 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
   // the linked build, when it is this build (same archetype and power sets), and what the planner
   // exports for it: the file's fields equal to those are as the planner wrote them
   const from =
-    reading.link &&
-    reading.link.at === at.id &&
-    reading.link.primary === primary &&
-    reading.link.secondary === secondary
-      ? reading.link
+    reading.linked &&
+    reading.linked.at === at.id &&
+    reading.linked.primary === primary &&
+    reading.linked.secondary === secondary
+      ? reading.linked
       : undefined;
   const ref = from ? exportMbd(gd, map, from) : undefined;
   const fromEntries = from ? new BuildRules(gd, from).entries() : [];
@@ -725,7 +732,7 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
 }
 
 /** @return A copy of a slot. */
-const copySlot = (s: Slot): Slot => (s.enh ? { level: s.level, enh: { ...s.enh } } : { level: s.level });
+const copySlot = (slot: Slot): Slot => (slot.enh ? { level: slot.level, enh: { ...slot.enh } } : { level: slot.level });
 
 /** @return Whether two Mids enhancements are the same piece at the same level. */
 function sameEnh(a: MbdEnh | null | undefined, b: MbdEnh | null | undefined): boolean {
@@ -810,14 +817,14 @@ function applyIncluded(gd: GameData, build: Build, included: Map<string, boolean
  * @param gd Game data.
  * @param map Mids map.
  * @param build Build.
- * @param link The build's share link, for the build comment (the planner reads it back on import).
+ * @param shareLink The build's share link, for the build comment (the planner reads it back on import).
  * @return The file, the warnings, and each power entry's power (null for an empty pick).
  */
 export function exportMbd(
   gd: GameData,
   map: MidsMap,
   build: Build,
-  link?: string,
+  shareLink?: string,
 ): { mbd: Mbd; warnings: string[]; powers: (number | null)[] } {
   const t = new Translator(gd, map);
   const warn: string[] = [];
@@ -826,13 +833,13 @@ export function exportMbd(
   const originData = gd.core.origins.find((o) => o.id === build.origin)!;
   const pools: string[] = [];
   let epic = '';
-  for (const p of build.picks) {
-    if (!p) continue;
-    const ref = gd.setOfPower.get(p.power);
+  for (const pick of build.picks) {
+    if (!pick) continue;
+    const ref = gd.setOfPower.get(pick.power);
     if (!ref) continue;
-    const kind = rules.setKind(ref.set);
-    if (kind === 'pool' && !pools.includes(ref.set.n)) pools.push(ref.set.n);
-    if (kind === 'epic') epic = swapEpic(ref.set.n, EPIC_TO_MIDS) ?? ref.set.n;
+    const kind = rules.setKind(ref.powerSet);
+    if (kind === 'pool' && !pools.includes(ref.powerSet.n)) pools.push(ref.powerSet.n);
+    if (kind === 'epic') epic = swapEpic(ref.powerSet.n, EPIC_TO_MIDS) ?? ref.powerSet.n;
   }
   while (pools.length < 4) pools.push('');
   // pieces Mids has no record of, by warning: one warning per set or kind, not per piece
@@ -841,14 +848,14 @@ export function exportMbd(
     const c = standIns.get(key);
     standIns.set(key, { one, many, count: (c?.count ?? 0) + 1 });
   };
-  const midsEnh = (s: Slot): MbdEnh | null => {
-    if (!s.enh) return null;
-    const boostPower = gd.power(s.enh.boost);
-    const rel = boostPower.bie ? 4 + (s.enh.boosters ?? 0) : 4 + Math.max(-3, s.enh.rel ?? 0);
-    const m = t.midsFor(s.enh.boost);
+  const midsEnh = (slot: Slot): MbdEnh | null => {
+    if (!slot.enh) return null;
+    const boostPower = gd.power(slot.enh.boost);
+    const rel = boostPower.bie ? 4 + (slot.enh.boosters ?? 0) : 4 + Math.max(-3, slot.enh.rel ?? 0);
+    const m = t.midsFor(slot.enh.boost);
     if (!m) {
       // Mids has no such piece: the nearest one it has stands in, and the comment's link brings the real one back
-      const sub = t.standIn(s.enh.boost);
+      const sub = t.standIn(slot.enh.boost);
       if (!sub) {
         // "Set: Aspect" reads as "Set (Aspect)" before the warning's own colon
         count(
@@ -868,14 +875,14 @@ export function exportMbd(
       };
     }
     // Mids goes down to -3: an outleveled piece (it gives nothing in the game) goes out at -3
-    if (!boostPower.bie && (s.enh.rel ?? 0) < -3)
+    if (!boostPower.bie && (slot.enh.rel ?? 0) < -3)
       warn.push(
         `${boostPower.dn} is outleveled (it gives nothing); Mids has no level below -3, so it is exported at -3`,
       );
     return {
       Uid: m.midsEntry.uid,
       Grade: m.grade,
-      IoLevel: s.enh.ioLevel ?? 49,
+      IoLevel: slot.enh.ioLevel ?? 49,
       RelativeLevel: RELATIVE[rel] ?? 'Even',
       Obtained: false,
     };
@@ -894,7 +901,7 @@ export function exportMbd(
   ): MbdPower => {
     powers.push(pid);
     if (pid !== null && !t.midsHas(pid) && (key.startsWith('pick:') || slots.some((s) => s.enh))) {
-      const set = gd.setOfPower.get(pid)?.set.id ?? -1;
+      const set = gd.setOfPower.get(pid)?.powerSet.id ?? -1;
       missing.set(set, [...(missing.get(set) ?? []), pid]);
     }
     return {
@@ -906,18 +913,18 @@ export function exportMbd(
       VariableValue: 0,
       InherentSlotsUsed: 0,
       SubPowerEntries: [],
-      SlotEntries: slots.map((s) => ({
-        Level: s.level + 1,
+      SlotEntries: slots.map((slot) => ({
+        Level: slot.level + 1,
         IsInherent: false,
-        Enhancement: midsEnh(s),
+        Enhancement: midsEnh(slot),
         FlippedEnhancement: null,
       })),
     };
   };
-  const PowerEntries: MbdPower[] = build.picks.map((p, i) => {
+  const PowerEntries: MbdPower[] = build.picks.map((pick, i) => {
     const entry = entries.find((x) => x.key === `pick:${i}`);
-    return p && entry
-      ? midsPowerFor(entry.key, p.power, p.level, entry.slots, p.on ?? undefined)
+    return pick && entry
+      ? midsPowerFor(entry.key, pick.power, pick.level, entry.slots, pick.on ?? undefined)
       : midsPowerFor('', null, 0, [], false);
   });
   for (const entry of entries.filter((x) => x.source === 'grant')) {
@@ -938,26 +945,26 @@ export function exportMbd(
     // Mids has no plain Praetorian; Loyalist and Resistance only differ in its colors and labels
     Alignment: build.alignment === 'Praetorian' ? 'Loyalist' : build.alignment,
     Name: build.name,
-    Comment: link ? linkComment(link, gd.core.manifest.dataVersion) : '',
+    Comment: shareLink ? linkComment(shareLink, gd.core.manifest.dataVersion) : '',
     PowerSets: [gd.powerset(build.primary).n, gd.powerset(build.secondary).n, '', ...pools.slice(0, 4), epic],
     LastPower: build.picks.length,
     PowerEntries,
   };
   for (const [setId, pids] of missing) {
-    const set = gd.setById.get(setId);
-    const known = set?.p.some((p) => t.midsHas(p));
-    if (set && !known)
+    const powerSet = gd.setById.get(setId);
+    const known = powerSet?.p.some((p) => t.midsHas(p));
+    if (powerSet && !known)
       warn.push(
-        `${set.dn}: Mids has no such power set, so Mids leaves out its powers and their enhancements (the planner keeps them)`,
+        `${powerSet.dn}: Mids has no such power set, so Mids leaves out its powers and their enhancements (the planner keeps them)`,
       );
     else if (pids.length === 1)
       warn.push(
-        `${gd.power(pids[0]!).dn}${set ? ` (${set.dn})` : ''}: Mids has no such power, so Mids leaves it out with its enhancements (the planner keeps it)`,
+        `${gd.power(pids[0]!).dn}${powerSet ? ` (${powerSet.dn})` : ''}: Mids has no such power, so Mids leaves it out with its enhancements (the planner keeps it)`,
       );
     // several of one set (a Kheldian form's attacks): one warning naming them all
     else
       warn.push(
-        `${set ? `${set.dn}: ` : ''}Mids has no ${pids.map((x) => gd.power(x).dn).join(', ')}, so Mids leaves them out with their enhancements (the planner keeps them)`,
+        `${powerSet ? `${powerSet.dn}: ` : ''}Mids has no ${pids.map((x) => gd.power(x).dn).join(', ')}, so Mids leaves them out with their enhancements (the planner keeps them)`,
       );
   }
   for (const [key, { one, many, count: standInCount }] of standIns)
@@ -1115,14 +1122,14 @@ export interface PlanEntry {
 /**
  * The power lines of a "Hero Plan by Mids' Hero Designer" post ("Level 8: Unyielding -- <enhancements>").
  *
- * @param head The text above the data chunk.
+ * @param header The text above the data chunk.
  * @return The lines' levels and names, in order (a power with no enhancements has no "--").
  */
-function parseHeroPlan(head: string): PlanEntry[] {
+function parseHeroPlan(header: string): PlanEntry[] {
   // it comes from a stranger: read within IMPORT_LIMITS.mids.plan
   const lim = IMPORT_LIMITS.mids.plan;
   const out: PlanEntry[] = [];
-  for (const raw of head.slice(0, lim.chars).split('\n')) {
+  for (const raw of header.slice(0, lim.chars).split('\n')) {
     if (out.length >= lim.entries) break;
     if (raw.length > lim.line) continue;
     const m = /^\s*Level\s+(\d{1,2})\s*:\s*(.*)$/.exec(stripHidden(raw));
@@ -1161,8 +1168,8 @@ function planNames(
   lost: MbdPower[],
 ): Map<MbdPower, string> {
   const ids = new Set<number>();
-  for (const n of sets) {
-    const id = n ? setIdFor(gd, t, n) : undefined;
+  for (const powerSetName of sets) {
+    const id = powerSetName ? setIdFor(gd, t, powerSetName) : undefined;
     if (id !== undefined) ids.add(id);
   }
   const inherent = gd.archetypeByName.get(classKey.toLowerCase())?.cats.inherent;
@@ -1172,9 +1179,9 @@ function planNames(
   const byInternal = new Map<string, Set<number>>();
   const add = (m: Map<string, Set<number>>, k: string, pid: number) => m.set(k, (m.get(k) ?? new Set()).add(pid));
   for (const id of ids) {
-    const s = gd.setById.get(id);
-    s?.p.forEach((pid, i) => {
-      if ((s.av[i] ?? -1) < 0) return; // only powers a player picks
+    const powerSet = gd.setById.get(id);
+    powerSet?.p.forEach((pid, i) => {
+      if ((powerSet.av[i] ?? -1) < 0) return; // only powers a player picks
       const power = gd.power(pid);
       add(byDisplay, key(power.dn), pid);
       add(byInternal, key((power.n.split('.').pop() ?? '').replace(/_/g, ' ')), pid);
@@ -1221,7 +1228,7 @@ async function mxdzToMbd(
   const r = new ByteReader(bytes);
   const magic = r.bytes(4);
   if (magic[0] !== 77 || magic[1] !== 120 || magic[2] !== 68) throw DAMAGED_CODE();
-  const version = r.f32();
+  const formatVersion = r.f32();
   const qualified = r.bool();
   const hasSub = r.bool();
   const classKey = r.netString();
@@ -1238,9 +1245,9 @@ async function mxdzToMbd(
   // Mids added fields as its save format went on (MidsCharacterFileFormat: PriorVersion 3.10,
   // ThisVersion 3.20): a power's ProcInclude from 3.10, a power's InherentSlotsUsed and a slot's
   // IsInherent only from 3.20. A 3.10 code read with the 3.20 fields runs off its data.
-  const hasProc = version >= 3.1 - 1e-4;
-  const hasInherent = version >= 3.2 - 1e-4;
-  const picks = gd.core.schedule.power.length;
+  const hasProc = formatVersion >= 3.1 - 1e-4;
+  const hasInherent = formatVersion >= 3.2 - 1e-4;
+  const pickCount = gd.core.schedule.power.length;
   let held = false; // the current power's slots hold an enhancement (identified or not)
   const readSlot = (): MbdEnh | null => {
     const si = qualified ? -2 : r.i32();
@@ -1302,11 +1309,11 @@ async function mxdzToMbd(
     const slots: MbdSlot[] = [];
     held = false;
     for (let k = 0; k <= slotCount; k++) {
-      const lv = r.i8() + 1;
+      const level = r.i8() + 1;
       if (hasInherent) r.bool(); // IsInherent
       const midsEnh = readSlot();
       if (r.bool()) readSlot();
-      slots.push({ Level: lv, Enhancement: midsEnh });
+      slots.push({ Level: level, Enhancement: midsEnh });
     }
     // as importMbd does: past the picks, an unknown power with no enhancements is one the game
     // grants that Mids names its own way (Afterburner) or the data lacks (Fast_Snipe), or one the
@@ -1316,7 +1323,7 @@ async function mxdzToMbd(
       lost.push({
         midsPower,
         text:
-          i < picks || held
+          i < pickCount || held
             ? `A power couldn't be identified${pname ? ` (${readablePower(pname)})` : ''}, so it was left out`
             : '',
       });
@@ -1384,21 +1391,21 @@ export async function parseMidsText(text: string): Promise<MidsParsed> {
     if (!isMbd(json)) throw new ImportProblem("it isn't a Mids build", READABLE);
     return { kind: 'mbd', mbd: json };
   }
-  const mbdHead = trimmed.match(/\|MBD;(\d+);(\d+);(\d+);BASE64;\|/);
-  const mxdHead = trimmed.match(/\|MxDz;(\d+);(\d+);(\d+);HEX;\|/);
-  if (mxdHead) {
-    const hex = codeBody(trimmed, mxdHead, /^[0-9A-Fa-f]*$/);
+  const mbdHeader = trimmed.match(/\|MBD;(\d+);(\d+);(\d+);BASE64;\|/);
+  const mxdHeader = trimmed.match(/\|MxDz;(\d+);(\d+);(\d+);HEX;\|/);
+  if (mxdHeader) {
+    const hex = codeBody(trimmed, mxdHeader, /^[0-9A-Fa-f]*$/);
     const comp = new Uint8Array(hex.length / 2);
     for (let i = 0; i < comp.length; i++) comp[i] = parseInt(hex.substr(i * 2, 2), 16);
     try {
-      const plan = parseHeroPlan(trimmed.slice(0, mxdHead.index ?? 0));
+      const plan = parseHeroPlan(trimmed.slice(0, mxdHeader.index ?? 0));
       return { kind: 'mxdz', raw: await streamBytes(comp, 'deflate', false), ...(plan.length ? { plan } : {}) };
     } catch {
       throw DAMAGED_CODE();
     }
   }
   let b64: string;
-  if (mbdHead) b64 = codeBody(trimmed, mbdHead, /^[A-Za-z0-9+/=]*$/);
+  if (mbdHeader) b64 = codeBody(trimmed, mbdHeader, /^[A-Za-z0-9+/=]*$/);
   else {
     // no header: a bare MBD share string, or nothing the planner reads
     if (looksBinary(trimmed)) throw new ImportProblem("it isn't a text file the planner can read", READABLE);
@@ -1411,7 +1418,7 @@ export async function parseMidsText(text: string): Promise<MidsParsed> {
   try {
     json = JSON.parse(new TextDecoder().decode(await brotliDecompress(fromBase64(b64), /*limit=*/ IMPORT_LIMITS.text)));
   } catch {
-    throw mbdHead ? DAMAGED_CODE() : new ImportProblem("it isn't a build the planner recognizes", READABLE);
+    throw mbdHeader ? DAMAGED_CODE() : new ImportProblem("it isn't a build the planner recognizes", READABLE);
   }
   if (!isMbd(json)) throw DAMAGED_CODE();
   return { kind: 'mbd', mbd: json };
@@ -1553,7 +1560,7 @@ function notOursHint(gd: GameData, m: Mbd): string {
  * @return The build and the warnings for anything that could not be mapped.
  */
 export async function importParsed(gd: GameData, map: MidsMap, p: MidsParsed): Promise<ImportResult> {
-  if (p.kind === 'mbd') return importMbd(gd, map, p.mbd, { link: await linkedBuild(gd, p.mbd) });
+  if (p.kind === 'mbd') return importMbd(gd, map, p.mbd, { linked: await linkedBuild(gd, p.mbd) });
   let legacy: { mbd: Mbd; warnings: string[] };
   try {
     legacy = await mxdzToMbd(gd, map, p.raw, p.plan);

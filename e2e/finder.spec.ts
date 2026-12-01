@@ -60,19 +60,19 @@ test('set finder: powers are picked on a still overview, and the copy keys copy 
   expect(await me.build()).toEqual(before);
 
   // a bar picks its power and lets it go again
-  const picked = page.locator('[data-testid^="picked:"]');
+  const chosen = page.locator('[data-testid^="chosen:"]');
   await me.press(bars.first());
-  await expect(picked).toHaveCount(1);
+  await expect(chosen).toHaveCount(1);
   await me.press(bars.first());
-  await expect(picked).toHaveCount(0);
+  await expect(chosen).toHaveCount(0);
   await me.press(bars.first());
-  await expect(picked).toHaveCount(1);
+  await expect(chosen).toHaveCount(1);
   // a phone's tabs still turn, to reach every bar
   if (me.phone) {
     await me.press(me.id('tab:Secondary'));
-    await expect(picked).toHaveCount(0);
+    await expect(chosen).toHaveCount(0);
     await me.press(me.id('tab:Primary'));
-    await expect(picked).toHaveCount(1);
+    await expect(chosen).toHaveCount(1);
   }
 
   // Done: the pane is back, kept to the one power
@@ -85,14 +85,14 @@ test('set finder: powers are picked on a still overview, and the copy keys copy 
 
   if (me.phone) return;
   // the copy keys over a slot: a set's piece that a recipe makes
-  const version = gd.core.manifest.dataVersion;
+  const versionId = gd.core.manifest.dataVersion;
   const recipes = checkRecipes(
-    JSON.parse(readFileSync(join(dataDirectory(), RECIPES_FOLDER, `${version}.json`), 'utf-8')),
+    JSON.parse(readFileSync(join(dataDirectory(), RECIPES_FOLDER, `${versionId}.json`), 'utf-8')),
   )!;
   let target: { ring: string; text: string } | undefined;
-  build.picks.forEach((p, i) =>
-    p?.slots.forEach((s, j) => {
-      const lines = s.enh ? itemSearch(gd, recipes, { boost: s.enh.boost, level: s.enh.ioLevel ?? null }) : [];
+  build.picks.forEach((pick, i) =>
+    pick?.slots.forEach((slot, j) => {
+      const lines = slot.enh ? itemSearch(gd, recipes, { boost: slot.enh.boost, level: slot.enh.ioLevel ?? null }) : [];
       // with salvage after its name: a crafted piece
       if (!target && lines.length === 1 && lines[0]!.includes(', '))
         target = { ring: `ring:pick:${i}:${j}`, text: lines[0]! };

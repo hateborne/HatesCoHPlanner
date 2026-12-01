@@ -25,7 +25,7 @@ afterEach(() => {
 
 describe('wantsCopies', () => {
   it('takes the text files, the WebAssembly module and the fonts', () => {
-    for (const n of [
+    for (const fileName of [
       'index.html',
       'assets/index-abc.js',
       'assets/index-abc.css',
@@ -34,12 +34,12 @@ describe('wantsCopies', () => {
       'assets/fonts/Game.ttf',
       'DATA/X.JSON',
     ]) {
-      expect(wantsCopies(n, MIN_BYTES), n).toBe(true);
+      expect(wantsCopies(fileName, MIN_BYTES), fileName).toBe(true);
     }
   });
 
   it('leaves out art and sounds, small files, and copies themselves', () => {
-    for (const n of [
+    for (const fileName of [
       'assets/ui/frame.png',
       'assets/ui/frame.webp',
       'assets/sounds/select.ogg',
@@ -48,7 +48,7 @@ describe('wantsCopies', () => {
       'json',
       'notes',
     ]) {
-      expect(wantsCopies(n, 1_000_000), n).toBe(false);
+      expect(wantsCopies(fileName, 1_000_000), fileName).toBe(false);
     }
     expect(wantsCopies('index.html', MIN_BYTES - 1)).toBe(false);
   });

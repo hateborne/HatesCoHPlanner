@@ -14,9 +14,9 @@ import {
   enhLevelRange,
   powerStrength,
 } from '../src/engine/enhance.ts';
-import { evalRequires, type EvalContext } from '../src/engine/requires.ts';
+import { evalRequirement, type EvalContext } from '../src/engine/requirement.ts';
 import { BuildRules, startingSets } from '../src/engine/rules.ts';
-import { earnedBonuses } from '../src/engine/setbonus.ts';
+import { earnedBonuses } from '../src/engine/boostsetbonus.ts';
 import { computeTotals } from '../src/engine/totals.ts';
 import { loadData, pid, sid } from './helpers/data.ts';
 
@@ -108,7 +108,7 @@ describe('current values are the class base x (1 + mods), capped (character_attr
 
 describe('set bonuses count distinct pieces that work at the level (boostset.c boostset_FindBonuses)', () => {
   const lotgBonuses = (build: Build, level = 49) =>
-    earnedBonuses(gd, new BuildRules(gd, build).entries(), level).filter((x) => x.set.n === 'Luck_of_the_Gambler');
+    earnedBonuses(gd, new BuildRules(gd, build).entries(), level).filter((x) => x.boostSet.n === 'Luck_of_the_Gambler');
   const twoBoostBonus = 'Set_Bonus.Set_Bonus.Improved_Regeneration_4';
 
   it('counts a crafted and an attuned copy of one piece once', () => {
@@ -117,9 +117,9 @@ describe('set bonuses count distinct pieces that work at the level (boostset.c b
       makeInventionEnh('Crafted_Luck_of_the_Gambler_A'),
       makeInventionEnh('Attuned_Luck_of_the_Gambler_A'),
     ]);
-    const bon = lotgBonuses(build);
-    expect(bon.every((x) => x.slotted === 1)).toBe(true);
-    expect(bon.some((x) => x.power.n === twoBoostBonus)).toBe(false);
+    const bonuses = lotgBonuses(build);
+    expect(bonuses.every((x) => x.slotted === 1)).toBe(true);
+    expect(bonuses.some((x) => x.power.n === twoBoostBonus)).toBe(false);
   });
 
   it('drops crafted pieces too high for an exemplar level; attuned ones always count', () => {
@@ -147,9 +147,11 @@ describe('set bonuses count distinct pieces that work at the level (boostset.c b
       'Pool.Fighting.Tough',
       'ABCDEF'.split('').map((l) => makeInventionEnh(`Crafted_Gladiators_Armor_${l}`)),
     );
-    const bon = earnedBonuses(gd, new BuildRules(gd, build).entries()).filter((x) => x.set.n === 'Gladiators_Armor');
-    expect(bon).toHaveLength(7);
-    expect(bon.some((x) => x.power.n.startsWith('Set_Bonus.PVP_Set_Bonus.'))).toBe(false);
+    const bonuses = earnedBonuses(gd, new BuildRules(gd, build).entries()).filter(
+      (x) => x.boostSet.n === 'Gladiators_Armor',
+    );
+    expect(bonuses).toHaveLength(7);
+    expect(bonuses.some((x) => x.power.n.startsWith('Set_Bonus.PVP_Set_Bonus.'))).toBe(false);
   });
 });
 
@@ -176,10 +178,10 @@ describe('enhancement slot rules (boost.c power_ValidBoostSlotRequired; powers.c
     put(build, 2, 'Tanker_Defense.Invulnerability.Temp_Invulnerability', [
       makeInventionEnh('Attuned_Steadfast_Protection_B'),
     ]);
-    const dn = (n: string) => gd.power(pid(gd, n)).dn;
+    const displayNameOf = (fullName: string) => gd.power(pid(gd, fullName)).dn;
     expect(boostIssues(build).map((x) => [x.key, x.message])).toEqual([
-      ['pick:0', `Unique, also slotted in ${dn('Tanker_Defense.Invulnerability.Temp_Invulnerability')}`],
-      ['pick:2', `Unique, also slotted in ${dn('Tanker_Defense.Invulnerability.Resist_Physical_Damage')}`],
+      ['pick:0', `Unique, also slotted in ${displayNameOf('Tanker_Defense.Invulnerability.Temp_Invulnerability')}`],
+      ['pick:2', `Unique, also slotted in ${displayNameOf('Tanker_Defense.Invulnerability.Resist_Physical_Damage')}`],
     ]);
   });
 
@@ -201,9 +203,9 @@ describe('enhancement slot rules (boost.c power_ValidBoostSlotRequired; powers.c
   it('keeps archetype origin pieces to their archetype', () => {
     const build = makeBuild('Class_Corruptor', 'Corruptor_Ranged.Fire_Blast', 'Corruptor_Buff.Kinetics');
     put(build, 0, 'Corruptor_Ranged.Fire_Blast.Flares');
-    const r = new BuildRules(gd, build);
-    const flares = r.entries().find((e) => e.key === 'pick:0')!;
-    expect(r.slotRefusal(flares, 0, gd.power(makeInventionEnh('Attuned_Blasters_Wrath_A').boost))).toBe(
+    const rules = new BuildRules(gd, build);
+    const flares = rules.entries().find((e) => e.key === 'pick:0')!;
+    expect(rules.slotRefusal(flares, 0, gd.power(makeInventionEnh('Attuned_Blasters_Wrath_A').boost))).toBe(
       'Only for Blaster',
     );
   });
@@ -213,11 +215,11 @@ describe('enhancement slot rules (boost.c power_ValidBoostSlotRequired; powers.c
     const sup = makeInventionEnh('Superior_Attuned_Superior_Blasters_Wrath_A');
     put(build, 0, 'Blaster_Ranged.Fire_Blast.Flares', [sup]);
     put(build, 2, 'Blaster_Ranged.Fire_Blast.Fire_Blast');
-    const r = new BuildRules(gd, build);
+    const rules = new BuildRules(gd, build);
     expect(boostIssues(build)).toEqual([]);
-    const [flares, blast] = ['pick:0', 'pick:2'].map((k) => r.entries().find((e) => e.key === k)!);
-    expect(r.slotRefusal(flares!, 0, gd.power(sup.boost))).toBeNull();
-    expect(r.slotRefusal(blast!, 0, gd.power(sup.boost))).toBe(`Unique, also slotted in ${flares!.power.dn}`);
+    const [flares, blast] = ['pick:0', 'pick:2'].map((k) => rules.entries().find((e) => e.key === k)!);
+    expect(rules.slotRefusal(flares!, 0, gd.power(sup.boost))).toBeNull();
+    expect(rules.slotRefusal(blast!, 0, gd.power(sup.boost))).toBe(`Unique, also slotted in ${flares!.power.dn}`);
   });
 });
 
@@ -315,9 +317,9 @@ describe('what a slotted enhancement may be (boost.c power_IsValidBoost, boost_I
     put(build, 3, 'Pool.Leaping.Combat_Jumping');
     const dbuff = gd.power(makeInventionEnh('Crafted_Defense_Buff').boost);
     const refusalAt = (endLevel: number) => {
-      const r = new BuildRules(gd, { ...build, endLevel });
-      return r.slotRefusal(
-        r.entries().find((e) => e.key === 'pick:3')!,
+      const rules = new BuildRules(gd, { ...build, endLevel });
+      return rules.slotRefusal(
+        rules.entries().find((e) => e.key === 'pick:3')!,
         0,
         dbuff,
       );
@@ -334,8 +336,8 @@ describe('what a slotted enhancement may be (boost.c power_IsValidBoost, boost_I
 
 describe('New Build', () => {
   it('offers no set the game hides: Wind Control (SetRequires 0) is not a starting set', () => {
-    for (const n of ['Class_Controller', 'Class_Dominator']) {
-      const at = gd.archetypeByName.get(n.toLowerCase())!;
+    for (const classKey of ['Class_Controller', 'Class_Dominator']) {
+      const at = gd.archetypeByName.get(classKey.toLowerCase())!;
       const names = startingSets(gd, at.cats.pri, at).map((s) => s.n.split('.')[1]);
       expect(names).toContain('Fire_Control');
       expect(names).not.toContain('Wind_Control');
@@ -352,9 +354,9 @@ describe('requirement evaluator', () => {
     powerBoostsSlotted: () => inPower,
   });
   it('asks BoostsSlotted> of the whole character and PowerBoostsSlotted> of the power', () => {
-    expect(evalRequires(['X', 'BoostsSlotted>', '1', '>='], ctx(1, 0))).toBe(true);
-    expect(evalRequires(['X', 'PowerBoostsSlotted>', '1', '>='], ctx(1, 0))).toBe(false);
-    expect(evalRequires(['X', 'PowerBoostsSlotted>', '1', '>='], ctx(0, 1))).toBe(true);
+    expect(evalRequirement(['X', 'BoostsSlotted>', '1', '>='], ctx(1, 0))).toBe(true);
+    expect(evalRequirement(['X', 'PowerBoostsSlotted>', '1', '>='], ctx(1, 0))).toBe(false);
+    expect(evalRequirement(['X', 'PowerBoostsSlotted>', '1', '>='], ctx(0, 1))).toBe(true);
   });
 });
 
@@ -378,7 +380,7 @@ describe('rules pinned from the data', () => {
   });
 
   it('keeps the archetype limits at 50', () => {
-    const atNamed = (n: string) => gd.archetypeByName.get(n)!;
+    const atNamed = (classKey: string) => gd.archetypeByName.get(classKey)!;
     expect(GameData.attribAt(atNamed('class_blaster').maxMax, 'HitPoints', 49)).toBeCloseTo(1847.3, 1);
     expect(GameData.attribAt(atNamed('class_blaster').resMax, 'DamageType00', 49)).toBeCloseTo(0.75, 6);
     expect(GameData.attribAt(atNamed('class_tanker').resMax, 'DamageType00', 49)).toBeCloseTo(0.9, 6);

@@ -7,7 +7,7 @@ import { makesPets, petEntries, type PetCard, type PetEntry, type PetSource } fr
 import { buffsPets, petPowerOn } from '../../engine/pettotals.ts';
 import { INFO_LABEL_COLOR, powerInfo, prettyDuration, type InfoEffect } from '../../engine/powerinfo.ts';
 import type { BuildRules } from '../../engine/rules.ts';
-import { useTipLevel } from '../../state/store.ts';
+import { useTooltipLevel } from '../../state/store.ts';
 import { useEscape } from '../escape.ts';
 import { placePopOut, POPUP_LAYER, toStage, type StageRect } from '../floating.ts';
 import { useHover } from '../hover.ts';
@@ -19,7 +19,7 @@ import { MenuFrame } from './Chrome.tsx';
 import { GameScroll } from './GameScroll.tsx';
 import { TitleText } from './GameText.tsx';
 import { InfoBlocks, Segs, useInfoFiles } from './PowerInfoView.tsx';
-import { Floating, TIP, TIP_PX } from './PowerTip.tsx';
+import { Floating, TOOLTIP, TOOLTIP_PX } from './PowerTooltip.tsx';
 import { useStage } from './Stage.tsx';
 import { TotalsPanel, type SectionMemory } from './TotalsPanel.tsx';
 import { useCombat } from '../../state/combat.ts';
@@ -32,7 +32,7 @@ const MARK_W = 20; // the totals rows' +/- column (TotalsPanel), so a pet's name
 const SWITCH = 18; // a pet power's switch, the size of the text beside it
 // the pet pane's sections, remembered apart from the build's totals: Base starts open, the rest
 // (Powers included) closed
-const PANE_SECTIONS: SectionMemory = { key: 'hcp.petpane.sections', fallback: { base: true } };
+const PANEL_SECTIONS: SectionMemory = { key: 'hcp.petpane.sections', fallback: { base: true } };
 
 /**
  * The Pets and Minions rows of a build at a level (petEntries; each card is worked out when first
@@ -69,20 +69,20 @@ export function usePetCards(
 }
 
 /** Which pet's pane is open: its row's key (PetEntry.key), or null, and where its row is (stage px). */
-export const usePetPane = create<{ key: string | null; anchor?: StageRect }>(() => ({ key: null }));
+export const usePetPanel = create<{ key: string | null; anchor?: StageRect }>(() => ({ key: null }));
 
 /** Close the pet pane. */
-const closePane = () => usePetPane.setState({ key: null });
+const closePanel = () => usePetPanel.setState({ key: null });
 
-// how many PetPaneLayers are drawn: the pane closes once none is
-let paneHosts = 0;
+// how many PetPanelLayers are drawn: the pane closes once none is
+let panelHosts = 0;
 
 // the pet pane on the desktop stage: the enhancement picker's height (its frame), at a width that
 // fits a power's longest effect lines on one line; it pops out of its row (placePopOut). No client
 // screen has such a pane.
-const PANE_W = 672;
-const PANE_H = 940;
-const PANE_TOP = 90; // the picker's top: the highest the pane goes (above it, the title and the level strip)
+const PANEL_W = 672;
+const PANEL_H = 940;
+const PANEL_TOP = 90; // the picker's top: the highest the pane goes (above it, the title and the level strip)
 
 /** @return How many a row's pets are: the sure ones, and how many more may come ("x6 (+7)", "up to 2"). */
 export function petCount(sources: readonly PetSource[]): string {
@@ -94,13 +94,13 @@ export function petCount(sources: readonly PetSource[]): string {
 
 /** @return A source's line: the power, whom it is used on, how many, over and for how long ("Battle Drones: x3"). */
 function sourceText(s: PetSource): string {
-  const n = s.count ? `x${s.count}${s.extra ? ` (up to ${s.extra} more)` : ''}` : `up to ${s.extra}`;
-  return `${s.from}${s.on ? ` on a ${s.on}` : ''}: ${n}${s.over ? ` over ${prettyDuration(s.over)}` : ''}${s.duration ? `, for ${prettyDuration(s.duration)}` : ''}`;
+  const countText = s.count ? `x${s.count}${s.extra ? ` (up to ${s.extra} more)` : ''}` : `up to ${s.extra}`;
+  return `${s.from}${s.on ? ` on a ${s.on}` : ''}: ${countText}${s.over ? ` over ${prettyDuration(s.over)}` : ''}${s.duration ? `, for ${prettyDuration(s.duration)}` : ''}`;
 }
 
 /**
  * A pet's row in the totals' Pets and Minions section: its name and how many the build makes. Its
- * name glows under the pointer; a click (a tap on a phone) opens its pane (PetPaneLayer), which on
+ * name glows under the pointer; a click (a tap on a phone) opens its pane (PetPanelLayer), which on
  * the desktop pops out of the row.
  *
  * @param props.petEntry The pet's row (its card is worked out when its pane opens).
@@ -110,15 +110,15 @@ export function PetRow({ petEntry }: { petEntry: PetEntry }) {
   const row = useRef<HTMLDivElement>(null);
   // the pane pops out of the row: where the row is goes with it (a click on the open pet's row lands
   // on the pane's backdrop, which closes it)
-  const open = () =>
-    usePetPane.setState({ key: petEntry.key, anchor: toStage(row.current?.getBoundingClientRect(), stage) });
+  const openPanel = () =>
+    usePetPanel.setState({ key: petEntry.key, anchor: toStage(row.current?.getBoundingClientRect(), stage) });
   return (
     <div
       ref={row}
       className="pet-row"
       data-testid={`pet:${petEntry.key}`}
-      onClick={open}
-      {...pressKeys(open, undefined, `${petEntry.name} ${petCount(petEntry.sources)}`)}
+      onClick={openPanel}
+      {...pressKeys(openPanel, undefined, `${petEntry.name} ${petCount(petEntry.sources)}`)}
       style={{ display: 'flex', justifyContent: 'space-between', padding: '1px 0', cursor: 'pointer' }}
     >
       <span className="pet-name" style={{ paddingLeft: MARK_W }}>
@@ -130,7 +130,7 @@ export function PetRow({ petEntry }: { petEntry: PetEntry }) {
 }
 
 /**
- * The pet pane of the pet whose row was clicked (usePetPane): its stats read like the build's
+ * The pet pane of the pet whose row was clicked (usePetPanel): its stats read like the build's
  * totals, only the stats that aren't zero, under a Powers section with its attacks and other powers.
  * It closes on Escape, a click (a tap) outside it, its pet's row included (the click does nothing
  * else), or when the build no longer makes the pet; it goes with the screen. It holds the keyboard
@@ -140,7 +140,7 @@ export function PetRow({ petEntry }: { petEntry: PetEntry }) {
  * @param props.build The build (its archetype and pet switches).
  * @param props.onSwitch Switch a pet power's share of the stats (none: the pane shows no switches).
  */
-export function PetPaneLayer({
+export function PetPanelLayer({
   gd,
   skin,
   entries,
@@ -153,25 +153,25 @@ export function PetPaneLayer({
   build: Build | null | undefined;
   onSwitch?: (power: Power, on: boolean) => void;
 }) {
-  const key = usePetPane((s) => s.key);
+  const key = usePetPanel((s) => s.key);
   const petEntry = key ? entries.find((e) => e.key === key) : undefined;
   // the pane goes with the screen that drew it, and with a pet the build no longer makes; a layout
   // flip (phone and desktop) swaps one layer for another in one commit, which keeps it open
   useEffect(() => {
-    paneHosts++;
+    panelHosts++;
     return () => {
-      paneHosts--;
-      setTimeout(() => paneHosts || closePane(), 0);
+      panelHosts--;
+      setTimeout(() => panelHosts || closePanel(), 0);
     };
   }, []);
   useEffect(() => {
-    if (key && !petEntry) closePane();
+    if (key && !petEntry) closePanel();
   }, [key, petEntry]);
   if (!petEntry || !build) return null;
-  return <PetPane gd={gd} skin={skin} petEntry={petEntry} build={build} onSwitch={onSwitch} />;
+  return <PetPanel gd={gd} skin={skin} petEntry={petEntry} build={build} onSwitch={onSwitch} />;
 }
 
-function PetPane({
+function PetPanel({
   gd,
   skin,
   petEntry,
@@ -185,22 +185,22 @@ function PetPane({
   onSwitch?: (power: Power, on: boolean) => void;
 }) {
   const stage = useStage();
-  useEscape(closePane);
+  useEscape(closePanel);
   // the hovered power's card goes with the pane
   useEffect(() => () => useHover.setState({ petPower: null }), []);
   const card = petEntry.card();
   const at = gd.archetype(build.at);
   const phone = stage.phone;
   // a phone keeps a strip above and below the pane, where a tap closes it
-  const row = usePetPane((s) => s.anchor);
-  const box = phone
+  const row = usePetPanel((s) => s.anchor);
+  const rect = phone
     ? { x: 8, y: 64, w: stage.w - 16, h: stage.h - 150 }
-    : placePopOut(row, stage, PANE_W, PANE_H, PANE_TOP);
-  const head = phone ? 30 : 34; // title size
+    : placePopOut(row, stage, PANEL_W, PANEL_H, PANEL_TOP);
+  const titleSize = phone ? 30 : 34; // title size
   const sub = 16 + 20 * card.sources.length; // a line per making power
-  const top = 18 + head + 8 + sub;
+  const top = 18 + titleSize + 8 + sub;
   const zoom = phone ? 1.05 : 1.15;
-  const inner = { left: 24, top, width: box.w - 56, height: box.h - top - 20 };
+  const inner = { left: 24, top, width: rect.w - 56, height: rect.h - top - 20 };
   // focus moves into the pane while it is open (Tab stays inside it) and back where it was after
   const dialog = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -214,7 +214,7 @@ function PetPane({
    * double-click on a row opens the pane and leaves it open.
    */
   const away = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.detail <= 1) closePane();
+    if (e.detail <= 1) closePanel();
   };
   return (
     <>
@@ -234,13 +234,13 @@ function PetPane({
         aria-label={card.name}
         tabIndex={-1}
         onKeyDown={(e) => keepFocusIn(e, dialog.current)}
-        data-testid="pet-pane"
-        style={{ left: box.x, top: box.y, width: box.w, height: box.h, zIndex: 62, outline: 'none' }}
+        data-testid="pet-panel"
+        style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: 62, outline: 'none' }}
       >
-        <MenuFrame x={0} y={0} w={box.w} h={box.h} skin={skin} style={{ background: skin.panel }} />
-        <div className="abs body-text" style={{ left: 24, top: 18, width: box.w - 48 }}>
-          <TitleText style={{ fontSize: head }}>{card.name}</TitleText>
-          <div style={{ color: TIP.list, fontSize: 16, marginTop: 8, lineHeight: '20px' }}>
+        <MenuFrame x={0} y={0} w={rect.w} h={rect.h} skin={skin} style={{ background: skin.panel }} />
+        <div className="abs body-text" style={{ left: 24, top: 18, width: rect.w - 48 }}>
+          <TitleText style={{ fontSize: titleSize }}>{card.name}</TitleText>
+          <div style={{ color: TOOLTIP.list, fontSize: 16, marginTop: 8, lineHeight: '20px' }}>
             {/* each making power and how many it makes; the level once ("Battle Drones: x3 (Level 19)") */}
             {card.sources.map((s, i) => (
               <div key={i}>{`${sourceText(s)}${i ? '' : ` (Level ${card.level + 1})`}`}</div>
@@ -253,7 +253,7 @@ function PetPane({
           top={inner.top}
           width={inner.width}
           height={inner.height}
-          barX={box.w - 8}
+          barX={rect.w - 8}
         >
           <div style={{ zoom }}>
             <TotalsPanel
@@ -261,7 +261,7 @@ function PetPane({
               totals={card.totals}
               width={(inner.width - 12) / zoom}
               nonZero
-              memory={PANE_SECTIONS}
+              memory={PANEL_SECTIONS}
               lead={{
                 id: 'powers',
                 title: 'Powers',
@@ -271,7 +271,7 @@ function PetPane({
           </div>
         </GameScroll>
       </div>
-      <PetPowerTipLayer gd={gd} at={at} skin={skin} />
+      <PetPowerTooltipLayer gd={gd} at={at} skin={skin} />
     </>
   );
 }
@@ -303,8 +303,8 @@ function keepFocusIn(e: React.KeyboardEvent, box: HTMLElement | null): void {
 }
 
 /**
- * A pet power's name: the pointer over it shows the power's card (PetPowerTipLayer), and so does
- * keyboard focus on it; a long press on a phone does (PhoneTipLayer).
+ * A pet power's name: the pointer over it shows the power's card (PetPowerTooltipLayer), and so does
+ * keyboard focus on it; a long press on a phone does (PhoneTooltipLayer).
  */
 function PowerName({ card, power, children }: { card: PetCard; power: Power; children: ReactNode }) {
   const stage = useStage();
@@ -318,7 +318,7 @@ function PowerName({ card, power, children }: { card: PetCard; power: Power; chi
   };
   const show = (e: React.MouseEvent<HTMLElement>) =>
     showAt(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect());
-  const focus = (e: React.FocusEvent<HTMLElement>) => {
+  const onPanelFocus = (e: React.FocusEvent<HTMLElement>) => {
     const anchor = e.currentTarget.getBoundingClientRect();
     showAt(anchor.left, anchor.bottom, anchor);
   };
@@ -331,7 +331,7 @@ function PowerName({ card, power, children }: { card: PetCard; power: Power; chi
       tabIndex={stage.phone ? undefined : 0}
       onMouseEnter={stage.phone ? undefined : show}
       onMouseLeave={stage.phone ? undefined : hide}
-      onFocus={stage.phone ? undefined : focus}
+      onFocus={stage.phone ? undefined : onPanelFocus}
       onBlur={stage.phone ? undefined : hide}
       {...longPress(
         stage.phone ? (pt) => useHover.setState({ press: { kind: 'petPower', card, power, ...pt } }) : undefined,
@@ -510,9 +510,9 @@ export function PetPowerDetails({ gd, at, card, power }: { gd: GameData; at: Arc
   }, [gd, at, power, card, files]);
   return (
     <>
-      <div style={{ color: TIP.name, fontWeight: 700, fontSize: '1.1em' }}>{power.dn}</div>
-      {power.sh ? <div style={{ color: TIP.text }}>{smf(power.sh)}</div> : null}
-      <div style={{ borderTop: '1px solid #6d7fd8', margin: `${TIP_PX * 0.8}px 0` }} />
+      <div style={{ color: TOOLTIP.name, fontWeight: 700, fontSize: '1.1em' }}>{power.dn}</div>
+      {power.sh ? <div style={{ color: TOOLTIP.text }}>{smf(power.sh)}</div> : null}
+      <div style={{ borderTop: '1px solid #6d7fd8', margin: `${TOOLTIP_PX * 0.8}px 0` }} />
       <InfoBlocks info={info} />
     </>
   );
@@ -523,21 +523,21 @@ export function PetPowerDetails({ gd, at, card, power }: { gd: GameData; at: Arc
  * like the Advanced tooltip. It takes every wheel turn while it shows (Floating's lock), so the
  * pane under it never scrolls away from the pointer. Phones show it on a long press instead.
  */
-function PetPowerTipLayer({ gd, at, skin }: { gd: GameData; at: Archetype; skin: Skin }) {
-  const tip = useHover((h) => h.petPower);
-  const tipLevel = useTipLevel();
+function PetPowerTooltipLayer({ gd, at, skin }: { gd: GameData; at: Archetype; skin: Skin }) {
+  const tooltip = useHover((h) => h.petPower);
+  const tooltipLevel = useTooltipLevel();
   const stage = useStage();
-  if (!tip || tipLevel === 'off' || stage.phone) return null;
+  if (!tooltip || tooltipLevel === 'off' || stage.phone) return null;
   return (
     <Floating
-      key={`${tip.card.key}:${tip.power.n}`}
+      key={`${tooltip.card.key}:${tooltip.power.n}`}
       lock
-      x={tip.x}
-      y={tip.y}
+      x={tooltip.x}
+      y={tooltip.y}
       w={W}
       gap={34}
       left={30}
-      avoid={tip.anchor}
+      avoid={tooltip.anchor}
       render={(b, ref) => (
         <div
           ref={ref}
@@ -549,17 +549,17 @@ function PetPowerTipLayer({ gd, at, skin }: { gd: GameData; at: Archetype; skin:
             width: W + b.bar,
             maxHeight: b.maxH,
             boxSizing: 'border-box',
-            padding: `${TIP_PX * 0.6}px ${TIP_PX * 0.8 + b.gutter}px ${TIP_PX * 0.6}px ${TIP_PX * 0.8}px`,
+            padding: `${TOOLTIP_PX * 0.6}px ${TOOLTIP_PX * 0.8 + b.gutter}px ${TOOLTIP_PX * 0.6}px ${TOOLTIP_PX * 0.8}px`,
             background: skin.panel,
             border: `2px solid ${skin.panelBorder}`,
-            borderRadius: TIP_PX * 0.6,
+            borderRadius: TOOLTIP_PX * 0.6,
             fontFamily: "'Montreal'",
-            fontSize: TIP_PX,
+            fontSize: TOOLTIP_PX,
             lineHeight: 1.3,
-            color: TIP.text,
+            color: TOOLTIP.text,
           }}
         >
-          <PetPowerDetails gd={gd} at={at} card={tip.card} power={tip.power} />
+          <PetPowerDetails gd={gd} at={at} card={tooltip.card} power={tooltip.power} />
         </div>
       )}
     />

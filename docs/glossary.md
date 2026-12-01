@@ -7,12 +7,26 @@ How it is applied:
 
 - **A new name uses the glossary's word** from the day this file is merged, in any pull request,
   even where the code around it still has a retired spelling.
-- **Nobody renames an existing name in passing.** Each concept family is renamed in a pull request
-  of its own (rule 8), so until a family's pull request lands, its retired spellings are still in
-  the code.
-- **The counts are a to-do list**, taken on main between November 26 and 29, 2026. They are not
-  kept up to date: a family's pull request counts again for itself, and the counts are taken out
-  when every family has landed. The retired spellings stay, as the words not to use.
+- **Nobody renames an existing name in passing.** A concept family is renamed in a pull request
+  for renames alone (rule 8).
+- **The TypeScript's families have landed** (December 1, 2026), but for what the list below
+  names. The Python has not: the pipeline's renames wait for its own words (section 11).
+- **The counts are the to-do list as it was**, taken on main between November 26 and 29, 2026
+  (TypeScript + Python). They are not kept up to date, and are taken out when the Python's
+  families have landed too. The retired spellings stay, as the words not to use.
+
+Still in the TypeScript, on purpose, until its file is next restructured or the owner rules:
+
+- `henchmen` for a pet with powers of its own, and `pets` for the pseudo-pets file (`gd.henchmen`,
+  `gd.pets`, `HenchmenFile`): the rows of section 7 swap what `pets` means, so the swap is made in
+  one pull request with the pipeline's half, never in part.
+- One-letter names that belong to no concept (`i`, `k`, `x`, `a`, `b`), and a `v`, `n`, `s`, `p` or
+  `r` that holds something no row names: each is renamed when its file is next restructured.
+- Bare `name` where it holds a full name, and `set:` inside a test id (`set:<id>`,
+  `pickerset:<id>`).
+- A longer name with `Set` inside that says which set by what it is beside (`setById`,
+  `SetOption`, `setsOfPower`, `SetFinder`): only bare `set`, `powerset`, `boostset` and
+  `setBonus` are retired.
 
 How to read a row:
 
@@ -349,13 +363,13 @@ never meet, and the code has both today:
   the docs and the hosting files keep their kebab-case names.
 - A file name uses the glossary's words. A file whose name holds a word this glossary changes is
   renamed once, in the pull request of that word's family; the rest had their case fixed first.
-- Renamed with their families (the list so far; each family's pull request names its own):
-  `bonusVec.ts` (short forms: `bonusvector.ts`), `finderPick.ts` (pick and choose), `setbonus.ts`
-  (`boostsetbonus.ts`), `requires.ts` (`requirement.ts`), `PickTip.tsx`, `PowerTip.tsx`,
-  `PhoneTip.tsx` (`...Tooltip.tsx`). `buildtxt.ts` keeps its name. Done with the alignment's
-  family: `OriginAlign.tsx` is `OriginAlignment.tsx`; with the totals' family: `finderStats.ts` is
-  `finderstatistics.ts` and `petstats.ts` is `pettotals.ts`; with the enhancements' family:
-  `pieceeffects.test.ts` is `boosteffects.test.ts`.
+- Renamed with their families: `OriginAlign.tsx` is `OriginAlignment.tsx`; `finderStats.ts` is
+  `finderstatistics.ts` and `petstats.ts` is `pettotals.ts`; `pieceeffects.test.ts` is
+  `boosteffects.test.ts`; `bonusVec.ts` is `bonusvector.ts`; `finderPick.ts` is
+  `finderchoose.ts`; `setbonus.ts` is `boostsetbonus.ts` (and its tests
+  `boostsetbonus.test.ts`, `boostsetbonuslines.test.ts`); `requires.ts` is `requirement.ts`
+  (and `inforequirement.test.ts`); `PickTip.tsx`, `PowerTip.tsx` and `PhoneTip.tsx` are
+  `PickTooltip.tsx`, `PowerTooltip.tsx` and `PhoneTooltip.tsx`. `buildtxt.ts` keeps its name.
 - Rule 9 does not reach file names: `escape.ts` stays, though JavaScript has
   an old global function `escape`.
 

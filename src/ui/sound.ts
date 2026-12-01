@@ -181,13 +181,13 @@ function relock(): void {
 }
 
 /** @return Whether a view shows the planner itself (its own downloads are done). */
-const pageUp = (view: string) => view !== 'loading' && view !== 'error';
+const pageUp = (screenId: string) => screenId !== 'loading' && screenId !== 'error';
 
 if (typeof window !== 'undefined') {
   listenForGesture(true);
   useStore.subscribe((s, previous) => {
     if (s.musicOn !== previous.musicOn) syncMusic();
     // Sound switched on; or left on by an earlier visit, once the page is up (its downloads first)
-    if (!s.muted && (previous.muted || (pageUp(s.view) && !pageUp(previous.view)))) void loadSounds();
+    if (!s.muted && (previous.muted || (pageUp(s.screenId) && !pageUp(previous.screenId)))) void loadSounds();
   });
 }

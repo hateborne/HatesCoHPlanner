@@ -39,9 +39,10 @@ test('a tall power tooltip scrolls with the wheel, then lets the screen have it'
   await expect(bar).toBeVisible();
 
   // Advanced tooltips
-  const tips = page.getByRole('button', { name: /^Tooltips:/ });
-  for (let i = 0; i < 3 && !(await tips.textContent())?.includes('Advanced'); i++) await tips.click();
-  await expect(tips).toContainText('Advanced');
+  const tooltipButtons = page.getByRole('button', { name: /^Tooltips:/ });
+  for (let i = 0; i < 3 && !(await tooltipButtons.textContent())?.includes('Advanced'); i++)
+    await tooltipButtons.click();
+  await expect(tooltipButtons).toContainText('Advanced');
 
   // whether the wheel turns reach the screen (a later listener sees the box's preventDefault)
   await page.evaluate(() => {

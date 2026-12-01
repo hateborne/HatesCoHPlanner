@@ -7,8 +7,8 @@ import type { GameData } from '../../data/gamedata.ts';
 import type { BoostSet, Effect, Power } from '../../data/types.ts';
 import type { SlottedEnh } from '../build.ts';
 import { boostAttribMods, enhLevelRange, levelsAbove, setRarity, shortName, type RarityKind } from '../enhance.ts';
-import { isBoostGlobal } from '../setbonus.ts';
-import type { BonusVecs } from './bonusVec.ts';
+import { isBoostGlobal } from '../boostsetbonus.ts';
+import type { BonusVecs } from './bonusvector.ts';
 import { depthRange, type Depth, type FinderQuery, type SetTag } from './query.ts';
 
 /** What kind of piece an enhancement is, for the finder. */
@@ -47,13 +47,13 @@ const COST_OF: Record<RarityKind, number> = {
 /**
  * Whether a search's tags and categories let a set in.
  *
- * @param set The set.
+ * @param boostSet The set.
  * @param q The search.
  * @return True when the set may be offered.
  */
-export function setWanted(set: BoostSet, q: FinderQuery): boolean {
-  if (q.groups && !q.groups.includes(set.grp)) return false;
-  const rarity = setRarity(set);
+export function setWanted(boostSet: BoostSet, q: FinderQuery): boolean {
+  if (q.groups && !q.groups.includes(boostSet.grp)) return false;
+  const rarity = setRarity(boostSet);
   const tag = rarity ? TAG_OF[rarity.kind] : null;
   return tag === null || q.tags.includes(tag);
 }
@@ -62,25 +62,25 @@ export function setWanted(set: BoostSet, q: FinderQuery): boolean {
  * A set's cost rank, for telling two swaps of about the same worth apart: rarity first, then the
  * level its pieces start at.
  *
- * @param set The set.
+ * @param boostSet The set.
  * @return A small number, higher for dearer sets.
  */
-export function costOf(set: BoostSet): number {
-  const rarity = setRarity(set);
-  return (rarity ? COST_OF[rarity.kind] : 2) + Math.max(0, set.minL) / 100;
+export function costOf(boostSet: BoostSet): number {
+  const rarity = setRarity(boostSet);
+  return (rarity ? COST_OF[rarity.kind] : 2) + Math.max(0, boostSet.minL) / 100;
 }
 
 /**
  * The Superior version of an archetype or winter set, when the data has one.
  *
  * @param gd Game data.
- * @param set The set.
+ * @param boostSet The set.
  * @return The Superior set, or undefined.
  */
-export function superiorOf(gd: GameData, set: BoostSet): BoostSet | undefined {
-  const kind = setRarity(set)?.kind;
+export function superiorOf(gd: GameData, boostSet: BoostSet): BoostSet | undefined {
+  const kind = setRarity(boostSet)?.kind;
   if (kind !== 'archetype' && kind !== 'winter') return undefined;
-  return gd.boostSets.find((s) => s.n === `Superior_${set.n}`);
+  return gd.boostSets.find((s) => s.n === `Superior_${boostSet.n}`);
 }
 
 /**
@@ -88,13 +88,13 @@ export function superiorOf(gd: GameData, set: BoostSet): BoostSet | undefined {
  * (or the set has no crafted version: archetype, winter and event sets).
  *
  * @param gd Game data.
- * @param set The set.
+ * @param boostSet The set.
  * @param letter The piece's index in the set.
  * @param attuned Whether attuned pieces are wanted.
  * @return The enhancement, or undefined when the set has no such piece.
  */
-export function boostFor(gd: GameData, set: BoostSet, letter: number, attuned: boolean): Power | undefined {
-  const versions = (set.slots[letter] ?? []).map((id) => gd.powerById.get(id)).filter((p): p is Power => !!p);
+export function boostFor(gd: GameData, boostSet: BoostSet, letter: number, attuned: boolean): Power | undefined {
+  const versions = (boostSet.slots[letter] ?? []).map((id) => gd.powerById.get(id)).filter((p): p is Power => !!p);
   return versions.find((p) => !!p.bup === attuned) ?? versions[0];
 }
 
@@ -135,7 +135,7 @@ function someEffect(effects: Effect[] | undefined, test: (effect: Effect) => boo
 export function boostKind(gd: GameData, boost: Power): BoostKind {
   const ref = gd.boostSetOf.get(boost.id);
   const name = shortName(boost).toLowerCase();
-  if (ref?.set.bon.some((b) => isBoostGlobal(b) && (b.req ?? []).some((t) => t.toLowerCase() === name)))
+  if (ref?.boostSet.bon.some((b) => isBoostGlobal(b) && (b.req ?? []).some((t) => t.toLowerCase() === name)))
     return 'global';
   const enhancing = new Set(boostAttribMods(boost));
   const isChance = (effect: Effect) => effect.ppm !== undefined || (effect.ch !== undefined && effect.ch < 1);
@@ -162,20 +162,20 @@ export interface MainOption {
  * piece) counts only at the depth "anywhere". Bonuses that apply only in PvP never count.
  *
  * @param gd Game data.
- * @param set The set.
+ * @param boostSet The set.
  * @param vecs The bonus lines.
  * @param main The wanted stat and depth.
  * @return The options (none: the set does not give it).
  */
 export function mainOptions(
   gd: GameData,
-  set: BoostSet,
+  boostSet: BoostSet,
   vecs: BonusVecs,
   main: { lineKey: string; depth: Depth },
 ): MainOption[] {
   const [lo, hi] = depthRange(main.depth);
   const out: MainOption[] = [];
-  for (const b of set.bon) {
+  for (const b of boostSet.bon) {
     if ((b.req ?? []).some((t) => t.toLowerCase() === 'ispvpmap?')) continue;
     const global = isBoostGlobal(b);
     const bonus = b.auto.filter((id) => {
@@ -189,7 +189,7 @@ export function mainOptions(
     }
     if (main.depth !== 'any') continue;
     const named = new Set((b.req ?? []).map((t) => t.toLowerCase()));
-    set.slots.forEach((versions, letter) => {
+    boostSet.slots.forEach((versions, letter) => {
       if (versions.some((id) => named.has(shortName(gd.power(id)).toLowerCase()))) out.push({ min: 1, letter, bonus });
     });
   }

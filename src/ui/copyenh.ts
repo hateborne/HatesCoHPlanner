@@ -20,7 +20,7 @@ const asked = new Map<string, Promise<RecipeData | null>>();
 const arrived = new Map<string, RecipeData | null>();
 
 /** @return What names a game data's recipes here: its server and its version. */
-const keyOf = (gd: GameData): string => `${gd.server}|${gd.core.manifest.dataVersion}`;
+const keyOf = (gd: GameData): string => `${gd.serverId}|${gd.core.manifest.dataVersion}`;
 
 /**
  * The recipes of a game data's version, downloaded the first time they are asked for.
@@ -33,9 +33,11 @@ function recipesOf(gd: GameData): Promise<RecipeData | null> {
   const key = keyOf(gd);
   let p = asked.get(key);
   if (!p) {
-    const s = serverById(gd.server);
+    const server = serverById(gd.serverId);
     p = (
-      s ? loadRecipes(dataRoot(s, import.meta.env.BASE_URL), gd.core.manifest.dataVersion) : Promise.resolve(null)
+      server
+        ? loadRecipes(dataRoot(server, import.meta.env.BASE_URL), gd.core.manifest.dataVersion)
+        : Promise.resolve(null)
     ).then(
       (r) => {
         arrived.set(key, r);
@@ -134,7 +136,7 @@ export function listenCopy(answer: () => CopyAnswer | null, done: (ok: boolean) 
 
 /**
  * While a screen shows: the copy keys copy the search for the slotted enhancement under the
- * pointer (hover.ts: `ringTip`).
+ * pointer (hover.ts: `ringTooltip`).
  *
  * The recipes are asked for when a filled slot is pointed at (also one the pointer already rests
  * on as the screen starts hearing), so they are there by the time the keys are pressed; keys
@@ -149,25 +151,25 @@ export function useCopyHoveredSlot(gd: GameData | null, on: boolean): void {
   useEffect(() => {
     if (!gd || !on) return;
     const load = () => void recipesOf(gd).catch((e: unknown) => console.warn('the recipes did not load', e));
-    if (useHover.getState().ringTip) load();
+    if (useHover.getState().ringTooltip) load();
     const unsubscribe = useHover.subscribe((h, was) => {
-      if (h.ringTip && !was.ringTip) load();
+      if (h.ringTooltip && !was.ringTooltip) load();
     });
     const answer = (): CopyAnswer | null => {
-      const tip = useHover.getState().ringTip;
-      const enh = tip?.entry.slots[tip.slot]?.enh;
+      const tooltip = useHover.getState().ringTooltip;
+      const enh = tooltip?.entry.slots[tooltip.slot]?.enh;
       // only a set's piece has a recipe list
       if (!enh || !gd.boostSetOf.has(enh.boost)) return null;
       const key = keyOf(gd);
       if (arrived.has(key)) return { text: slotSearch(gd, arrived.get(key) ?? null, enh) };
       return { later: recipesOf(gd).then((recipes) => slotSearch(gd, recipes, enh)) };
     };
-    const stop = listenCopy(answer, (ok) => {
+    const stopListening = listenCopy(answer, (ok) => {
       if (!ok) useStore.getState().notify("Couldn't copy that enhancement's recipe list. Try again in a moment.");
     });
     return () => {
       unsubscribe();
-      stop();
+      stopListening();
     };
   }, [gd, on]);
 }

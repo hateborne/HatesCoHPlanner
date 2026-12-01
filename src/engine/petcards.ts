@@ -29,9 +29,9 @@ import { powerStrength } from './enhance.ts';
 import { petTotals, type FieldPet, type OwnerPower, type PetTotalsInput } from './pettotals.ts';
 import { powerInfo, prettyDuration, type BaseAndEnhanced, type InfoEffect, type RunAs } from './powerinfo.ts';
 import { aimedAt, nobody, withModes, withOwner, withProps } from './context.ts';
-import { evalRequires, type EvalContext } from './requires.ts';
+import { evalRequirement, type EvalContext } from './requirement.ts';
 import type { BuildEntry, BuildRules } from './rules.ts';
-import { earnedBonuses } from './setbonus.ts';
+import { earnedBonuses } from './boostsetbonus.ts';
 import { totalsState, walkEffects, type Totals } from './totals.ts';
 
 /** One attack of a pet: its damage per activation and how often it can use it. */
@@ -216,8 +216,8 @@ function petCtxOf(
   const pet = nobody((name) => (isClass(name) ? classKey : name === 'level' ? level + 1 : 0));
   // until a card aims it (petTotals: at the pet itself, or at another), its powers land on a foe
   const run = withModes(aimedAt(pet, { type: 'critter', isSource: false }), (name) => {
-    const n = name.toLowerCase();
-    return modes.has(n) || (n.startsWith('k') && modes.has(n.slice(1)));
+    const lowerName = name.toLowerCase();
+    return modes.has(lowerName) || (lowerName.startsWith('k') && modes.has(lowerName.slice(1)));
   });
   return {
     ...withOwner(run, (name) => (isClass(name) ? at.n : 0)),
@@ -341,7 +341,7 @@ export function petEntries(
     const kinds = new Map<string, { kind: PetKind; key: string; makes: PetMake[]; pseudo: boolean }>();
     for (const m of makes) {
       const kind = file.pets[m.pet];
-      if (!kind || !(m.req ?? []).every((r) => evalRequires(r, spawnCtx))) continue;
+      if (!kind || !(m.req ?? []).every((r) => evalRequirement(r, spawnCtx))) continue;
       const on = targetsNamed(m.req ?? [])
         .map(nameOfVillain)
         .join(' or ');
@@ -474,15 +474,15 @@ interface AuraAttribMod {
 function petAuras(gd: GameData, entries: BuildEntry[], level: number, ctx: EvalContext): AuraAttribMod[] {
   const out: AuraAttribMod[] = [];
   const seen = new Set<number>();
-  for (const bn of earnedBonuses(gd, entries, level)) {
-    if (bn.suppressed || !(bn.power.ea ?? []).includes('MyPet')) continue;
-    if (bn.global) {
-      if (seen.has(bn.power.id)) continue;
-      seen.add(bn.power.id); // a unique piece's aura counts once
+  for (const earnedBonus of earnedBonuses(gd, entries, level)) {
+    if (earnedBonus.suppressed || !(earnedBonus.power.ea ?? []).includes('MyPet')) continue;
+    if (earnedBonus.global) {
+      if (seen.has(earnedBonus.power.id)) continue;
+      seen.add(earnedBonus.power.id); // a unique piece's aura counts once
     }
     // named as the totals name them: a set bonus by its set and piece count, a global by its power
-    const name = bn.global ? bn.power.dn : `${bn.set.dn} (${bn.slotted})`;
-    walkEffects(bn.power.eff, ctx, (attribMod) => {
+    const name = earnedBonus.global ? earnedBonus.power.dn : `${earnedBonus.boostSet.dn} (${earnedBonus.slotted})`;
+    walkEffects(earnedBonus.power.eff, ctx, (attribMod) => {
       if (attribMod.tg === 'Affected') out.push({ name, attribMod });
     });
   }
@@ -520,9 +520,9 @@ function upgradedPowers(
   ctx: EvalContext,
 ): Upgraded {
   const own = new Map<string, Power>();
-  for (const n of kind.p) {
-    const power = file.powers[n];
-    if (power) own.set(n, power);
+  for (const fullName of kind.p) {
+    const power = file.powers[fullName];
+    if (power) own.set(fullName, power);
   }
   const setMode = gd.attribByName.get('SetMode') ?? 473;
   const modeNames = gd.core.attribNames.Mode ?? [];
@@ -553,8 +553,8 @@ function upgradedPowers(
       withModes(
         aimedAt(ctx, { type: 'critter', isSource: false, villain: (name) => name.toLowerCase() === vd, prop }),
         (name) => {
-          const n = name.toLowerCase();
-          return on.has(n) || (n.startsWith('k') && on.has(n.slice(1)));
+          const lowerName = name.toLowerCase();
+          return on.has(lowerName) || (lowerName.startsWith('k') && on.has(lowerName.slice(1)));
         },
       );
     const petCtx = thisPet();
@@ -567,7 +567,7 @@ function upgradedPowers(
           const takes = attribMod.a.includes(revoke);
           if ((!gives && !takes) || !namesPet(chain)) return;
           const ids = (attribMod.pw ?? []).map((id) => gd.powerById.get(id)).filter((p): p is Power => !!p);
-          if (chain.every((r) => evalRequires(r as string[], petCtx))) {
+          if (chain.every((r) => evalRequirement(r as string[], petCtx))) {
             for (const power of ids) {
               if (takes) next.delete(power.n);
               else next.set(power.n, power);
@@ -580,7 +580,7 @@ function upgradedPowers(
           const meters = new Map(tests.map((t) => [t.name, t.op.startsWith('>') ? t.value + 1e-3 : t.value - 1e-3]));
           // the same pet with its meters just past their marks
           const marked = thisPet((n) => meters.get(n));
-          if (!chain.every((r) => evalRequires(r as string[], marked))) return;
+          if (!chain.every((r) => evalRequirement(r as string[], marked))) return;
           const when = `while its ${tests.map((t) => `${t.shown} is ${t.op.startsWith('>') ? 'above' : 'below'} ${t.value}`).join(' and ')}`;
           for (const power of ids) {
             const had = nextCond.get(power.n);
@@ -707,16 +707,16 @@ function card(
  * @return One line per kind of pet it makes (none for a power that makes none).
  */
 function summonLines(file: HenchmenFile, power: string): InfoEffect[] {
-  const byKind = new Map<string, { dn: string; count: number; duration?: number }>();
+  const byKind = new Map<string, { displayName: string; count: number; duration?: number }>();
   for (const m of file.makes[power] ?? []) {
     const kind = file.pets[m.pet];
     if (!kind) continue;
-    const k = byKind.get(kind.dn) ?? { dn: kind.dn, count: 0, ...(m.dur ? { duration: m.dur } : {}) };
+    const k = byKind.get(kind.dn) ?? { displayName: kind.dn, count: 0, ...(m.dur ? { duration: m.dur } : {}) };
     k.count++;
     byKind.set(kind.dn, k);
   }
   return [...byKind.values()].map((k) => ({
-    line: [{ text: `Summons ${k.count} ${k.dn}${k.duration ? ` for ${prettyDuration(k.duration)}` : ''}` }],
+    line: [{ text: `Summons ${k.count} ${k.displayName}${k.duration ? ` for ${prettyDuration(k.duration)}` : ''}` }],
     notes: [],
   }));
 }

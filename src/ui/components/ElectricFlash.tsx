@@ -255,14 +255,14 @@ export function ElectricFlash({
     return () => cancelAnimationFrame(raf);
   }, [born, duration, half, k, skin]);
 
-  const box = { left: x - half, top: y - half, width: 2 * half, height: 2 * half };
+  const rect = { left: x - half, top: y - half, width: 2 * half, height: 2 * half };
   // z 9: over the slot rings (8) and bars, as the client's z + 190 is over the new slot's ring
   // (drawMenuEnhancement, z + 100); under "FULL!" (z + 250). The
   // z-index sits on the canvases, not the wrapper: a stacking context there would hide the page
   // from the sparks' blend.
   const layer = { left: 0, top: 0, width: '100%', height: '100%', zIndex: 9 } as const;
   return (
-    <div className="abs" style={{ ...box, pointerEvents: 'none' }}>
+    <div className="abs" style={{ ...rect, pointerEvents: 'none' }}>
       <canvas ref={glowRef} className="abs" style={layer} />
       <canvas ref={sparkRef} className="abs" style={{ ...layer, mixBlendMode: 'plus-lighter' }} />
     </div>

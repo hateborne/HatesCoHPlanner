@@ -81,7 +81,7 @@ describe('the server list on a visit with no build', () => {
     // a prefetch that failed is quiet: the pick loads again and says what went wrong
     useStore.getState().closeServerAsk(DEFAULT_SERVER);
     await done;
-    expect(useStore.getState().view).toBe('error');
+    expect(useStore.getState().screenId).toBe('error');
   });
 
   it('highlights the server last shown and loads its data instead', async () => {

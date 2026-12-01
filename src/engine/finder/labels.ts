@@ -224,9 +224,13 @@ export function replacedLines(gd: GameData, ids: readonly number[]): string[] {
     const boost = gd.powerById.get(id);
     const ref = boost ? gd.boostSetOf.get(id) : undefined;
     if (!boost || !ref) continue;
-    const current = bySet.get(ref.set.id) ?? { name: ref.set.dn, size: ref.set.slots.length, boostNames: [] };
-    current.boostNames.push(shortBoostName(boostName(boost, ref.set.dn)));
-    bySet.set(ref.set.id, current);
+    const current = bySet.get(ref.boostSet.id) ?? {
+      name: ref.boostSet.dn,
+      size: ref.boostSet.slots.length,
+      boostNames: [],
+    };
+    current.boostNames.push(shortBoostName(boostName(boost, ref.boostSet.dn)));
+    bySet.set(ref.boostSet.id, current);
   }
   const whole: string[] = [];
   const part: string[] = [];
@@ -243,8 +247,8 @@ export function replacedLines(gd: GameData, ids: readonly number[]): string[] {
     else if (!ref) {
       const kind = KIND[boostFamily(gd, boost)];
       last.push(kind ? `${kind}: ${shortBoostName(plainName(boost))}` : boost.dn);
-    } else if (bySet.get(ref.set.id)!.boostNames.length === 1)
-      last.push(`${ref.set.dn}: ${shortBoostName(boostName(boost, ref.set.dn))}`);
+    } else if (bySet.get(ref.boostSet.id)!.boostNames.length === 1)
+      last.push(`${ref.boostSet.dn}: ${shortBoostName(boostName(boost, ref.boostSet.dn))}`);
   }
   return [...whole, ...part, ...(last.length ? [last.join(', ')] : [])];
 }

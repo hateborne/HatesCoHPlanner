@@ -312,8 +312,8 @@ describe('loading a game version through its copies', () => {
     const missing = await load(null, /*tryCopies=*/ true);
     expect(missing.asked).toEqual(broken.asked);
 
-    const link = await decodeShare(OLD);
-    const opened = checkBuild(plain.gd, link);
+    const linked = await decodeShare(OLD);
+    const opened = checkBuild(plain.gd, linked);
     expect(opened.build?.picks.filter((p) => p?.power != null).length).toBe(24);
     for (const [what, other] of Object.entries({ packed, broken, missing })) {
       expect(JSON.stringify(other.gd.core), what).toBe(JSON.stringify(plain.gd.core));
@@ -325,7 +325,7 @@ describe('loading a game version through its copies', () => {
       expect(JSON.stringify([...other.gd.powerById.values()]), what).toBe(
         JSON.stringify([...plain.gd.powerById.values()]),
       );
-      expect(checkBuild(other.gd, link), what).toEqual(opened);
+      expect(checkBuild(other.gd, linked), what).toEqual(opened);
     }
   });
 

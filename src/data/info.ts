@@ -40,11 +40,11 @@ function bare<T>(r: Rec): Record<string, T> {
  * land on another version's lines.
  *
  * @param raw The parsed JSON.
- * @param version The id of the version it was fetched for.
+ * @param versionId The id of the version it was fetched for.
  * @return The file (its lookup records without prototypes), or null when any part is malformed.
  */
-export function readInfoFile(raw: unknown, version: string): InfoFile | null {
-  if (!isRec(raw) || raw.version !== version) return null;
+export function readInfoFile(raw: unknown, versionId: string): InfoFile | null {
+  if (!isRec(raw) || raw.version !== versionId) return null;
   const { notes, hiddenGrants, aggro, attr: attribNames, text, groups } = raw;
   if (!isRec(notes) || !Object.values(notes).every((n) => isRec(n) && isNodes(n.e) && isNodes(n.a))) return null;
   if (!Array.isArray(hiddenGrants) || !hiddenGrants.every(isString)) return null;

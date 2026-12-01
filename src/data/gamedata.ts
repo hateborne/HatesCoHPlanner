@@ -14,12 +14,12 @@ import type {
   InfoFile,
   PetsFile,
   Power,
-  Powerset,
+  PowerSet,
 } from './types.ts';
 
 /** Where an enhancement sits inside an IO set. */
 export interface BoostSetRef {
-  set: BoostSet;
+  boostSet: BoostSet;
   letter: number; // piece index (A = 0)
   variant: number; // index inside the piece's list (0 crafted, 1 attuned, ...)
 }
@@ -27,7 +27,7 @@ export interface BoostSetRef {
 /** Raw files as loaded from public/data/<version>/. */
 export interface RawData {
   core: Core;
-  powersets: Powerset[];
+  powerSets: PowerSet[];
   powers: Power[];
   boosts: BoostsFile;
 }
@@ -47,12 +47,12 @@ const ATTRIB_CANON: Record<string, string> = { Knockback: 'Knock' };
  */
 export class GameData {
   readonly core: Core;
-  readonly server: string; // the server the data is for (builds checked against it are tied to it)
+  readonly serverId: string; // the server the data is for (builds checked against it are tied to it)
   readonly powerById = new Map<number, Power>();
   readonly powerByName = new Map<string, Power>();
-  readonly setById = new Map<number, Powerset>();
-  readonly setByName = new Map<string, Powerset>();
-  readonly setOfPower = new Map<number, { set: Powerset; index: number }>();
+  readonly setById = new Map<number, PowerSet>();
+  readonly setByName = new Map<string, PowerSet>();
+  readonly setOfPower = new Map<number, { powerSet: PowerSet; index: number }>();
   readonly archetypeById = new Map<number, Archetype>();
   readonly archetypeByName = new Map<string, Archetype>();
   readonly boostSetById = new Map<number, BoostSet>();
@@ -88,11 +88,11 @@ export class GameData {
    * Index a loaded data set.
    *
    * @param raw The exported files.
-   * @param server The server they are for (default: Homecoming).
+   * @param serverId The server they are for (default: Homecoming).
    */
-  constructor(raw: RawData, server: string = DEFAULT_SERVER) {
+  constructor(raw: RawData, serverId: string = DEFAULT_SERVER) {
     this.core = raw.core;
-    this.server = server;
+    this.serverId = serverId;
     this.boosts = raw.boosts.boosts;
     this.bonusPowers = raw.boosts.bonusPowers;
     this.boostSets = raw.boosts.sets;
@@ -100,11 +100,11 @@ export class GameData {
       this.powerById.set(power.id, power);
       this.powerByName.set(power.n.toLowerCase(), power);
     }
-    for (const s of raw.powersets) {
-      this.setById.set(s.id, s);
-      this.setByName.set(s.n.toLowerCase(), s);
-      s.p.forEach((pid, index) => {
-        if (!this.setOfPower.has(pid)) this.setOfPower.set(pid, { set: s, index });
+    for (const powerSet of raw.powerSets) {
+      this.setById.set(powerSet.id, powerSet);
+      this.setByName.set(powerSet.n.toLowerCase(), powerSet);
+      powerSet.p.forEach((pid, index) => {
+        if (!this.setOfPower.has(pid)) this.setOfPower.set(pid, { powerSet, index });
       });
     }
     for (const [category, ids] of Object.entries(raw.core.categories)) {
@@ -114,15 +114,15 @@ export class GameData {
       this.archetypeById.set(at.id, at);
       this.archetypeByName.set(at.n.toLowerCase(), at);
     }
-    for (const bs of raw.boosts.sets) {
-      this.boostSetById.set(bs.id, bs);
-      bs.slots.forEach((variants, letter) => {
+    for (const boostSet of raw.boosts.sets) {
+      this.boostSetById.set(boostSet.id, boostSet);
+      boostSet.slots.forEach((variants, letter) => {
         variants.forEach((bid, variant) => {
-          this.boostSetOf.set(bid, { set: bs, letter, variant });
+          this.boostSetOf.set(bid, { boostSet, letter, variant });
           // a piece whose name the client's text lacks (Thunderspy's Scourging Blast proc) is
           // shown by its set and letter, never as a blank tile
           const power = this.powerById.get(bid);
-          if (power && !power.dn.trim()) power.dn = `${bs.dn}: Unnamed piece ${String.fromCharCode(65 + letter)}`;
+          if (power && !power.dn.trim()) power.dn = `${boostSet.dn}: Unnamed piece ${String.fromCharCode(65 + letter)}`;
         });
       });
     }
@@ -145,10 +145,10 @@ export class GameData {
   }
 
   /** @return The powerset with this id (throws if unknown). */
-  powerset(id: number): Powerset {
-    const s = this.setById.get(id);
-    if (!s) throw new Error(`unknown powerset id ${id}`);
-    return s;
+  powerset(id: number): PowerSet {
+    const powerSet = this.setById.get(id);
+    if (!powerSet) throw new Error(`unknown powerset id ${id}`);
+    return powerSet;
   }
 
   /** @return The archetype with this id (throws if unknown). */
@@ -159,7 +159,7 @@ export class GameData {
   }
 
   /** @return Powersets in a power category (e.g. "Blaster_Ranged", "Pool", "Epic"). */
-  setsInCategory(category: string): Powerset[] {
+  setsInCategory(category: string): PowerSet[] {
     return (this.core.categories[category] ?? []).map((id) => this.powerset(id));
   }
 
@@ -212,11 +212,11 @@ export class GameData {
    * power info then shows none of its extras) rather than trusted (readInfoFile).
    *
    * @param raw The parsed info/<version>.json.
-   * @param version The id of the version it was fetched for (a file naming another is refused).
+   * @param versionId The id of the version it was fetched for (a file naming another is refused).
    * @return Whether it was taken.
    */
-  setInfo(raw: unknown, version: string): boolean {
-    const file = readInfoFile(raw, version);
+  setInfo(raw: unknown, versionId: string): boolean {
+    const file = readInfoFile(raw, versionId);
     if (!file) return false;
     this.info = file;
     for (const l of [...this.infoListeners]) l();
@@ -329,8 +329,8 @@ export class GameData {
   }
 
   /** @return An archetype attribute table value (e.g. at.max.HitPoints) at a 0-based level. */
-  static attribAt(tbl: Record<string, number | number[]>, name: string, level: number, fallback = 0): number {
-    const byLevel = tbl[name];
+  static attribAt(tables: Record<string, number | number[]>, name: string, level: number, fallback = 0): number {
+    const byLevel = tables[name];
     if (byLevel === undefined) return fallback;
     if (typeof byLevel === 'number') return byLevel;
     return byLevel[Math.max(0, Math.min(byLevel.length - 1, level))] ?? fallback;
@@ -376,11 +376,11 @@ export async function loadGameData(
     if (!r.ok) throw new Error(`game data ${version.id}/${f} is missing (HTTP ${r.status})`);
     return (await r.json()) as T;
   };
-  let files: [Core, Powerset[], Power[], BoostsFile];
+  let files: [Core, PowerSet[], Power[], BoostsFile];
   try {
     files = await Promise.all([
       get<Core>('core.json'),
-      get<Powerset[]>('powersets.json'),
+      get<PowerSet[]>('powersets.json'),
       get<Power[]>('powers.json'),
       get<BoostsFile>('boosts.json'),
     ]);
@@ -389,10 +389,10 @@ export async function loadGameData(
     watch?.cancel();
     throw e;
   }
-  const [core, powersets, powers, boosts] = files;
+  const [core, powerSets, powers, boosts] = files;
   // given up just as its last file arrived: nobody waits for it, so its extra files aren't fetched
   if (watch?.signal.aborted) throw new Error(`the download of ${version.id} was given up`);
-  const gd = new GameData({ core, powersets, powers, boosts }, server.id);
+  const gd = new GameData({ core, powerSets, powers, boosts }, server.id);
   // the optional files beside the version folder: fetched now, never waited for
   const extra = (folder: string, take: (raw: unknown) => boolean, done?: () => void): void => {
     void (async (): Promise<unknown> => {

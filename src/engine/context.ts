@@ -10,7 +10,7 @@
  */
 import type { GameData } from '../data/gamedata.ts';
 import { combatHooks, travelAttribs, type CombatState } from './combat.ts';
-import type { EvalContext } from './requires.ts';
+import type { EvalContext } from './requirement.ts';
 
 /** Who a power lands on, as a requirement can ask about it. Always given whole (aimedAt). */
 export interface EvalTarget {
@@ -113,5 +113,5 @@ export function withOwner(ctx: EvalContext, ownerProp: (name: string) => string 
  * @return The same context in that state.
  */
 export function inCombatState(ctx: EvalContext, gd: GameData, state: CombatState): EvalContext {
-  return { ...ctx, ...combatHooks(gd.server, gd.core.manifest.dataVersion, state, travelAttribs(gd.attribByName)) };
+  return { ...ctx, ...combatHooks(gd.serverId, gd.core.manifest.dataVersion, state, travelAttribs(gd.attribByName)) };
 }

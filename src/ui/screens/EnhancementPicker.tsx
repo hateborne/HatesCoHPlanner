@@ -22,12 +22,12 @@ import {
 } from '../../engine/enhance.ts';
 import { placements, type Placement } from '../../engine/placing.ts';
 import type { BuildEntry } from '../../engine/rules.ts';
-import { setBonusLines, type SetBonusLine } from '../../engine/setbonus.ts';
+import { boostSetBonusLines, type BoostSetBonusLine } from '../../engine/boostsetbonus.ts';
 import { CheckBar, SwitchBox } from '../components/CheckBar.tsx';
 import { FadingText, MenuFrame, SetTitle, gameText } from '../components/Chrome.tsx';
 import { PHONE_TAB_ROW, PhoneTabStrip } from '../components/Phone.tsx';
-import { PhoneSetTipLayer } from '../components/PhoneTip.tsx';
-import { SetTipLayer, usePointer } from '../components/PowerTip.tsx';
+import { PhoneBoostSetTooltipLayer } from '../components/PhoneTooltip.tsx';
+import { BoostSetTooltipLayer, usePointer } from '../components/PowerTooltip.tsx';
 import { useStage } from '../components/Stage.tsx';
 import { useHover } from '../hover.ts';
 import { longPress, pressKeys, touchPress } from '../press.ts';
@@ -35,7 +35,7 @@ import { useStore } from '../../state/store.ts';
 import { fitScale, FONTS } from '../skin/metrics.ts';
 import { icon, type Skin } from '../skin/skin.ts';
 import { TitleText } from '../components/GameText.tsx';
-import { HeadMark, TotalsRow } from '../components/TotalsPanel.tsx';
+import { HeadingMark, TotalsRow } from '../components/TotalsPanel.tsx';
 import { useEscape } from '../escape.ts';
 import { smf } from '../smf.tsx';
 
@@ -135,7 +135,7 @@ const AT_CAP_HELP =
   "Puts each enhancement in at the highest level this build can use: the set's top level, or your build level + 3, whichever is lower (common IOs come in multiples of 5). While it's on, the level box is greyed, and enhancements rise with the build when it levels further.";
 
 // the multi-selection's headings: the mock-up's yellow, in the body font
-const MULTI_HEAD = { color: '#ffd200', fontWeight: 'bold' } as const;
+const MULTI_HEADING = { color: '#ffd200', fontWeight: 'bold' } as const;
 
 // "FULL!" over a piece Ctrl+Clicked past the slots there are: the slot screen's fadingText, a little smaller
 const FULL_SCALE = 1;
@@ -244,14 +244,14 @@ export function EnhancementPicker({
   };
   // the chosen pieces: one, or several (Ctrl+Click); the slot's own piece to start with, as it is
   // (Max Slot/Build Level applies to pieces chosen here, never to one merely looked at)
-  const [picks, setPicks] = useState<SlottedEnh[]>(() => (current ? [current] : []));
+  const [chosenEnhs, setChosenEnhs] = useState<SlottedEnh[]>(() => (current ? [current] : []));
   // why the pieces chosen can't all go in where Place would put them (shown above the buttons)
   const [placeError, setPlaceError] = useState<string | null>(null);
-  const selected = picks[0];
-  const multi = picks.length > 1;
+  const selected = chosenEnhs[0];
+  const multi = chosenEnhs.length > 1;
   const selectedBoost = selected ? gd.powerById.get(selected.boost) : undefined;
   // the level box's text while it is being typed (null: show the chosen pieces' level)
-  const [lvlDraft, setLvlDraft] = useState<string | null>(null);
+  const [levelDraft, setLevelDraft] = useState<string | null>(null);
   useEffect(() => useCapGlow.setState({ hoverCount: 0 }), []); // a picker just opened has had no hover yet
   // phones: taps add and remove pieces, as Ctrl+Click does
   const [several, setSeveral] = useState(false);
@@ -262,11 +262,11 @@ export function EnhancementPicker({
   const targets = [...new Set([slot, ...entry.slots.flatMap((s, i) => (s.enh ? [] : [i]))])].sort((a, b) => a - b);
 
   // sets eligible for this power, grouped by set type
-  const sets = useMemo(() => {
+  const boostSets = useMemo(() => {
     const ids = new Set<number>();
     for (const boost of byTab.get('Sets') ?? []) {
       const ref = gd.boostSetOf.get(boost.id);
-      if (ref) ids.add(ref.set.id);
+      if (ref) ids.add(ref.boostSet.id);
     }
     const list = [...ids]
       .map((id) => gd.boostSetById.get(id)!)
@@ -274,17 +274,19 @@ export function EnhancementPicker({
     return list;
   }, [gd, byTab]);
   const [setId, setSetId] = useState<number | undefined>(() => {
-    if (current) return gd.boostSetOf.get(current.boost)?.set.id;
+    if (current) return gd.boostSetOf.get(current.boost)?.boostSet.id;
     // the remembered set, when this power takes it
-    return lastTab === 'Sets' && last?.set !== undefined && sets.some((x) => x.id === last.set) ? last.set : undefined;
+    return lastTab === 'Sets' && last?.set !== undefined && boostSets.some((x) => x.id === last.set)
+      ? last.set
+      : undefined;
   });
   const chosenSet: BoostSet | undefined = setId !== undefined ? gd.boostSetById.get(setId) : undefined;
   // the sets by set type, in the list's order
   const setGroups = useMemo(() => {
     const m = new Map<string, BoostSet[]>();
-    for (const boostSet of sets) m.set(boostSet.grp, [...(m.get(boostSet.grp) ?? []), boostSet]);
+    for (const boostSet of boostSets) m.set(boostSet.grp, [...(m.get(boostSet.grp) ?? []), boostSet]);
     return [...m];
-  }, [sets]);
+  }, [boostSets]);
   // the Sets and Special groups closed: as last left in this browser, but the group holding the
   // slot's piece (or the remembered set) opens
   const [closed, setClosed] = useState(() => {
@@ -316,22 +318,22 @@ export function EnhancementPicker({
     const m = new Map<number, number>();
     const add = (id: number) => m.has(id) || m.set(id, m.size);
     for (const t of TABS) {
-      if (t === 'Sets') for (const boostSet of sets) for (const v of boostSet.slots) v.forEach(add);
+      if (t === 'Sets') for (const boostSet of boostSets) for (const v of boostSet.slots) v.forEach(add);
       else if (t === 'Special') for (const g of specialGroups) for (const boost of g.list) add(boost.id);
       else for (const boost of byTab.get(t) ?? []) add(boost.id);
     }
     return m;
-  }, [sets, specialGroups, byTab]);
+  }, [boostSets, specialGroups, byTab]);
 
   /** @return A list row's identity: a set piece's letter (crafted or attuned), else the enhancement. */
   const rowOf = (id: number) => {
     const r = gd.boostSetOf.get(id);
-    return r ? `${r.set.id}:${r.letter}` : `b${id}`;
+    return r ? `${r.boostSet.id}:${r.letter}` : `b${id}`;
   };
   /** @return The piece's other version (crafted <-> attuned), when the build allows it here. */
   const altOf = (boost: Power): number | undefined => {
     const r = gd.boostSetOf.get(boost.id);
-    const alt = r ? r.set.slots[r.letter]?.[r.variant === 0 ? 1 : 0] : undefined;
+    const alt = r ? r.boostSet.slots[r.letter]?.[r.variant === 0 ? 1 : 0] : undefined;
     return alt !== undefined && allowed(gd.power(alt)) ? alt : undefined;
   };
   /**
@@ -361,18 +363,18 @@ export function EnhancementPicker({
    * pieces chosen, or takes it out again. Past the slots there are, "FULL!" shows over it.
    */
   const choose = (boost: Power, add: boolean) => {
-    setLvlDraft(null);
+    setLevelDraft(null);
     setPlaceError(null);
     if (!add) {
-      setPicks([make(boost)]);
+      setChosenEnhs([make(boost)]);
       return;
     }
-    const k = picks.findIndex((p) => rowOf(p.boost) === rowOf(boost.id));
+    const k = chosenEnhs.findIndex((p) => rowOf(p.boost) === rowOf(boost.id));
     if (k >= 0) {
-      setPicks(picks.filter((_, i) => i !== k));
+      setChosenEnhs(chosenEnhs.filter((_, i) => i !== k));
       return;
     }
-    if (picks.length >= targets.length) {
+    if (chosenEnhs.length >= targets.length) {
       const id = ++fullId.current;
       setFulls((f) => [...f, { id, boost: boost.id }]);
       window.setTimeout(() => setFulls((f) => f.filter((x) => x.id !== id)), 1000);
@@ -382,19 +384,19 @@ export function EnhancementPicker({
     const like: SlottedEnh = {
       boost: boost.id,
       ioLevel: ranged[0]?.ioLevel,
-      rel: relPick?.rel,
+      rel: relChosen?.rel,
       boosters: boosted?.boosters,
     };
     const alt = attuned && !boost.bup ? altOf(boost) : undefined;
-    setPicks([...picks, make(alt !== undefined ? gd.power(alt) : boost, like)]);
+    setChosenEnhs([...chosenEnhs, make(alt !== undefined ? gd.power(alt) : boost, like)]);
   };
   /** @return Where Place would put the chosen pieces: each with its slot (none while nothing is chosen). */
   const placing = (): Placement[] =>
-    placements(picks, { slot, targets, current, order: (id) => order.get(id) ?? Infinity, row: rowOf });
+    placements(chosenEnhs, { slot, targets, current, order: (id) => order.get(id) ?? Infinity, row: rowOf });
   const place = () => {
-    if (!picks.length) return;
+    if (!chosenEnhs.length) return;
     // remember a level only when it was chosen (a pre-order piece's fixed level 1 doesn't count)
-    const chosen = picks.find((p) => rangeOf(gd.power(p.boost)))?.ioLevel;
+    const chosen = chosenEnhs.find((p) => rangeOf(gd.power(p.boost)))?.ioLevel;
     writeLast({ tab, set: tab === 'Sets' ? setId : undefined, ioLevel: chosen ?? last?.ioLevel });
     const placed = placing();
     // several pieces: each judged in its own slot with the others in (the list was checked for the clicked slot only)
@@ -407,7 +409,7 @@ export function EnhancementPicker({
   };
 
   // the shared controls: each sets every chosen piece it applies to
-  const ranged = picks.filter((p) => rangeOf(gd.power(p.boost)));
+  const ranged = chosenEnhs.filter((p) => rangeOf(gd.power(p.boost)));
   const levelRange: [number, number] | null = ranged.length
     ? [
         Math.min(...ranged.map((p) => rangeOf(gd.power(p.boost))![0])),
@@ -420,21 +422,21 @@ export function EnhancementPicker({
   // only common IOs chosen: the box's arrows step by 5, the levels they are made at (madeLevel)
   const levelStep = ranged.length && ranged.every((p) => !gd.boostSetOf.has(p.boost)) ? 5 : 1;
   const setLevel = (enhLevel: number) =>
-    setPicks(
-      picks.map((enh) => {
+    setChosenEnhs(
+      chosenEnhs.map((enh) => {
         const r = rangeOf(gd.power(enh.boost));
         return r
           ? { ...enh, ioLevel: madeLevel(gd, gd.power(enh.boost), Math.max(r[0], Math.min(r[1], enhLevel))) }
           : enh;
       }),
     );
-  const relPick = picks.find((p) => !gd.power(p.boost).bie);
-  const boosted = picks.find((p) => gd.power(p.boost).bb);
-  const withAlt = picks.filter((p) => altOf(gd.power(p.boost)) !== undefined);
+  const relChosen = chosenEnhs.find((p) => !gd.power(p.boost).bie);
+  const boosted = chosenEnhs.find((p) => gd.power(p.boost).bb);
+  const withAlt = chosenEnhs.filter((p) => altOf(gd.power(p.boost)) !== undefined);
   const attuned = withAlt.some((p) => gd.power(p.boost).bup);
   const toggleAttuned = () =>
-    setPicks(
-      picks.map((enh) => {
+    setChosenEnhs(
+      chosenEnhs.map((enh) => {
         const alt = altOf(gd.power(enh.boost));
         return alt !== undefined && !!gd.power(enh.boost).bup === attuned ? make(gd.power(alt), enh) : enh;
       }),
@@ -443,63 +445,67 @@ export function EnhancementPicker({
     setAtCap(!atCap);
     // the slot's own piece, only looked at, keeps its level (Place would otherwise change it)
     if (!atCap)
-      setPicks(
-        picks.map((p) => (current && p.boost === current.boost && p.ioLevel === current.ioLevel ? p : capped(p))),
+      setChosenEnhs(
+        chosenEnhs.map((p) => (current && p.boost === current.boost && p.ioLevel === current.ioLevel ? p : capped(p))),
       );
-    setLvlDraft(null);
+    setLevelDraft(null);
   };
 
   const values = selectedBoost && selected && !multi ? enhLines(gd, at, entry.power, selected, 49) : [];
   // several pieces: what they add together, after ED
-  const total = multi ? strengthLines(gd, entry.power, powerStrength(gd, at, entry.power, picks, 49).post) : [];
+  const total = multi ? strengthLines(gd, entry.power, powerStrength(gd, at, entry.power, chosenEnhs, 49).post) : [];
   /** Clamp a typed level into the pieces' range (an empty or unreadable entry keeps the current levels). */
   const commitLevel = () => {
-    if (lvlDraft === null || !levelRange) return;
-    const enhLevel = Math.round(Number(lvlDraft)) - 1;
-    if (lvlDraft.trim() !== '' && Number.isFinite(enhLevel))
+    if (levelDraft === null || !levelRange) return;
+    const enhLevel = Math.round(Number(levelDraft)) - 1;
+    if (levelDraft.trim() !== '' && Number.isFinite(enhLevel))
       setLevel(Math.max(levelRange[0], Math.min(levelRange[1], enhLevel)));
-    setLvlDraft(null);
+    setLevelDraft(null);
   };
   useEscape(onClose);
   const mouse = usePointer();
   // no set tooltip left behind when the picker closes, or when its row goes without the pointer
   // leaving it (a tab changed or a group closed from the keyboard)
-  useEffect(() => () => useHover.setState({ setTip: null, press: null }), []);
+  useEffect(() => () => useHover.setState({ boostSetTooltip: null, press: null }), []);
   useEffect(() => {
-    if (useHover.getState().setTip) useHover.setState({ setTip: null });
+    if (useHover.getState().boostSetTooltip) useHover.setState({ boostSetTooltip: null });
   }, [tab, closed]);
   /**
    * @return A set's bonuses as they stand for this power with the chosen pieces placed where Place
    *   puts them: earned already, newly earned, or not earned (as the totals count them).
    */
-  const bonusesOf = (s: BoostSet): SetBonusLine[] => {
+  const bonusesOf = (boostSet: BoostSet): BoostSetBonusLine[] => {
     const after = entry.slots.map((x) => ({ ...x }));
     for (const p of placing())
       if (after[p.slot]) after[p.slot] = { level: after[p.slot]!.level, ...(p.enh ? { enh: p.enh } : {}) };
-    return setBonusLines(gd, entries, entry.key, s, after, bonusLevel);
+    return boostSetBonusLines(gd, entries, entry.key, boostSet, after, bonusLevel);
   };
   /** Show a set's bonuses beside the pointer (null: the pointer left its name). */
-  const hoverSet = (s: BoostSet | null) => {
+  const hoverSet = (boostSet: BoostSet | null) => {
     // a tap on a touch screen counts as a hover and never leaves: no box for it
-    if (phone || (s && touchPress())) return;
-    useHover.setState({ setTip: s ? { set: s, lines: bonusesOf(s), x: mouse.current.x, y: mouse.current.y } : null });
+    if (phone || (boostSet && touchPress())) return;
+    useHover.setState({
+      boostSetTooltip: boostSet
+        ? { boostSet, lines: bonusesOf(boostSet), x: mouse.current.x, y: mouse.current.y }
+        : null,
+    });
   };
 
   /** @return A piece's name in the details: its set's name dropped when the set is the one shown. */
   const shortOf = (boost: Power) => {
     const ref = gd.boostSetOf.get(boost.id);
-    return (ref && boostName(boost, ref.set.dn)) || boost.dn;
+    return (ref && boostName(boost, ref.boostSet.dn)) || boost.dn;
   };
   // several pieces from one set are titled by the set ("Unbreakable Guard:")
-  const pickSets = new Set(picks.map((p) => gd.boostSetOf.get(p.boost)?.set.id));
+  const pickSets = new Set(chosenEnhs.map((p) => gd.boostSetOf.get(p.boost)?.boostSet.id));
   // how many chosen pieces each set holds: the set list shows them, so a piece chosen in a set no
   // longer shown isn't forgotten
   const chosenIn = new Map<number, number>();
-  for (const enh of picks) {
-    const id = gd.boostSetOf.get(enh.boost)?.set.id;
+  for (const enh of chosenEnhs) {
+    const id = gd.boostSetOf.get(enh.boost)?.boostSet.id;
     if (id !== undefined) chosenIn.set(id, (chosenIn.get(id) ?? 0) + 1);
   }
-  const oneSet = multi && pickSets.size === 1 ? gd.boostSetOf.get(picks[0]!.boost)?.set : undefined;
+  const oneSet = multi && pickSets.size === 1 ? gd.boostSetOf.get(chosenEnhs[0]!.boost)?.boostSet : undefined;
 
   /**
    * Enhancements as a list, one row each: the icon and the name. A set's pieces drop the set name
@@ -512,7 +518,7 @@ export function EnhancementPicker({
       {list.map((boost) => {
         const own = setName === undefined ? boost.dn : boostName(boost, setName);
         // a set row stands for its piece: it stays lit when the attuned version is the one chosen
-        const on = picks.some((p) => rowOf(p.boost) === rowOf(boost.id));
+        const on = chosenEnhs.some((p) => rowOf(p.boost) === rowOf(boost.id));
         return (
           <div
             key={boost.id}
@@ -578,19 +584,21 @@ export function EnhancementPicker({
    *
    * @param chosen How many chosen pieces its sets hold, shown while it is closed.
    */
-  const groupHead = (key: string, title: string, chosen = 0) => {
-    const open = !closed.has(key);
+  const groupHeading = (key: string, title: string, chosen = 0) => {
+    const groupOpen = !closed.has(key);
     return (
       <div
         data-testid={`group:${key}`}
         onClick={() => toggleGroup(key)}
         {...pressKeys(() => toggleGroup(key), undefined, title)}
-        title={open ? 'Click to collapse' : 'Click to expand'}
+        title={groupOpen ? 'Click to collapse' : 'Click to expand'}
         style={{ cursor: 'pointer', display: 'flex', alignItems: 'baseline', marginTop: 8, userSelect: 'none' }}
       >
-        <HeadMark open={open} size={18} />
+        <HeadingMark sectionOpen={groupOpen} size={18} />
         <TitleText style={{ fontSize: 18 }}>{title}</TitleText>
-        {!open && chosen ? <span style={{ color: CHOSEN_COLOR, fontSize: 14, marginLeft: 8 }}>({chosen})</span> : null}
+        {!groupOpen && chosen ? (
+          <span style={{ color: CHOSEN_COLOR, fontSize: 14, marginLeft: 8 }}>({chosen})</span>
+        ) : null}
       </div>
     );
   };
@@ -744,38 +752,40 @@ export function EnhancementPicker({
               >
                 {setGroups.map(([group, list]) => (
                   <div key={group}>
-                    {groupHead(
+                    {groupHeading(
                       `Sets:${group}`,
                       group,
                       list.reduce((t, s) => t + (chosenIn.get(s.id) ?? 0), 0),
                     )}
                     {closed.has(`Sets:${group}`)
                       ? null
-                      : list.map((s) => {
-                          const chosen = chosenIn.get(s.id) ?? 0;
+                      : list.map((boostSet) => {
+                          const chosen = chosenIn.get(boostSet.id) ?? 0;
                           return (
                             <div
-                              key={s.id}
-                              data-testid={`pickerset:${s.id}`}
-                              onClick={() => setSetId(s.id)}
+                              key={boostSet.id}
+                              data-testid={`pickerset:${boostSet.id}`}
+                              onClick={() => setSetId(boostSet.id)}
                               // its bonuses: beside the pointer, or (phones) in a box a long press opens
-                              onMouseEnter={() => hoverSet(s)}
+                              onMouseEnter={() => hoverSet(boostSet)}
                               onMouseLeave={() => hoverSet(null)}
                               {...(phone
                                 ? longPress((pt) =>
-                                    useHover.setState({ press: { kind: 'set', set: s, lines: bonusesOf(s), ...pt } }),
+                                    useHover.setState({
+                                      press: { kind: 'set', boostSet, lines: bonusesOf(boostSet), ...pt },
+                                    }),
                                   )
                                 : {})}
-                              {...pressKeys(() => setSetId(s.id), undefined, s.dn)}
+                              {...pressKeys(() => setSetId(boostSet.id), undefined, boostSet.dn)}
                               className="body-text"
                               // a set holding chosen pieces is lit (the shown set more brightly) and counts them
                               style={{
                                 cursor: 'pointer',
                                 padding: phone ? '12px 8px' : '3px 8px',
                                 borderRadius: 8,
-                                color: s.id === setId || chosen ? '#88ffaa' : '#cfe8ff',
+                                color: boostSet.id === setId || chosen ? '#88ffaa' : '#cfe8ff',
                                 background:
-                                  s.id === setId
+                                  boostSet.id === setId
                                     ? 'rgba(0,217,25,0.18)'
                                     : chosen
                                       ? 'rgba(0,217,25,0.07)'
@@ -783,13 +793,13 @@ export function EnhancementPicker({
                                 fontSize: phone ? 19 : 16,
                               }}
                             >
-                              {s.dn}{' '}
+                              {boostSet.dn}{' '}
                               <span style={{ color: '#8fa1b8', fontSize: 13 }}>
-                                ({s.minL}-{s.maxL})
+                                ({boostSet.minL}-{boostSet.maxL})
                               </span>
                               {chosen ? (
                                 <span
-                                  data-testid={`pickerset-chosen:${s.id}`}
+                                  data-testid={`pickerset-chosen:${boostSet.id}`}
                                   style={{ color: CHOSEN_COLOR, fontSize: 13, marginLeft: 6 }}
                                 >
                                   {chosen} chosen
@@ -817,7 +827,7 @@ export function EnhancementPicker({
           ) : tab === 'Special' ? (
             specialGroups.map((g) => (
               <div key={g.kind}>
-                {groupHead(`Special:${g.title}`, g.title)}
+                {groupHeading(`Special:${g.title}`, g.title)}
                 {closed.has(`Special:${g.title}`) ? null : boostList(g.list)}
               </div>
             ))
@@ -880,7 +890,7 @@ export function EnhancementPicker({
                       disabled={atCap}
                       // pieces at different levels (each at its own cap, or chosen apart) show none
                       // of them; a level typed in sets them all
-                      value={lvlDraft ?? (mixedLevels ? '' : String((ranged[0]?.ioLevel ?? levelRange[1]) + 1))}
+                      value={levelDraft ?? (mixedLevels ? '' : String((ranged[0]?.ioLevel ?? levelRange[1]) + 1))}
                       placeholder={mixedLevels ? 'Mixed' : undefined}
                       onChange={(e) => {
                         // keep what is typed ("2" on the way to "25"); apply at once only when in range
@@ -893,8 +903,8 @@ export function EnhancementPicker({
                           enhLevel <= levelRange[1]
                         ) {
                           setLevel(enhLevel);
-                          setLvlDraft(null);
-                        } else setLvlDraft(typed);
+                          setLevelDraft(null);
+                        } else setLevelDraft(typed);
                       }}
                       onBlur={commitLevel}
                       onKeyDown={(e) => {
@@ -910,22 +920,24 @@ export function EnhancementPicker({
                     />
                   </label>
                 ) : null}
-                {!levelRange && picks.every((p) => gd.power(p.boost).bup) ? (
+                {!levelRange && chosenEnhs.every((p) => gd.power(p.boost).bup) ? (
                   <span style={{ color: '#8fa1b8' }}>Scales with your level</span>
                 ) : null}
-                {relPick ? (
+                {relChosen ? (
                   <label>
                     Relative level{' '}
                     <select
                       data-testid="picker:rel"
-                      value={relPick.rel ?? 0}
+                      value={relChosen.rel ?? 0}
                       onChange={(e) =>
-                        setPicks(picks.map((p) => (gd.power(p.boost).bie ? p : { ...p, rel: Number(e.target.value) })))
+                        setChosenEnhs(
+                          chosenEnhs.map((p) => (gd.power(p.boost).bie ? p : { ...p, rel: Number(e.target.value) })),
+                        )
                       }
                       style={{ height: phone ? 44 : undefined, background: '#000', color: '#fff' }}
                     >
                       {/* -3..+3 to choose from, plus an imported outleveled piece's own level */}
-                      {[...new Set([3, 2, 1, 0, -1, -2, -3, relPick.rel ?? 0])].map((r) => (
+                      {[...new Set([3, 2, 1, 0, -1, -2, -3, relChosen.rel ?? 0])].map((r) => (
                         <option key={r} value={r}>
                           {r > 0 ? `+${r}` : r < -3 ? `${r} (outleveled)` : r}
                         </option>
@@ -960,8 +972,10 @@ export function EnhancementPicker({
                       data-testid="picker:boosters"
                       value={boosted.boosters ?? 0}
                       onChange={(e) =>
-                        setPicks(
-                          picks.map((p) => (gd.power(p.boost).bb ? { ...p, boosters: Number(e.target.value) } : p)),
+                        setChosenEnhs(
+                          chosenEnhs.map((p) =>
+                            gd.power(p.boost).bb ? { ...p, boosters: Number(e.target.value) } : p,
+                          ),
                         )
                       }
                       style={{ height: phone ? 44 : undefined, background: '#000', color: '#fff' }}
@@ -979,8 +993,8 @@ export function EnhancementPicker({
                 <>
                   {/* the pieces together (after ED), then a gap, then each piece's own values, compact */}
                   <div
-                    style={{ ...MULTI_HEAD, marginTop: phone ? 16 : 12 }}
-                  >{`Total after ED (${picks.map((p) => shortOf(gd.power(p.boost))).join(', ')})`}</div>
+                    style={{ ...MULTI_HEADING, marginTop: phone ? 16 : 12 }}
+                  >{`Total after ED (${chosenEnhs.map((p) => shortOf(gd.power(p.boost))).join(', ')})`}</div>
                   {total.map((v) => (
                     <TotalsRow
                       key={v.label}
@@ -991,7 +1005,7 @@ export function EnhancementPicker({
                     />
                   ))}
                   <div style={{ height: phone ? 26 : 22 }} />
-                  {picks.map((enh) => {
+                  {chosenEnhs.map((enh) => {
                     const boost = gd.power(enh.boost);
                     return (
                       <div
@@ -999,7 +1013,7 @@ export function EnhancementPicker({
                         data-testid={`picker:enh:${enh.boost}`}
                         style={{ fontSize: phone ? 16 : 14, lineHeight: 1.15, marginBottom: 6 }}
                       >
-                        <div style={MULTI_HEAD}>{shortOf(boost)}</div>
+                        <div style={MULTI_HEADING}>{shortOf(boost)}</div>
                         {enhLines(gd, at, entry.power, enh, 49).map((v) => (
                           <TotalsRow
                             key={v.label}
@@ -1081,7 +1095,7 @@ export function EnhancementPicker({
             [
               ['Remove', () => onPlace([{ slot, enh: undefined }]), !current],
               ['Cancel', onClose, false],
-              ['Place', place, !picks.length],
+              ['Place', place, !chosenEnhs.length],
             ] as const
           ).map(([label, act, off]) => (
             <button
@@ -1096,7 +1110,7 @@ export function EnhancementPicker({
             </button>
           ))}
         </div>
-        {phone ? <PhoneSetTipLayer gd={gd} skin={skin} /> : <SetTipLayer gd={gd} skin={skin} />}
+        {phone ? <PhoneBoostSetTooltipLayer gd={gd} skin={skin} /> : <BoostSetTooltipLayer gd={gd} skin={skin} />}
       </div>
     </div>
   );

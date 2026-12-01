@@ -92,12 +92,12 @@ beforeEach(async () => {
   useStore.setState({
     gd,
     build: await dominator(),
-    server: 'homecoming',
-    view: 'overview',
+    serverId: 'homecoming',
+    screenId: 'overview',
     askConfirm: async () => answer,
     notify: (text: string) => void told.push(text),
   });
-  useFinder.getState().stop();
+  useFinder.getState().stopSearch();
   useFinder.setState({
     buildStatistics: null,
     loading: false,
@@ -109,7 +109,7 @@ beforeEach(async () => {
     progress: null,
     kept: [],
     selected: null,
-    link: null,
+    shareLink: null,
     note: null,
   });
   useFinder.setState({
@@ -124,7 +124,7 @@ beforeEach(async () => {
     shopOwned: {},
     settled: [],
   });
-  useFinderOpen.setState({ open: false });
+  useFinderOpen.setState({ panelOpen: false });
 });
 
 afterEach(() => {
@@ -164,7 +164,7 @@ describe('finder store', () => {
     // another server's build: told so without a download
     fetched = [];
     useFinder.setState({ problem: null });
-    useStore.setState({ gd: loadData(undefined, 'thunderspy'), server: 'thunderspy' });
+    useStore.setState({ gd: loadData(undefined, 'thunderspy'), serverId: 'thunderspy' });
     useFinder.getState().prepare();
     expect(useFinder.getState().problem).toMatch(/Homecoming builds only/);
     expect(fetched).toEqual([]);
@@ -191,13 +191,13 @@ describe('finder store', () => {
     await until(() => !!useFinder.getState().buildStatistics);
     useFinder.getState().setQuery({ goals: [{ goal: 'defense', importance: 'critical' }] });
     const seen: number[] = [];
-    const stop = useFinder.subscribe((s) => {
+    const unsubscribe = useFinder.subscribe((s) => {
       if (s.progress !== null) seen.push(s.progress);
     });
     useFinder.getState().search();
     expect(useFinder.getState().result).toBeNull(); // nothing blocks: the first slice runs on a timer
     await until(() => !!useFinder.getState().result);
-    stop();
+    unsubscribe();
     expect(seen[0]).toBe(0); // it says it has started before any work is done
     expect(seen).toEqual([...seen].sort((a, b) => a - b));
     expect(useFinder.getState().progress).toBeNull();
@@ -215,7 +215,7 @@ describe('finder store', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
       useFinder.getState().search();
-      useFinder.getState().stop(); // the pane closed
+      useFinder.getState().stopSearch(); // the pane closed
       expect(useFinder.getState().progress).toBeNull();
       vi.runAllTimers();
       // the old list stays, still marked as made with another search
@@ -252,7 +252,7 @@ describe('finder store', () => {
     expect(useFinder.getState().result!.swaps.some((s) => swapId(s) === swapId(first))).toBe(true);
     // a ranking given up (the pane closed) leaves the list marked: it was not made with these kept swaps
     useFinder.getState().keep(first);
-    useFinder.getState().stop();
+    useFinder.getState().stopSearch();
     expect(useFinder.getState().kept).toEqual([first]);
     expect(useFinder.getState().searchedKept).not.toBe(useFinder.getState().kept);
     // letting a swap go while a search runs ranks for that search, not for the one before it
@@ -345,19 +345,19 @@ describe('finder store', () => {
     expect(useFinder.getState().kept).toEqual([first]);
     expect(useFinder.getState().selected).toBeNull(); // the pane goes back to the kept swaps together
     expect(useStore.getState().build).toBe(build); // nothing applied
-    await until(() => !!useFinder.getState().link && useFinder.getState().progress === null);
+    await until(() => !!useFinder.getState().shareLink && useFinder.getState().progress === null);
     // the kept swap is not offered again
     expect(useFinder.getState().result!.swaps.some((s) => swapId(s) === swapId(first))).toBe(false);
     // the link is a normal share link to the build with the swap in, under the site's own address
-    const link = useFinder.getState().link!;
-    expect(link.startsWith(`https://example.test${import.meta.env.BASE_URL}`)).toBe(true);
-    const opened = await decodeShare(link.split('#b=')[1]!);
+    const shareLink = useFinder.getState().shareLink!;
+    expect(shareLink.startsWith(`https://example.test${import.meta.env.BASE_URL}`)).toBe(true);
+    const opened = await decodeShare(shareLink.split('#b=')[1]!);
     const entry = new BuildRules(gd, opened).entries().find((e) => e.key === first.key)!;
     for (const swapBoost of first.boosts) expect(entry.slots[swapBoost.slot]!.enh?.boost).toBe(swapBoost.enh.boost);
     expect(opened.name).toBe(build.name);
     // letting it go empties the list and the link
     useFinder.getState().drop(first.key);
-    expect(useFinder.getState()).toMatchObject({ kept: [], link: null });
+    expect(useFinder.getState()).toMatchObject({ kept: [], shareLink: null });
   });
 
   it('changes the build only when the player confirms, then starts afresh', async () => {
@@ -377,19 +377,19 @@ describe('finder store', () => {
     });
     await useFinder.getState().apply();
     expect(useStore.getState().build).toBe(build);
-    expect(useFinderOpen.getState().open).toBe(true);
+    expect(useFinderOpen.getState().panelOpen).toBe(true);
     expect(useFinder.getState().note).toMatch(/nothing was applied/);
     useStore.setState({ askConfirm: async () => answer });
     answer = false;
     await useFinder.getState().apply();
     expect(useStore.getState().build).toBe(build);
-    expect(useFinderOpen.getState().open).toBe(true);
+    expect(useFinderOpen.getState().panelOpen).toBe(true);
     answer = true;
     await useFinder.getState().apply();
     expect(useStore.getState().build).toEqual(applySwaps(build, [first]));
-    expect(useFinderOpen.getState().open).toBe(false);
+    expect(useFinderOpen.getState().panelOpen).toBe(false);
     // the kept swaps and results belonged to the build as it was
-    expect(useFinder.getState()).toMatchObject({ kept: [], result: null, link: null, selected: null });
+    expect(useFinder.getState()).toMatchObject({ kept: [], result: null, shareLink: null, selected: null });
   });
 
   it('forgets its swaps and results when the build changes under it, but not the form', async () => {
@@ -693,7 +693,7 @@ describe('finder store: shopping list', () => {
     openSetFinder();
     await useFinder.getState().apply();
     // the pane is closed and its note cleared with the build: the planner's own notice says it
-    expect(useFinderOpen.getState().open).toBe(false);
+    expect(useFinderOpen.getState().panelOpen).toBe(false);
     expect(told).toHaveLength(1);
     expect(told[0]).toMatch(/wouldn't store the shopping list/);
     expect(useFinder.getState().shop.length).toBeGreaterThan(0);

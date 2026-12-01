@@ -18,7 +18,7 @@ import type { EnhLevelLabel, EnhLevelTone } from '../../engine/enhance.ts';
 import { longPress, pressKeys, touchPress } from '../press.ts';
 import { play } from '../sound.ts';
 import { GameText, useFontsReady } from './GameText.tsx';
-import { PHONE_NEXT_SCALE, PHONE_NEXT_X, phoneDescription, phoneGeom } from './Phone.tsx';
+import { PHONE_NEXT_SCALE, PHONE_NEXT_X, phoneDescription, phoneGeometry } from './Phone.tsx';
 import { Sprite } from './Sprite.tsx';
 import { smf } from '../smf.tsx';
 import { wrapTitle } from '../titlelines.ts';
@@ -108,7 +108,7 @@ export function TitleBar({
   const phoneEnd = stage.w - PHONE_TITLE_END - reserve;
   const fitPhone = () => Math.min(...titles.map((t) => (phoneEnd - x) / (textWidth(f, f.size * TITLE_SCALE, t) + 45)));
   const s = scaleIn ?? (stage.phone ? Math.min(S * 0.8, fitPhone()) : S);
-  const y = stage.phone ? phoneGeom(stage).titleY : vy(30);
+  const y = stage.phone ? phoneGeometry(stage).titleY : vy(30);
   const em = f.size * TITLE_SCALE * s;
   const end = stage.phone ? phoneEnd : limit;
   // desktop: past `limit`, two lines at half size (2 x em/2 fits the bar's 30s height); the top
@@ -453,7 +453,7 @@ export function NextButton({
   const [hover, setHover] = useState(false);
   const stage = useStage();
   const s = scaleIn ?? (stage.phone ? PHONE_NEXT_SCALE : S);
-  const y = yIn ?? (stage.phone ? phoneGeom(stage).nextY : vy(740));
+  const y = yIn ?? (stage.phone ? phoneGeometry(stage).nextY : vy(740));
   const x =
     direction === 'left' ? (stage.phone ? PHONE_NEXT_X : vx(40)) : stage.phone ? stage.w - PHONE_NEXT_X : vx(980);
   const d = direction === 'left' ? 'l' : 'r';
@@ -1051,7 +1051,7 @@ export function DescriptionBox(props: {
   skin?: Skin;
 }) {
   const stage = useStage();
-  const d = stage.phone ? phoneDescription(phoneGeom(stage)) : { x: vx(85), y: vy(600), w: vx(865), h: vy(90) };
+  const d = stage.phone ? phoneDescription(phoneGeometry(stage)) : { x: vx(85), y: vy(600), w: vx(865), h: vy(90) };
   const { x = d.x, y = d.y, w = d.w, h = d.h, iconSource, text, textScale = 1, skin } = props;
   const color = props.color ?? skin?.description ?? '#48ff48';
   const px = FONTS.smf_12.size * S * textScale;
@@ -1135,7 +1135,7 @@ export function SetTitle({
  * a 2px 0xffffffaa border with radius 6 over PSET_FRAME_CLR (0000ff44 / ff000044 / 00000066).
  * The border measures dark grey on the user's screenshots, so it is drawn with those colors.
  */
-export function SetFrame({ x, y, w, h, skin }: { x: number; y: number; w: number; h: number; skin: Skin }) {
+export function PowerSetFrame({ x, y, w, h, skin }: { x: number; y: number; w: number; h: number; skin: Skin }) {
   return (
     <div
       className="abs"

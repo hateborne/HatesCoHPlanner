@@ -36,9 +36,9 @@ export function fixtureText(name: string): string {
  */
 export function mbdFromChunk(text: string): Mbd {
   const lines = text.split('\n').map((line) => line.trim());
-  const head = lines.findIndex((line) => line.startsWith('|MBD;'));
+  const headerLine = lines.findIndex((line) => line.startsWith('|MBD;'));
   const base64 = lines
-    .slice(head + 1)
+    .slice(headerLine + 1)
     .filter((line) => /^\|[A-Za-z0-9+/=]+\|$/.test(line))
     .map((line) => line.slice(1, -1))
     .join('');

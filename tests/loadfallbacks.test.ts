@@ -58,12 +58,12 @@ describe("a build whose server's files won't download", () => {
     const build = thunderspy('Spy Guy');
     const { useStore, local, done } = await visit({ build, failing: /^data\/thunderspy\/versions\.json$/ });
     // not the error screen: the server list, as when that version's data fails
-    expect(useStore.getState().view).toBe('loading');
+    expect(useStore.getState().screenId).toBe('loading');
     expect(useStore.getState().serverAsk).not.toBeNull();
     useStore.getState().closeServerAsk('homecoming');
     await done;
     const s = useStore.getState();
-    expect([s.view, s.server, s.build]).toEqual(['setup', 'homecoming', undefined]);
+    expect([s.screenId, s.serverId, s.build]).toEqual(['setup', 'homecoming', undefined]);
     expect(JSON.parse(local.m.get('hcp.current')!)).toEqual(build); // still remembered
   });
 
@@ -75,7 +75,7 @@ describe("a build whose server's files won't download", () => {
     });
     await done;
     const { LOAD_FAILED } = await import('../src/state/store.ts');
-    expect(useStore.getState().view).toBe('error');
+    expect(useStore.getState().screenId).toBe('error');
     expect(useStore.getState().error).toBe(LOAD_FAILED);
     expect(useStore.getState().error).not.toMatch(/fetch|HTTP|undefined|function/i);
     expect(said).toHaveBeenCalled(); // the details are in the console
@@ -107,9 +107,9 @@ describe('a stored build the check cannot read', () => {
     useStore.getState().closeServerAsk('homecoming');
     await done;
     const s = useStore.getState();
-    expect([s.view, s.server, s.build]).toEqual(['setup', 'homecoming', undefined]);
-    expect(s.confirm?.title).toBe("Couldn't open your last build");
-    expect(s.confirm?.text).not.toContain('boom');
+    expect([s.screenId, s.serverId, s.build]).toEqual(['setup', 'homecoming', undefined]);
+    expect(s.confirmDialog?.title).toBe("Couldn't open your last build");
+    expect(s.confirmDialog?.text).not.toContain('boom');
     expect(JSON.parse(local.m.get('hcp.current')!)).toEqual(build); // the planner removes nothing on its own
   });
 });
@@ -126,7 +126,7 @@ describe('a share link pasted into the address while the page still loads', () =
     });
     const { useStore, fetched } = page;
     await vi.waitFor(() => expect(fetched.some((f) => f.endsWith('powers.json'))).toBe(true));
-    expect(useStore.getState().view).toBe('loading');
+    expect(useStore.getState().screenId).toBe('loading');
     const theirs = homecoming('Theirs');
     theirs.picks[1] = {
       power: pid(gd, 'Blaster_Support.Fire_Manipulation.Ring_of_Fire'),
@@ -137,15 +137,15 @@ describe('a share link pasted into the address while the page still loads', () =
     const { readPastedLink } = await import('../src/state/store.ts');
     (location as { hash: string }).hash = `#b=${await encodeShare(theirs)}`;
     readPastedLink(); // the hashchange event
-    expect(useStore.getState().view).toBe('loading'); // nothing to open it on yet
+    expect(useStore.getState().screenId).toBe('loading'); // nothing to open it on yet
     release();
     await page.done;
     expect(useStore.getState().build?.name).toBe('Mine'); // the load opened what it had read
     // and then the pasted link is read: it asks before replacing a build with work
-    await vi.waitFor(() => expect(useStore.getState().confirm?.title).toBe('Replace the current build?'), {
+    await vi.waitFor(() => expect(useStore.getState().confirmDialog?.title).toBe('Replace the current build?'), {
       timeout: 4000,
     });
-    expect(useStore.getState().confirm?.text).toContain('"Theirs"');
+    expect(useStore.getState().confirmDialog?.text).toContain('"Theirs"');
   });
 });
 
@@ -163,7 +163,7 @@ describe('a build the player asked to continue', () => {
     useStore.getState().closeServerAsk(CONTINUE_BUILD);
     await done;
     // no "couldn't be opened" dialog over an error screen: just the error screen, as before
-    expect([useStore.getState().view, useStore.getState().confirm]).toEqual(['error', null]);
+    expect([useStore.getState().screenId, useStore.getState().confirmDialog]).toEqual(['error', null]);
   });
 });
 
@@ -178,7 +178,7 @@ describe('two quick picks of a game version on New Build', () => {
     await page.done;
     const { useStore } = page;
     const shown = () => useStore.getState().gd?.core.manifest.dataVersion;
-    expect([useStore.getState().view, shown()]).toEqual(['setup', 'i28p4']);
+    expect([useStore.getState().screenId, shown()]).toEqual(['setup', 'i28p4']);
     const older = useStore.getState().selectVersion('i28p3'); // still downloading...
     const back = useStore.getState().selectVersion('i28p4'); // ...when the first is picked again
     expect(await back).toBe(true);
@@ -286,24 +286,24 @@ describe('a download that stalls', () => {
       });
       const { useStore, fetched } = page;
       await vi.waitFor(() => expect(fetched.length).toBeGreaterThan(0));
-      expect(useStore.getState().view).toBe('loading');
+      expect(useStore.getState().screenId).toBe('loading');
       const first = fetched.length;
       // each is cancelled (while a download of an address is under way, a browser gives a new
       // request for that address the same download) and fetched anew
       state.hold = false;
       tryAgain(page, page.STALLED_MS);
       expect(page.signals.slice(0, first).map((s) => s?.aborted)).toEqual(Array.from({ length: first }, () => true));
-      await vi.waitFor(() => expect(useStore.getState().view).toBe('overview'));
+      await vi.waitFor(() => expect(useStore.getState().screenId).toBe('overview'));
       expect(fetched.length).toBeGreaterThan(first);
       for (let i = 0; i < first; i++)
         expect(page.caches[fetched.indexOf(fetched[i]!, first)], fetched[i]).toBe('reload');
       expect(useStore.getState().build?.name).toBe('Fire Guy');
       // the first load ends late: it shows nothing over what is on screen now
-      useStore.setState({ view: 'setup', build: undefined });
+      useStore.setState({ screenId: 'setup', build: undefined });
       release();
       await page.done;
       await new Promise((r) => setTimeout(r, 20));
-      expect([useStore.getState().view, useStore.getState().build]).toEqual(['setup', undefined]);
+      expect([useStore.getState().screenId, useStore.getState().build]).toEqual(['setup', undefined]);
     });
 
     it('keeps a download with no answer yet that has not gone quiet: its place in line is not thrown away', async () => {
@@ -323,14 +323,14 @@ describe('a download that stalls', () => {
       expect(asks(fetched).length).toBe(1);
       expect(signals.some((s) => s?.aborted)).toBe(false);
       release();
-      await vi.waitFor(() => expect(useStore.getState().view).toBe('overview'));
+      await vi.waitFor(() => expect(useStore.getState().screenId).toBe('overview'));
       expect(asks(fetched).length).toBe(1);
     });
 
     it('keeps a download still coming in: neither cancelled nor asked for again, and it opens the page', async () => {
       const { page, rest } = await halfWay();
       const { useStore, fetched, signals } = page;
-      expect(useStore.getState().view).toBe('loading');
+      expect(useStore.getState().screenId).toBe('loading');
       const before = [...fetched];
       // pressed a moment short of the limit since the download last received something
       tryAgain(page, page.STALLED_MS - 1000);
@@ -339,9 +339,9 @@ describe('a download that stalls', () => {
       // download still coming in is not
       expect(fetched.slice(before.length).filter((f) => !f.endsWith('versions.json'))).toEqual([]);
       expect(signals.some((s) => s?.aborted)).toBe(false);
-      expect(useStore.getState().view).toBe('loading');
+      expect(useStore.getState().screenId).toBe('loading');
       rest();
-      await vi.waitFor(() => expect(useStore.getState().view).toBe('overview'));
+      await vi.waitFor(() => expect(useStore.getState().screenId).toBe('overview'));
       expect(useStore.getState().build?.name).toBe('Fire Guy');
       expect(asks(fetched).length).toBe(1);
     });
@@ -351,7 +351,7 @@ describe('a download that stalls', () => {
       const { useStore, fetched } = page;
       const before = fetched.length;
       tryAgain(page, page.STALLED_MS);
-      await vi.waitFor(() => expect(useStore.getState().view).toBe('overview'));
+      await vi.waitFor(() => expect(useStore.getState().screenId).toBe('overview'));
       expect(page.signals[asks(fetched)[0]!]?.aborted).toBe(true);
       // everything is asked for again. The browser still has what had arrived, so only the file
       // given up, which goes past its cache, costs a download.
@@ -399,11 +399,11 @@ describe('a download that stalls', () => {
         expect(asks(fetched).map((i) => caches[i])).toEqual([undefined, 'reload', 'reload']);
         // nothing was cancelled, and none of it showed: the load is still the first one, waiting
         expect(signals.some((s) => s?.aborted)).toBe(false);
-        expect(useStore.getState().view).toBe('loading');
+        expect(useStore.getState().screenId).toBe('loading');
         expect(fetched.filter((f) => f.endsWith('versions.json')).length).toBe(1);
         // an answer comes: the page opens on it, and the other asks are let go of
         release();
-        await vi.waitFor(() => expect(useStore.getState().view).toBe('overview'));
+        await vi.waitFor(() => expect(useStore.getState().screenId).toBe('overview'));
         expect(useStore.getState().build?.name).toBe('Fire Guy');
         expect(asks(fetched).filter((i) => signals[i]?.aborted).length).toBe(2);
       } finally {
@@ -438,7 +438,7 @@ describe('a download that stalls', () => {
         state.hold = false;
         useStore.getState().retryLoad();
         expect(four().map((i) => signals[i]?.aborted)).toEqual(Array.from({ length: 12 }, () => true));
-        await vi.waitFor(() => expect(useStore.getState().view).toBe('overview'));
+        await vi.waitFor(() => expect(useStore.getState().screenId).toBe('overview'));
         expect(
           four()
             .slice(12)
@@ -461,10 +461,10 @@ describe('a download that stalls', () => {
         await vi.advanceTimersByTimeAsync(page.STALLED_MS * 8);
         expect(asks(fetched).length).toBe(1);
         expect(signals.some((s) => s?.aborted)).toBe(false);
-        expect(useStore.getState().view).toBe('loading');
+        expect(useStore.getState().screenId).toBe('loading');
         // the connection picks up again: the rest arrives, and nothing was thrown away
         stall.rest();
-        await vi.waitFor(() => expect(useStore.getState().view).toBe('overview'));
+        await vi.waitFor(() => expect(useStore.getState().screenId).toBe('overview'));
         expect(asks(fetched).length).toBe(1);
       } finally {
         vi.useRealTimers();
@@ -481,7 +481,7 @@ describe('a download that stalls', () => {
       const page = await visit({ path: `${import.meta.env.BASE_URL}Homecoming/`, answer: stall.answer });
       await page.done;
       const shown = (): string | undefined => page.useStore.getState().gd?.core.manifest.dataVersion;
-      expect([page.useStore.getState().view, shown()]).toEqual(['setup', 'i28p4']);
+      expect([page.useStore.getState().screenId, shown()]).toEqual(['setup', 'i28p4']);
       const first = page.useStore.getState().selectVersion('i28p3');
       await vi.waitFor(() => expect(asks(page.fetched, OLDER).length).toBe(1));
       await new Promise((r) => setTimeout(r, 30)); // half of the file arrives, then nothing

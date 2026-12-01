@@ -380,8 +380,8 @@ describe('finder: search', () => {
     const scorer = new Scorer(base, weightsFor(gd, buildStatistics, base.at.n, q), new Map());
     const flames = rules.entries().find((e) => e.power.n === 'Brute_Defense.Fiery_Aura.Healing_Flames')!;
     expect(scorer.roleCount('heal')).toBe(1);
-    const gutted: Slot[] = flames.slots.map((s) => ({
-      level: s.level,
+    const gutted: Slot[] = flames.slots.map((slot) => ({
+      level: slot.level,
       enh: { boost: boost('Crafted_Res_Damage'), ioLevel: 49 },
     }));
     const scored = scorer.score(flames, base.state(flames, flames.slots), base.state(flames, gutted));
@@ -480,10 +480,10 @@ describe('finder: review fixes', () => {
       const emptied = entry.slots.map((x, i) => (i === slotIndex ? { level: x.level } : x));
       const out = base.delta(entry, base.state(entry, entry.slots), base.state(entry, emptied)).lines;
       expect(out.get('regen') ?? 0, name).toBeCloseTo(0, 9);
-      const pick = Number(entry.key.split(':')[1]);
+      const pickIndex = Number(entry.key.split(':')[1]);
       const after: Build = {
         ...build,
-        picks: build.picks.map((p, i) => (i === pick && p ? { ...p, slots: emptied } : p)),
+        picks: build.picks.map((p, i) => (i === pickIndex && p ? { ...p, slots: emptied } : p)),
       };
       expectExact(build, rules, after, out, `emptying ${name}`);
     }
@@ -555,7 +555,7 @@ describe('finder: review fixes', () => {
     // Healing Flames holds two Miracle pieces, the second in a slot gained after the stop level
     const build: Build = { ...brute(), endLevel: 20 };
     const flames = build.picks[4]!;
-    for (const s of flames.slots) s.enh!.ioLevel = 23; // common IOs a level 21 character can use
+    for (const slot of flames.slots) slot.enh!.ioLevel = 23; // common IOs a level 21 character can use
     flames.slots[0] = { level: flames.level, enh: { boost: boost('Crafted_Miracle_A'), ioLevel: 23 } };
     flames.slots[3] = { level: 40, enh: { boost: boost('Crafted_Miracle_B'), ioLevel: 23 } };
     const set = gd.boostSets.find((x) => x.n === 'Miracle')!.id;

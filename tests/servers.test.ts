@@ -49,8 +49,8 @@ function sample() {
 }
 
 /** @return The same data, labelled as another server's (what a second server's data set would be). */
-function asServer(data: GameData, server: string): GameData {
-  return Object.assign(Object.create(Object.getPrototypeOf(data) as object) as GameData, data, { server });
+function asServer(data: GameData, serverId: string): GameData {
+  return Object.assign(Object.create(Object.getPrototypeOf(data) as object) as GameData, data, { serverId });
 }
 
 describe('server list', () => {
@@ -81,12 +81,12 @@ describe('server list', () => {
     expect(new Set(SERVERS.map((s) => s.id)).size).toBe(SERVERS.length);
     expect(new Set(lower(SERVERS.map((s) => s.path))).size).toBe(SERVERS.length);
     expect(new Set(SERVERS.map((s) => s.data)).size).toBe(SERVERS.length);
-    for (const s of SERVERS) {
+    for (const server of SERVERS) {
       // an address segment that can't be mistaken for a file or a data folder
-      expect(s.path).toMatch(/^[A-Za-z][A-Za-z0-9-]*$/);
-      expect(['data', 'assets', 'servers']).not.toContain(s.path.toLowerCase());
-      expect(existsSync(join(process.cwd(), 'public', s.logo)), s.logo).toBe(true);
-      expect(existsSync(join(process.cwd(), 'public', s.data, 'versions.json')), s.data).toBe(true);
+      expect(server.path).toMatch(/^[A-Za-z][A-Za-z0-9-]*$/);
+      expect(['data', 'assets', 'servers']).not.toContain(server.path.toLowerCase());
+      expect(existsSync(join(process.cwd(), 'public', server.logo)), server.logo).toBe(true);
+      expect(existsSync(join(process.cwd(), 'public', server.data, 'versions.json')), server.data).toBe(true);
     }
   });
 
@@ -201,7 +201,7 @@ describe("the site's copy on its own domain (built for the root path)", () => {
   it("reads another site's link by its code alone, as GitHub Pages does", () => {
     const here = (text: string) => serverInLink(text, OWN, OWN_HOST);
     // every path is under "/", so the host tells this copy's own links from another site's
-    for (const link of [
+    for (const shareLink of [
       'https://forums.example.org/topic/123-build/#b=eJx',
       'https://www.example.com/r/x/comments/abc/#b=eJx',
       'https://example.org/Homecoming/#b=eJx',
@@ -210,8 +210,8 @@ describe("the site's copy on its own domain (built for the root path)", () => {
       // not GitHub Pages' spelling of its path (it serves no other): another site's link, as there
       'https://hateborne.github.io/hatescohplanner/Homecoming/#b=eJx',
     ]) {
-      expect(here(link), link).toEqual({});
-      expect(serverInLink(link, BASE), link).toEqual({}); // the same answer as on GitHub Pages
+      expect(here(shareLink), shareLink).toEqual({});
+      expect(serverInLink(shareLink, BASE), shareLink).toEqual({}); // the same answer as on GitHub Pages
     }
     // its own host, a path alone and a GitHub Pages link (from any host) still name their server
     expect(here('https://cohplanner.hateborne.com/Thunderspy/#b=eJx')).toEqual({ server: thunderspy });
@@ -227,7 +227,7 @@ describe("the site's copy on its own domain (built for the root path)", () => {
 
   it('takes no notice of the host on GitHub Pages, where the path alone always decided', () => {
     const pages = 'hateborne.github.io';
-    for (const link of [
+    for (const shareLink of [
       'https://hateborne.github.io/HatesCoHPlanner/Homecoming/#b=eJx',
       'http://localhost:5173/HatesCoHPlanner/Thunderspy/#b=eJx',
       'https://example.org/HatesCoHPlanner/Rebirth/#b=eJx',
@@ -236,8 +236,8 @@ describe("the site's copy on its own domain (built for the root path)", () => {
       '/HatesCoHPlanner/Homecoming/#b=eJx',
       '#b=eJx',
     ]) {
-      expect(serverInLink(link, BASE, pages), link).toEqual(serverInLink(link, BASE));
-      expect(serverInLink(link, BASE, 'elsewhere.example'), link).toEqual(serverInLink(link, BASE));
+      expect(serverInLink(shareLink, BASE, pages), shareLink).toEqual(serverInLink(shareLink, BASE));
+      expect(serverInLink(shareLink, BASE, 'elsewhere.example'), shareLink).toEqual(serverInLink(shareLink, BASE));
     }
   });
 
@@ -372,9 +372,9 @@ describe('builds and servers', () => {
 
   it('keeps the server out of the share code: the address carries it', async () => {
     const build = sample();
-    const code = await encodeShare(build);
-    expect(await encodeShare({ ...build, server: 'rebirth' })).toBe(code);
-    expect('server' in (await decodeShare(code))).toBe(false);
+    const shareCode = await encodeShare(build);
+    expect(await encodeShare({ ...build, server: 'rebirth' })).toBe(shareCode);
+    expect('server' in (await decodeShare(shareCode))).toBe(false);
   });
 
   it("names the data's server in Mids exports", () => {

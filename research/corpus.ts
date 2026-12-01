@@ -82,8 +82,8 @@ export function htmlToText(html: string): string {
  * @return One string per code, ready for parseMidsText.
  */
 export function shareCodes(text: string): string[] {
-  const heads = [...text.matchAll(/\|(MxDz|MBD);\d+;\d+;\d+;(HEX|BASE64);\|/g)].map((m) => m.index);
-  return heads.map((start, i) => text.slice(start, heads[i + 1] ?? text.length));
+  const headerStarts = [...text.matchAll(/\|(MxDz|MBD);\d+;\d+;\d+;(HEX|BASE64);\|/g)].map((m) => m.index);
+  return headerStarts.map((start, i) => text.slice(start, headerStarts[i + 1] ?? text.length));
 }
 
 /** @return Every file under a folder (or the file itself), in name order. */

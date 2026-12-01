@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { PHONE_PAD, PHONE_TAB_ROW, phoneDescription, phoneGeom, PhoneTabs } from '../components/Phone.tsx';
+import { PHONE_PAD, PHONE_TAB_ROW, phoneDescription, phoneGeometry, PhoneTabs } from '../components/Phone.tsx';
 import { useStage } from '../components/Stage.tsx';
 import type { GameData } from '../../data/gamedata.ts';
 import { serverOf } from '../../data/servers.ts';
@@ -92,10 +92,10 @@ export function Setup() {
   // has no picks, and its overview would be empty with nothing to continue
   const hasPicks = !!build?.picks.some((p) => p);
   // the build's archetype and sets start picked only on its own server: another's may not have them
-  const own = build && gd && serverOf(build) === gd.server ? build : undefined;
+  const own = build && gd && serverOf(build) === gd.serverId ? build : undefined;
   const [atId, setAtId] = useState<number | undefined>(own?.at);
-  const [pri, setPri] = useState<number | undefined>(own?.primary);
-  const [sec, setSec] = useState<number | undefined>(own?.secondary);
+  const [primaryId, setPrimaryId] = useState<number | undefined>(own?.primary);
+  const [secondaryId, setSecondaryId] = useState<number | undefined>(own?.secondary);
   const [originId, setOriginId] = useState<number | undefined>(build?.origin);
   const [alignment, setAlignment] = useState<Alignment>(build?.alignment ?? 'Hero');
   const [name, setName] = useState(build?.name ?? '');
@@ -119,10 +119,10 @@ export function Setup() {
   const [seenGd, setSeenGd] = useState(gd);
   if (gd && gd !== seenGd) {
     setSeenGd(gd);
-    if (gd.server !== seenGd?.server) {
+    if (gd.serverId !== seenGd?.serverId) {
       setAtId(undefined);
-      setPri(undefined);
-      setSec(undefined);
+      setPrimaryId(undefined);
+      setSecondaryId(undefined);
       setDescription(null);
       setOriginId(carryOrigin(originId, seenGd?.core.origins, gd.core.origins));
     }
@@ -130,26 +130,26 @@ export function Setup() {
   const stage = useStage();
   const { phone } = stage;
   const at = atId !== undefined ? gd?.archetypeById.get(atId) : undefined;
-  const pris = useMemo(() => (gd && at ? startingSets(gd, at.cats.pri, at) : []), [gd, at]);
-  const secs = useMemo(() => (gd && at ? startingSets(gd, at.cats.sec, at) : []), [gd, at]);
-  const priSet = pris.find((s) => s.id === pri);
-  const secSet = secs.find((s) => s.id === sec);
+  const primaries = useMemo(() => (gd && at ? startingSets(gd, at.cats.pri, at) : []), [gd, at]);
+  const secondaries = useMemo(() => (gd && at ? startingSets(gd, at.cats.sec, at) : []), [gd, at]);
+  const primary = primaries.find((s) => s.id === primaryId);
+  const secondary = secondaries.find((s) => s.id === secondaryId);
   // sets that can't go with the set chosen in the other list, and why: the character creator greys
   // them (a requirement may also read the origin and alignment chosen)
   const clashes = useMemo(
     () =>
       gd && at
-        ? startingLocks(gd, at, pris, secs, priSet, secSet, { origin: originId, alignment })
+        ? startingLocks(gd, at, primaries, secondaries, primary, secondary, { origin: originId, alignment })
         : new Map<number, string>(),
-    [gd, at, pris, secs, priSet, secSet, originId, alignment],
+    [gd, at, primaries, secondaries, primary, secondary, originId, alignment],
   );
   // whether level 1's picks can't be made with the chosen pair, and why when the sets clash
   const { pairBlocked, problem } = useMemo(() => {
-    if (!gd || !at || !priSet || !secSet) return { pairBlocked: false, problem: null };
+    if (!gd || !at || !primary || !secondary) return { pairBlocked: false, problem: null };
     const who = { origin: originId, alignment };
-    if (setsGoTogether(gd, at, priSet, secSet, who)) return { pairBlocked: false, problem: null };
-    return { pairBlocked: true, problem: pairProblem(gd, at, priSet, secSet, who) };
-  }, [gd, at, priSet, secSet, originId, alignment]);
+    if (setsGoTogether(gd, at, primary, secondary, who)) return { pairBlocked: false, problem: null };
+    return { pairBlocked: true, problem: pairProblem(gd, at, primary, secondary, who) };
+  }, [gd, at, primary, secondary, originId, alignment]);
   // a choice that blocks the pair says why at once (a tapped set's help stays up on phones)
   useEffect(() => {
     if (pairBlocked) setDescription(null);
@@ -177,14 +177,14 @@ export function Setup() {
   // ids are stable across game versions, but a choice may not exist in the version picked here
   const ready =
     at !== undefined &&
-    priSet !== undefined &&
-    secSet !== undefined &&
+    primary !== undefined &&
+    secondary !== undefined &&
     !pairBlocked &&
     gd.core.origins.some((o) => o.id === originId);
   /** @return A set's help text, after why it can't be chosen when it can't. */
-  const setHelp = (s: (typeof pris)[number]) => {
-    const lock = clashes.get(s.id);
-    return lock ? `${lock}.<br>${s.lh || s.sh}` : s.lh || s.sh;
+  const setHelp = (powerSet: (typeof primaries)[number]) => {
+    const lock = clashes.get(powerSet.id);
+    return lock ? `${lock}.<br>${powerSet.lh || powerSet.sh}` : powerSet.lh || powerSet.sh;
   };
   // the description box's text while nothing is hovered
   const pairNote = pairBlocked
@@ -192,7 +192,7 @@ export function Setup() {
     : undefined;
   const ROW = 47;
   const finish = async () => {
-    if (atId === undefined || pri === undefined || sec === undefined || originId === undefined) return;
+    if (atId === undefined || primaryId === undefined || secondaryId === undefined || originId === undefined) return;
     // a new build replaces the current one (and this tab's address): ask first when it has any work
     if (build && hasWork(build)) {
       const keep = await saveFirstText(build, 'Saved builds / Import');
@@ -209,22 +209,22 @@ export function Setup() {
     }
     // the choices were made on this server's data: a server switch that finished while the question
     // was open has cleared them (each server numbers its archetypes and sets on its own)
-    if (useStore.getState().gd?.server !== gd.server) return;
+    if (useStore.getState().gd?.serverId !== gd.serverId) return;
     startBuild({
       name,
       at: atId,
       origin: originId,
       alignment,
-      primary: pri,
-      secondary: sec,
+      primary: primaryId,
+      secondary: secondaryId,
       respecTo: type === 'respec' ? respecLevel(respecTo, lowest) - 1 : undefined,
     });
   };
   const pickAt = (at: Archetype) => {
     if (at.id === atId) return;
     setAtId(at.id);
-    setPri(undefined);
-    setSec(undefined);
+    setPrimaryId(undefined);
+    setSecondaryId(undefined);
     // a respec level below the one the archetype's training forces moves up to it
     const low = lowestRespec(gd, at);
     if (low > 1) setRespecTo((t) => String(respecLevel(t, low)));
@@ -249,9 +249,9 @@ export function Setup() {
         ...style,
       }}
     >
-      {(versions?.versions ?? []).map((v) => (
-        <option key={v.id} value={v.id} style={{ background: skin.select[1] }}>
-          {v.label}
+      {(versions?.versions ?? []).map((version) => (
+        <option key={version.id} value={version.id} style={{ background: skin.select[1] }}>
+          {version.label}
         </option>
       ))}
     </select>
@@ -356,7 +356,7 @@ export function Setup() {
   };
 
   if (phone) {
-    const pg = phoneGeom(stage, false);
+    const pg = phoneGeometry(stage, false);
     const half = (pg.w - 3 * PHONE_PAD) / 2;
     // under the title: the name, then the version and Saved / Import, the row of tabs, the panel
     // and the description
@@ -456,30 +456,30 @@ export function Setup() {
       );
       end = 44 + gd.core.archetypes.length * R;
     } else {
-      const list = tab === 2 ? pris : secs;
-      const value = tab === 2 ? pri : sec;
-      const setv = tab === 2 ? setPri : setSec;
+      const list = tab === 2 ? primaries : secondaries;
+      const value = tab === 2 ? primaryId : secondaryId;
+      const setv = tab === 2 ? setPrimaryId : setSecondaryId;
       if (!list.length)
         bars.push(
           <div key="x" className="description-text abs" style={{ left: 20, top: 20, fontSize: 20 }}>
             Choose an archetype first.
           </div>,
         );
-      list.forEach((s, i) => {
+      list.forEach((powerSet, i) => {
         // a locked set takes no tap; a long press says why (phones have no hover)
-        const lock = clashes.get(s.id);
+        const lock = clashes.get(powerSet.id);
         bars.push(
           <CheckBar
-            key={s.id}
-            testId={`set:${s.id}`}
+            key={powerSet.id}
+            testId={`set:${powerSet.id}`}
             skin={skin}
             x={BX}
             y={44 + i * R}
             w={BW}
             noBox
-            text={s.dn}
-            state={lock ? 'unselectable' : s.id === value ? 'selected' : 'standard'}
-            down={s.id === value}
+            text={powerSet.dn}
+            state={lock ? 'unselectable' : powerSet.id === value ? 'selected' : 'standard'}
+            down={powerSet.id === value}
             title={lock}
             clickSounds={SELECT}
             hoverSounds
@@ -487,11 +487,11 @@ export function Setup() {
               lock
                 ? undefined
                 : () => {
-                    setv(s.id);
-                    setDescription({ text: setHelp(s) });
+                    setv(powerSet.id);
+                    setDescription({ text: setHelp(powerSet) });
                   }
             }
-            onLongPress={lock ? () => setDescription({ text: setHelp(s) }) : undefined}
+            onLongPress={lock ? () => setDescription({ text: setHelp(powerSet) }) : undefined}
           />,
         );
       });
@@ -614,8 +614,8 @@ export function Setup() {
         </div>
       </GameScroll>
       {[
-        { column: cPri, sets: pris, value: pri, set: setPri },
-        { column: cSec, sets: secs, value: sec, set: setSec },
+        { column: cPri, sets: primaries, value: primaryId, set: setPrimaryId },
+        { column: cSec, sets: secondaries, value: secondaryId, set: setSecondaryId },
       ].map(({ column, sets, value, set }) => (
         <GameScroll
           key={column.x}
@@ -627,24 +627,24 @@ export function Setup() {
           barX={column.x + column.w}
         >
           <div style={{ position: 'relative', height: sets.length * ROW + 30 }}>
-            {sets.map((s, i) => (
+            {sets.map((powerSet, i) => (
               <CheckBar
-                key={s.id}
-                testId={`set:${s.id}`}
+                key={powerSet.id}
+                testId={`set:${powerSet.id}`}
                 skin={skin}
                 x={50}
                 y={28 + i * ROW}
                 w={column.w - 90}
                 scale={1}
                 noBox
-                text={s.dn}
-                state={clashes.has(s.id) ? 'unselectable' : s.id === value ? 'selected' : 'standard'}
-                down={s.id === value}
-                title={clashes.get(s.id)}
+                text={powerSet.dn}
+                state={clashes.has(powerSet.id) ? 'unselectable' : powerSet.id === value ? 'selected' : 'standard'}
+                down={powerSet.id === value}
+                title={clashes.get(powerSet.id)}
                 clickSounds={SELECT}
                 hoverSounds
-                onClick={clashes.has(s.id) ? undefined : () => set(s.id)}
-                onHover={(on) => setDescription(on ? { text: setHelp(s) } : null)}
+                onClick={clashes.has(powerSet.id) ? undefined : () => set(powerSet.id)}
+                onHover={(on) => setDescription(on ? { text: setHelp(powerSet) } : null)}
               />
             ))}
           </div>

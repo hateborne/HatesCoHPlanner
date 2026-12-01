@@ -56,9 +56,10 @@ export function damageTypesDealt(gd: GameData, rules: BuildRules): Set<number> |
           const power = gd.powerById.get(id);
           if (power) walkPower(power.n, power, depth + 1);
         }
-        for (const n of attribMod.pwn ?? []) {
-          const p = gd.pets?.powers[n] ?? gd.powerByName.get(n.toLowerCase()) ?? gd.henchmen?.powers[n];
-          if (p) walkPower(n, p, depth + 1);
+        for (const fullName of attribMod.pwn ?? []) {
+          const p =
+            gd.pets?.powers[fullName] ?? gd.powerByName.get(fullName.toLowerCase()) ?? gd.henchmen?.powers[fullName];
+          if (p) walkPower(fullName, p, depth + 1);
         }
       }
       made += walk(effect.sub, depth);
@@ -75,15 +76,15 @@ export function damageTypesDealt(gd: GameData, rules: BuildRules): Set<number> |
       if (to) walkPower(to.n, to, depth + 1);
     }
     const run = (names: readonly string[]) => {
-      for (const n of names) {
-        const q = gd.pets?.powers[n] ?? gd.henchmen?.powers[n];
-        if (q) walkPower(n, q, depth + 1);
+      for (const fullName of names) {
+        const q = gd.pets?.powers[fullName] ?? gd.henchmen?.powers[fullName];
+        if (q) walkPower(fullName, q, depth + 1);
         else unread = true;
       }
     };
-    const pseudo = gd.pets?.pets[name] ?? gd.henchmen?.pseudo?.[name] ?? [];
-    for (const c of pseudo) run(c.p);
-    if (made <= pseudo.length) return;
+    const pseudoPets = gd.pets?.pets[name] ?? gd.henchmen?.pseudo?.[name] ?? [];
+    for (const c of pseudoPets) run(c.p);
+    if (made <= pseudoPets.length) return;
     // the rest are real pets: their own powers, from the real pets file
     const real = gd.henchmen?.makes[name];
     if (!real?.length) unread = true;

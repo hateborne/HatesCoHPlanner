@@ -37,20 +37,20 @@ export function releaseDate(when) {
  */
 function groups(lines) {
   const out = [{ title: null, items: [], text: [] }];
-  let open = false; // the last line belonged to an item, so an indented line continues it
+  let itemOpen = false; // the last line belonged to an item, so an indented line continues it
   for (const line of lines) {
     const g = out[out.length - 1];
     if (/^###\s+\S/.test(line)) {
       out.push({ title: line.trimEnd(), items: [], text: [] });
-      open = false;
+      itemOpen = false;
     } else if (/^-\s+\S/.test(line)) {
       g.items.push([line.trimEnd()]);
-      open = true;
-    } else if (open && /^\s+\S/.test(line)) {
+      itemOpen = true;
+    } else if (itemOpen && /^\s+\S/.test(line)) {
       g.items[g.items.length - 1].push(line.trimEnd());
     } else {
       if (line.trim()) g.text.push(line.trimEnd());
-      open = false;
+      itemOpen = false;
     }
   }
   return out;

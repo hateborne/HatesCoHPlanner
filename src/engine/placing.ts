@@ -27,14 +27,14 @@ export interface PlacingRules {
  * the clicked slot's own piece, when still chosen, stays where it is, so no piece already slotted
  * is moved or replaced.
  *
- * @param picks The pieces chosen (no more than there are targets).
+ * @param chosenEnhs The pieces chosen (no more than there are targets).
  * @param r The clicked slot, the targets and the lists' order.
  * @return Each piece with its slot; none while nothing is chosen.
  */
-export function placements(picks: readonly SlottedEnh[], r: PlacingRules): Placement[] {
-  if (!picks.length) return [];
-  if (picks.length === 1) return [{ slot: r.slot, enh: picks[0] }];
-  const ordered = [...picks].sort((a, b) => r.order(a.boost) - r.order(b.boost));
+export function placements(chosenEnhs: readonly SlottedEnh[], r: PlacingRules): Placement[] {
+  if (!chosenEnhs.length) return [];
+  if (chosenEnhs.length === 1) return [{ slot: r.slot, enh: chosenEnhs[0] }];
+  const ordered = [...chosenEnhs].sort((a, b) => r.order(a.boost) - r.order(b.boost));
   const current = r.current;
   const own = current ? ordered.find((p) => r.row(p.boost) === r.row(current.boost)) : undefined;
   const rest = ordered.filter((p) => p !== own);

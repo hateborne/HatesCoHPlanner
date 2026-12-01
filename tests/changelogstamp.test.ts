@@ -8,12 +8,12 @@ import { describe, expect, it } from 'vitest';
 import { releaseDate, stampChangelog } from '../scripts/changelog-stamp.mjs';
 import { releaseNotes } from '../scripts/release-notes.mjs';
 
-const HEAD = ['# Changelog', '', 'Intro text.', ''];
+const HEADER_LINES = ['# Changelog', '', 'Intro text.', ''];
 const OLD = ['## v1.0.0 - November 13, 2026', '', '- First public release.', ''];
 
 /** @return A changelog with these lines as its upcoming section, above one released section. */
 const log = (...upcoming: string[]) =>
-  [...HEAD, '## Unreleased', '', ...upcoming, ...(upcoming.length ? [''] : []), ...OLD].join('\n');
+  [...HEADER_LINES, '## Unreleased', '', ...upcoming, ...(upcoming.length ? [''] : []), ...OLD].join('\n');
 
 describe('stampChangelog', () => {
   it("puts the shipped lines under the version's heading below a fresh Unreleased", () => {
@@ -31,7 +31,7 @@ describe('stampChangelog', () => {
     expect(r.outcome).toBe('stamped');
     expect(r.text).toBe(
       [
-        ...HEAD,
+        ...HEADER_LINES,
         '## Unreleased',
         '',
         '## v1.1.0 - November 17, 2026',
@@ -69,7 +69,7 @@ describe('stampChangelog', () => {
     const r = stampChangelog(now, released, '1.1.0', 'November 17, 2026');
     expect(r.text).toBe(
       [
-        ...HEAD,
+        ...HEADER_LINES,
         '## Unreleased',
         '',
         '### New',
@@ -103,7 +103,7 @@ describe('stampChangelog', () => {
     const r = stampChangelog(now, released, '1.1.0', 'November 17, 2026');
     expect(r.text).toBe(
       [
-        ...HEAD,
+        ...HEADER_LINES,
         '## Unreleased',
         '',
         '### Fixed',

@@ -11,13 +11,13 @@ describe('switches changed in another tab', () => {
   });
 
   it('still carry Tooltips over, falling back to Enabled for a value it does not know', () => {
-    expect(fromOtherTab('hcp.tooltips', 'advanced')).toEqual({ tips: 'advanced' });
-    expect(fromOtherTab('hcp.tooltips', 'disabled')).toEqual({ tips: 'disabled' });
-    expect(fromOtherTab('hcp.tooltips', 'loud')).toEqual({ tips: 'enabled' });
+    expect(fromOtherTab('hcp.tooltips', 'advanced')).toEqual({ tooltipMode: 'advanced' });
+    expect(fromOtherTab('hcp.tooltips', 'disabled')).toEqual({ tooltipMode: 'disabled' });
+    expect(fromOtherTab('hcp.tooltips', 'loud')).toEqual({ tooltipMode: 'enabled' });
   });
 
   it('reset only Tooltips when the site data is cleared', () => {
-    expect(fromOtherTab(null, null)).toEqual({ tips: 'enabled' });
+    expect(fromOtherTab(null, null)).toEqual({ tooltipMode: 'enabled' });
   });
 
   it("ignore the planner's other keys", () => {

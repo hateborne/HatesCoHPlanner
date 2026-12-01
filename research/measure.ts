@@ -7,9 +7,9 @@ import type { Archetype, BoostSet, Power } from '../src/data/types.ts';
 import { newBuild, type Build } from '../src/engine/build.ts';
 import { inCombatState } from '../src/engine/context.ts';
 import { boostFamily, type BoostFamily } from '../src/engine/enhance.ts';
-import { evalRequires, type EvalContext } from '../src/engine/requires.ts';
+import { evalRequirement, type EvalContext } from '../src/engine/requirement.ts';
 import { BuildRules, startingSets } from '../src/engine/rules.ts';
-import { isBoostGlobal } from '../src/engine/setbonus.ts';
+import { isBoostGlobal } from '../src/engine/boostsetbonus.ts';
 import { bonusLines, computeTotals } from '../src/engine/totals.ts';
 
 /** A stat line's value by its totals key ('def.03', 'rech', 'mezprot.Knock'). */
@@ -26,7 +26,7 @@ export interface BuildFacts {
   atId: number; // archetype id
   primary: number; // powerset id
   secondary: number; // powerset id
-  picks: number; // powers picked
+  pickCount: number; // powers picked
   slots: number; // enhancement slots in the build
   filled: number; // slots holding an enhancement
   totals: LineValues; // the build's totals, after caps
@@ -93,13 +93,17 @@ export function measure(gd: GameData, build: Build, offer: Offer): BuildFacts {
   const fromGlobal: LineValues = {};
   const spend: LineValues = {};
   const globals = new Set<number>();
-  for (const bn of computed.bonuses) {
-    if (bn.suppressed) continue;
-    inventionNames.add(bn.global ? (bn.boost ?? bn.power).dn : `${bn.set.dn} (${bn.slotted})`);
-    if (bn.global && bn.boost) globals.add(bn.boost.id);
-    const lines = bonusLines(gd, rules.at, bn, computed.level, ctx);
-    for (const l of lines) addInto(bn.global ? fromGlobal : fromBonus, l.key, l.value);
-    if (!bn.global)
+  for (const earnedBonus of computed.bonuses) {
+    if (earnedBonus.suppressed) continue;
+    inventionNames.add(
+      earnedBonus.global
+        ? (earnedBonus.boost ?? earnedBonus.power).dn
+        : `${earnedBonus.boostSet.dn} (${earnedBonus.slotted})`,
+    );
+    if (earnedBonus.global && earnedBonus.boost) globals.add(earnedBonus.boost.id);
+    const lines = bonusLines(gd, rules.at, earnedBonus, computed.level, ctx);
+    for (const l of lines) addInto(earnedBonus.global ? fromGlobal : fromBonus, l.key, l.value);
+    if (!earnedBonus.global)
       for (const [key, value] of Object.entries(bonusSpend(lines, offer.unit))) addInto(spend, key, value);
   }
 
@@ -114,25 +118,25 @@ export function measure(gd: GameData, build: Build, offer: Offer): BuildFacts {
   let boosted = 0;
   for (const entry of entries) {
     const bySet = new Map<number, Set<number>>();
-    for (const s of entry.slots) {
+    for (const slot of entry.slots) {
       slots++;
-      const boost = s.enh ? gd.powerById.get(s.enh.boost) : undefined;
-      if (!s.enh || !boost) continue;
+      const boost = slot.enh ? gd.powerById.get(slot.enh.boost) : undefined;
+      if (!slot.enh || !boost) continue;
       filled++;
       inventionNames.add(boost.dn);
       const kind = boostFamily(gd, boost);
       kinds[kind] = (kinds[kind] ?? 0) + 1;
-      if (s.enh.boosters) boosted++;
+      if (slot.enh.boosters) boosted++;
       if (isProc(boost)) procs.add(boost.id);
       const ref = gd.boostSetOf.get(boost.id);
       if (!ref) continue;
       if (boost.bup) attuned++;
       else {
         crafted++;
-        const lv = (s.enh.ioLevel ?? ref.set.maxL - 1) + 1;
-        enhLevelCounts[lv] = (enhLevelCounts[lv] ?? 0) + 1;
+        const level = (slot.enh.ioLevel ?? ref.boostSet.maxL - 1) + 1;
+        enhLevelCounts[level] = (enhLevelCounts[level] ?? 0) + 1;
       }
-      bySet.set(ref.set.id, (bySet.get(ref.set.id) ?? new Set<number>()).add(ref.letter));
+      bySet.set(ref.boostSet.id, (bySet.get(ref.boostSet.id) ?? new Set<number>()).add(ref.letter));
     }
     for (const [set, letters] of bySet) sets.push({ set, boostCount: letters.size });
   }
@@ -147,7 +151,7 @@ export function measure(gd: GameData, build: Build, offer: Offer): BuildFacts {
     atId: build.at,
     primary: build.primary,
     secondary: build.secondary,
-    picks: build.picks.filter(Boolean).length,
+    pickCount: build.picks.filter(Boolean).length,
     slots,
     filled,
     totals,
@@ -265,7 +269,7 @@ export function setsFor(gd: GameData, at: Archetype): BoostSet[] {
   };
   const open = (id: number) => {
     const boost = gd.powerById.get(id);
-    return !!boost && (!boost.slr?.length || evalRequires(boost.slr, ctx));
+    return !!boost && (!boost.slr?.length || evalRequirement(boost.slr, ctx));
   };
   return gd.boostSets.filter((set) => set.slots.some((versions) => versions.some(open)));
 }
@@ -284,10 +288,10 @@ export function setsFor(gd: GameData, at: Archetype): BoostSet[] {
 export function offerFor(gd: GameData, at: Archetype, level = 49): Offer {
   const ctx = bonusContext(new BuildRules(gd, blankBuild(gd, at)), level);
   const offered: { key: string; value: number }[][] = [];
-  for (const set of setsFor(gd, at)) {
-    for (const bon of set.bon) {
-      if (isBoostGlobal(bon) || bon.req?.includes('isPVPMap?')) continue;
-      for (const pid of bon.auto) {
+  for (const boostSet of setsFor(gd, at)) {
+    for (const boostSetBonus of boostSet.bon) {
+      if (isBoostGlobal(boostSetBonus) || boostSetBonus.req?.includes('isPVPMap?')) continue;
+      for (const pid of boostSetBonus.auto) {
         const power = gd.powerById.get(pid);
         if (power) offered.push(bonusLines(gd, at, { power, global: false }, level, ctx));
       }

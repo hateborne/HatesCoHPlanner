@@ -53,7 +53,7 @@ export function unpacksBrotli(): boolean {
  *   unpack or parse.
  */
 async function viaCopy(url: string, watch?: Watch): Promise<Fetched> {
-  const stop = new AbortController();
+  const fetchAbort = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let giveUp: (why: Error) => void = () => undefined;
   const stalled = new Promise<never>((_, reject) => (giveUp = reject));
@@ -61,13 +61,13 @@ async function viaCopy(url: string, watch?: Watch): Promise<Fetched> {
   const alive = (): void => {
     clearTimeout(timer);
     timer = setTimeout(() => {
-      stop.abort();
+      fetchAbort.abort();
       giveUp(new Error('the copy stalled'));
     }, COPY_STALL_MS);
   };
   // the watch giving the download up ends the copy at once
   const givenUp = (): void => {
-    stop.abort();
+    fetchAbort.abort();
     giveUp(new Error('the download was given up'));
   };
   watch?.signal.addEventListener('abort', givenUp);
@@ -76,7 +76,7 @@ async function viaCopy(url: string, watch?: Watch): Promise<Fetched> {
   alive();
   let read = false;
   try {
-    const r = await Promise.race([fetch(url, { signal: stop.signal, ...asAgain(url) }), stalled]);
+    const r = await Promise.race([fetch(url, { signal: fetchAbort.signal, ...asAgain(url) }), stalled]);
     alive();
     if (!r.ok || !r.body) throw new Error(`no copy (HTTP ${r.status})`);
     watch?.received();
@@ -99,7 +99,7 @@ async function viaCopy(url: string, watch?: Watch): Promise<Fetched> {
     watch?.end(url);
     watch?.signal.removeEventListener('abort', givenUp);
     // a copy given up is let go of: its answer is not left half read
-    if (!read) stop.abort();
+    if (!read) fetchAbort.abort();
   }
 }
 

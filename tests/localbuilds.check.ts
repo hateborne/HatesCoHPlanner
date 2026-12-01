@@ -102,17 +102,17 @@ async function entryOf(
   try {
     const parsed = await parseMidsText(text);
     const database = parsed.kind === 'mbd' ? parsed.mbd.BuiltWith?.Database : undefined;
-    if (database && database.toLowerCase() !== serverById(gd.server)?.midsDb?.toLowerCase()) return undefined;
+    if (database && database.toLowerCase() !== serverById(gd.serverId)?.midsDb?.toLowerCase()) return undefined;
     const imported = await importParsed(gd, map, parsed);
     const checked = checkBuild(gd, imported.build);
     if (!checked.build) return { problem: `refused: ${digest(checked.fixes)}` };
-    const link = await encodeShare(checked.build);
+    const shareCode = await encodeShare(checked.build);
     const all = flatten(buildRecord(gd, checked.build, /*withIssues=*/ false));
     lines(all);
     return {
       build: buildDigest(checked.build),
-      link: digest([link]),
-      reopened: buildDigest(checkBuild(gd, await decodeShare(link)).build),
+      link: digest([shareCode]),
+      reopened: buildDigest(checkBuild(gd, await decodeShare(shareCode)).build),
       numbers: digest(all),
       notes: digest([...imported.warnings, '--', ...checked.fixes]),
     };

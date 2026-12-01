@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Slot } from '../src/engine/build.ts';
 import type { BuildEntry } from '../src/engine/rules.ts';
-import { earnedBonuses, setBonusLines } from '../src/engine/setbonus.ts';
+import { earnedBonuses, boostSetBonusLines } from '../src/engine/boostsetbonus.ts';
 import { loadData } from './helpers/data.ts';
 
 const gd = loadData();
@@ -11,10 +11,15 @@ const L50 = 49;
 
 /** @return A Basilisk's Gaze piece (A to F), crafted or attuned, in a slot gained at a level (0-based). */
 function gaze(letter: string, kind: 'Crafted' | 'Attuned' = 'Crafted', slotLevel = 1): Slot {
-  const n = `${kind}_Basilisks_Gaze_${letter}`;
+  const shortName = `${kind}_Basilisks_Gaze_${letter}`;
   return {
     level: slotLevel,
-    enh: { boost: gd.powerByName.get(`boosts.${n}.${n}`.toLowerCase())!.id, ioLevel: 29, rel: 0, boosters: 0 },
+    enh: {
+      boost: gd.powerByName.get(`boosts.${shortName}.${shortName}`.toLowerCase())!.id,
+      ioLevel: 29,
+      rel: 0,
+      boosters: 0,
+    },
   };
 }
 
@@ -25,12 +30,14 @@ function makeEntry(key: string, slots: Slot[]): BuildEntry {
 
 /** @return The lines' states by the pieces each takes: { 2: 'earned', 3: 'new', ... }. */
 function states(entries: BuildEntry[], after: Slot[], level = L50): Record<number, string> {
-  return Object.fromEntries(setBonusLines(gd, entries, 'pick:0', gazeSet, after, level).map((l) => [l.min, l.state]));
+  return Object.fromEntries(
+    boostSetBonusLines(gd, entries, 'pick:0', gazeSet, after, level).map((l) => [l.min, l.state]),
+  );
 }
 
-describe('setBonusLines', () => {
+describe('boostSetBonusLines', () => {
   it("lists the set's bonuses of two pieces and up, each a real bonus power", () => {
-    const lines = setBonusLines(gd, [makeEntry('pick:0', [])], 'pick:0', gazeSet, []);
+    const lines = boostSetBonusLines(gd, [makeEntry('pick:0', [])], 'pick:0', gazeSet, []);
     expect(lines.map((l) => l.min)).toEqual([2, 3, 4, 5, 6]);
     for (const l of lines) expect(gd.powerById.get(l.power)?.lh, String(l.min)).toBeTruthy();
     expect(lines.every((l) => l.state === 'none')).toBe(true);
@@ -103,7 +110,7 @@ describe('setBonusLines', () => {
 
   it('agrees with earnedBonuses about the power after the change', () => {
     const after = [gaze('A'), gaze('B'), gaze('C'), gaze('D')];
-    const lines = setBonusLines(gd, [makeEntry('pick:0', [])], 'pick:0', gazeSet, after);
+    const lines = boostSetBonusLines(gd, [makeEntry('pick:0', [])], 'pick:0', gazeSet, after);
     const earned = earnedBonuses(gd, [makeEntry('pick:0', after)])
       .filter((b) => !b.global && !b.suppressed)
       .map((b) => b.power.id);

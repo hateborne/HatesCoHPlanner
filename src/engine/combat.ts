@@ -218,27 +218,27 @@ export interface CombatHooks {
  * A suppression's Always flag isn't read: 1 also stops a mod already applied, 0 only blocks it from
  * applying, and either way a buff a fight sets off doesn't count in combat.
  *
- * @param server The data's server id.
- * @param version The data's game version id (its event numbering).
+ * @param serverId The data's server id.
+ * @param versionId The data's game version id (its event numbering).
  * @param state In combat, out of it, or in it but travelling (CombatState).
  * @param travel The attributes `'travel'` counts out of combat (travelAttribs).
  * @return The time since an event (undefined: not a fight's, keep the evaluator's old answer) and
  *   whether a mod's suppressions stop it (given its attributes).
  */
 export function combatHooks(
-  server: string,
-  version: string,
+  serverId: string,
+  versionId: string,
   state: CombatState,
   travel: ReadonlySet<number> = new Set(),
 ): CombatHooks {
-  const names = VERSION_EVENTS[version] ?? SERVER_EVENTS[server];
+  const names = VERSION_EVENTS[versionId] ?? SERVER_EVENTS[serverId];
   const out = state === true;
   const fought = (name: string | undefined) => !out && !!name && COMBAT_EVENTS.has(name.toLowerCase());
   return {
     sinceEvent: (event) => {
-      const n = event.toLowerCase();
-      if (n === 'missionobjectclick') return LONG_AGO;
-      if (!COMBAT_EVENTS.has(n)) return undefined;
+      const lowerEvent = event.toLowerCase();
+      if (lowerEvent === 'missionobjectclick') return LONG_AGO;
+      if (!COMBAT_EVENTS.has(lowerEvent)) return undefined;
       return out ? LONG_AGO : 0;
     },
     suppressed: (sup, attribs) => {

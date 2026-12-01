@@ -26,15 +26,15 @@ src/
     recipes.ts               a version's recipes (public/data/recipes/<version>.json): their shape,
                              checkRecipes, loadRecipes
   engine/                    pure TypeScript build rules (no React, no DOM)
-    build.ts                 Build / Pick / Slot model, newBuild()
+    build.ts                 Build / BuildPick / Slot model, newBuild()
     rules.ts                 BuildRules: availability, picks, auto-granted powers, slots, issues
-    requires.ts              the game's RPN requirement evaluator
+    requirement.ts           the game's RPN requirement evaluator
     context.ts               the contexts it evaluates with, built from parts (aimedAt: the target, whole)
     combat.ts                in combat or out of it: each version's power events, a fight's events,
                              the suppressions it starts (combatHooks; the Out of Combat switch)
     schedule.ts              pick / slot / pool / epic level schedules
     enhance.ts               enhancement values, ED, origin and set validity, set rarity, help text
-    setbonus.ts, totals.ts   set bonuses (rule of 5) and the totals panel
+    boostsetbonus.ts, totals.ts  set bonuses (rule of 5) and the totals panel
     powerinfo.ts             detailed power numbers (base vs enhanced)
     boost.ts                 the build's damage boosts, for the damage a power info shows
     placing.ts               where the enhancement picker's Place puts the pieces chosen
@@ -54,7 +54,7 @@ src/
       dealt.ts               the damage types a build's own powers deal (damageTypesDealt)
       procs.ts               a damage proc's chance, rate and damage a minute (procChance, procFigures)
       powernumbers.ts        a power's own numbers with a slotting (slottedNumbers)
-      bonusVec.ts, eligible.ts   bonus lines kept per search; the sets each power takes
+      bonusvector.ts, eligible.ts  bonus lines kept per search; the sets each power takes
       labels.ts, view.ts     words (stat names, amounts, warnings) and lists for the screens (the
                              bonuses to ask for, set types, results grouped by set)
       shopping.ts            the shopping list: recipes, salvage and enhancements to get, and the
@@ -499,7 +499,7 @@ with its owner ("Maneuvers (yours)", "Maneuvers (Enforcers x2)"). A pet power co
 switch says so (`petPowerOn`: `Build.petOn`, else `petPowerDefault`: autos, toggles and a click
 buff that lasts at least its recharge on).
 The totals list the pets (`PetRow`, `src/ui/components/PetCard.tsx`); a click opens the pet pane
-(`usePetPane`, `PetPaneLayer`, drawn by the overview and the side totals; on the desktop it pops out
+(`usePetPanel`, `PetPanelLayer`, drawn by the overview and the side totals; on the desktop it pops out
 of the row, to its left, `placePopOut`): the stats in the totals' own panel (`TotalsPanel` with
 `nonZero`, only the rows that aren't zero, and a Powers section first, under a line per making
 power: "Battle Drones: x3 (Level 19)"), and a switch on each power that can move a stat
@@ -507,7 +507,7 @@ power: "Battle Drones: x3 (Level 19)"), and a switch on each power that can move
 that does nothing, drawn like the rest so the names line up and greyed out under the pointer.
 Attacks and other powers read alike: the name, then the power info's effect lines. A power's name
 shows its power info on hover or keyboard focus (`useHover.petPower`), a long press on a phone
-(`PhoneTipLayer`); a card cut short takes every wheel turn while it shows, at its end too
+(`PhoneTooltipLayer`); a card cut short takes every wheel turn while it shows, at its end too
 (`Floating`'s `lock`, `lockedTurn`), so the pane under it never scrolls away, and one that fits lets
 the pane scroll. The pane closes on Escape or a click outside it, its pet's row included; the dimmed
 backdrop takes the click, and the wheel, hovers and touches, so a click outside only closes it (the
@@ -626,7 +626,7 @@ server, or a build made with `HCP_SET_FINDER=1`), so a deploy does not show it.
 
 - **Opening.** An icon button right of the overview's origin and archetype label, and a row in the
   phone menu, both for Homecoming builds only. They set `finderopen.ts`'s flag; `App.tsx`
-  (`FinderPane`) then downloads the pane and the finder's engine as their own chunk, so neither
+  (`FinderPanel`) then downloads the pane and the finder's engine as their own chunk, so neither
   is in the page's first download. A failed download closes the pane with a notice and the next
   opening tries again. Leaving the overview closes the pane (`App.tsx`), so it never comes back
   on its own.
@@ -651,7 +651,7 @@ server, or a build made with `HCP_SET_FINDER=1`), so a deploy does not show it.
 - **Priorities.** Three rows of native selects. A goal another row holds is still offered, tinted
   and named with its row ("Defense (priority 2)"): picking it moves it.
 - **Powers to consider.** "Select powers..." at the top of the Set type box puts the pane out of
-  the way (`finderopen.ts`: `picking`, `picked`; the pane stays mounted, so a search is not
+  the way (`finderopen.ts`: `picking`, `chosenPowers`; the pane stays mounted, so a search is not
   lost) and shows "Select Powers to Consider" in a box drawn like the slot screen's Slots
   Available (red until a power is picked, then green) with Done beside it: over the Origin /
   Alignment and Continue Leveling buttons on desktop, in the place of New Build and Save / Share
@@ -665,7 +665,7 @@ server, or a build made with `HCP_SET_FINDER=1`), so a deploy does not show it.
   boxes and the pet pane's switches do nothing, and the phone's menu stays shut and says why
   (`Settings.tsx`). Done takes the keyboard's focus as the pane goes, the box is read out with
   the count of picked powers, and each bar's text says what a press does. Scrolling, hover texts and long presses stay.
-  The build's name stops short of the box (`pickBox`, `finderPick.ts`). Done or Escape brings the pane back with the picked
+  The build's name stops short of the box (`chooseBox`, `finderchoose.ts`). Done or Escape brings the pane back with the picked
   powers as the search's `powers` (none picked: every power again); the box then reads "N powers
   selected" with a line under it saying only those are searched, and picking a set type or every
   set type clears them. Closing the pane ends the picking, and so does any change to the build.
@@ -685,7 +685,7 @@ server, or a build made with `HCP_SET_FINDER=1`), so a deploy does not show it.
   redraws only its own label. With nothing pointed at, the pane shows the kept swaps together
   against the build as it is. Figures are written as the totals pane writes them (mph, ft, per
   second). The powers the change re-slots come first, each under its bar as the overview draws it
-  (`PowerHead`: a `CheckBar` with the power's icon, a picture only), with its own
+  (`PowerHeading`: a `CheckBar` with the power's icon, a picture only), with its own
   figures (the better ones, then the worse); the totals' Net Gains and Net Losses follow, and a
   power the change only reaches through the build's recharge (`PowerDiff.slotted` false: its
   procs fire more or less often) is listed inside them under its name. A figure standing
@@ -754,7 +754,7 @@ server, or a build made with `HCP_SET_FINDER=1`), so a deploy does not show it.
     auction house line (two for a long recipe), or its own name when no recipe makes it. A line
     under the sets says what was copied.
   - The same on the build overview (`useCopyHoveredSlot`; desktop, and only where the set finder
-    shows: `SET_FINDER` and a Homecoming build): with the pointer over a filled slot (`ringTip`),
+    shows: `SET_FINDER` and a Homecoming build): with the pointer over a filled slot (`ringTooltip`),
     the copy keys copy that enhancement's search, at the level it is slotted at. The recipes are
     downloaded when a filled slot is pointed at, apart from the finder's own copy of them (the
     finder's code is not loaded for this); keys pressed before they are in copy when they arrive.
@@ -855,10 +855,10 @@ ever lowered). Its frames, tabs and level box follow the build's skin. Ctrl+Clic
 plus the power's empty slots; Place fills those slots left to right in the list's order, so no
 piece already slotted elsewhere in the power is replaced. On a phone a long press on a piece ticks
 Select several with that piece in (with a single slot to fill it just chooses the piece). A set's name shows the set's bonuses (`SetDetails`): beside the
-pointer on the desktop (`useHover.setTip`, `SetTipLayer`; not while tooltips are Disabled), in a
-long-press box on a phone (`PressTip` kind `set`, `PhoneSetTipLayer`, drawn inside the picker
-because the picker covers the overview's own layer). The bonuses light up as the totals would count them (`setBonusLines` in
-`engine/setbonus.ts`: distinct pieces that work at the level, the rule of five) for the power as it
+pointer on the desktop (`useHover.boostSetTooltip`, `BoostSetTooltipLayer`; not while tooltips are Disabled), in a
+long-press box on a phone (`PressTooltip` kind `set`, `PhoneBoostSetTooltipLayer`, drawn inside the picker
+because the picker covers the overview's own layer). The bonuses light up as the totals would count them (`boostSetBonusLines` in
+`engine/boostsetbonus.ts`: distinct pieces that work at the level, the rule of five) for the power as it
 is and as it would be once the chosen pieces are placed where Place puts them (`placements` in
 `engine/placing.ts`, which Place itself uses): one it already earns glows green, one the chosen
 pieces would newly earn is lighter and glows stronger, and one it would lose reads as not earned
@@ -881,7 +881,7 @@ has no such column, nor one whose enhancements change no number.
   Its stage is 667 wide and shaped like the window, at least 1067 tall (`src/ui/stagelayout.ts`):
   1.5x the size of the original 1000-wide phone canvas, so the game's bars are about 33px on a
   phone. Phone screens lay out from
-  `src/ui/components/Phone.tsx` (`phoneGeom`, `phonePanel`, `phoneDescription`, `PhoneTabs`). Tabs are
+  `src/ui/components/Phone.tsx` (`phoneGeometry`, `phonePanel`, `phoneDescription`, `PhoneTabs`). Tabs are
   always one row: up to three share it, more (the overview's four, the set finder's, New Build's)
   slide sideways as the enhancement picker's categories do (`PhoneTabStrip`), each tab as wide as
   three and a third fit, so the cut-off one shows there is more.
@@ -912,7 +912,7 @@ has no such column, nor one whose enhancements change no number.
   tooltips up, the newest cut short takes the wheel; with a pop-up open, none does. Its scrollbar
   only shows there is more (a hover box can't be dragged); the box widens for it (and pads its
   right side for a scrollbar that floats over the text) so its text doesn't rewrap (`Floating` and `useTallWheel` in
-  `src/ui/components/PowerTip.tsx`; `floatingRoom`, `routeWheel` and `scrollRoom` in
+  `src/ui/components/PowerTooltip.tsx`; `floatingRoom`, `routeWheel` and `scrollRoom` in
   `src/ui/floating.ts`). The phone's long-press tooltip scrolls by touch.
 
 ## Golden numbers

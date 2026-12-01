@@ -3,11 +3,11 @@ import type { GameData } from '../../data/gamedata.ts';
 import type { Archetype } from '../../data/types.ts';
 import type { BuildRules } from '../../engine/rules.ts';
 import { useEscape } from '../escape.ts';
-import { useHover, type PressTip } from '../hover.ts';
+import { useHover, type PressTooltip } from '../hover.ts';
 import type { Skin } from '../skin/skin.ts';
 import { PetPowerDetails } from './PetCard.tsx';
 import { AdvancedInfo } from './PowerInfoView.tsx';
-import { EnhDetails, SetDetails, SlotDetails } from './PowerTip.tsx';
+import { EnhDetails, SetDetails, SlotDetails } from './PowerTooltip.tsx';
 import { useStage } from './Stage.tsx';
 
 // the box's text size (stage px; about 14 px on a phone) and its gap from the finger
@@ -16,7 +16,7 @@ const GAP = 44;
 const MARGIN = 12;
 
 /** Close the long-press tooltip. */
-const close = () => useHover.setState({ press: null });
+const closeTooltip = () => useHover.setState({ press: null });
 
 /**
  * Phones: the tooltip a long press opened on the build overview (useHover.press), in place of
@@ -27,7 +27,7 @@ const close = () => useHover.setState({ press: null });
  * @param props.level 0-based level the numbers are shown at (the build's last level).
  * @param props.rules Rules view of the build on screen (its damage boosts, for a power's info).
  */
-export function PhoneTipLayer({
+export function PhoneTooltipLayer({
   gd,
   skin,
   at,
@@ -42,7 +42,7 @@ export function PhoneTipLayer({
 }) {
   const press = useHover((h) => h.press);
   if (!press || press.kind === 'set') return null; // a set's bonuses: the picker's own layer
-  return <PhoneTip gd={gd} skin={skin} at={at} level={level} rules={rules} press={press} />;
+  return <PhoneTooltip gd={gd} skin={skin} at={at} level={level} rules={rules} press={press} />;
 }
 
 /**
@@ -50,17 +50,17 @@ export function PhoneTipLayer({
  * Drawn inside the picker, which covers the overview's own layer; it closes as that one does,
  * and leaves the picker open.
  */
-export function PhoneSetTipLayer({ gd, skin }: { gd: GameData; skin: Skin }) {
+export function PhoneBoostSetTooltipLayer({ gd, skin }: { gd: GameData; skin: Skin }) {
   const press = useHover((h) => h.press);
   if (!press || press.kind !== 'set') return null;
   return (
-    <PhoneTipBox skin={skin} press={press}>
-      <SetDetails gd={gd} set={press.set} lines={press.lines} />
-    </PhoneTipBox>
+    <PhoneTooltipBox skin={skin} press={press}>
+      <SetDetails gd={gd} boostSet={press.boostSet} lines={press.lines} />
+    </PhoneTooltipBox>
   );
 }
 
-function PhoneTip({
+function PhoneTooltip({
   gd,
   skin,
   at,
@@ -73,15 +73,15 @@ function PhoneTip({
   at: Archetype;
   level: number;
   rules: BuildRules;
-  press: PressTip;
+  press: PressTooltip;
 }) {
   let body;
   if (press.kind === 'power') {
     body = (
       <>
-        {press.notes.map((n, i) => (
+        {press.notes.map((note, i) => (
           <div key={i} style={{ color: '#ff6060', marginBottom: '0.4em' }}>
-            {n}
+            {note}
           </div>
         ))}
         <SlotDetails gd={gd} power={press.entry.power} longColor={skin.description} />
@@ -97,9 +97,9 @@ function PhoneTip({
     body = <div style={{ whiteSpace: 'pre-line' }}>{press.text}</div>;
   }
   return (
-    <PhoneTipBox skin={skin} press={press}>
+    <PhoneTooltipBox skin={skin} press={press}>
       {body}
-    </PhoneTipBox>
+    </PhoneTooltipBox>
   );
 }
 
@@ -109,9 +109,17 @@ function PhoneTip({
  *
  * @param props.press Where the press was (window px).
  */
-function PhoneTipBox({ skin, press, children }: { skin: Skin; press: { x: number; y: number }; children: ReactNode }) {
+function PhoneTooltipBox({
+  skin,
+  press,
+  children,
+}: {
+  skin: Skin;
+  press: { x: number; y: number };
+  children: ReactNode;
+}) {
   const stage = useStage();
-  useEscape(close);
+  useEscape(closeTooltip);
   // the press point in stage px
   const wrap = typeof document !== 'undefined' ? document.querySelector('.stage')?.parentElement : null;
   const r = wrap?.getBoundingClientRect();
@@ -123,11 +131,15 @@ function PhoneTipBox({ skin, press, children }: { skin: Skin; press: { x: number
   return (
     <>
       {/* a tap anywhere closes it, and does nothing else */}
-      <div className="abs" style={{ left: 0, top: 0, width: stage.w, height: stage.h, zIndex: 66 }} onClick={close} />
+      <div
+        className="abs"
+        style={{ left: 0, top: 0, width: stage.w, height: stage.h, zIndex: 66 }}
+        onClick={closeTooltip}
+      />
       <div
         className="abs scroll-y"
         role="tooltip"
-        onClick={close}
+        onClick={closeTooltip}
         style={{
           left: MARGIN,
           width: stage.w - 2 * MARGIN,

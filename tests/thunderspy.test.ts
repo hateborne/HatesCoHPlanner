@@ -7,7 +7,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { serverById, SERVERS } from '../src/data/servers.ts';
-import type { Archetype, Powerset } from '../src/data/types.ts';
+import type { Archetype, PowerSet } from '../src/data/types.ts';
 import { carryOrigin, newBuild } from '../src/engine/build.ts';
 import { boostPog, effectiveness, levelsAbove, setRarity } from '../src/engine/enhance.ts';
 import {
@@ -39,7 +39,7 @@ const homecoming = serverById('homecoming')!;
 
 describe('Thunderspy data', () => {
   it('is for Thunderspy, on a version only Thunderspy lists', () => {
-    expect(thunderspyGd.server).toBe('thunderspy');
+    expect(thunderspyGd.serverId).toBe('thunderspy');
     const own = loadVersionIndex('thunderspy');
     expect(own.versions.map((v) => v.id)).toContain(thunderspyGd.core.manifest.dataVersion);
     expect(loadVersionIndex().versions.map((v) => v.id)).not.toContain(thunderspyGd.core.manifest.dataVersion);
@@ -93,8 +93,8 @@ describe('Thunderspy icons', () => {
     for (const at of thunderspyGd.core.archetypes) {
       need('at', at.icon, at.n);
       for (const category of [at.cats.pri, at.cats.sec, at.cats.pool, at.cats.epic]) {
-        for (const s of thunderspyGd.setsInCategory(category))
-          for (const p of s.p) need('powers', thunderspyGd.power(p).icon, thunderspyGd.power(p).n);
+        for (const powerSet of thunderspyGd.setsInCategory(category))
+          for (const p of powerSet.p) need('powers', thunderspyGd.power(p).icon, thunderspyGd.power(p).n);
       }
     }
     for (const originData of thunderspyGd.core.origins) need('origin', originData.icon, originData.n);
@@ -114,8 +114,8 @@ describe('Thunderspy icons', () => {
     for (const at of thunderspyGd.core.archetypes) {
       own(at.icon, at.n);
       for (const category of [at.cats.pri, at.cats.sec, at.cats.pool, at.cats.epic]) {
-        for (const s of thunderspyGd.setsInCategory(category))
-          for (const p of s.p) own(thunderspyGd.power(p).icon, thunderspyGd.power(p).n);
+        for (const powerSet of thunderspyGd.setsInCategory(category))
+          for (const p of powerSet.p) own(thunderspyGd.power(p).icon, thunderspyGd.power(p).n);
       }
     }
     for (const originData of thunderspyGd.core.origins) own(originData.icon, originData.n);
@@ -128,7 +128,8 @@ describe('Thunderspy icons', () => {
 });
 
 /** @return Whether the game lets a primary go with a secondary on Thunderspy (setsGoTogether). */
-const goTogether = (at: Archetype, pri: Powerset, sec: Powerset) => setsGoTogether(thunderspyGd, at, pri, sec);
+const goTogether = (at: Archetype, primary: PowerSet, secondary: PowerSet) =>
+  setsGoTogether(thunderspyGd, at, primary, secondary);
 
 describe('Thunderspy builds', () => {
   // every set New Build offers, each primary and each secondary at least once, paired in turn (a
@@ -136,27 +137,31 @@ describe('Thunderspy builds', () => {
   it.each(thunderspyGd.core.archetypes.map((a) => [a.dn, a] as const))(
     '%s: picking the first choice at every level breaks no rule',
     (_, at) => {
-      const pri = startingSets(thunderspyGd, at.cats.pri, at);
-      const sec = startingSets(thunderspyGd, at.cats.sec, at);
+      const primaries = startingSets(thunderspyGd, at.cats.pri, at);
+      const secondaries = startingSets(thunderspyGd, at.cats.sec, at);
       const bad: string[] = [];
       const usedSec = new Set<number>();
-      for (let k = 0; k < Math.max(pri.length, sec.length); k++) {
-        const p = pri[k % pri.length]!;
+      for (let k = 0; k < Math.max(primaries.length, secondaries.length); k++) {
+        const primary = primaries[k % primaries.length]!;
         let j = k;
-        while (!goTogether(at, p, sec[j % sec.length]!) && j < k + sec.length) j++;
-        const s = sec[j % sec.length]!;
-        usedSec.add(s.id);
-        const build = walkTo50(thunderspyGd, at.n, p.id, s.id);
-        const r = new BuildRules(thunderspyGd, build);
-        const unplaced = [...new Set(thunderspyGd.core.schedule.slot)].reduce((n, l) => n + r.slotsLeft([l]), 0);
-        const issues = r.issues().map((x) => x.message);
+        while (!goTogether(at, primary, secondaries[j % secondaries.length]!) && j < k + secondaries.length) j++;
+        const secondary = secondaries[j % secondaries.length]!;
+        usedSec.add(secondary.id);
+        const build = walkTo50(thunderspyGd, at.n, primary.id, secondary.id);
+        const rules = new BuildRules(thunderspyGd, build);
+        const unplaced = [...new Set(thunderspyGd.core.schedule.slot)].reduce((n, l) => n + rules.slotsLeft([l]), 0);
+        const issues = rules.issues().map((x) => x.message);
         if (issues.length || unplaced)
-          bad.push(`${p.n} / ${s.n}: ${issues.join('; ')}${unplaced ? ` (${unplaced} slots unplaced)` : ''}`);
+          bad.push(
+            `${primary.n} / ${secondary.n}: ${issues.join('; ')}${unplaced ? ` (${unplaced} slots unplaced)` : ''}`,
+          );
       }
       expect(bad).toEqual([]);
       // every secondary still leveled with some primary
-      const unused = sec.filter(
-        (s) => !usedSec.has(s.id) && !pri.some((p) => goTogether(at, p, s) && walkTo50(thunderspyGd, at.n, p.id, s.id)),
+      const unused = secondaries.filter(
+        (s) =>
+          !usedSec.has(s.id) &&
+          !primaries.some((p) => goTogether(at, p, s) && walkTo50(thunderspyGd, at.n, p.id, s.id)),
       );
       expect(unused.map((s) => s.n)).toEqual([]);
     },
@@ -207,32 +212,34 @@ describe('Thunderspy power set pairs', () => {
     const forbidden: string[] = [];
     const disagree: string[] = [];
     for (const at of thunderspyGd.core.archetypes) {
-      for (const p of startingSets(thunderspyGd, at.cats.pri, at)) {
-        for (const s of startingSets(thunderspyGd, at.cats.sec, at)) {
-          const fits = setsGoTogether(thunderspyGd, at, p, s);
-          if (!fits) forbidden.push(`${p.n} + ${s.n}`);
+      for (const primary of startingSets(thunderspyGd, at.cats.pri, at)) {
+        for (const secondary of startingSets(thunderspyGd, at.cats.sec, at)) {
+          const fits = setsGoTogether(thunderspyGd, at, primary, secondary);
+          if (!fits) forbidden.push(`${primary.n} + ${secondary.n}`);
           // the level-up wizard: some primary power at level 1, and after any of them a secondary one
           const build = newBuild({
             dataVersion: thunderspyGd.core.manifest.dataVersion,
             at: at.id,
             origin: thunderspyGd.core.origins[0]!.id,
             alignment: 'Hero',
-            primary: p.id,
-            secondary: s.id,
+            primary: primary.id,
+            secondary: secondary.id,
             pickCount: thunderspyGd.core.schedule.power.length,
           });
-          const r0 = new BuildRules(thunderspyGd, build);
-          const firsts = p.p.filter((x, i) => p.av[i] === 0 && r0.powerOption(x, 0).state === 'available');
+          const rulesAtStart = new BuildRules(thunderspyGd, build);
+          const firsts = primary.p.filter(
+            (x, i) => primary.av[i] === 0 && rulesAtStart.powerOption(x, 0).state === 'available',
+          );
           const starts =
             firsts.length > 0 &&
             firsts.every((first) => {
-              const r = new BuildRules(thunderspyGd, {
+              const rules = new BuildRules(thunderspyGd, {
                 ...build,
                 picks: build.picks.map((x, i) => (i === 0 ? { power: first, level: 0, slots: [{ level: 0 }] } : x)),
               });
-              return s.p.some((x, i) => s.av[i] === 0 && r.powerOption(x, 1).state === 'available');
+              return secondary.p.some((x, i) => secondary.av[i] === 0 && rules.powerOption(x, 1).state === 'available');
             });
-          if (starts !== fits) disagree.push(`${p.n} + ${s.n}: setsGoTogether says ${fits}`);
+          if (starts !== fits) disagree.push(`${primary.n} + ${secondary.n}: setsGoTogether says ${fits}`);
         }
       }
     }
@@ -257,10 +264,10 @@ describe('Thunderspy power set pairs', () => {
     // Claws' level-1 powers forbid Stone Armor; Stone Armor keeps Stone Skin with Claws
     expect(setFitsWith(thunderspyGd, at, claws, stone)).toBe(false);
     expect(setFitsWith(thunderspyGd, at, stone, claws)).toBe(true);
-    const pris = startingSets(thunderspyGd, at.cats.pri, at);
-    const secs = startingSets(thunderspyGd, at.cats.sec, at);
-    expect(startingLocks(thunderspyGd, at, pris, secs, claws).has(stone.id)).toBe(false);
-    expect(startingLocks(thunderspyGd, at, pris, secs, undefined, stone).get(claws.id)).toBe(
+    const primaries = startingSets(thunderspyGd, at.cats.pri, at);
+    const secondaries = startingSets(thunderspyGd, at.cats.sec, at);
+    expect(startingLocks(thunderspyGd, at, primaries, secondaries, claws).has(stone.id)).toBe(false);
+    expect(startingLocks(thunderspyGd, at, primaries, secondaries, undefined, stone).get(claws.id)).toBe(
       "Can't be taken with Stone Armor",
     );
     // a pair that can't start a build all the same: Finish stays locked
@@ -271,11 +278,11 @@ describe('Thunderspy power set pairs', () => {
     const at = thunderspyGd.archetypeByName.get('class_brute')!;
     const claws = set('Brute_Melee.Claws');
     const stone = set('Brute_Defense.Stone_Armor');
-    const pris = startingSets(thunderspyGd, at.cats.pri, at);
-    const secs = startingSets(thunderspyGd, at.cats.sec, at);
+    const primaries = startingSets(thunderspyGd, at.cats.pri, at);
+    const secondaries = startingSets(thunderspyGd, at.cats.sec, at);
     // Claws would grey Shield Defense, but greyed itself it counts as none chosen
     expect(setFitsWith(thunderspyGd, at, set('Brute_Defense.Shield_Defense'), claws)).toBe(false);
-    const locks = startingLocks(thunderspyGd, at, pris, secs, claws, stone);
+    const locks = startingLocks(thunderspyGd, at, primaries, secondaries, claws, stone);
     expect([...locks.keys()].map((id) => thunderspyGd.powerset(id).n)).toEqual(['Brute_Melee.Claws']);
     expect(pairProblem(thunderspyGd, at, claws, stone)).toBe("Claws can't be taken with Stone Armor");
   });
@@ -283,19 +290,19 @@ describe('Thunderspy power set pairs', () => {
   it("a staff-only set (Organic Armor) fits with nothing, so an older build holding it isn't warned of a clash", () => {
     const at = thunderspyGd.archetypeByName.get('class_tanker')!;
     const organic = set('Tanker_Defense.Organic_Armor');
-    const ss = set('Tanker_Melee.Super_Strength');
+    const superStrength = set('Tanker_Melee.Super_Strength');
     // its powers need staff access: New Build doesn't offer it
     expect(setFitsWith(thunderspyGd, at, organic)).toBe(false);
     expect(startingSets(thunderspyGd, at.cats.pri, at).some((s) => s.id === organic.id)).toBe(false);
-    expect(setsGoTogether(thunderspyGd, at, organic, ss)).toBe(false);
-    expect(pairProblem(thunderspyGd, at, organic, ss)).toBeNull();
+    expect(setsGoTogether(thunderspyGd, at, organic, superStrength)).toBe(false);
+    expect(pairProblem(thunderspyGd, at, organic, superStrength)).toBeNull();
     const build = newBuild({
       dataVersion: thunderspyGd.core.manifest.dataVersion,
       at: at.id,
       origin: thunderspyGd.core.origins[0]!.id,
       alignment: 'Hero',
       primary: organic.id,
-      secondary: ss.id,
+      secondary: superStrength.id,
       pickCount: thunderspyGd.core.schedule.power.length,
     });
     expect(buildPairProblem(thunderspyGd, build)).toBeNull();
@@ -326,7 +333,7 @@ describe('Thunderspy totals', () => {
         slots: [{ level: gd.core.schedule.power[10]! }],
       };
       const protection = computeTotals(gd, new BuildRules(gd, build), build).lines.get('mezprot.Knock');
-      expect(protection?.value, gd.server).toBeGreaterThan(0);
+      expect(protection?.value, gd.serverId).toBeGreaterThan(0);
     }
   });
 });
@@ -343,18 +350,18 @@ describe('Thunderspy pools and set rarity', () => {
       secondary: startingSets(thunderspyGd, at.cats.sec, at)[0]!.id,
       pickCount: thunderspyGd.core.schedule.power.length,
     });
-    const r = new BuildRules(thunderspyGd, build);
+    const rules = new BuildRules(thunderspyGd, build);
     expect(thunderspyGd.core.schedule.pool[0]).toBe(0); // its schedule opens a pool at level 1
-    expect([0, 1].map((i) => r.canAddNewSet('pool', i))).toEqual([false, false]);
-    expect(r.newSetChoices('pool', 0)[0]?.block).toBe('Level 1 takes a primary and a secondary power');
-    expect(r.canAddNewSet('pool', 2)).toBe(true);
+    expect([0, 1].map((i) => rules.canAddNewSet('pool', i))).toEqual([false, false]);
+    expect(rules.newSetChoices('pool', 0)[0]?.block).toBe('Level 1 takes a primary and a secondary power');
+    expect(rules.canAddNewSet('pool', 2)).toBe(true);
   });
 
   it("gives every enhancement set in a converter group a rarity on every server, Thunderspy's second archetype group too", () => {
     // a set in no converter group (Thunderspy's Subaluwa) has no rarity in the game either
     for (const gd of [hc, thunderspyGd]) {
       const unrated = gd.boostSets.filter((s) => (s.conv ?? []).length && !setRarity(s)).map((s) => s.n);
-      expect(unrated, gd.server).toEqual([]);
+      expect(unrated, gd.serverId).toEqual([]);
     }
   });
 });
@@ -371,19 +378,19 @@ describe('Thunderspy set bonuses', () => {
       secondary: thunderspyGd.setByName.get('blaster_support.fire_manipulation')!.id,
       pickCount: thunderspyGd.core.schedule.power.length,
     });
-    const set = thunderspyGd.boostSets.find((s) => s.n === 'Defiant_Barrage')!;
+    const boostSet = thunderspyGd.boostSets.find((s) => s.n === 'Defiant_Barrage')!;
     // two pieces in one power: the 2-piece bonus is Set_Bonus.Set_Bonus.Increased_Damage_3
-    const lv = [0, thunderspyGd.core.schedule.slot[0]!]; // the power's own slot, then the first slot the schedule grants
+    const levels = [0, thunderspyGd.core.schedule.slot[0]!]; // the power's own slot, then the first slot the schedule grants
     build.picks[0] = {
       power: thunderspyGd.powerByName.get('blaster_ranged.fire_blast.flares')!.id,
       level: 0,
-      slots: [0, 1].map((l) => ({ level: lv[l]!, enh: { boost: set.slots[l]![0]! } })),
+      slots: [0, 1].map((l) => ({ level: levels[l]!, enh: { boost: boostSet.slots[l]![0]! } })),
     };
-    const r = new BuildRules(thunderspyGd, build);
-    expect(r.issues()).toEqual([]);
-    const totals = computeTotals(thunderspyGd, r, build);
+    const rules = new BuildRules(thunderspyGd, build);
+    expect(rules.issues()).toEqual([]);
+    const totals = computeTotals(thunderspyGd, rules, build);
     expect(totals.lines.get('dmg.00')?.value ?? 0).toBeGreaterThan(0);
-    expect(totals.setGroups.find((g) => g.set.n === 'Defiant_Barrage')?.figures.map((s) => s.label)).toContain(
+    expect(totals.setGroups.find((g) => g.boostSet.n === 'Defiant_Barrage')?.figures.map((s) => s.label)).toContain(
       'Damage',
     );
   });
@@ -401,8 +408,8 @@ describe('Thunderspy enhancement levels (its client, not the source)', () => {
       [thunderspyGd, 0],
     ] as const) {
       const boost = inventionBoost(gd);
-      expect(effectiveness(gd, boost, { boost: boost.id, ioLevel: 49 }, 46), gd.server).toBe(at47);
-      expect(effectiveness(gd, boost, { boost: boost.id, ioLevel: 49 }, 49), gd.server).toBe(1);
+      expect(effectiveness(gd, boost, { boost: boost.id, ioLevel: 49 }, 46), gd.serverId).toBe(at47);
+      expect(effectiveness(gd, boost, { boost: boost.id, ioLevel: 49 }, 49), gd.serverId).toBe(1);
     }
   });
 

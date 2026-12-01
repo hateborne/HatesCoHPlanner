@@ -45,9 +45,9 @@ async function reason(p: Promise<unknown>): Promise<string> {
 /** @return A forum post with the chunk's data lines (the ones after its header) changed. */
 function editChunk(post: string, edit: (lines: string[]) => string[]): string {
   const lines = post.split(/\r?\n/);
-  const head = lines.findIndex((l) => /^\|(MBD|MxDz);/.test(l));
-  const data = lines.slice(head + 1).filter((l) => l.startsWith('|'));
-  return [...lines.slice(0, head + 1), ...edit(data)].join('\n');
+  const headerLine = lines.findIndex((l) => /^\|(MBD|MxDz);/.test(l));
+  const data = lines.slice(headerLine + 1).filter((l) => l.startsWith('|'));
+  return [...lines.slice(0, headerLine + 1), ...edit(data)].join('\n');
 }
 
 describe('import problems: what the user gave the planner', () => {
@@ -121,10 +121,12 @@ describe('import problems: what the user gave the planner', () => {
   });
 
   it('says when a share link is damaged, cut short, or from a newer planner', async () => {
-    const code = await encodeShare(starter('Class_Blaster'));
-    expect((await decodeShare(code)).at).toBe(gd.archetypeByName.get('class_blaster')!.id);
+    const shareCode = await encodeShare(starter('Class_Blaster'));
+    expect((await decodeShare(shareCode)).at).toBe(gd.archetypeByName.get('class_blaster')!.id);
     expect(await reason(decodeShare('abc'))).toBe('the share link is damaged or cut short');
-    expect(await reason(decodeShare(code.slice(0, code.length - 8)))).toBe('the share link is damaged or cut short');
+    expect(await reason(decodeShare(shareCode.slice(0, shareCode.length - 8)))).toBe(
+      'the share link is damaged or cut short',
+    );
     const newer = toBase64Url(await streamBytes(new Uint8Array([2, 1, 2, 3]), 'deflate', true));
     expect(await reason(decodeShare(newer))).toBe('the share link was made by a newer version of the planner');
   });
@@ -219,17 +221,17 @@ describe('Mids epic pools under their own names', () => {
 
   it('maps every one to a pool in every game version the site carries', () => {
     expect(MIDS_EPIC_POOLS.map(([m]) => m).sort()).toEqual(Object.keys(FOR).sort());
-    for (const v of loadVersionIndex().versions) {
-      const data = loadData(v.id);
+    for (const version of loadVersionIndex().versions) {
+      const data = loadData(version.id);
       for (const [, game] of MIDS_EPIC_POOLS)
-        expect(data.setByName.has(game.toLowerCase()), `${game} in ${v.id}`).toBe(true);
+        expect(data.setByName.has(game.toLowerCase()), `${game} in ${version.id}`).toBe(true);
     }
   });
 
   it('lets each archetype the Mids name is for take the pool it maps to', () => {
     for (const [mids, game] of MIDS_EPIC_POOLS) {
-      const set = gd.setById.get(sid(gd, game))!;
-      const first = set.p.find((p, i) => (set.av[i] ?? 99) <= 34 && !gd.power(p).auto)!;
+      const powerSet = gd.setById.get(sid(gd, game))!;
+      const first = powerSet.p.find((p, i) => (powerSet.av[i] ?? 99) <= 34 && !gd.power(p).auto)!;
       for (const classKey of FOR[mids]!) {
         const build = starter(
           classKey,

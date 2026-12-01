@@ -93,7 +93,7 @@ export async function visit(options: Visit) {
   // wait for the load to settle or to ask
   if (options.settle !== false)
     await vi.waitFor(() =>
-      expect(useStore.getState().serverAsk !== null || useStore.getState().view !== 'loading').toBe(true),
+      expect(useStore.getState().serverAsk !== null || useStore.getState().screenId !== 'loading').toBe(true),
     );
   return { useStore, CONTINUE_BUILD, STALLED_MS, EXTRA_ASKS, local, history, done, fetched, signals, caches };
 }

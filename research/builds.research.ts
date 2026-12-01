@@ -34,9 +34,9 @@ function failureReason(e: unknown): string {
 describe('build research', () => {
   it.skipIf(!setting)('reads the builds and writes the finder statistics and report', async () => {
     const gd = loadData();
-    const version = gd.core.manifest.dataVersion;
-    const map = loadMidsMapFile(version);
-    const ourDb = serverById(gd.server)?.midsDb?.toLowerCase();
+    const versionId = gd.core.manifest.dataVersion;
+    const map = loadMidsMapFile(versionId);
+    const ourDb = serverById(gd.serverId)?.midsDb?.toLowerCase();
     const { items, skips } = readCorpus(corpusPaths(setting));
 
     const offers = new Map<number, Offer>();
@@ -111,7 +111,7 @@ describe('build research', () => {
       }
       if (f.issues.length) run.flagged++;
       for (const issue of new Set(f.issues)) bump(run.issues, issue);
-      if (f.picks < MIN_PICKS || f.filled < MIN_ENHANCEMENTS) {
+      if (f.pickCount < MIN_PICKS || f.filled < MIN_ENHANCEMENTS) {
         run.sparse++;
         continue;
       }
@@ -147,7 +147,7 @@ describe('build research', () => {
     }
     const buildStatistics: FinderStatistics = {
       v: 1,
-      dataVersion: version,
+      dataVersion: versionId,
       builds: facts.length,
       minGroup: MIN_GROUP,
       groups,

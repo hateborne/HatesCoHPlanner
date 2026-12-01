@@ -17,11 +17,11 @@ export const PHONE_MAX_W = 1013;
 // A sideways phone (touch screen, landscape, shorter than this) is asked to turn upright.
 export const ROTATE_MAX_H = 500;
 
-export type StageDims = { w: number; h: number; phone: boolean };
+export type StageSize = { w: number; h: number; phone: boolean };
 
 /** The layout for one window size. */
 export interface StageLayout {
-  dims: StageDims; // stage size in stage px, and whether it is the phone layout
+  size: StageSize; // stage size in stage px, and whether it is the phone layout
   scale: number; // CSS zoom from stage px to window px
   rotate: boolean; // a phone held sideways: show the turn-upright message over the stage
 }
@@ -44,9 +44,9 @@ export function stageLayout(width: number, height: number, touch: boolean): Stag
   const H = Math.max(1, height);
   const rotate = touch && W > H && H < ROTATE_MAX_H;
   if (!rotate && W >= PHONE_BREAKPOINT && W >= H) {
-    return { dims: DESKTOP, scale: Math.min(W / DESKTOP.w, H / DESKTOP.h), rotate: false };
+    return { size: DESKTOP, scale: Math.min(W / DESKTOP.w, H / DESKTOP.h), rotate: false };
   }
   const w = Math.min(PHONE_MAX_W, Math.max(PHONE_W, Math.round((PHONE_MIN_H * W) / H)));
   const h = Math.max(PHONE_MIN_H, Math.round((w * H) / W));
-  return { dims: { w, h, phone: true }, scale: Math.min(W / w, H / h), rotate };
+  return { size: { w, h, phone: true }, scale: Math.min(W / w, H / h), rotate };
 }

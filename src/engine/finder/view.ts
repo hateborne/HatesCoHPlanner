@@ -122,11 +122,11 @@ export function setGroupsOf(gd: GameData, entries: readonly BuildEntry[]): strin
   const seen = new Set<string>();
   for (const entry of entries) {
     if (!entry.slots.length) continue;
-    for (const set of setsOfPower(gd, entry.power.id)) seen.add(set.grp);
+    for (const boostSet of setsOfPower(gd, entry.power.id)) seen.add(boostSet.grp);
   }
   const order = new Map<string, number>();
-  gd.boostSets.forEach((s, i) => {
-    if (!order.has(s.grp)) order.set(s.grp, i);
+  gd.boostSets.forEach((boostSet, i) => {
+    if (!order.has(boostSet.grp)) order.set(boostSet.grp, i);
   });
   return [...seen].sort((a, b) => order.get(a)! - order.get(b)!);
 }

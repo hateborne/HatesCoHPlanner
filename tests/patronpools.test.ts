@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameData } from '../src/data/gamedata.ts';
 import { setPick } from '../src/engine/actions.ts';
 import { newBuild, type Build } from '../src/engine/build.ts';
-import { evalRequires } from '../src/engine/requires.ts';
+import { evalRequirement } from '../src/engine/requirement.ts';
 import { BuildRules, isPatronSet, patronArcNote } from '../src/engine/rules.ts';
 import { loadData, pid } from './helpers/data.ts';
 
@@ -23,7 +23,7 @@ function buildFor(g: GameData, classKey: string): Build {
     secondary: g.setsInCategory(at.cats.sec)[0]!.id,
     dataVersion: g.core.manifest.dataVersion,
     pickCount: g.core.schedule.power.length,
-    server: g.server,
+    server: g.serverId,
   });
 }
 
@@ -32,8 +32,8 @@ function offered(classKey: string): string[] {
   const rules = new BuildRules(gd, buildFor(gd, classKey));
   return rules
     .newSetChoices('epic', EPIC_PICK)
-    .filter((c) => PATRON.test(c.set.n) && c.block === null)
-    .map((c) => c.set.n);
+    .filter((c) => PATRON.test(c.powerSet.n) && c.block === null)
+    .map((c) => c.powerSet.n);
 }
 
 describe('Patron Power Pools', () => {
@@ -41,11 +41,11 @@ describe('Patron Power Pools', () => {
     // the game data's Patron sets, by every archetype their first power asks for (Controllers
     // share the Dominator sets: `$archetype @Class_Dominator == $archetype @Class_Controller == ||`)
     const byAt = new Map<string, string[]>();
-    for (const s of gd.setsInCategory('Epic').filter((x) => PATRON.test(x.n))) {
-      for (const tok of gd.power(s.p[0]!).br ?? []) {
+    for (const powerSet of gd.setsInCategory('Epic').filter((x) => PATRON.test(x.n))) {
+      for (const tok of gd.power(powerSet.p[0]!).br ?? []) {
         if (!tok.startsWith('@Class_')) continue;
         const classKey = tok.slice(1).toLowerCase();
-        byAt.set(classKey, [...(byAt.get(classKey) ?? []), s.n]);
+        byAt.set(classKey, [...(byAt.get(classKey) ?? []), powerSet.n]);
       }
     }
     expect(byAt.size).toBeGreaterThanOrEqual(9);
@@ -56,7 +56,9 @@ describe('Patron Power Pools', () => {
   it('are the only epic pools of Arachnos Soldiers and Widows, and Kheldians get none at all', () => {
     // the wiki: Warshades, Peacebringers, Arachnos Soldiers and Widows get no Ancillary Power Pools
     for (const classKey of ['class_arachnos_soldier', 'class_arachnos_widow']) {
-      const epics = new BuildRules(gd, buildFor(gd, classKey)).newSetChoices('epic', EPIC_PICK).map((c) => c.set.n);
+      const epics = new BuildRules(gd, buildFor(gd, classKey))
+        .newSetChoices('epic', EPIC_PICK)
+        .map((c) => c.powerSet.n);
       expect(epics.length, classKey).toBe(4);
       expect(
         epics.every((n) => PATRON.test(n)),
@@ -70,10 +72,10 @@ describe('Patron Power Pools', () => {
 
   it('offer their first two powers at 35 and the rest at 38, 41 and 44', () => {
     const rules = new BuildRules(gd, buildFor(gd, 'class_controller'));
-    const set = gd.setByName.get('epic.controller_mace_mastery')!;
-    const states = set.p.map((p) => rules.powerOption(p, EPIC_PICK));
+    const powerSet = gd.setByName.get('epic.controller_mace_mastery')!;
+    const states = powerSet.p.map((p) => rules.powerOption(p, EPIC_PICK));
     expect(states.map((o) => o.state)).toEqual(['available', 'available', 'unavailable', 'unavailable', 'unavailable']);
-    expect(set.av).toEqual([34, 34, 37, 40, 43]);
+    expect(powerSet.av).toEqual([34, 34, 37, 40, 43]);
   });
 
   it('take the one epic pool a build has', () => {
@@ -85,7 +87,7 @@ describe('Patron Power Pools', () => {
     );
     const rules = new BuildRules(gd, build);
     const next = EPIC_PICK + 1;
-    const others = rules.newSetChoices('epic', next).filter((c) => c.set.n !== 'Epic.Controller_Mace_Mastery');
+    const others = rules.newSetChoices('epic', next).filter((c) => c.powerSet.n !== 'Epic.Controller_Mace_Mastery');
     expect(others.length).toBeGreaterThan(0);
     expect(others.every((c) => c.block !== null)).toBe(true);
     expect(rules.issues().filter((i) => i.message.includes('Scorpion Shield'))).toEqual([]);
@@ -93,11 +95,11 @@ describe('Patron Power Pools', () => {
 
   it('are found from their accolade check: the 31 Patron sets and nothing else', () => {
     const all = gd.core.archetypes.flatMap((a) => [a.cats.pri, a.cats.sec, a.cats.pool, a.cats.epic]);
-    const sets = [...new Set(all)].flatMap((c) => gd.setsInCategory(c));
-    const patron = sets.filter((s) => isPatronSet(gd, s)).map((s) => s.n);
+    const powerSets = [...new Set(all)].flatMap((c) => gd.setsInCategory(c));
+    const patron = powerSets.filter((s) => isPatronSet(gd, s)).map((s) => s.n);
     expect(patron.length).toBe(31);
     expect(patron.every((n) => PATRON.test(n))).toBe(true);
-    expect(sets.filter((s) => PATRON.test(s.n) && !isPatronSet(gd, s))).toEqual([]);
+    expect(powerSets.filter((s) => PATRON.test(s.n) && !isPatronSet(gd, s))).toEqual([]);
   });
 
   it("never let another archetype's Patron powers in, not even the last three (no class check of their own)", () => {
@@ -112,11 +114,13 @@ describe('Patron Power Pools', () => {
       .setsInCategory('Epic')
       .filter((s) => isPatronSet(gd, s) && !(gd.power(s.p[0]!).br ?? []).includes('@Class_Controller'));
     expect(foreign.length).toBeGreaterThan(20);
-    for (let pick = EPIC_PICK + 1; pick < gd.core.schedule.power.length; pick++) {
-      for (const s of foreign) {
-        for (const p of s.p)
-          expect(rules.powerOption(p, pick).state, `${gd.power(p).n} at pick ${pick}`).not.toBe('available');
-        expect(rules.newSetChoices('epic', pick).find((c) => c.set.id === s.id)?.block ?? 'not listed').not.toBeNull();
+    for (let pickIndex = EPIC_PICK + 1; pickIndex < gd.core.schedule.power.length; pickIndex++) {
+      for (const powerSet of foreign) {
+        for (const p of powerSet.p)
+          expect(rules.powerOption(p, pickIndex).state, `${gd.power(p).n} at pick ${pickIndex}`).not.toBe('available');
+        expect(
+          rules.newSetChoices('epic', pickIndex).find((c) => c.powerSet.id === powerSet.id)?.block ?? 'not listed',
+        ).not.toBeNull();
       }
     }
   });
@@ -149,9 +153,9 @@ describe('Patron Power Pools', () => {
     const rules = new BuildRules(gd, buildFor(gd, 'class_brute'));
     const ctx = rules.ctx(EPIC_PICK, new Set());
     for (const badge of ['SpidersKissPatron', 'TheStingerPatron', 'BloodInTheWaterPatron', 'MiragePatron']) {
-      expect(evalRequires([badge, 'Owned?'], ctx), badge).toBe(true);
+      expect(evalRequirement([badge, 'Owned?'], ctx), badge).toBe(true);
     }
-    expect(evalRequires(['VetSprints', 'Owned?'], ctx)).toBe(false);
-    expect(evalRequires(['Beta_AutoLevel50', 'Owned?'], ctx)).toBe(false);
+    expect(evalRequirement(['VetSprints', 'Owned?'], ctx)).toBe(false);
+    expect(evalRequirement(['Beta_AutoLevel50', 'Owned?'], ctx)).toBe(false);
   });
 });

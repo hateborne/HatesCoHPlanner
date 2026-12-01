@@ -132,8 +132,15 @@ export function readHenchmenFile(raw: unknown): HenchmenFile | null {
   if (!Object.values(makes).every((ms) => (ms as PetMake[]).every((m) => has(pets, m.pet)))) return null;
   if (!Object.values(pets).every((k) => (k as PetKind).p.every((p) => has(powers, p)))) return null;
   const named: Record<string, Power> = Object.create(null) as Record<string, Power>;
-  for (const [n, p] of Object.entries(powers))
-    named[n] = { ...(p as Omit<Power, 'id' | 'n' | 'sh' | 'lh' | 'icon'>), id: -1, n, sh: '', lh: '', icon: '' };
+  for (const [fullName, p] of Object.entries(powers))
+    named[fullName] = {
+      ...(p as Omit<Power, 'id' | 'n' | 'sh' | 'lh' | 'icon'>),
+      id: -1,
+      n: fullName,
+      sh: '',
+      lh: '',
+      icon: '',
+    };
   const file: HenchmenFile = {
     makes: bare(makes),
     pets: bare(pets),

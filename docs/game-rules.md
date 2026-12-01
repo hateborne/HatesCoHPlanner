@@ -36,7 +36,7 @@ Read from the two clients' compiled code (Ghidra, functions found from the boost
   (power info)" below.
 - The power info's requirement check (requiresArchetypePvPEval) is the same in both, but
   Thunderspy's client reads an effect's own group's requirements only, for the check and the notes,
-  Homecoming's every group above it too (`infoRequires: 'ownGroup'`); see "Requirements in the
+  Homecoming's every group above it too (`infoRequirement: 'ownGroup'`); see "Requirements in the
   power info" below.
 - @TODO not yet compared: Enhancement Diversification (`AggregateStrength`), attribute caps
   (`ClampMax`), combat level scaling (`combatmod_Get`) and the combine limit
@@ -253,7 +253,7 @@ Evaluator: `libs/UtilitiesLib/src/utils/eval.c` + `Common/entity/character_eval.
   piece being in the power (`PowerBoostsSlotted>`). It applies like the others, rule of 5
   included, but it is the piece's own effect and not a set bonus. The game's enhancement info
   lists only the two-piece-and-up bonuses, and the totals panel shows the global in its stat under
-  the piece's name, never as a "(1)" in Set Bonuses (`isBoostGlobal`, setbonus.ts).
+  the piece's name, never as a "(1)" in Set Bonuses (`isBoostGlobal`, boostsetbonus.ts).
 
 ## Current values (totals)
 
@@ -688,11 +688,11 @@ planner counts the build's damage boosts too (`damageBoost` in `src/engine/boost
 The live client's power info doesn't run the game's requirement evaluator on an effect group. It
 runs a cut-down check of its own, `requiresArchetypePvPEval` in the source's uiPowerInfo.c
 (Homecoming i28p4 0x1404dfdd0, Thunderspy 9.6 0x1404d4cc0, decompiled, both as the source;
-`infoRequires` in `src/engine/requires.ts`), for the lines (power_AddEffects) and the damage total
+`infoRequirement` in `src/engine/requirement.ts`), for the lines (power_AddEffects) and the damage total
 (getTotalDamage) alike. Homecoming's client checks the effect's group and every group above it (a
 failing group hides its sub-groups) and writes notes from them all; Thunderspy's reads the effect's
 own group only, for the check and the notes alike (getTotalDamage 0x1404d6070 builds its note string
-from the group's own Requires; `infoRequires: 'ownGroup'` in `src/data/servers.ts`). So its Twilight
+from the group's own Requires; `infoRequirement: 'ownGroup'` in `src/data/servers.ts`). So its Twilight
 Shield and Quantum Shield list the effects under their "not in Nova form" parent group.
 
 - It tells apart only the caster's archetype (`arch source>`), the creator's (`arch source.owner>`,
@@ -705,7 +705,7 @@ Shield and Quantum Shield list the effects under their "not in Nova form" parent
 - Its operators work on those 0/1 values, so `entref target> entref source> eq !` ("not on itself")
   reads false: such groups are neither listed nor counted (Liquid Nitrogen's pet).
 - A group the check passes counts towards the damage total unless the client writes a requirement
-  note for it (getRequiresString, `requiresNotes`). Each note looks for an exact run of tokens, as
+  note for it (getRequiresString, `requirementNotes`). Each note looks for an exact run of tokens, as
   in the source. They don't match Homecoming's `kHitPoints%` and `kEndurance%` tokens, so Scourge
   and Charged Bolts' Zapping groups carry no note and count in full; nor Homecoming's own Containment
   groups, which open with `kTerrorized` where the note expects `kImmobilized ... kHeld ... || kSleep

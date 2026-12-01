@@ -82,7 +82,7 @@ export interface FinderInput {
  * @return Null when it can, else a sentence for the player.
  */
 export function finderProblem(gd: GameData, build: Build, buildStatistics: FinderStatistics | null): string | null {
-  if (gd.server !== DEFAULT_SERVER) return 'The set finder covers Homecoming builds only for now.';
+  if (gd.serverId !== DEFAULT_SERVER) return 'The set finder covers Homecoming builds only for now.';
   if (!buildStatistics || buildStatistics.dataVersion !== build.dataVersion)
     return "The set finder has no build statistics for this build's game version yet.";
   return null;
@@ -107,11 +107,15 @@ export function swapsLegal(
   swaps: readonly Swap[],
   rules: BuildRules = new BuildRules(gd, build),
 ): boolean {
-  const r = rules.reslotted(applySwaps(build, swaps));
-  const entries = new Map(r.entries().map((x) => [x.key, x]));
+  const reslotted = rules.reslotted(applySwaps(build, swaps));
+  const entries = new Map(reslotted.entries().map((x) => [x.key, x]));
   return swaps.every((s) => {
     const entry = entries.get(s.key);
-    return !!entry && entry.power.id === s.power && s.boosts.every((p) => r.enhRefusal(entry, p.slot, p.enh) === null);
+    return (
+      !!entry &&
+      entry.power.id === s.power &&
+      s.boosts.every((p) => reslotted.enhRefusal(entry, p.slot, p.enh) === null)
+    );
   });
 }
 
@@ -125,7 +129,7 @@ interface Offer {
 /** The best swap of one set into one power. */
 interface Found {
   entry: BuildEntry; // the power
-  set: BoostSet; // the set
+  boostSet: BoostSet; // the set
   count: number; // pieces of the set the power holds afterwards
   boosts: SwapBoost[]; // what goes where
   displaced: Slot[]; // the slots it empties first, as they were
@@ -187,45 +191,45 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
     return k;
   };
   // what a swap pays for taking a slot's enhancement out, beyond what the totals lose
-  const keepValue = (s: Slot): number => {
-    const boost = s.enh ? gd.powerById.get(s.enh.boost) : undefined;
+  const keepValue = (slot: Slot): number => {
+    const boost = slot.enh ? gd.powerById.get(slot.enh.boost) : undefined;
     const kind = boost ? kindOf(boost) : 'plain';
     return kind === 'proc' ? PROC_VALUE : kind === 'global' ? GLOBAL_KEEP : 0;
   };
   const mains = new Map<number, MainOption[]>();
-  const mainsOf = (set: BoostSet): MainOption[] => {
-    let m = mains.get(set.id);
-    if (!m) mains.set(set.id, (m = q.main ? mainOptions(gd, set, base.vecs, q.main) : []));
+  const mainsOf = (boostSet: BoostSet): MainOption[] => {
+    let m = mains.get(boostSet.id);
+    if (!m) mains.set(boostSet.id, (m = q.main ? mainOptions(gd, boostSet, base.vecs, q.main) : []));
     return m;
   };
   const superiors = new Map<number, BoostSet | null>();
-  const wanted = (set: BoostSet): boolean => {
-    if (!setWanted(set, q)) return false;
+  const wanted = (boostSet: BoostSet): boolean => {
+    if (!setWanted(boostSet, q)) return false;
     // at 50 the Superior version of an archetype or winter set stands in for the plain one
-    let superior = superiors.get(set.id);
-    if (superior === undefined) superiors.set(set.id, (superior = superiorOf(gd, set) ?? null));
+    let superior = superiors.get(boostSet.id);
+    if (superior === undefined) superiors.set(boostSet.id, (superior = superiorOf(gd, boostSet) ?? null));
     if (base.last >= 49 && superior && setWanted(superior, q)) return false;
-    return !q.main || mainsOf(set).length > 0;
+    return !q.main || mainsOf(boostSet).length > 0;
   };
   // the rules a power's offers are tested against: for a power with a kept swap, the build with
   // every other kept swap in and this power as it was, since a new swap replaces the kept one
   const probes = new Map<string, BuildRules>();
   const rulesFor = (key: string): BuildRules => {
     if (!keptKeys.has(key)) return rules;
-    let r = probes.get(key);
-    if (!r)
+    let probe = probes.get(key);
+    if (!probe)
       probes.set(
         key,
-        (r = ownRules.reslotted(
+        (probe = ownRules.reslotted(
           applySwaps(
             build,
             kept.filter((k) => k.key !== key),
           ),
         )),
       );
-    return r;
+    return probe;
   };
-  const emptied = (s: Slot): Slot => ({ level: s.level });
+  const emptied = (slot: Slot): Slot => ({ level: slot.level });
 
   /**
    * @return The usable slots in the order a swap takes them: empty ones, then by what emptying each
@@ -295,7 +299,7 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
     usable: number[],
     order: number[],
     now: EntryState,
-    set: BoostSet,
+    boostSet: BoostSet,
   ): Found | undefined => {
     // the set's pieces the power holds in slots it has at the build's last level: letter -> slot
     // (a piece in a later slot earns nothing yet; the game still refuses a second copy of it)
@@ -303,13 +307,13 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
     for (const i of usable) {
       const enh = from[i]!.enh;
       const ref = enh ? gd.boostSetOf.get(enh.boost) : undefined;
-      if (ref && ref.set.id === set.id) have.set(ref.letter, i);
+      if (ref && ref.boostSet.id === boostSet.id) have.set(ref.letter, i);
     }
     const probe: BuildEntry = { ...entry, slots: from };
     const tester = rulesFor(entry.key);
     const offers: Offer[] = [];
-    for (let letter = 0; letter < set.slots.length; letter++) {
-      const boost = have.has(letter) ? undefined : boostFor(gd, set, letter, attuned);
+    for (let letter = 0; letter < boostSet.slots.length; letter++) {
+      const boost = have.has(letter) ? undefined : boostFor(gd, boostSet, letter, attuned);
       if (!boost || !canSlot(gd, entry.power, boost, originIndex)) continue;
       const enh = enhFor(gd, boost, base.last);
       // no slot is named: the piece may not already be in the power, nor a unique piece in the build
@@ -321,7 +325,7 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
     const most = Math.min(offers.length, free.length, hi - have.size);
     if (most < 1) return undefined;
     const prefer = new Set(
-      mainsOf(set)
+      mainsOf(boostSet)
         .map((o) => o.letter)
         .filter((l): l is number => l !== undefined),
     );
@@ -357,12 +361,13 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
         if (!(base.cappedChange(q.main.lineKey, scored.lines.get(q.main.lineKey) ?? 0) > 1e-9)) continue;
         const earns = (o: MainOption) =>
           o.letter !== undefined ? chosen.some((c) => c.letter === o.letter) : have.size < o.min && count >= o.min;
-        if (!mainsOf(set).some((o) => earns(o) && o.bonus.some((id) => (scored.counted.get(id) ?? 0) > 0))) continue;
+        if (!mainsOf(boostSet).some((o) => earns(o) && o.bonus.some((id) => (scored.counted.get(id) ?? 0) > 0)))
+          continue;
       }
-      const score = scored.score - displaced.reduce((n, s) => n + keepValue(s), 0) - COST_STEP * costOf(set);
+      const score = scored.score - displaced.reduce((n, s) => n + keepValue(s), 0) - COST_STEP * costOf(boostSet);
       const asked = !!q.main || scored.asked > 1e-9;
       if (!best || (asked && !bestAsked) || (asked === bestAsked && score > best.score)) {
-        best = { entry, set, count, boosts, displaced, before: slotIds(from), scored, score };
+        best = { entry, boostSet, count, boosts, displaced, before: slotIds(from), scored, score };
         bestAsked = asked;
       }
     }
@@ -380,12 +385,12 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
     const entry = entries[entryIndex]!;
     const from = keptKeys.has(entry.key) ? ownEntries.get(entry.key)!.slots : entry.slots;
     const usable = from.map((_, i) => i).filter((i) => from[i]!.level <= base.last);
-    const sets = usable.length ? setsOfPower(gd, entry.power.id).filter(wanted) : [];
-    if (sets.length) {
+    const boostSets = usable.length ? setsOfPower(gd, entry.power.id).filter(wanted) : [];
+    if (boostSets.length) {
       const now = base.state(entry, entry.slots);
       const order = removalOrder(entry, from, usable, now);
-      for (const set of sets) {
-        const f = bestOf(entry, from, usable, order, now, set);
+      for (const boostSet of boostSets) {
+        const f = bestOf(entry, from, usable, order, now, boostSet);
         if (f) found.push(f);
       }
     }
@@ -394,7 +399,9 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
 
   found.sort(
     (a, b) =>
-      b.score - a.score || (a.set.n < b.set.n ? -1 : a.set.n > b.set.n ? 1 : 0) || (a.entry.key < b.entry.key ? -1 : 1),
+      b.score - a.score ||
+      (a.boostSet.n < b.boostSet.n ? -1 : a.boostSet.n > b.boostSet.n ? 1 : 0) ||
+      (a.entry.key < b.entry.key ? -1 : 1),
   );
   // the game must take every piece of every kept swap and of the new one on the finished build: a
   // swap that replaces a kept one can free or crowd a unique piece another kept swap relies on
@@ -412,7 +419,7 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
       key: f.entry.key,
       power: f.entry.power.id,
       freeLevel: f.entry.level,
-      set: f.set.id,
+      set: f.boostSet.id,
       count: f.count,
       boosts: f.boosts,
       before: f.before,

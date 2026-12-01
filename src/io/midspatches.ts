@@ -69,10 +69,10 @@ export function midsMadeOn(mbd: Mbd | undefined): MadeOn | undefined {
   if (bw?.App === PLANNER_APP) {
     // exports made before game versions were recorded were all made on the legacy version's data
     const v = typeof bw.GameVersion === 'string' && bw.GameVersion ? bw.GameVersion : LEGACY_GAME_VERSION;
-    return { patch: v.replace(/^(i\d+p\d+).*$/, '$1'), version: v };
+    return { patch: v.replace(/^(i\d+p\d+).*$/, '$1'), versionId: v };
   }
   // saved again by Mids: the game version the planner put on the comment's last line
   const v = typeof mbd?.Comment === 'string' ? /\n(i\d+p\d+)\s*$/.exec(mbd.Comment)?.[1] : undefined;
-  if (v) return { patch: v, version: v };
+  if (v) return { patch: v, versionId: v };
   return bw ? midsDbPatch(bw.DatabaseVersion) : undefined;
 }
