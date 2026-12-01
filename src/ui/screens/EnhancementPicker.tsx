@@ -5,6 +5,7 @@ import type { GameData } from '../../data/gamedata.ts';
 import { clamp } from '../../data/numbers.ts';
 import type { BoostSet, Power } from '../../data/types.ts';
 import type { SlottedEnh } from '../../engine/build.ts';
+import { LOCAL_STORAGE, tryStorage } from '../../io/storage.ts';
 import { capLevel } from '../../engine/actions.ts';
 import {
   boostHelpText,
@@ -61,24 +62,26 @@ const SPECIAL_GROUPS: { kind: BoostFamily; title: string }[] = [
 // the Sets and Special groups the player closed ("Sets:Defense Sets", "Special:Hydra"), per browser
 const CLOSED_KEY = 'hcp.pickerClosed';
 
-// reads the closed groups from localStorage (none when it is unavailable or holds something else)
+/** @return The closed groups read from localStorage (none when it is unavailable or holds something else). */
 function readClosed(): Set<string> {
-  try {
-    const raw = localStorage.getItem(CLOSED_KEY);
-    const value: unknown = raw ? JSON.parse(raw) : [];
-    return new Set(Array.isArray(value) ? value.filter((x): x is string => typeof x === 'string') : []);
-  } catch {
-    return new Set();
-  }
+  return tryStorage(
+    LOCAL_STORAGE,
+    (held) => {
+      const raw = held.getItem(CLOSED_KEY);
+      const value: unknown = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(value) ? value.filter((x): x is string => typeof x === 'string') : []);
+    },
+    new Set<string>(),
+  );
 }
 
 // remembers the closed groups in localStorage
 function writeClosed(closedGroups: Set<string>): void {
-  try {
-    localStorage.setItem(CLOSED_KEY, JSON.stringify([...closedGroups]));
-  } catch {
-    /* storage unavailable: the groups just aren't remembered */
-  }
+  tryStorage(
+    LOCAL_STORAGE,
+    (held) => held.setItem(CLOSED_KEY, JSON.stringify([...closedGroups])),
+    /* storage unavailable: the groups just aren't remembered */ undefined,
+  );
 }
 
 // the last enhancement placed (remembered per browser): an empty slot opens on its tab and set,
@@ -93,21 +96,23 @@ interface LastEnh {
 
 // reads the last enhancement placed from localStorage (null when there is none or it can't be read)
 function readLast(): LastEnh | null {
-  try {
-    const raw = localStorage.getItem(LAST_KEY);
-    return raw ? (JSON.parse(raw) as LastEnh) : null;
-  } catch {
-    return null;
-  }
+  return tryStorage(
+    LOCAL_STORAGE,
+    (held) => {
+      const raw = held.getItem(LAST_KEY);
+      return raw ? (JSON.parse(raw) as LastEnh) : null;
+    },
+    null,
+  );
 }
 
 // remembers the last enhancement placed in localStorage
 function writeLast(last: LastEnh): void {
-  try {
-    localStorage.setItem(LAST_KEY, JSON.stringify(last));
-  } catch {
-    /* storage unavailable: nothing is remembered */
-  }
+  tryStorage(
+    LOCAL_STORAGE,
+    (held) => held.setItem(LAST_KEY, JSON.stringify(last)),
+    /* storage unavailable: nothing is remembered */ undefined,
+  );
 }
 
 // the tab an enhancement kind is listed on (null for a kind the picker does not list)

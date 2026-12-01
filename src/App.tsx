@@ -37,7 +37,7 @@ interface FinderPanelProps {
  * The set finder's pane. Its screen and engine are downloaded when the pane is first opened, not
  * with the page. A download that fails closes the pane with a notice, and the next opening tries
  * again. A page opened before the site was updated asks for a file the update replaced: the notice
- * says so, as the Mids code reader's does (io/mids.ts), since only a reload fixes that.
+ * says so, as the Mids code reader's does (io/mids/chunks.ts), since only a reload fixes that.
  */
 function FinderPanel({ skin }: FinderPanelProps) {
   const [Panel, setPanel] = useState<ComponentType<{ skin: Skin }> | null>(() => finderPanel);

@@ -5,6 +5,7 @@
  */
 import { SERVERS } from '../data/servers.ts';
 import type { ShopItem } from '../engine/finder/shopping.ts';
+import { LOCAL_STORAGE, tryStorage } from './storage.ts';
 
 export const SHOPPING_KEY = 'hcp.shopping';
 // the most items a list keeps: far more than a build has slots, and little enough to read back at once
@@ -64,22 +65,25 @@ function itemsOf(list: unknown): ShopItem[] {
  */
 function readAll(): Map<string, ShopItem[]> {
   const out = new Map<string, ShopItem[]>();
-  try {
-    const raw = localStorage.getItem(SHOPPING_KEY);
-    if (!raw || raw.length > MAX_TEXT) return out;
-    const d = JSON.parse(raw) as { v?: unknown; lists?: unknown } | null;
-    if (!d || d.v !== 1 || !d.lists || typeof d.lists !== 'object' || Array.isArray(d.lists)) return out;
-    const lists = new Map(Object.entries(d.lists as Record<string, unknown>));
-    const known = SERVERS.map((s) => s.id).filter((id) => lists.has(id));
-    const others = [...lists.keys()].filter((id) => !known.includes(id));
-    for (const serverId of [...known, ...others].slice(0, MAX_SERVERS)) {
-      const items = itemsOf(lists.get(serverId));
-      if (items.length) out.set(serverId, items);
-    }
-  } catch {
+  return tryStorage(
+    LOCAL_STORAGE,
+    (held) => {
+      const raw = held.getItem(SHOPPING_KEY);
+      if (!raw || raw.length > MAX_TEXT) return out;
+      const d = JSON.parse(raw) as { v?: unknown; lists?: unknown } | null;
+      if (!d || d.v !== 1 || !d.lists || typeof d.lists !== 'object' || Array.isArray(d.lists)) return out;
+      const lists = new Map(Object.entries(d.lists as Record<string, unknown>));
+      const known = SERVERS.map((s) => s.id).filter((id) => lists.has(id));
+      const others = [...lists.keys()].filter((id) => !known.includes(id));
+      for (const serverId of [...known, ...others].slice(0, MAX_SERVERS)) {
+        const items = itemsOf(lists.get(serverId));
+        if (items.length) out.set(serverId, items);
+      }
+      return out;
+    },
     // no storage (private browsing) or text that is not JSON: no list
-  }
-  return out;
+    out,
+  );
 }
 
 /**
@@ -103,20 +107,22 @@ export function readShopping(serverId: string): ShopItem[] {
  * @return False when the browser would not store it.
  */
 export function writeShopping(serverId: string, items: readonly ShopItem[]): boolean {
-  try {
-    const all = readAll();
-    if (items.length) all.set(serverId, items.slice(-MAX_SHOP_ITEMS));
-    else all.delete(serverId);
-    if (!all.size) {
-      localStorage.removeItem(SHOPPING_KEY);
+  return tryStorage(
+    LOCAL_STORAGE,
+    (held) => {
+      const all = readAll();
+      if (items.length) all.set(serverId, items.slice(-MAX_SHOP_ITEMS));
+      else all.delete(serverId);
+      if (!all.size) {
+        held.removeItem(SHOPPING_KEY);
+        return true;
+      }
+      // no prototype, so every server name is a plain key of its own
+      const lists = Object.create(null) as Record<string, StoredItem[]>;
+      for (const [id, list] of all) lists[id] = list.map((i): StoredItem => [i.boost, i.level ?? -1, i.owned ? 1 : 0]);
+      held.setItem(SHOPPING_KEY, JSON.stringify({ v: 1, lists }));
       return true;
-    }
-    // no prototype, so every server name is a plain key of its own
-    const lists = Object.create(null) as Record<string, StoredItem[]>;
-    for (const [id, list] of all) lists[id] = list.map((i): StoredItem => [i.boost, i.level ?? -1, i.owned ? 1 : 0]);
-    localStorage.setItem(SHOPPING_KEY, JSON.stringify({ v: 1, lists }));
-    return true;
-  } catch {
-    return false;
-  }
+    },
+    /*fallback=*/ false,
+  );
 }

@@ -3,6 +3,7 @@ import type { GameData } from '../../data/gamedata.ts';
 import { isRec } from '../../data/guards.ts';
 import type { PetEntry } from '../../engine/petcards.ts';
 import { MEZ, type ChanceSource, type BoostSetBonusFigure, type TotalsLine, type Totals } from '../../engine/totals.ts';
+import { LOCAL_STORAGE, tryStorage } from '../../io/storage.ts';
 import { useCombat, toggleOutOfCombat } from '../../state/combat.ts';
 import type { Skin } from '../skin/skin.ts';
 import { SwitchBox } from './CheckBar.tsx';
@@ -181,14 +182,16 @@ const OPEN_DEFAULT: Record<string, boolean> = { base: true };
  * @return Section id -> open.
  */
 function readOpen(key: string, fallback: Record<string, boolean>): Record<string, boolean> {
-  try {
-    const raw = localStorage.getItem(key);
-    const value: unknown = raw ? JSON.parse(raw) : null;
-    // anything but a plain object (a corrupted value) falls back to the default
-    return isRec(value) ? (value as Record<string, boolean>) : fallback;
-  } catch {
-    return fallback;
-  }
+  return tryStorage(
+    LOCAL_STORAGE,
+    (held) => {
+      const raw = held.getItem(key);
+      const value: unknown = raw ? JSON.parse(raw) : null;
+      // anything but a plain object (a corrupted value) falls back to the default
+      return isRec(value) ? (value as Record<string, boolean>) : fallback;
+    },
+    fallback,
+  );
 }
 
 /** The props of HeadingMark. */
@@ -338,11 +341,11 @@ export const TotalsPanel = memo(function TotalsPanel({
   const toggle = (id: string) => {
     const next = { ...openSections, [id]: !openSections[id] };
     setOpenSections(next);
-    try {
-      localStorage.setItem(mem.key, JSON.stringify(next));
-    } catch {
-      /* storage unavailable: the state just isn't remembered */
-    }
+    tryStorage(
+      LOCAL_STORAGE,
+      (held) => held.setItem(mem.key, JSON.stringify(next)),
+      /* storage unavailable: the state just isn't remembered */ undefined,
+    );
   };
   // the totals line for a key, if the build has one
   const lineOf = (k: string) => totals.lines.get(k);
