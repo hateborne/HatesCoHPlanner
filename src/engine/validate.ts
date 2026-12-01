@@ -103,30 +103,35 @@ export function checkBuild(gd: GameData, raw: unknown): Checked {
   const picks: (Pick | null)[] = sched.map((lvl, i) => {
     const p = rawPicks[i] as Pick | null | undefined;
     if (!p) return null;
-    const pw = isInt(p.power, 1, 1e9) ? gd.powerById.get(p.power) : undefined;
-    if (!pw || !gd.setOfPower.has(p.power)) {
+    const power = isInt(p.power, 1, 1e9) ? gd.powerById.get(p.power) : undefined;
+    if (!power || !gd.setOfPower.has(p.power)) {
       fixes.push(`pick ${i + 1}: removed an unknown power`);
       return null;
     }
     return {
       power: p.power,
       level: lvl,
-      slots: slotsOk(p.slots, pw.dn),
+      slots: slotsOk(p.slots, power.dn),
       on: typeof p.on === 'boolean' ? p.on : undefined,
     };
   });
 
   const granted: Build['granted'] = {};
-  for (const [k, g] of Object.entries(given.granted && typeof given.granted === 'object' ? given.granted : {})) {
+  for (const [k, grantedState] of Object.entries(
+    given.granted && typeof given.granted === 'object' ? given.granted : {},
+  )) {
     const pid = Number(k);
-    const pw = gd.powerById.get(pid);
-    if (!pw || !g || typeof g !== 'object') {
+    const power = gd.powerById.get(pid);
+    if (!power || !grantedState || typeof grantedState !== 'object') {
       fixes.push('dropped settings for an unknown granted power');
       continue;
     }
     // the archetype's inherent always runs: a switch an older build stored for it isn't kept
-    const on = typeof g.on === 'boolean' && !isArchetypeInherent(gd, gd.archetype(given.at), pw) ? g.on : undefined;
-    granted[pid] = { slots: slotsOk(g.slots, pw.dn), on };
+    const on =
+      typeof grantedState.on === 'boolean' && !isArchetypeInherent(gd, gd.archetype(given.at), power)
+        ? grantedState.on
+        : undefined;
+    granted[pid] = { slots: slotsOk(grantedState.slots, power.dn), on };
   }
 
   const out: Build = {

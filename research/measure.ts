@@ -111,9 +111,9 @@ export function measure(gd: GameData, build: Build, offer: Offer): BuildFacts {
   let attuned = 0;
   let crafted = 0;
   let boosted = 0;
-  for (const e of entries) {
+  for (const entry of entries) {
     const bySet = new Map<number, Set<number>>();
-    for (const s of e.slots) {
+    for (const s of entry.slots) {
       slots++;
       const boost = s.enh ? gd.powerById.get(s.enh.boost) : undefined;
       if (!s.enh || !boost) continue;

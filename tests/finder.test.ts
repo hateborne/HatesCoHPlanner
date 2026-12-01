@@ -36,7 +36,7 @@ const buildStatistics = JSON.parse(
 ) as FinderStatistics;
 const map = loadMidsMapFile(gd.core.manifest.dataVersion);
 const fixture = (name: string) => readFileSync(join(process.cwd(), 'tests', 'fixtures', 'builds', name), 'utf-8');
-const power = (name: string) => gd.power(pid(gd, name));
+const powerNamed = (name: string) => gd.power(pid(gd, name));
 const boost = (short: string) => pid(gd, `Boosts.${short}.${short}`);
 
 /** @return The Symphony / Dark Dominator forum build: a finished level 50 build full of sets and procs. */
@@ -130,19 +130,19 @@ const setOf = (s: Swap) => gd.boostSetById.get(s.set)!;
 
 describe('finder: what a power is for', () => {
   it('reads roles from the enhancements a power accepts and what it does', () => {
-    const role = (name: string) => rolesOf(gd, power(name)).roles.map((r) => r.role);
+    const role = (name: string) => rolesOf(gd, powerNamed(name)).roles.map((r) => r.role);
     expect(role('Sentinel_Ranged.Fire_Blast.Fire_Ball')).toEqual(['aoe']);
     expect(role('Sentinel_Ranged.Fire_Blast.Blaze')).toEqual(['singleTarget']);
     expect(role('Brute_Defense.Fiery_Aura.Healing_Flames')).toEqual(['heal']);
     expect(role('Pool.Fighting.Weave')).toEqual(['other']);
     // a hold that also does damage has both jobs
     expect(role('Dominator_Control.Symphony_Control.Hymn_of_Dissonance')).toEqual(['singleTarget', 'control']);
-    expect(isSelfHeal(gd, power('Brute_Defense.Fiery_Aura.Healing_Flames'))).toBe(true);
-    expect(isSelfHeal(gd, power('Pool.Fighting.Weave'))).toBe(false);
+    expect(isSelfHeal(gd, powerNamed('Brute_Defense.Fiery_Aura.Healing_Flames'))).toBe(true);
+    expect(isSelfHeal(gd, powerNamed('Pool.Fighting.Weave'))).toBe(false);
     // a toggle on its own user against one aimed at enemies; only a click's recharge is worth a slot
-    expect(rolesOf(gd, power('Pool.Fighting.Weave'))).toMatchObject({ onSelf: true, recharge: false });
-    expect(rolesOf(gd, power('Defender_Buff.Radiation_Emission.Radiation_Infection')).onSelf).toBe(false);
-    expect(rolesOf(gd, power('Brute_Defense.Fiery_Aura.Healing_Flames')).recharge).toBe(true);
+    expect(rolesOf(gd, powerNamed('Pool.Fighting.Weave'))).toMatchObject({ onSelf: true, recharge: false });
+    expect(rolesOf(gd, powerNamed('Defender_Buff.Radiation_Emission.Radiation_Infection')).onSelf).toBe(false);
+    expect(rolesOf(gd, powerNamed('Brute_Defense.Fiery_Aura.Healing_Flames')).recharge).toBe(true);
   });
 
   it("tells a unique piece's global and a proc from a plain piece", () => {
@@ -155,7 +155,7 @@ describe('finder: what a power is for', () => {
 
   it('gives the numbers the power info is written from', () => {
     const at = gd.archetypeByName.get('class_brute')!;
-    const flames = power('Brute_Defense.Fiery_Aura.Healing_Flames');
+    const flames = powerNamed('Brute_Defense.Fiery_Aura.Healing_Flames');
     const slots: Slot[] = ['Crafted_Heal', 'Crafted_Recharge'].map((p) => ({
       level: 0,
       enh: { boost: boost(p), ioLevel: 49 },
@@ -169,7 +169,7 @@ describe('finder: what a power is for', () => {
     // the build's global recharge adds to the slotted recharge
     expect(slotted.rechargeGlobal).toBeLessThan(slotted.recharge.enh);
     // the damage number is the one the "Average Damage" row prints
-    const strike = power('Brute_Melee.Radiation_Melee.Contaminated_Strike');
+    const strike = powerNamed('Brute_Melee.Radiation_Melee.Contaminated_Strike');
     const info = powerInfo(gd, at, strike, 49, null);
     expect(segText(info.figures[0]!.value)).toBe(info.numbers.damage.base.toFixed(2));
   });
@@ -473,13 +473,13 @@ describe('finder: review fixes', () => {
     // its regeneration is in the totals once
     expect(base.totals.lines.get('regen')!.sources.filter((x) => /Impervious Skin/.test(x.name))).toHaveLength(1);
     for (const name of ['Brute_Defense.Fiery_Aura.Fire_Shield', 'Brute_Defense.Fiery_Aura.Plasma_Shield']) {
-      const e = entryOf(rules, name);
-      const slotIndex = e.slots.findIndex((x) => x.enh?.boost === boost('Crafted_Impervious_Skin_E'));
+      const entry = entryOf(rules, name);
+      const slotIndex = entry.slots.findIndex((x) => x.enh?.boost === boost('Crafted_Impervious_Skin_E'));
       // take the piece out of one power: the other still gives its effects
-      const emptied = e.slots.map((x, i) => (i === slotIndex ? { level: x.level } : x));
-      const out = base.delta(e, base.state(e, e.slots), base.state(e, emptied)).lines;
+      const emptied = entry.slots.map((x, i) => (i === slotIndex ? { level: x.level } : x));
+      const out = base.delta(entry, base.state(entry, entry.slots), base.state(entry, emptied)).lines;
       expect(out.get('regen') ?? 0, name).toBeCloseTo(0, 9);
-      const pick = Number(e.key.split(':')[1]);
+      const pick = Number(entry.key.split(':')[1]);
       const after: Build = {
         ...build,
         picks: build.picks.map((p, i) => (i === pick && p ? { ...p, slots: emptied } : p)),
@@ -526,10 +526,10 @@ describe('finder: review fixes', () => {
     const rules = new BuildRules(gd, build);
     const base = new FinderBase(gd, rules, build);
     const scorer = new Scorer(base, weightsFor(gd, buildStatistics, base.at.n, query({})), new Map());
-    const e = rules.entries().find((x) => x.key === 'pick:0')!;
-    expect(base.totalsState.isOn(e)).toBe(true);
-    const stripped = e.slots.map((x) => ({ level: x.level }));
-    const scored = scorer.score(e, base.state(e, e.slots), base.state(e, stripped));
+    const entry = rules.entries().find((x) => x.key === 'pick:0')!;
+    expect(base.totalsState.isOn(entry)).toBe(true);
+    const stripped = entry.slots.map((x) => ({ level: x.level }));
+    const scored = scorer.score(entry, base.state(entry, entry.slots), base.state(entry, stripped));
     expect([...scored.lines.keys()].filter((k) => k !== 'enduse')).toEqual([]);
     expect(scored.crippled).toContainEqual(expect.objectContaining({ role: 'other', aspect: 'output' }));
     expect(scored.score).toBeLessThan(0);
@@ -651,15 +651,15 @@ describe('finder: swaps together', () => {
     const set = gd.boostSets.find((s) => s.n === 'Steadfast_Protection')!.id;
     // Steadfast Protection's defense piece is unique: one per build
     const unique = (name: string): Swap => {
-      const e = rules.entries().find((x) => x.power.n === name)!;
+      const entry = rules.entries().find((x) => x.power.n === name)!;
       return {
-        key: e.key,
-        power: e.power.id,
-        freeLevel: e.level,
+        key: entry.key,
+        power: entry.power.id,
+        freeLevel: entry.level,
         set,
         count: 1,
         pieces: [{ slot: 0, enh: { boost: boost('Crafted_Steadfast_Protection_B'), ioLevel: 29 } }],
-        before: slotIds(e.slots),
+        before: slotIds(entry.slots),
       };
     };
     const shield = unique('Brute_Defense.Fiery_Aura.Fire_Shield');

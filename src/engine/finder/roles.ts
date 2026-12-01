@@ -65,7 +65,7 @@ const ATTRIB_OF_BOOST: Record<string, string> = {
 const AREAS = new Set(['Sphere', 'Cone', 'Location', 'Chain']);
 
 /** @return The first mod of a power's effects (sub effects included) that passes a test. */
-function findAttribMod(p: Power, test: (attribMod: AttribMod) => boolean): AttribMod | undefined {
+function findAttribMod(power: Power, test: (attribMod: AttribMod) => boolean): AttribMod | undefined {
   const walk = (effects: Effect[] | undefined): AttribMod | undefined => {
     for (const effect of effects ?? []) {
       const hit = (effect.m ?? []).find(test) ?? walk(effect.sub);
@@ -73,13 +73,13 @@ function findAttribMod(p: Power, test: (attribMod: AttribMod) => boolean): Attri
     }
     return undefined;
   };
-  return walk(p.eff) ?? walk(p.act);
+  return walk(power.eff) ?? walk(power.act);
 }
 
 /** @return The names of the enhancement types a power accepts ("Damage_Boost", "Accuracy_Boost"). */
-export function boostTypes(gd: GameData, p: Power): Set<string> {
+export function boostTypes(gd: GameData, power: Power): Set<string> {
   const out = new Set<string>();
-  for (const v of p.ba ?? []) {
+  for (const v of power.ba ?? []) {
     const n = v >= ORIGIN_COUNT ? gd.core.attribNames.Boost[v - ORIGIN_COUNT]?.n : undefined;
     if (n) out.add(n);
   }
@@ -91,16 +91,16 @@ export function boostTypes(gd: GameData, p: Power): Set<string> {
  * click with a heal (the Healing damage type as an absolute change) that lands on the caster.
  *
  * @param gd Game data.
- * @param p The power.
+ * @param power The power.
  * @return True for a self heal.
  */
-export function isSelfHeal(gd: GameData, p: Power): boolean {
-  if (p.type !== 'Click') return false;
+export function isSelfHeal(gd: GameData, power: Power): boolean {
+  if (power.type !== 'Click') return false;
   const heal = gd.attribByName.get('DamageType07');
   if (heal === undefined) return false;
   const onCaster = (attribMod: AttribMod) =>
-    attribMod.tg === 'Caster' || (attribMod.tg === 'Affected' && (p.ea ?? [p.tgt]).includes('Caster'));
-  return !!findAttribMod(p, (m) => m.asp === 'Absolute' && m.a.includes(heal) && onCaster(m));
+    attribMod.tg === 'Caster' || (attribMod.tg === 'Affected' && (power.ea ?? [power.tgt]).includes('Caster'));
+  return !!findAttribMod(power, (m) => m.asp === 'Absolute' && m.a.includes(heal) && onCaster(m));
 }
 
 /**
@@ -115,11 +115,11 @@ export function isSelfHeal(gd: GameData, p: Power): boolean {
  * 4. Anything else has the role 'other', with the remaining types it accepts as its output.
  *
  * @param gd Game data.
- * @param p The power.
+ * @param power The power.
  * @return Its roles and general aspects.
  */
-export function rolesOf(gd: GameData, p: Power): PowerRoles {
-  const types = boostTypes(gd, p);
+export function rolesOf(gd: GameData, power: Power): PowerRoles {
+  const types = boostTypes(gd, power);
   const attribOf = (name: string) => gd.attribByName.get(name);
   const roles: PowerRole[] = [];
 
@@ -129,13 +129,13 @@ export function rolesOf(gd: GameData, p: Power): PowerRoles {
     const hp = attribOf('HitPoints') ?? 80;
     // the damage types sit before HitPoints in the attribute list
     const dealt = findAttribMod(
-      p,
+      power,
       (m) => m.asp === 'Absolute' && m.tg !== 'Caster' && m.a.some((a) => a >= first && a < hp && a !== heal),
     );
     const output = dealt ? dealt.a.filter((a) => a >= first && a < hp && a !== heal).slice(0, 1) : [first];
-    roles.push({ role: AREAS.has(p.area ?? '') || (p.maxT ?? 1) > 1 ? 'aoe' : 'singleTarget', output });
+    roles.push({ role: AREAS.has(power.area ?? '') || (power.maxT ?? 1) > 1 ? 'aoe' : 'singleTarget', output });
   }
-  if (types.has('Heal_Boost') && isSelfHeal(gd, p))
+  if (types.has('Heal_Boost') && isSelfHeal(gd, power))
     roles.push({ role: 'heal', output: [attribOf('DamageType07') ?? 28] });
   const mez = Object.entries(MEZ_OF_BOOST)
     .filter(([type]) => types.has(type))
@@ -152,10 +152,10 @@ export function rolesOf(gd: GameData, p: Power): PowerRoles {
   }
   return {
     roles,
-    onSelf: (p.ea ?? [p.tgt]).includes('Caster'),
+    onSelf: (power.ea ?? [power.tgt]).includes('Caster'),
     accuracy: types.has('Accuracy_Boost'),
     // a toggle or auto power recharges once and then stays on: its recharge is not worth a slot
-    recharge: p.type === 'Click' && types.has('Recharge_Boost') && (p.rech ?? 0) > 0,
-    endurance: types.has('EnduranceDiscount_Boost') && (p.end ?? 0) > 0,
+    recharge: power.type === 'Click' && types.has('Recharge_Boost') && (power.rech ?? 0) > 0,
+    endurance: types.has('EnduranceDiscount_Boost') && (power.end ?? 0) > 0,
   };
 }

@@ -82,12 +82,12 @@ interface Group {
 /** Group owned, slottable entries by powerset for one panel (column 0 / 1 / 2, by category). */
 function groups(rules: BuildRules, entries: BuildEntry[], column: number): Group[] {
   const by = new Map<number, Group>();
-  for (const e of entries) {
-    const ref = rules.gd.setOfPower.get(e.power.id);
+  for (const entry of entries) {
+    const ref = rules.gd.setOfPower.get(entry.power.id);
     if ((ref ? rules.column(ref.set) : 2) !== column) continue;
     const id = ref?.set.id ?? -1;
     const g = by.get(id) ?? { set: ref?.set ?? null, title: ref?.set.dn ?? 'Other', entries: [] };
-    g.entries.push(e);
+    g.entries.push(entry);
     by.set(id, g);
   }
   return [...by.values()];
@@ -245,7 +245,7 @@ function PowInfoBox({ power, set, skin }: { power?: Power; set?: Powerset; skin:
 
 /** The last hovered power's info box (desktop) or its name and short help over the counter (phone). */
 function HoveredInfo({ gd, skin, phone }: { gd: GameData; skin: Skin; phone?: PhoneGeom }) {
-  const hovered = useHover((h) => h.description?.p);
+  const hovered = useHover((h) => h.description?.power);
   if (phone) {
     const c = phoneCounter(phone);
     return hovered ? (
@@ -361,7 +361,7 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
   // a respec (uiReSpec.c respec_assignment) draws every power, greying the ones bought later
   // (not the screen for slots a power swap freed, which holds just those: store.finishSwap)
   const respec = !!level.flow && !level.freed;
-  const later = (e: BuildEntry) => e.level > L;
+  const later = (entry: BuildEntry) => entry.level > L;
   // a respec's slot level reopened from the overview (a Respec build's, or one an Arachnos build
   // had on training to 24): its slots may still go on any power
   const anyPower = respec || rules.slotsAnyPower(L);
@@ -376,10 +376,10 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
    * @return Whether a slot added to the power still gives every freed slot a level at or after its
    *   power's (lowestFreeLevels, as previewBuild books them); a respec's levels may go anywhere.
    */
-  const fitsFreed = (e: BuildEntry) => {
+  const fitsFreed = (entry: BuildEntry) => {
     if (!level.freed) return true;
     const all = rules.entries();
-    const owned = [...level.pendingSlots.map((k) => all.find((x) => x.key === k)?.level ?? 0), e.level];
+    const owned = [...level.pendingSlots.map((k) => all.find((x) => x.key === k)?.level ?? 0), entry.level];
     return lowestFreeLevels(step.slotLevels ?? [], owned, L).every(
       (lv, i) => lv >= owned[i]! || rules.slotsAnyPower(lv),
     );
@@ -390,29 +390,29 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
   const added = visiting ? visit.added : [];
   const pendingOf = (key: string) => level.pendingSlots.filter((k) => k === key).length;
 
-  const click = (e: BuildEntry) => {
+  const click = (entry: BuildEntry) => {
     // specLevel's order: no slots left beats a full power
     const noSlots = remaining <= 0;
-    const block = noSlots ? 'No Slots' : rules.slotBlock(e, L, levels);
-    if (!block && !fitsFreed(e)) {
-      flashLocked(e.key, 'Slot Levels Too Low!');
+    const block = noSlots ? 'No Slots' : rules.slotBlock(entry, L, levels);
+    if (!block && !fitsFreed(entry)) {
+      flashLocked(entry.key, 'Slot Levels Too Low!');
       return;
     }
     if (block) {
       // drawPowerAndEnhancements: fadingText only, no sound (powerselect2 is for a placed slot)
       const id = ++fadeId.current;
-      setFades((f) => [...f, { id, key: e.key, full: block !== 'No Slots' }]);
+      setFades((f) => [...f, { id, key: entry.key, full: block !== 'No Slots' }]);
       window.setTimeout(() => setFades((f) => f.filter((x) => x.id !== id)), 1000);
       return;
     }
     // enhancementAnim_add, electric_init on the new ring, then sndPlay("powerselect2")
-    const slot = { ring: `${e.key}:n${pendingOf(e.key)}`, clickedAt: performance.now() };
+    const slot = { ring: `${entry.key}:n${pendingOf(entry.key)}`, clickedAt: performance.now() };
     // one click time per ring: an older one left for the same place would date the new slot's flash
     setVisit((v) => ({
       base: level.base,
       added: [...(v?.base === level.base ? v.added.filter((a) => a.ring !== slot.ring) : []), slot],
     }));
-    addPendingSlot(e.key);
+    addPendingSlot(entry.key);
     play('powerselect2');
   };
   const noSlotFades = fades
@@ -478,52 +478,59 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
           text={group.title}
         />,
       );
-      for (const e of group.entries) {
+      for (const entry of group.entries) {
         const y = primY;
         items.push(
           <CheckBar
-            key={e.key}
-            testId={`slotbar:${e.key}`}
+            key={entry.key}
+            testId={`slotbar:${entry.key}`}
             skin={skin}
             x={g.barCx}
             y={y}
             w={g.barW}
             halfText={!phone}
             clickSounds={[]}
-            text={lockFlash?.key === e.key ? lockFlash.label : e.power.dn}
-            state={respec && later(e) ? 'unselectable' : 'standard'}
-            icon={icon('powers', e.power.icon || 'power_missing')}
-            onClick={respec && later(e) ? undefined : () => click(e)}
-            onRightClick={respec && later(e) ? undefined : () => unclick(e.key)}
+            text={lockFlash?.key === entry.key ? lockFlash.label : entry.power.dn}
+            state={respec && later(entry) ? 'unselectable' : 'standard'}
+            icon={icon('powers', entry.power.icon || 'power_missing')}
+            onClick={respec && later(entry) ? undefined : () => click(entry)}
+            onRightClick={respec && later(entry) ? undefined : () => unclick(entry.key)}
             onLongPress={
-              phone ? (pt) => useHover.setState({ press: { kind: 'power', entry: e, notes: [], ...pt } }) : undefined
+              phone ? (pt) => useHover.setState({ press: { kind: 'power', entry, notes: [], ...pt } }) : undefined
             }
             onHover={(on, anchor) => {
               // the info box keeps the last hovered power; the tooltip only while over the bar
               if (on)
                 useHover.setState({
-                  description: { p: e.power },
-                  tip: phone ? null : { entry: e, x: mouse.current.x, y: mouse.current.y, anchor },
+                  description: { power: entry.power },
+                  tip: phone ? null : { entry, x: mouse.current.x, y: mouse.current.y, anchor },
                 });
-              else useHover.setState((h) => (h.tip?.entry.key === e.key ? { tip: null } : h));
+              else useHover.setState((h) => (h.tip?.entry.key === entry.key ? { tip: null } : h));
             }}
           />,
         );
-        if (lockFlash?.key === e.key)
+        if (lockFlash?.key === entry.key)
           items.push(
-            <LockFlash key={`${e.key}:flash-${lockFlash.id}`} flashKey={e.key} x={g.barCx} y={y} w={g.barW} s={S} />,
+            <LockFlash
+              key={`${entry.key}:flash-${lockFlash.id}`}
+              flashKey={entry.key}
+              x={g.barCx}
+              y={y}
+              w={g.barW}
+              s={S}
+            />,
           );
         // pending slots sit next to the bar (positions 1..k); the owned ones slide right by k. Only
         // this level's empty slots are pending -- ones holding an enhancement stay locked
-        const pending = pendingOf(e.key);
+        const pending = pendingOf(entry.key);
         let skip = pending;
-        const owned = e.slots.filter((s, i) => {
+        const owned = entry.slots.filter((s, i) => {
           const isPending = skip > 0 && i > 0 && levels.includes(s.level) && !s.enh;
           if (isPending) skip--;
           return !isPending;
         });
         for (let k = 0; k < pending; k++) {
-          const ring = `${e.key}:n${k}`;
+          const ring = `${entry.key}:n${k}`;
           const born = added.find((a) => a.ring === ring)?.clickedAt;
           const rx = g.ringX + (k + 1) * g.ringStep;
           items.push(
@@ -536,8 +543,8 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
               pending
               born={born}
               title="Click or right-click to remove this slot"
-              onClick={() => unclick(e.key)}
-              onRightClick={() => unclick(e.key)}
+              onClick={() => unclick(entry.key)}
+              onRightClick={() => unclick(entry.key)}
             />,
           );
           // drawPowerAndEnhancements: electric_init on the new ring's center, inside the panel's clip
@@ -559,7 +566,7 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
           items.push(
             <SlotRing
               skin={skin}
-              key={`${e.key}:${i}`}
+              key={`${entry.key}:${i}`}
               x={g.ringX + (pending + i + 1) * g.ringStep}
               y={y + g.ringDy}
               size={g.ring}
@@ -574,13 +581,13 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
                   ? 'Holds an enhancement: remove it on the build screen to move this slot'
                   : `Slot gained at level ${s.level + 1}`
               }
-              onClick={boost && levels.includes(s.level) ? () => flashLocked(e.key) : undefined}
-              onRightClick={boost && levels.includes(s.level) ? () => flashLocked(e.key) : undefined}
+              onClick={boost && levels.includes(s.level) ? () => flashLocked(entry.key) : undefined}
+              onRightClick={boost && levels.includes(s.level) ? () => flashLocked(entry.key) : undefined}
             />,
           );
         });
         for (const f of fades) {
-          if (f.full && f.key === e.key)
+          if (f.full && f.key === entry.key)
             items.push(
               <FadingText
                 key={`full${f.id}`}
@@ -640,7 +647,7 @@ export function AddEnhancementSlot({ skin }: { skin: Skin }) {
     if (!respec || column !== 2) return list;
     const rank = (g: Group) => (g.set?.n === 'Inherent.Inherent' ? 0 : g.set?.n.startsWith('Inherent.') ? 1 : 2);
     // within a set, powers in the set's own order (granted in that order)
-    const inSet = (g: Group, e: BuildEntry) => g.set?.p.indexOf(e.power.id) ?? 0;
+    const inSet = (g: Group, entry: BuildEntry) => g.set?.p.indexOf(entry.power.id) ?? 0;
     return [...list]
       .sort((a, b) => rank(a) - rank(b))
       .map((g) => ({ ...g, entries: [...g.entries].sort((a, b) => inSet(g, a) - inSet(g, b)) }));

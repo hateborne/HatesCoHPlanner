@@ -47,8 +47,8 @@ const MIDS_BEST_EFFORT =
 /** @return An issue as a line for the patch-move dialog ("Knockout Blow: Available at level 24"). */
 function issueLine(gd: GameData, build: Build, i: Issue): string {
   const [kind, raw] = i.key.split(':');
-  const power = kind === 'pick' ? build.picks[Number(raw)]?.power : kind === 'grant' ? Number(raw) : undefined;
-  return power !== undefined && gd.powerById.has(power) ? `${gd.power(power).dn}: ${i.message}` : i.message;
+  const powerId = kind === 'pick' ? build.picks[Number(raw)]?.power : kind === 'grant' ? Number(raw) : undefined;
+  return powerId !== undefined && gd.powerById.has(powerId) ? `${gd.power(powerId).dn}: ${i.message}` : i.message;
 }
 
 /** @return How an approximate version is made, for the note shown when a build opens on one. */

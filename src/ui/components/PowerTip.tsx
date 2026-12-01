@@ -198,14 +198,14 @@ function useTallWheel(ref: React.RefObject<HTMLDivElement>, stageH: number, lock
     height.current = stageH;
   }, [stageH]);
   useEffect(() => {
-    const entry: ShownBox = { ref, stageH: height, lock };
-    shownBoxes.push(entry);
+    const box: ShownBox = { ref, stageH: height, lock };
+    shownBoxes.push(box);
     if (shownBoxes.length === 1) {
       window.addEventListener('wheel', onBoxWheel, { capture: true, passive: false });
       window.addEventListener('keydown', onBoxKey, true);
     }
     return () => {
-      shownBoxes.splice(shownBoxes.indexOf(entry), 1);
+      shownBoxes.splice(shownBoxes.indexOf(box), 1);
       if (!shownBoxes.length) {
         window.removeEventListener('wheel', onBoxWheel, { capture: true });
         window.removeEventListener('keydown', onBoxKey, true);
@@ -660,33 +660,33 @@ export function EnhDetails({
   level: number;
 }) {
   const e = slots[slot]?.enh;
-  const b = e ? gd.powerById.get(e.boost) : undefined;
-  if (!e || !b) return null;
-  const ref = gd.boostSetOf.get(b.id);
+  const boost = e ? gd.powerById.get(e.boost) : undefined;
+  if (!e || !boost) return null;
+  const ref = gd.boostSetOf.get(boost.id);
   const set = ref?.set;
   const rarity = set ? setRarity(set) : undefined;
   const inPower = slots.map((s) => s.enh?.boost).filter((id): id is number => id !== undefined);
   const slottedCount = set ? inPower.filter((id) => gd.boostSetOf.get(id)?.set.id === set.id).length : 0;
   const notes: { text: string; color: string }[] = [];
-  if (!b.bcm) notes.push({ text: 'You may not combine this Enhancement with any others.', color: SMF.red });
-  if (b.ntr) notes.push({ text: 'You may not trade this Enhancement.', color: SMF.red });
-  if (b.bab)
+  if (!boost.bcm) notes.push({ text: 'You may not combine this Enhancement with any others.', color: SMF.red });
+  if (boost.ntr) notes.push({ text: 'You may not trade this Enhancement.', color: SMF.red });
+  if (boost.bab)
     notes.push({
       text: 'ACCOUNT BOUND - This enhancement can only traded to other characters on this account via global mail.',
       color: SMF.goldenRod,
     });
-  if (b.bup)
+  if (boost.bup)
     notes.push({
       text: "ATTUNED - This enhancement's effective level is always the same as the user's.  In addition, its effectiveness will increase when the user levels up.",
       color: SMF.goldenRod,
     });
-  if (b.bie) notes.push({ text: 'Effectiveness does not vary as Security Level changes', color: SMF.paragon });
+  if (boost.bie) notes.push({ text: 'Effectiveness does not vary as Security Level changes', color: SMF.paragon });
   const gap = { marginTop: '0.9em' };
   return (
     <>
-      <div style={{ color: SMF.infoBlue, fontWeight: 700, fontSize: '1.1em' }}>{b.dn}</div>
-      <div style={{ color: SMF.paragon }}>{b.sh}</div>
-      {!set && b.cat ? <div style={{ color: SMF.paragon }}>{b.cat}</div> : null}
+      <div style={{ color: SMF.infoBlue, fontWeight: 700, fontSize: '1.1em' }}>{boost.dn}</div>
+      <div style={{ color: SMF.paragon }}>{boost.sh}</div>
+      {!set && boost.cat ? <div style={{ color: SMF.paragon }}>{boost.cat}</div> : null}
       <div>{smf(boostHelpText(gd, at, e, level))}</div>
       {notes.length ? (
         <div style={gap}>
@@ -745,9 +745,9 @@ export function SetBonusList({ gd, set, pieces }: { gd: GameData; set: BoostSet;
   const lines = set.bon
     .filter((bn) => bn.min > 1)
     .flatMap((bn) =>
-      [...bn.auto, ...(bn.bp !== undefined ? [bn.bp] : [])].map((power): SetBonusLine => ({
+      [...bn.auto, ...(bn.bp !== undefined ? [bn.bp] : [])].map((powerId): SetBonusLine => ({
         min: bn.min,
-        power,
+        power: powerId,
         state: pieces >= bn.min ? 'earned' : 'none',
       })),
     );

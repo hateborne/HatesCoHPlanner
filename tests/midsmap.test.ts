@@ -183,10 +183,11 @@ describe.each(Object.keys(LACKS))('Mids map %s', (version) => {
       const wrong: string[] = [];
       // each origin's pieces in a build of that origin (a Magic SO comes back as the build's origin's)
       const byOrigin = new Map<number, number[]>();
-      for (const b of gd.boosts) {
-        if (isLegacyDuplicate(gd, b)) continue;
-        const originData = gd.core.origins.find((x) => b.n.split('.')[1]!.startsWith(`${x.n}_`)) ?? gd.core.origins[0]!;
-        byOrigin.set(originData.id, [...(byOrigin.get(originData.id) ?? []), b.id]);
+      for (const boost of gd.boosts) {
+        if (isLegacyDuplicate(gd, boost)) continue;
+        const originData =
+          gd.core.origins.find((x) => boost.n.split('.')[1]!.startsWith(`${x.n}_`)) ?? gd.core.origins[0]!;
+        byOrigin.set(originData.id, [...(byOrigin.get(originData.id) ?? []), boost.id]);
       }
       const sched = gd.core.schedule.power;
       for (const [originId, boosts] of byOrigin) {
@@ -198,8 +199,11 @@ describe.each(Object.keys(LACKS))('Mids map %s', (version) => {
               power: pri[i % pri.length]!,
               level: sched[i]!,
               slots: pieces.map((id) => {
-                const bp = gd.power(id);
-                return { level: sched[i]!, enh: { boost: id, ...(bp.bie && !bp.bup ? { ioLevel: 49 } : {}) } };
+                const boostPower = gd.power(id);
+                return {
+                  level: sched[i]!,
+                  enh: { boost: id, ...(boostPower.bie && !boostPower.bup ? { ioLevel: 49 } : {}) },
+                };
               }),
             };
           });

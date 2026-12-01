@@ -114,12 +114,12 @@ export function patronArcNote(
  *
  * @param gd Game data.
  * @param at The build's archetype.
- * @param p The power.
+ * @param power The power.
  * @return True for the archetype's own inherent pieces.
  */
-export function isArchetypeInherent(gd: GameData, at: Archetype, p: Power): boolean {
-  if (p.type !== 'Auto' || !p.auto) return false;
-  const br = p.br ?? [];
+export function isArchetypeInherent(gd: GameData, at: Archetype, power: Power): boolean {
+  if (power.type !== 'Auto' || !power.auto) return false;
+  const br = power.br ?? [];
   if (
     br.length !== 3 ||
     br[0]?.toLowerCase() !== '$archetype' ||
@@ -127,7 +127,7 @@ export function isArchetypeInherent(gd: GameData, at: Archetype, p: Power): bool
     br[2] !== '=='
   )
     return false;
-  return gd.setOfPower.get(p.id)?.set.n === 'Inherent.Inherent';
+  return gd.setOfPower.get(power.id)?.set.n === 'Inherent.Inherent';
 }
 
 // levelUpRespec() per archetype (undefined is kept too: the archetype never respecs on training)
@@ -274,8 +274,8 @@ export class BuildRules {
   }
 
   /** @return Whether a power can take enhancement slots at all. */
-  slottable(p: Power): boolean {
-    return (p.maxB ?? 0) > 0 && (p.ba?.length ?? 0) > 0;
+  slottable(power: Power): boolean {
+    return (power.maxB ?? 0) > 0 && (power.ba?.length ?? 0) > 0;
   }
 
   /** @return Picks with a power, at or below level L, optionally excluding one pick index. */
@@ -339,11 +339,11 @@ export class BuildRules {
           if (!set) continue;
           set.p.forEach((pid, index) => {
             if (owned.has(pid) || granted.has(pid)) return;
-            const p = this.gd.powerById.get(pid);
-            if (!p || !p.auto) return;
+            const power = this.gd.powerById.get(pid);
+            if (!power || !power.auto) return;
             const av = set.av[index] ?? 0;
             if (av > level) return;
-            if (!evalRequires(p.br, ctx)) return;
+            if (!evalRequires(power.br, ctx)) return;
             granted.set(pid, level);
             changed = true;
           });
@@ -406,9 +406,9 @@ export class BuildRules {
     }
     if (!evalRequires(set.sbr, ctx)) return set.sbrt || 'Requirements not met';
     const anyOk = set.p.some((pid, index) => {
-      const p = this.gd.powerById.get(pid);
+      const power = this.gd.powerById.get(pid);
       const av = set.av[index] ?? 0;
-      return !!p && !p.auto && av >= 0 && av <= level && evalRequires(p.br, ctx);
+      return !!power && !power.auto && av >= 0 && av <= level && evalRequires(power.br, ctx);
     });
     return anyOk ? null : 'No powers available yet';
   }
@@ -420,7 +420,7 @@ export class BuildRules {
    * @param pickIndex Pick being made.
    */
   powerOption(pid: number, pickIndex: number): PowerOption {
-    const p = this.gd.power(pid);
+    const power = this.gd.power(pid);
     const ref = this.gd.setOfPower.get(pid);
     const av = ref ? (ref.set.av[ref.index] ?? 0) : 0;
     const level = this.pickLevel(pickIndex);
@@ -428,11 +428,11 @@ export class BuildRules {
     const owned = this.ownedAt(level, pickIndex);
     // Owned anywhere in the build (later picks too) shows as owned; it can't be picked twice.
     const ownedLater = this.build.picks.some((pk, i) => pk && i !== pickIndex && pk.power === pid);
-    if (current?.power === pid) return { power: p, av, state: 'owned' };
-    if (owned.has(pid) || ownedLater) return { power: p, av, state: 'owned' };
-    const fail = (reason: string): PowerOption => ({ power: p, av, state: 'unavailable', reason });
+    if (current?.power === pid) return { power, av, state: 'owned' };
+    if (owned.has(pid) || ownedLater) return { power, av, state: 'owned' };
+    const fail = (reason: string): PowerOption => ({ power, av, state: 'unavailable', reason });
     if (!ref) return fail('Unknown powerset');
-    if (p.auto || av < 0) return fail('Granted automatically');
+    if (power.auto || av < 0) return fail('Granted automatically');
     if (av > level) return fail(`Available at level ${av + 1}`);
     const kind = this.setKind(ref.set);
     if (level === this.pickLevel(0) && (pickIndex === 0 || pickIndex === 1)) {
@@ -446,8 +446,8 @@ export class BuildRules {
     }
     const block = this.newSetBlock(ref.set, pickIndex);
     if (block) return fail(block);
-    if (!evalRequires(p.br, this.ctx(level, owned))) return fail('Requirements not met');
-    return { power: p, av, state: 'available' };
+    if (!evalRequires(power.br, this.ctx(level, owned))) return fail('Requirements not met');
+    return { power, av, state: 'available' };
   }
 
   /**
@@ -533,16 +533,16 @@ export class BuildRules {
   toggleGroups(): Map<number, Power[]> {
     const by = new Map<string, { owner: number; members: Power[] }>();
     for (const pid of this.granted().keys()) {
-      const p = this.gd.power(pid);
-      if (!isExclusiveToggle(p)) continue;
-      const owner = (p.br ?? []).map((t) => this.gd.powerByName.get(t.toLowerCase())).find((x) => !!x);
+      const power = this.gd.power(pid);
+      if (!isExclusiveToggle(power)) continue;
+      const owner = (power.br ?? []).map((t) => this.gd.powerByName.get(t.toLowerCase())).find((x) => !!x);
       if (!owner) continue;
-      const key = `${owner.id}:${p.gm!.join(',')}`;
+      const key = `${owner.id}:${power.gm!.join(',')}`;
       const g = by.get(key) ?? { owner: owner.id, members: [] };
-      g.members.push(p);
+      g.members.push(power);
       by.set(key, g);
     }
-    const index = (p: Power) => this.gd.setOfPower.get(p.id)?.index ?? 0;
+    const index = (power: Power) => this.gd.setOfPower.get(power.id)?.index ?? 0;
     const out = new Map<number, Power[]>();
     for (const g of by.values()) {
       if (g.members.length >= 2)
@@ -557,8 +557,8 @@ export class BuildRules {
   // ---- entries and slots -----------------------------------------------------------------------
 
   /** Slots for a power, with the free first slot materialised at the power's level. */
-  private normSlots(p: Power, level: number, slots: Slot[] | undefined): Slot[] {
-    if (!this.slottable(p)) return [];
+  private normSlots(power: Power, level: number, slots: Slot[] | undefined): Slot[] {
+    if (!this.slottable(power)) return [];
     const s = (slots ?? []).map((x) => ({ ...x }));
     if (s.length === 0) s.push({ level });
     const first = s[0];
@@ -612,13 +612,13 @@ export class BuildRules {
   inherentShown(): Set<string> {
     const names = new Set<string>();
     const out = new Set<string>();
-    const index = (e: BuildEntry) => this.gd.setOfPower.get(e.power.id)?.index ?? 0;
-    for (const e of this.entries()
+    const index = (entry: BuildEntry) => this.gd.setOfPower.get(entry.power.id)?.index ?? 0;
+    for (const entry of this.entries()
       .filter((x) => x.inherent && x.power.sm === 0)
       .sort((a, b) => index(a) - index(b))) {
-      if (names.has(e.power.dn)) continue;
-      names.add(e.power.dn);
-      out.add(e.key);
+      if (names.has(entry.power.dn)) continue;
+      names.add(entry.power.dn);
+      out.add(entry.key);
     }
     return out;
   }
@@ -631,8 +631,8 @@ export class BuildRules {
   /** @return Bought (non-free) slots already placed at exactly this level. */
   slotsUsed(level: number): number {
     let n = 0;
-    for (const e of this.entries()) {
-      e.slots.forEach((s, i) => {
+    for (const entry of this.entries()) {
+      entry.slots.forEach((s, i) => {
         if (i > 0 && s.level === level) n++;
       });
     }
@@ -642,16 +642,16 @@ export class BuildRules {
   /**
    * Whether a slot may be added to an entry at a slot level.
    *
-   * @param e The entry.
+   * @param entry The entry.
    * @param level The slot level (a respec screen: the last of its merged levels).
    * @param levels Every level the screen places slots at (a respec's merged levels; default `level`).
    * @return Null when allowed, or the in-game refusal ('Full', 'No Slots', ...).
    */
-  slotBlock(e: BuildEntry, level: number, levels: number[] = [level]): string | null {
-    if (!this.slottable(e.power)) return 'Full';
-    if (e.level > level && !this.slotsAnyPower(level)) return 'Not owned yet';
-    const bought = Math.max(0, e.slots.length - 1);
-    if (bought >= MAX_BOUGHT_SLOTS || e.slots.length >= (e.power.maxB ?? 0)) return 'Full';
+  slotBlock(entry: BuildEntry, level: number, levels: number[] = [level]): string | null {
+    if (!this.slottable(entry.power)) return 'Full';
+    if (entry.level > level && !this.slotsAnyPower(level)) return 'Not owned yet';
+    const bought = Math.max(0, entry.slots.length - 1);
+    if (bought >= MAX_BOUGHT_SLOTS || entry.slots.length >= (entry.power.maxB ?? 0)) return 'Full';
     if (this.slotsLeft(levels) <= 0) return 'No Slots';
     return null;
   }
@@ -729,15 +729,15 @@ export class BuildRules {
       }
     });
     const used = new Map<number, number>();
-    for (const e of this.entries()) {
-      e.slots.forEach((s, si) => {
+    for (const entry of this.entries()) {
+      entry.slots.forEach((s, si) => {
         if (si === 0) return;
-        if (s.level < e.level && !this.slotsAnyPower(s.level))
-          out.push({ key: e.key, slot: si, message: 'Slot is below the power level' });
+        if (s.level < entry.level && !this.slotsAnyPower(s.level))
+          out.push({ key: entry.key, slot: si, message: 'Slot is below the power level' });
         used.set(s.level, (used.get(s.level) ?? 0) + 1);
       });
-      if (e.slots.length > (e.power.maxB ?? 0) || e.slots.length - 1 > MAX_BOUGHT_SLOTS) {
-        out.push({ key: e.key, message: 'Too many slots' });
+      if (entry.slots.length > (entry.power.maxB ?? 0) || entry.slots.length - 1 > MAX_BOUGHT_SLOTS) {
+        out.push({ key: entry.key, message: 'Too many slots' });
       }
     }
     for (const [lvl, n] of used) {
@@ -763,11 +763,11 @@ export class BuildRules {
   private pieceIssues(): Issue[] {
     const out: Issue[] = [];
     const last = this.lastLevel();
-    for (const e of this.entries()) {
-      if (e.level > last) continue;
-      e.slots.forEach((s, si) => {
-        const why = s.enh && s.level <= last ? this.enhRefusal(e, si, s.enh) : null;
-        if (why) out.push({ key: e.key, slot: si, message: why });
+    for (const entry of this.entries()) {
+      if (entry.level > last) continue;
+      entry.slots.forEach((s, si) => {
+        const why = s.enh && s.level <= last ? this.enhRefusal(entry, si, s.enh) : null;
+        if (why) out.push({ key: entry.key, slot: si, message: why });
       });
     }
     return out;
@@ -780,22 +780,22 @@ export class BuildRules {
    * (valueRefusal), and the build must allow the piece (slotRefusal). The app never makes the first
    * two; share links, saved builds and imports can carry them.
    *
-   * @param e The power.
-   * @param slot Index into e.slots.
+   * @param entry The power.
+   * @param slot Index into entry.slots.
    * @param enh The enhancement in that slot.
    * @return Null when allowed, else a short reason.
    */
-  enhRefusal(e: BuildEntry, slot: number, enh: SlottedEnh): string | null {
+  enhRefusal(entry: BuildEntry, slot: number, enh: SlottedEnh): string | null {
     const gd = this.gd;
     const boost = gd.powerById.get(enh.boost);
     if (!boost) return 'Unknown enhancement';
     const originIndex = gd.core.origins.findIndex((o) => o.id === this.build.origin);
-    if (!canSlot(gd, e.power, boost, originIndex)) {
-      return gd.core.origins.some((_, i) => canSlot(gd, e.power, boost, i))
+    if (!canSlot(gd, entry.power, boost, originIndex)) {
+      return gd.core.origins.some((_, i) => canSlot(gd, entry.power, boost, i))
         ? 'Not for this origin'
         : "This power can't take it";
     }
-    return this.valueRefusal(enh, boost) ?? this.slotRefusal(e, slot, boost, enh.ioLevel);
+    return this.valueRefusal(enh, boost) ?? this.slotRefusal(entry, slot, boost, enh.ioLevel);
   }
 
   /**
@@ -861,12 +861,12 @@ export class BuildRules {
     if (this.slottedCache) return this.slottedCache;
     const last = this.build.endLevel ?? MAX_LEVEL;
     const counts = new Map<string, number>();
-    for (const e of this.entries()) {
-      if (e.level > last) continue;
-      for (const s of e.slots) {
-        const b = s.enh && s.level <= last ? this.gd.powerById.get(s.enh.boost) : undefined;
-        if (!b) continue;
-        const k = shortName(b).toLowerCase();
+    for (const entry of this.entries()) {
+      if (entry.level > last) continue;
+      for (const s of entry.slots) {
+        const boost = s.enh && s.level <= last ? this.gd.powerById.get(s.enh.boost) : undefined;
+        if (!boost) continue;
+        const k = shortName(boost).toLowerCase();
         counts.set(k, (counts.get(k) ?? 0) + 1);
       }
     }
@@ -884,21 +884,21 @@ export class BuildRules {
    * character's level when the piece goes in). The slot's current piece is left out of the counts,
    * as it would be replaced. Last, the piece must work at the build's last level (levelRefusal).
    *
-   * @param e The power.
-   * @param slot Index into e.slots.
+   * @param entry The power.
+   * @param slot Index into entry.slots.
    * @param boost The piece to test (the slot's own piece to check the build).
    * @param ioLevel The piece's IO level when known (one already slotted); else its lowest.
    * @return Null when allowed, else a short reason.
    */
-  slotRefusal(e: BuildEntry, slot: number, boost: Power, ioLevel?: number): string | null {
-    return this.pieceRefusal(e, slot, boost) ?? this.levelRefusal(boost, ioLevel);
+  slotRefusal(entry: BuildEntry, slot: number, boost: Power, ioLevel?: number): string | null {
+    return this.pieceRefusal(entry, slot, boost) ?? this.levelRefusal(boost, ioLevel);
   }
 
   /** @return slotRefusal without the level test: one of each piece per power, and the piece's SlotRequires. */
-  private pieceRefusal(e: BuildEntry, slot: number, boost: Power): string | null {
+  private pieceRefusal(entry: BuildEntry, slot: number, boost: Power): string | null {
     const gd = this.gd;
     const ref = gd.boostSetOf.get(boost.id);
-    const others = e.slots.filter((s, i) => i !== slot && s.enh).map((s) => gd.power(s.enh!.boost));
+    const others = entry.slots.filter((s, i) => i !== slot && s.enh).map((s) => gd.power(s.enh!.boost));
     if (
       ref &&
       others.some((o) => {
@@ -911,9 +911,9 @@ export class BuildRules {
     if (!boost.slr?.length) return null;
     const { counts, ctx: base } = this.slotted();
     const last = this.lastLevel();
-    const current = e.slots[slot];
+    const current = entry.slots[slot];
     const currentName =
-      current?.enh && current.level <= last && e.level <= last
+      current?.enh && current.level <= last && entry.level <= last
         ? shortName(gd.power(current.enh.boost)).toLowerCase()
         : '';
     const inPower = others.map((o) => shortName(o).toLowerCase());
@@ -933,7 +933,7 @@ export class BuildRules {
       const where = this.entries().find((o) =>
         o.slots.some(
           (s, i) =>
-            (o.key !== e.key || i !== slot) && !!s.enh && named.has(shortName(gd.power(s.enh.boost)).toLowerCase()),
+            (o.key !== entry.key || i !== slot) && !!s.enh && named.has(shortName(gd.power(s.enh.boost)).toLowerCase()),
         ),
       );
       return where ? `Unique, also slotted in ${where.power.dn}` : 'Unique piece';
@@ -983,8 +983,8 @@ function characterContext(
   const alignmentName = toAlignment(who.alignment).toLowerCase();
   const self: EvalContext = {
     ownsPower: (name) => {
-      const p = gd.powerByName.get(name.toLowerCase());
-      return !!p && owned.has(p.id);
+      const power = gd.powerByName.get(name.toLowerCase());
+      return !!power && owned.has(power.id);
     },
     hasBadge: (name) => PLANNED_BADGES.has(name.toLowerCase()),
     ownsSet: (name) => {
@@ -993,8 +993,8 @@ function characterContext(
     },
     ownedPowerCount: (name) => {
       const n = name.toLowerCase();
-      const p = gd.powerByName.get(n);
-      if (p) return owned.has(p.id) ? 1 : 0;
+      const power = gd.powerByName.get(n);
+      if (power) return owned.has(power.id) ? 1 : 0;
       let count = 0;
       for (const pid of owned) {
         const ref = gd.setOfPower.get(pid);
@@ -1067,8 +1067,8 @@ export function setFitsWith(
   return (
     evalRequires(set.sbr, ctx) &&
     set.p.some((pid, i) => {
-      const p = gd.powerById.get(pid);
-      return !!p && set.av[i] === 0 && !p.auto && evalRequires(p.br, ctx);
+      const power = gd.powerById.get(pid);
+      return !!power && set.av[i] === 0 && !power.auto && evalRequires(power.br, ctx);
     })
   );
 }

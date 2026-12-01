@@ -227,19 +227,19 @@ export function readBuildTxt(gd: GameData, text: string): BuildTxtImport {
   };
 
   const toEnh = (s: BuildTxtEnhancement, where: string): SlottedEnh | undefined => {
-    const bp = gd.powerByName.get(`boosts.${s.name}.${s.name}`.toLowerCase());
-    if (!bp || bp.type !== 'Boost') {
+    const boostPower = gd.powerByName.get(`boosts.${s.name}.${s.name}`.toLowerCase());
+    if (!boostPower || boostPower.type !== 'Boost') {
       warn.push(
         `${where}: an enhancement (${readable(s.name)}) isn't in the planner's game data, so its slot is empty`,
       );
       return undefined;
     }
-    const out: SlottedEnh = { boost: bp.id };
+    const out: SlottedEnh = { boost: boostPower.id };
     // an IO keeps its own level (attuned ones follow the character); a TO/DO/SO/HO is relative
     // to the character, one outleveled further than MIN_REL_LEVEL kept there (it gives nothing
     // either way); values the game wouldn't allow are kept and flagged by the build
-    if (bp.bie) {
-      if (!bp.bup) out.ioLevel = s.level - 1;
+    if (boostPower.bie) {
+      if (!boostPower.bup) out.ioLevel = s.level - 1;
     } else if (s.level !== buildTxt.level) out.rel = Math.max(MIN_REL_LEVEL, s.level - buildTxt.level);
     if (s.boosters) out.boosters = s.boosters;
     return out;
@@ -329,10 +329,10 @@ export function finishBuildTxt(
   if (options.respec) build.respecTo = imp.level;
   const keys: string[] = [];
   const owned: number[] = [];
-  for (const e of new BuildRules(gd, build).entries()) {
-    for (let i = 1; i < e.slots.length; i++) {
-      keys.push(e.key);
-      owned.push(e.level);
+  for (const entry of new BuildRules(gd, build).entries()) {
+    for (let i = 1; i < entry.slots.length; i++) {
+      keys.push(entry.key);
+      owned.push(entry.level);
     }
   }
   const levels = lowestFreeLevels(

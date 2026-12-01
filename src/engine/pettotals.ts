@@ -52,23 +52,23 @@ const NO_TABLES: ClassTables = { base: {}, min: {}, max: {}, maxMax: {}, strMax:
  * the summon's slotting.
  *
  * @param gd Game data (attribute names).
- * @param p The pet's power.
+ * @param power The pet's power.
  * @return Whether it counts by default.
  */
-export function petPowerDefault(gd: GameData, p: Power): boolean {
-  if (p.type === 'Auto' || p.type === 'Toggle') return true;
-  if (p.type !== 'Click') return false;
+export function petPowerDefault(gd: GameData, power: Power): boolean {
+  if (power.type === 'Auto' || power.type === 'Toggle') return true;
+  if (power.type !== 'Click') return false;
   let lasts = 0;
   const walk = (effects: Effect[] | undefined) => {
     for (const effect of effects ?? []) {
       for (const attribMod of effect.m ?? [])
-        if (movesLine(gd, p, attribMod)) lasts = Math.max(lasts, attribMod.dur ?? 0);
+        if (movesLine(gd, power, attribMod)) lasts = Math.max(lasts, attribMod.dur ?? 0);
       walk(effect.sub);
     }
   };
-  walk(p.eff);
-  walk(p.act);
-  return lasts > 0 && lasts >= (p.rech ?? 0);
+  walk(power.eff);
+  walk(power.act);
+  return lasts > 0 && lasts >= (power.rech ?? 0);
 }
 
 /**
@@ -77,12 +77,13 @@ export function petPowerDefault(gd: GameData, p: Power): boolean {
  *
  * @param gd Game data (attribute names).
  * @param build The build.
- * @param p The pet's power.
+ * @param power The pet's power.
  * @return Whether it counts.
  */
-export function petPowerOn(gd: GameData, build: Build, p: Power): boolean {
-  const on = build.petOn && Object.prototype.hasOwnProperty.call(build.petOn, p.n) ? build.petOn[p.n] : undefined;
-  return on ?? petPowerDefault(gd, p);
+export function petPowerOn(gd: GameData, build: Build, power: Power): boolean {
+  const on =
+    build.petOn && Object.prototype.hasOwnProperty.call(build.petOn, power.n) ? build.petOn[power.n] : undefined;
+  return on ?? petPowerDefault(gd, power);
 }
 
 /** A pet the build keeps out, whose powers may reach the others. */
@@ -161,8 +162,8 @@ function walkLanding(
 const attribModPlaces = new WeakMap<Power, Map<AttribMod, number>>();
 
 /** @return A mod's place in its power: its eff groups then its act groups, each group's mods before its sub-groups. */
-function placeOf(p: Power, attribMod: AttribMod): number {
-  let places = attribModPlaces.get(p);
+function placeOf(power: Power, attribMod: AttribMod): number {
+  let places = attribModPlaces.get(power);
   if (!places) {
     const map = new Map<AttribMod, number>();
     let i = 0;
@@ -172,9 +173,9 @@ function placeOf(p: Power, attribMod: AttribMod): number {
         walk(effect.sub);
       }
     };
-    walk(p.eff);
-    walk(p.act);
-    attribModPlaces.set(p, map);
+    walk(power.eff);
+    walk(power.act);
+    attribModPlaces.set(power, map);
     places = map;
   }
   return places.get(attribMod) ?? -1;
@@ -183,14 +184,14 @@ function placeOf(p: Power, attribMod: AttribMod): number {
 /**
  * Whether a mod of a power reaches a pet other than its caster.
  *
- * @param p The power.
+ * @param power The power.
  * @param attribMod The mod.
  * @param from What a pet is among the power's targets (FROM_PET, FROM_OWNER).
  * @return True for a mod on the owner and all its pets, or on the affected of a power aimed at friends.
  */
-function reaches(p: Power, attribMod: AttribMod, from: ReadonlySet<string>): boolean {
+function reaches(power: Power, attribMod: AttribMod, from: ReadonlySet<string>): boolean {
   if (OWNER_AND_PETS.has(attribMod.tg)) return true;
-  return attribMod.tg === 'Affected' && (p.ea ?? [p.tgt]).some((t) => from.has(t));
+  return attribMod.tg === 'Affected' && (power.ea ?? [power.tgt]).some((t) => from.has(t));
 }
 
 /**
@@ -198,21 +199,21 @@ function reaches(p: Power, attribMod: AttribMod, from: ReadonlySet<string>): boo
  * mods moves a totals line and lands on its caster, on the owner and its pets, or on friends.
  *
  * @param gd Game data (attribute names).
- * @param p The pet's power.
+ * @param power The pet's power.
  * @return True when switching it can move a stat.
  */
-export function buffsPets(gd: GameData, p: Power): boolean {
-  if (p.life) return false;
+export function buffsPets(gd: GameData, power: Power): boolean {
+  if (power.life) return false;
   const any = (effects: Effect[] | undefined): boolean =>
-    (effects ?? []).some((e) => (e.m ?? []).some((m) => movesLine(gd, p, m)) || any(e.sub));
-  return any(p.eff) || any(p.act);
+    (effects ?? []).some((e) => (e.m ?? []).some((m) => movesLine(gd, power, m)) || any(e.sub));
+  return any(power.eff) || any(power.act);
 }
 
 /** @return Whether a mod of a pet's power moves a totals line of its caster, its owner and pets, or friends. */
-function movesLine(gd: GameData, p: Power, attribMod: AttribMod): boolean {
+function movesLine(gd: GameData, power: Power, attribMod: AttribMod): boolean {
   // either sign: a status protection only moves its line when its magnitude is negative
   return (
-    (affectsSelf(p, attribMod) || reaches(p, attribMod, FROM_PET)) &&
+    (affectsSelf(power, attribMod) || reaches(power, attribMod, FROM_PET)) &&
     (attribLines(gd, attribMod, 1, null).length > 0 || attribLines(gd, attribMod, -1, null).length > 0)
   );
 }
@@ -258,11 +259,12 @@ export function petTotals(input: PetTotalsInput, pet: TotalsPet): Totals {
       prop: (n) =>
         n === 'group' ? (pet.group ?? '') : n === 'combatlevel' ? level + 1 : isClass(n) ? pet.classKey : undefined,
     });
-  const collective = (p: Power, attribMod: AttribMod) => !!file.collective?.[p.n]?.includes(placeOf(p, attribMod));
+  const collective = (power: Power, attribMod: AttribMod) =>
+    !!file.collective?.[power.n]?.includes(placeOf(power, attribMod));
   // collective mods already counted, by power and place: a second caster adds nothing
   const once = new Set<string>();
-  const firstCopy = (p: Power, attribMod: AttribMod) => {
-    const k = `${p.n}#${placeOf(p, attribMod)}`;
+  const firstCopy = (power: Power, attribMod: AttribMod) => {
+    const k = `${power.n}#${placeOf(power, attribMod)}`;
     if (once.has(k)) return false;
     once.add(k);
     return true;
@@ -270,33 +272,33 @@ export function petTotals(input: PetTotalsInput, pet: TotalsPet): Totals {
   /** Add a mod at a caster's table and strength, `copies` times, under one source. */
   const take = (
     attribMod: AttribMod,
-    p: Power,
+    power: Power,
     table: number,
     strength: Map<number, number>,
     copies: number,
     source: string,
   ) => {
-    for (const l of attribLines(gd, attribMod, table * attribMod.sc, p.ign ? null : strength))
+    for (const l of attribLines(gd, attribMod, table * attribMod.sc, power.ign ? null : strength))
       book.add(l.key, l.label, l.value * copies, source);
   };
 
   // its own powers: what lands on itself
   let enduranceUse = 0;
   const toggles: { name: string; perSecond: number; slotted: number }[] = [];
-  for (const p of pet.powers) {
-    if (p.life || !petPowerOn(gd, build, p)) continue;
+  for (const power of pet.powers) {
+    if (power.life || !petPowerOn(gd, build, power)) continue;
     const self = atPet(pet.ctx, /*own=*/ true);
     const own = (attribMod: AttribMod) => {
-      if (!affectsSelf(p, attribMod) && !OWNER_AND_PETS.has(attribMod.tg)) return;
-      if (collective(p, attribMod)) firstCopy(p, attribMod);
-      take(attribMod, p, gd.classTable(pet.classKey, attribMod.tbl, level), pet.strength, 1, p.dn);
+      if (!affectsSelf(power, attribMod) && !OWNER_AND_PETS.has(attribMod.tg)) return;
+      if (collective(power, attribMod)) firstCopy(power, attribMod);
+      take(attribMod, power, gd.classTable(pet.classKey, attribMod.tbl, level), pet.strength, 1, power.dn);
     };
-    walkLanding(p.eff, self, /*main=*/ true, own);
-    walkLanding(p.act, self, /*main=*/ true, own);
-    if (p.type === 'Toggle' && p.end && p.ap)
+    walkLanding(power.eff, self, /*main=*/ true, own);
+    walkLanding(power.act, self, /*main=*/ true, own);
+    if (power.type === 'Toggle' && power.end && power.ap)
       toggles.push({
-        name: p.dn,
-        perSecond: p.end / p.ap,
+        name: power.dn,
+        perSecond: power.end / power.ap,
         slotted: pet.strength.get(gd.attribByName.get('EnduranceDiscount') ?? 368) ?? 0,
       });
   }
@@ -306,37 +308,37 @@ export function petTotals(input: PetTotalsInput, pet: TotalsPet): Totals {
     const casters = f.count - (f.key === pet.key ? 1 : 0);
     if (casters <= 0) continue;
     const ctx = atPet(f.ctx, /*own=*/ false);
-    for (const p of f.powers) {
-      if (p.life || !petPowerOn(gd, build, p)) continue;
-      const main = !AIMED_ELSEWHERE.has(p.tgt);
+    for (const power of f.powers) {
+      if (power.life || !petPowerOn(gd, build, power)) continue;
+      const main = !AIMED_ELSEWHERE.has(power.tgt);
       const other = (attribMod: AttribMod) => {
-        if (!reaches(p, attribMod, FROM_PET)) return;
-        const copies = collective(p, attribMod) ? (firstCopy(p, attribMod) ? 1 : 0) : casters;
+        if (!reaches(power, attribMod, FROM_PET)) return;
+        const copies = collective(power, attribMod) ? (firstCopy(power, attribMod) ? 1 : 0) : casters;
         if (copies)
           take(
             attribMod,
-            p,
+            power,
             gd.classTable(f.classKey, attribMod.tbl, level),
             f.strength,
             copies,
-            `${p.dn} (${f.name}${copies > 1 ? ` x${copies}` : ''})`,
+            `${power.dn} (${f.name}${copies > 1 ? ` x${copies}` : ''})`,
           );
       };
-      walkLanding(p.eff, ctx, main, other);
-      walkLanding(p.act, ctx, main, other);
+      walkLanding(power.eff, ctx, main, other);
+      walkLanding(power.act, ctx, main, other);
     }
   }
 
   // the creator's running powers that reach friends or its pets
   const fromOwner = atPet(ownerCtx, /*own=*/ false);
-  for (const { power: p, strength } of owner) {
-    const main = !AIMED_ELSEWHERE.has(p.tgt);
+  for (const { power, strength } of owner) {
+    const main = !AIMED_ELSEWHERE.has(power.tgt);
     const mine = (attribMod: AttribMod) => {
-      if (reaches(p, attribMod, FROM_OWNER))
-        take(attribMod, p, gd.table(at, attribMod.tbl, level), strength, 1, `${p.dn} (yours)`);
+      if (reaches(power, attribMod, FROM_OWNER))
+        take(attribMod, power, gd.table(at, attribMod.tbl, level), strength, 1, `${power.dn} (yours)`);
     };
-    walkLanding(p.eff, fromOwner, main, mine);
-    walkLanding(p.act, fromOwner, main, mine);
+    walkLanding(power.eff, fromOwner, main, mine);
+    walkLanding(power.act, fromOwner, main, mine);
   }
 
   // the build's pet aura IOs: the piece's own power, unenhanced

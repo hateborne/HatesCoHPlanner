@@ -96,9 +96,9 @@ export class GameData {
     this.boosts = raw.boosts.boosts;
     this.bonusPowers = raw.boosts.bonusPowers;
     this.boostSets = raw.boosts.sets;
-    for (const p of [...raw.powers, ...raw.boosts.boosts, ...raw.boosts.bonusPowers]) {
-      this.powerById.set(p.id, p);
-      this.powerByName.set(p.n.toLowerCase(), p);
+    for (const power of [...raw.powers, ...raw.boosts.boosts, ...raw.boosts.bonusPowers]) {
+      this.powerById.set(power.id, power);
+      this.powerByName.set(power.n.toLowerCase(), power);
     }
     for (const s of raw.powersets) {
       this.setById.set(s.id, s);
@@ -121,8 +121,8 @@ export class GameData {
           this.boostSetOf.set(bid, { set: bs, letter, variant });
           // a piece whose name the client's text lacks (Thunderspy's Scourging Blast proc) is
           // shown by its set and letter, never as a blank tile
-          const p = this.powerById.get(bid);
-          if (p && !p.dn.trim()) p.dn = `${bs.dn}: Unnamed piece ${String.fromCharCode(65 + letter)}`;
+          const power = this.powerById.get(bid);
+          if (power && !power.dn.trim()) power.dn = `${bs.dn}: Unnamed piece ${String.fromCharCode(65 + letter)}`;
         });
       });
     }
@@ -139,9 +139,9 @@ export class GameData {
 
   /** @return The power with this id (throws if unknown). */
   power(id: number): Power {
-    const p = this.powerById.get(id);
-    if (!p) throw new Error(`unknown power id ${id}`);
-    return p;
+    const power = this.powerById.get(id);
+    if (!power) throw new Error(`unknown power id ${id}`);
+    return power;
   }
 
   /** @return The powerset with this id (throws if unknown). */

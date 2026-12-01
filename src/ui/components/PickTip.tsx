@@ -72,7 +72,7 @@ export function pressPickTip(
  */
 export function PickTip({ gd, skin, rules, pick }: { gd: GameData; skin: Skin; rules: BuildRules; pick: number }) {
   const description = useHover((h) => h.description);
-  const power = description?.p;
+  const power = description?.power;
   const tipLevel = useTipLevel();
   const mouse = usePointer();
   const { phone } = useStage();

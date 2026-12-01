@@ -41,7 +41,7 @@ const gd = loadData();
 const buildStatistics = JSON.parse(
   readFileSync(join(process.cwd(), 'public', 'data', 'finder', 'stats.json'), 'utf-8'),
 ) as FinderStatistics;
-const power = (name: string) => gd.power(pid(gd, name));
+const powerNamed = (name: string) => gd.power(pid(gd, name));
 const boost = (short: string) => pid(gd, `Boosts.${short}.${short}`);
 const query = (q: Partial<FinderQuery>): FinderQuery => ({
   goals: [{ goal: 'resistance', importance: 'high' }],
@@ -247,10 +247,10 @@ describe('finder: caps in the gains and losses', () => {
     // 60% from the two armors, 93.6% with three IOs in each: past the Tanker's 90%
     expect(cap).toBeCloseTo(0.9, 9);
     expect(base.value('res.02')).toBeGreaterThan(0.93);
-    for (const e of armors) {
+    for (const entry of armors) {
       // one armor emptied leaves 30% + 46.8%: out of the cap, and the warning says so
-      const bare = e.slots.map((s): Slot => ({ level: s.level }));
-      const scored = scorer.score(e, base.state(e, e.slots), base.state(e, bare));
+      const bare = entry.slots.map((s): Slot => ({ level: s.level }));
+      const scored = scorer.score(entry, base.state(entry, entry.slots), base.state(entry, bare));
       expect(base.value('res.02') + scored.lines.get('res.02')!).toBeLessThan(0.8);
       expect(scored.capLost).toContain('res.02');
       expect(warningsOf(gd, scored, []).some((w) => w.kind === 'capLost' && w.lineKey === 'res.02')).toBe(true);
@@ -417,7 +417,7 @@ describe('finder: damage types a build deals', () => {
 
   it('follows a power to the ones it redirects to', () => {
     // a Titan Weapons attack is a redirect: its damage is in the slow and the quick power it stands for
-    const blow = power('Tanker_Melee.Titan_Weapons.Crushing_Blow');
+    const blow = powerNamed('Tanker_Melee.Titan_Weapons.Crushing_Blow');
     expect(blow.redir?.length).toBeGreaterThan(0);
     const build = bare('class_tanker', 'Tanker_Defense.Fiery_Aura', 'Tanker_Melee.Titan_Weapons', [
       'Tanker_Melee.Titan_Weapons.Crushing_Blow',
@@ -447,10 +447,10 @@ describe('finder: procs', () => {
   const zinger = gd.power(boost('Crafted_Obliteration_F'));
 
   it("works out a proc's chance as the game does", () => {
-    const circle = power('Tanker_Melee.Fiery_Melee.Fire_Sword_Circle'); // sphere, 15 ft
-    const breath = power('Tanker_Melee.Fiery_Melee.Breath_of_Fire'); // cone, 15 ft, 40 degrees
-    const scorch = power('Tanker_Melee.Fiery_Melee.Scorch'); // single target
-    const aura = power('Tanker_Defense.Fiery_Aura.Blazing_Aura'); // a toggle, sphere, 12 ft
+    const circle = powerNamed('Tanker_Melee.Fiery_Melee.Fire_Sword_Circle'); // sphere, 15 ft
+    const breath = powerNamed('Tanker_Melee.Fiery_Melee.Breath_of_Fire'); // cone, 15 ft, 40 degrees
+    const scorch = powerNamed('Tanker_Melee.Fiery_Melee.Scorch'); // single target
+    const aura = powerNamed('Tanker_Defense.Fiery_Aura.Blazing_Aura'); // a toggle, sphere, 12 ft
     expect(areaFactor(scorch)).toBe(1);
     expect(areaFactor(circle)).toBeCloseTo((1 + 15 * 0.15) * 0.75 + 0.25, 9);
     expect(areaFactor(breath)).toBeCloseTo((1 + 15 * 0.15 - 15 * 0.00036667 * (360 - 40)) * 0.75 + 0.25, 4);
@@ -557,7 +557,7 @@ describe('finder: procs', () => {
 
 describe('finder: the order of the lists', () => {
   const swap = (name: string, pieces: number, score: number) =>
-    ({ power: power(name).id, count: pieces, score }) as unknown as RankedSwap;
+    ({ power: powerNamed(name).id, count: pieces, score }) as unknown as RankedSwap;
   const ranked = [
     swap('Tanker_Melee.Fiery_Melee.Scorch', 3, 9),
     swap('Tanker_Defense.Fiery_Aura.Fire_Shield', 2, 8),

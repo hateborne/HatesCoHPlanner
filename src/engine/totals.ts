@@ -79,8 +79,8 @@ export interface Totals {
  * Pistols' ammunition, Staff Fighting's forms): auto-issued, with a GroupMembership the game uses
  * to switch the others off. These start off; the overview offers one switch per group.
  */
-export function isExclusiveToggle(p: Power): boolean {
-  return p.type === 'Toggle' && !!p.auto && (p.gm?.length ?? 0) > 0;
+export function isExclusiveToggle(power: Power): boolean {
+  return power.type === 'Toggle' && !!power.auto && (power.gm?.length ?? 0) > 0;
 }
 
 /**
@@ -89,11 +89,11 @@ export function isExclusiveToggle(p: Power): boolean {
  * penalties, and exclusive granted toggles (none of a group runs until one is chosen). Every
  * power can still be switched on or off per build.
  */
-export function defaultOn(p: Power): boolean {
-  if (isExclusiveToggle(p)) return false;
-  if (p.type === 'Auto') return true;
-  if (p.type !== 'Toggle') return false;
-  return !p.n.startsWith('Inherent.Inherent.');
+export function defaultOn(power: Power): boolean {
+  if (isExclusiveToggle(power)) return false;
+  if (power.type === 'Auto') return true;
+  if (power.type !== 'Toggle') return false;
+  return !power.n.startsWith('Inherent.Inherent.');
 }
 
 // what a last-ditch toggle does to its user while it runs: makes it untouchable, intangible, or
@@ -107,18 +107,18 @@ const EMERGENCY = new Set(['Untouchable', 'Intangible', 'OnlyAffectsSelf']);
  * would swell regeneration, defense and resistance past anything a fight sees.
  *
  * @param gd Game data (attribute names).
- * @param p The power.
+ * @param power The power.
  * @return True for a toggle that gives its user one of those states.
  */
-export function isEmergencyToggle(gd: GameData, p: Power): boolean {
-  if (p.type !== 'Toggle') return false;
+export function isEmergencyToggle(gd: GameData, power: Power): boolean {
+  if (power.type !== 'Toggle') return false;
   const gives = (effects: Effect[] | undefined): boolean =>
     (effects ?? []).some(
       (effect) =>
         (effect.m ?? []).some((m) => m.tg === 'Caster' && m.a.some((a) => EMERGENCY.has(gd.attribName.get(a) ?? ''))) ||
         gives(effect.sub),
     );
-  return gives(p.eff) || gives(p.act);
+  return gives(power.eff) || gives(power.act);
 }
 
 /**
@@ -140,8 +140,8 @@ export function exclusiveGroups(entries: BuildEntry[]): BuildEntry[][] {
   const parent = toggles.map((_, i) => i);
   const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i]!)));
   const byGroup = new Map<string, number>(); // membership -> first toggle holding it
-  toggles.forEach((e, i) => {
-    for (const g of e.power.gm!) {
+  toggles.forEach((entry, i) => {
+    for (const g of entry.power.gm!) {
       const j = byGroup.get(String(g));
       if (j === undefined) byGroup.set(String(g), i);
       else parent[root(i)] = root(j);
@@ -149,7 +149,7 @@ export function exclusiveGroups(entries: BuildEntry[]): BuildEntry[][] {
   });
   const groups = new Map<number, BuildEntry[]>();
   toggles.forEach((e, i) => groups.set(root(i), [...(groups.get(root(i)) ?? []), e]));
-  const order = (e: BuildEntry) => e.level * 1000 + (e.pickIndex ?? 999);
+  const order = (entry: BuildEntry) => entry.level * 1000 + (entry.pickIndex ?? 999);
   return [...groups.values()].filter((g) => g.length > 1).map((g) => g.sort((a, b) => order(a) - order(b)));
 }
 
@@ -158,11 +158,11 @@ export function exclusiveGroups(entries: BuildEntry[]): BuildEntry[][] {
  * in a group whose requirements name a pet (`MastermindPets_Droid target.VillainName>`).
  *
  * @param gd Game data (attribute offsets).
- * @param p The power.
+ * @param power The power.
  * @return True for a pet upgrade.
  */
-export function isPetUpgrade(gd: GameData, p: Power): boolean {
-  const known = upgrades.get(p);
+export function isPetUpgrade(gd: GameData, power: Power): boolean {
+  const known = upgrades.get(power);
   if (known !== undefined) return known;
   const grants = new Set(
     ['GrantPower', 'GrantBoostedPower', 'RevokePower']
@@ -174,8 +174,8 @@ export function isPetUpgrade(gd: GameData, p: Power): boolean {
       const here = named || (effect.req ?? []).some((t) => t.toLowerCase() === 'target.villainname>');
       return (here && (effect.m ?? []).some((m) => m.a.some((a) => grants.has(a)))) || walk(effect.sub, here);
     });
-  const is = walk(p.eff, false) || walk(p.act, false);
-  upgrades.set(p, is);
+  const is = walk(power.eff, false) || walk(power.act, false);
+  upgrades.set(power, is);
   return is;
 }
 
@@ -193,13 +193,16 @@ const upgrades = new WeakMap<Power, boolean>();
  */
 export function defaultsOf(gd: GameData, entries: BuildEntry[]): Map<string, boolean> {
   const out = new Map<string, boolean>();
-  for (const e of entries)
-    out.set(e.key, (defaultOn(e.power) || isPetUpgrade(gd, e.power)) && !isEmergencyToggle(gd, e.power));
+  for (const entry of entries)
+    out.set(
+      entry.key,
+      (defaultOn(entry.power) || isPetUpgrade(gd, entry.power)) && !isEmergencyToggle(gd, entry.power),
+    );
   for (const g of exclusiveGroups(entries)) {
     let kept = false;
-    for (const e of g) {
-      if (!out.get(e.key)) continue;
-      if (kept) out.set(e.key, false);
+    for (const entry of g) {
+      if (!out.get(entry.key)) continue;
+      if (kept) out.set(entry.key, false);
       kept = true;
     }
   }
@@ -207,10 +210,10 @@ export function defaultsOf(gd: GameData, entries: BuildEntry[]): Map<string, boo
 }
 
 /** @return Whether a mod lands on the caster (self buffs, own auras, PBAoE team buffs). */
-export function affectsSelf(p: Power, attribMod: AttribMod): boolean {
+export function affectsSelf(power: Power, attribMod: AttribMod): boolean {
   if (attribMod.tg === 'Caster') return true;
   if (attribMod.tg !== 'Affected') return false;
-  const ea = p.ea ?? [p.tgt];
+  const ea = power.ea ?? [power.tgt];
   return ea.includes('Caster');
 }
 
@@ -356,7 +359,7 @@ const defenseNameOf = (gd: GameData, i: number) => gd.core.attribNames.Defense[i
  * @param gd Game data.
  * @param at The character's archetype (its mod tables).
  * @param level 0-based level the tables are read at.
- * @param p The power the mod belongs to.
+ * @param power The power the mod belongs to.
  * @param attribMod The mod.
  * @param strength The power's enhancement strength by attribute, or null for none (set bonuses).
  * @return One entry per line the mod touches (a zero value included).
@@ -365,11 +368,11 @@ function attribModLines(
   gd: GameData,
   at: Archetype,
   level: number,
-  p: Power,
+  power: Power,
   attribMod: AttribMod,
   strength: Map<number, number> | null,
 ): AttribModLine[] {
-  if (!affectsSelf(p, attribMod)) return [];
+  if (!affectsSelf(power, attribMod)) return [];
   return attribLines(gd, attribMod, gd.table(at, attribMod.tbl, level) * attribMod.sc, strength);
 }
 
@@ -527,7 +530,7 @@ export interface TotalsState {
   xpLevel: number; // the character's real level, which a slotted piece's own effects must work at
   ctx: EvalContext; // requirement context, with the modes the running powers set
   entries: BuildEntry[]; // the powers owned at the level
-  isOn: (e: BuildEntry) => boolean; // whether a power counts as running
+  isOn: (entry: BuildEntry) => boolean; // whether a power counts as running
 }
 
 /**
@@ -557,16 +560,16 @@ export function totalsState(
   // the level the totals are worked out at
   const defaults = defaultsOf(gd, rules.entries());
   const entries: BuildEntry[] = rules.entries().filter((e) => e.level <= level);
-  const isOn = (e: BuildEntry) => e.on ?? defaults.get(e.key) ?? defaultOn(e.power);
+  const isOn = (entry: BuildEntry) => entry.on ?? defaults.get(entry.key) ?? defaultOn(entry.power);
 
   // Power modes the running powers set (SetMode, e.g. Bio Armor's Adaptations): other powers'
   // effects test them with `k<Mode> Source.Mode?`
   const setMode = gd.attribByName.get('SetMode') ?? 473;
   const modeNames = gd.core.attribNames.Mode ?? [];
   const modes = new Set<string>();
-  for (const e of entries) {
-    if (!isOn(e)) continue;
-    for (const effects of [e.power.eff, e.power.act]) {
+  for (const entry of entries) {
+    if (!isOn(entry)) continue;
+    for (const effects of [entry.power.eff, entry.power.act]) {
       walkEffects(effects, ctx, (attribMod) => {
         if (attribMod.a.includes(setMode) && attribMod.mag !== undefined) {
           const n = modeNames[attribMod.mag]?.n;
@@ -612,20 +615,20 @@ function walkRunning(
   pieceApplied: Set<number>,
   visit: (l: AttribModLine, source: string) => void,
 ): Map<number, number> {
-  const p = e.power;
+  const power = e.power;
   const slots = e.slots.filter((s) => s.level <= state.level);
   const strength = powerStrength(
     gd,
     at,
-    p,
+    power,
     slots.map((s) => s.enh),
     state.level,
   ).post;
   const take = (attribMod: AttribMod, source: string) => {
-    for (const l of attribModLines(gd, at, state.level, p, attribMod, strength)) visit(l, source);
+    for (const l of attribModLines(gd, at, state.level, power, attribMod, strength)) visit(l, source);
   };
-  walkEffects(p.eff, state.ctx, (m) => take(m, p.dn));
-  walkEffects(p.act, state.ctx, (m) => take(m, p.dn));
+  walkEffects(power.eff, state.ctx, (m) => take(m, power.dn));
+  walkEffects(power.act, state.ctx, (m) => take(m, power.dn));
   for (const id of workingPieces(gd, state, e.slots)) {
     if (pieceApplied.has(id)) continue;
     pieceApplied.add(id);
@@ -762,13 +765,13 @@ export function computeTotals(
   const state = totalsState(gd, rules, build, level, outOfCombat);
   const { ctx, entries, isOn } = state;
 
-  const apply = (p: Power, attribMod: AttribMod, strength: Map<number, number> | null, sourceName: string) => {
-    for (const l of attribModLines(gd, at, level, p, attribMod, strength)) add(l.key, l.label, l.value, sourceName);
+  const apply = (power: Power, attribMod: AttribMod, strength: Map<number, number> | null, sourceName: string) => {
+    for (const l of attribModLines(gd, at, level, power, attribMod, strength)) add(l.key, l.label, l.value, sourceName);
   };
   // a chance status effect (walkChanceStatus) on the protection or resistance line it would
   // raise, listed apart: the line's value counts only what is always there
-  const addChance = (p: Power, attribMod: AttribMod, chance: number, sourceName: string) => {
-    if (!affectsSelf(p, attribMod) || attribMod.t !== 'Magnitude') return;
+  const addChance = (power: Power, attribMod: AttribMod, chance: number, sourceName: string) => {
+    if (!affectsSelf(power, attribMod) || attribMod.t !== 'Magnitude') return;
     const magnitude = gd.table(at, attribMod.tbl, level) * attribMod.sc;
     for (const attrib of attribMod.a) {
       const name = gd.attribName.get(attrib) ?? '';
@@ -794,14 +797,16 @@ export function computeTotals(
   // character-wide End Discount too, known once set bonuses are in (below)
   const toggles: { name: string; perSecond: number; slotted: number }[] = [];
   const pieceApplied = new Set<number>();
-  for (const e of entries) {
-    if (!isOn(e)) continue;
-    const p = e.power;
-    const strength = walkRunning(gd, at, state, e, pieceApplied, (l, source) => add(l.key, l.label, l.value, source));
-    if (p.type === 'Toggle' && p.end && p.ap) {
+  for (const entry of entries) {
+    if (!isOn(entry)) continue;
+    const power = entry.power;
+    const strength = walkRunning(gd, at, state, entry, pieceApplied, (l, source) =>
+      add(l.key, l.label, l.value, source),
+    );
+    if (power.type === 'Toggle' && power.end && power.ap) {
       toggles.push({
-        name: p.dn,
-        perSecond: p.end / p.ap,
+        name: power.dn,
+        perSecond: power.end / power.ap,
         slotted: strength.get(gd.attribByName.get('EnduranceDiscount') ?? 368) ?? 0,
       });
     }
@@ -819,8 +824,8 @@ export function computeTotals(
     if (!g) groups.set(set.id, (g = { set, counts: new Map(), figures: new Map() }));
     return g;
   };
-  const bonusFigures = (p: Power, attribMod: AttribMod): BoostSetBonusFigure[] =>
-    describeBonusAttribMod(gd, at, p, attribMod, level, hpBase0, damageName, defenseName);
+  const bonusFigures = (power: Power, attribMod: AttribMod): BoostSetBonusFigure[] =>
+    describeBonusAttribMod(gd, at, power, attribMod, level, hpBase0, damageName, defenseName);
   let bonusesOver5 = 0;
   for (const bn of bonuses) {
     const g = bn.global ? undefined : groupOf(bn.set);
@@ -978,14 +983,14 @@ export function finishTotals(gd: GameData, tables: ClassTables, level: number, b
 function describeBonusAttribMod(
   gd: GameData,
   at: Archetype,
-  p: Power,
+  power: Power,
   attribMod: AttribMod,
   level: number,
   hpBase: number,
   damageName: (i: number) => string,
   defenseName: (i: number) => string,
 ): BoostSetBonusFigure[] {
-  if (!affectsSelf(p, attribMod) || (attribMod.t !== 'Magnitude' && attribMod.t !== 'Duration')) return [];
+  if (!affectsSelf(power, attribMod) || (attribMod.t !== 'Magnitude' && attribMod.t !== 'Duration')) return [];
   const magnitude =
     attribMod.t === 'Duration' ? (attribMod.mag ?? 1) : gd.table(at, attribMod.tbl, level) * attribMod.sc;
   const names = attribMod.a.map((a) => gd.attribName.get(a) ?? '');

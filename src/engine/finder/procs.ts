@@ -25,15 +25,16 @@ const MIN_CYCLE = 0.5;
  *
  * @TODO the game gives 1 to a power with UseNonBoostTemplatesOnMainTarget; the data does not carry that flag.
  *
- * @param p The power the proc is slotted in.
+ * @param power The power the proc is slotted in.
  * @return 1 for a single-target power, more for a sphere or a cone.
  */
-export function areaFactor(p: Power): number {
-  const radius = p.rad ?? 0;
+export function areaFactor(power: Power): number {
+  const radius = power.rad ?? 0;
   let base = 1;
-  if (p.area === 'Sphere') base = 1 + radius * 0.15;
+  if (power.area === 'Sphere') base = 1 + radius * 0.15;
   // the arc is in radians in the data; the game's formula reads degrees
-  else if (p.area === 'Cone') base = 1 + radius * 0.15 - radius * 0.00036667 * (360 - ((p.arc ?? 0) * 180) / Math.PI);
+  else if (power.area === 'Cone')
+    base = 1 + radius * 0.15 - radius * 0.00036667 * (360 - ((power.arc ?? 0) * 180) / Math.PI);
   return base * 0.75 + 0.25;
 }
 

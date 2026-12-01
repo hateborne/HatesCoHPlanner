@@ -138,12 +138,12 @@ async function recordNow(dumpOnly: ReadonlySet<string>): Promise<{ record: Local
   for (const item of readCorpus(corpusPaths(SETTING)).items) {
     const id = createHash('sha1').update(item.text).digest('hex').slice(0, 12);
     if (id in entries) continue;
-    const entry = await entryOf(gd, map, item.text, (all) => {
+    const localEntry = await entryOf(gd, map, item.text, (all) => {
       if (!DUMP_DIRECTORY || !dumpOnly.has(id)) return;
       mkdirSync(DUMP_DIRECTORY, { recursive: true });
       writeFileSync(join(DUMP_DIRECTORY, `${id}.txt`), `${all.join('\n')}\n`);
     });
-    if (entry) entries[id] = entry;
+    if (localEntry) entries[id] = localEntry;
     else other++;
   }
   return { record: { commit: commitNow(), entries }, other };
@@ -156,7 +156,7 @@ it.runIf(WRITE)(
     const { record, other } = await recordNow(new Set(DUMP_IDS));
     mkdirSync(join(process.cwd(), '.localbuilds'), { recursive: true });
     writeFileSync(BASELINE, `${JSON.stringify(record, null, 1)}\n`);
-    const opened = Object.values(record.entries).filter((entry) => !entry.problem).length;
+    const opened = Object.values(record.entries).filter((localEntry) => !localEntry.problem).length;
     console.log(
       `baseline at ${record.commit}: ${Object.keys(record.entries).length} builds, ${opened} opened, ${other} for another database left out`,
     );

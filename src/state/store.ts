@@ -240,9 +240,9 @@ interface Store {
   setBuild(build: Build): void;
   toSetup(): void;
   toOverview(): void;
-  choosePower(power: number | undefined): void;
+  choosePower(powerId: number | undefined): void;
   openSetPicker(kind: 'pool' | 'epic'): void;
-  closeSetPicker(set?: number, power?: number): void;
+  closeSetPicker(set?: number, powerId?: number): void;
   addPendingSlot(key: string): void;
   removePendingSlot(index: number): void;
   finishLevel(): void;
@@ -673,8 +673,8 @@ export function previewBuild(gd: GameData, steps: LevelStep[], l: LevelContext):
       pending.map((e) => e?.level ?? 0),
       taken,
     );
-    pending.forEach((e, i) => {
-      if (e) build = addSlot(build, e.key, levels[i]!, e.level);
+    pending.forEach((entry, i) => {
+      if (entry) build = addSlot(build, entry.key, levels[i]!, entry.level);
     });
     return build;
   }
@@ -753,16 +753,16 @@ function withoutLevel(
   const filt = <T extends { level: number; enh?: unknown }>(slots: T[]) =>
     slots.filter((s, i) => i === 0 || !drop(s.level) || (keepEnhanced && !!s.enh));
   for (const p of updated.picks) if (p) p.slots = filt(p.slots);
-  for (const g of Object.values(updated.granted)) g.slots = filt(g.slots);
+  for (const granted of Object.values(updated.granted)) granted.slots = filt(granted.slots);
   return updated;
 }
 
 /** @return Entry keys of the slots gained at these levels, one per slot (only empty ones if asked). */
 function slotKeysAt(gd: GameData, build: Build, levels: number[], emptyOnly = false): string[] {
   const keys: string[] = [];
-  for (const e of new BuildRules(gd, build).entries()) {
-    e.slots.forEach((s, i) => {
-      if (i > 0 && levels.includes(s.level) && !(emptyOnly && s.enh)) keys.push(e.key);
+  for (const entry of new BuildRules(gd, build).entries()) {
+    entry.slots.forEach((s, i) => {
+      if (i > 0 && levels.includes(s.level) && !(emptyOnly && s.enh)) keys.push(entry.key);
     });
   }
   return keys;
@@ -793,23 +793,23 @@ function dropsEnhancements(
  * @param gd Game data.
  * @param base The build without the pick.
  * @param pick The pick.
- * @param power The power it held, if any.
+ * @param powerId The power it held, if any.
  * @return The flow's pending power, and its set when the screen wouldn't list it.
  */
 function offerAgain(
   gd: GameData,
   base: Build,
   pick: number,
-  power: number | undefined,
+  powerId: number | undefined,
 ): Pick<LevelContext, 'pendingPower' | 'pendingSet'> {
-  const set = power !== undefined ? gd.setOfPower.get(power)?.set : undefined;
-  if (!set) return { pendingPower: power };
+  const set = powerId !== undefined ? gd.setOfPower.get(powerId)?.set : undefined;
+  if (!set) return { pendingPower: powerId };
   const rules = new BuildRules(gd, base);
   const kind = rules.setKind(set);
   // setOptions lists a pool or epic set exactly when the build owns it at the pick without the pick
   const listed =
     (kind !== 'pool' && kind !== 'epic') || rules.ownedSets(rules.ownedAt(rules.pickLevel(pick), pick)).has(set.id);
-  return listed ? { pendingPower: power } : { pendingPower: power, pendingSet: set.id };
+  return listed ? { pendingPower: powerId } : { pendingPower: powerId, pendingSet: set.id };
 }
 
 const LOCKED = 'Remove enhancements first';
@@ -995,19 +995,19 @@ function toldDropped(n: number): void {
  */
 async function finishSwap(gd: GameData, steps: LevelStep[], level: LevelContext): Promise<void> {
   const pick = currentPick(steps, level);
-  const power = level.pendingPower;
-  if (power === undefined || pick < 0) return;
+  const powerId = level.pendingPower;
+  if (powerId === undefined || pick < 0) return;
   // a power the build takes at a later pick, taken here instead (in a chain, later than the swap so far)
-  const later = laterPick(level.chain ? level.base : level.orig, pick, power);
+  const later = laterPick(level.chain ? level.base : level.orig, pick, powerId);
   if (later >= 0) return takeEarlierFlow(gd, steps, level, pick, later);
   const old = level.chain ? null : level.orig.picks[pick];
-  const sw = swapPick(gd, level.chain ? level.base : level.orig, pick, power);
+  const sw = swapPick(gd, level.chain ? level.base : level.orig, pick, powerId);
   const store = useStore.getState();
   const advanced = store.advancedRespec && inRespec(gd, level.orig, pick);
   const flagged = old ? newlyFlagged(gd, level.orig, sw.build, [pick]) : [];
   if (old && !advanced && (sw.dropped.length || sw.freed.length || flagged.length)) {
     const from = gd.power(old.power).dn;
-    const to = gd.power(power).dn;
+    const to = gd.power(powerId).dn;
     const key = `pick:${pick}`;
     const label = (p: SwapPiece) => swapPieceLabel(gd, level.orig, p, key);
     // a kept piece the game would refuse in the new power stays (flagged in red on the overview): say so
@@ -1787,13 +1787,15 @@ export const useStore = create<Store>((set, get) => ({
     set({ view: 'overview', level: undefined });
   },
 
-  choosePower(power) {
+  choosePower(powerId) {
     const { level, gd } = get();
     if (!level || !gd) return;
     // A new pool/epic set stays shown only while the chosen power belongs to it.
     const keepSet =
-      power !== undefined && level.pendingSet !== undefined && gd.setOfPower.get(power)?.set.id === level.pendingSet;
-    set({ level: { ...level, pendingPower: power, pendingSet: keepSet ? level.pendingSet : undefined } });
+      powerId !== undefined &&
+      level.pendingSet !== undefined &&
+      gd.setOfPower.get(powerId)?.set.id === level.pendingSet;
+    set({ level: { ...level, pendingPower: powerId, pendingSet: keepSet ? level.pendingSet : undefined } });
   },
 
   openSetPicker(kind) {
@@ -1801,14 +1803,14 @@ export const useStore = create<Store>((set, get) => ({
     if (level) set({ level: { ...level, sub: kind } });
   },
 
-  closeSetPicker(setId, power) {
+  closeSetPicker(setId, powerId) {
     const { level } = get();
     if (!level) return;
-    if (setId === undefined || power === undefined) {
+    if (setId === undefined || powerId === undefined) {
       set({ level: { ...level, sub: 'power' } });
       return;
     }
-    set({ level: { ...level, sub: 'power', pendingSet: setId, pendingPower: power } });
+    set({ level: { ...level, sub: 'power', pendingSet: setId, pendingPower: powerId } });
   },
 
   addPendingSlot(key) {
@@ -1960,7 +1962,7 @@ export const useStore = create<Store>((set, get) => ({
     if (step < 0) return;
     const base = cloneBuild(build);
     base.picks[pickIndex] = null;
-    const power = build.picks[pickIndex]?.power;
+    const powerId = build.picks[pickIndex]?.power;
     set({
       view: 'level',
       level: {
@@ -1970,7 +1972,7 @@ export const useStore = create<Store>((set, get) => ({
         sub: 'power',
         base,
         orig: build,
-        ...(gd ? offerAgain(gd, base, pickIndex, power) : { pendingPower: power }),
+        ...(gd ? offerAgain(gd, base, pickIndex, powerId) : { pendingPower: powerId }),
         pendingSlots: [],
         ...(then?.length ? { then: [...then] } : {}),
       },
@@ -2282,9 +2284,9 @@ if (import.meta.env.DEV && typeof window !== 'undefined') {
           const rules = new BuildRules(s.gd, previewBuild(s.gd, s.steps, current));
           if (rules.slotsLeft(levels) <= 0) break;
           const cands = rules.entries().filter((e) => rules.slotBlock(e, step.level, levels) === null);
-          const e = cands[k % Math.max(1, cands.length)];
-          if (!e) break;
-          s.addPendingSlot(e.key);
+          const entry = cands[k % Math.max(1, cands.length)];
+          if (!entry) break;
+          s.addPendingSlot(entry.key);
         }
         useStore.getState().finishLevel();
         continue;

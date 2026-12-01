@@ -99,23 +99,23 @@ export class FinderBase {
     this.vecs = new BonusVecs(gd, this.at, this.level, this.totalsState.ctx);
     for (const bn of this.totals.bonuses) this.copies.set(bn.power.id, (this.copies.get(bn.power.id) ?? 0) + 1);
     this.enduranceDiscount = gd.attribByName.get('EnduranceDiscount') ?? 368;
-    for (const e of this.totalsState.entries) {
-      if (!this.totalsState.isOn(e)) continue;
+    for (const entry of this.totalsState.entries) {
+      if (!this.totalsState.isOn(entry)) continue;
       const place = this.running.length;
-      this.running.push(e);
-      this.place.set(e.key, place);
-      for (const id of new Set(workingPieces(gd, this.totalsState, e.slots))) {
+      this.running.push(entry);
+      this.place.set(entry.key, place);
+      for (const id of new Set(workingPieces(gd, this.totalsState, entry.slots))) {
         const list = this.holders.get(id);
         if (list) list.push(place);
         else this.holders.set(id, [place]);
       }
     }
-    for (const e of this.totalsState.entries) {
-      const p = e.power;
-      if (p.type !== 'Toggle' || !p.end || !p.ap || !this.totalsState.isOn(e)) continue;
-      const usable = e.slots.filter((s) => s.level <= this.level).map((s) => s.enh);
-      const discount = powerStrength(gd, this.at, p, usable, this.level).post.get(this.enduranceDiscount) ?? 0;
-      this.toggles.set(e.key, { perSecond: p.end / p.ap, discount });
+    for (const entry of this.totalsState.entries) {
+      const power = entry.power;
+      if (power.type !== 'Toggle' || !power.end || !power.ap || !this.totalsState.isOn(entry)) continue;
+      const usable = entry.slots.filter((s) => s.level <= this.level).map((s) => s.enh);
+      const discount = powerStrength(gd, this.at, power, usable, this.level).post.get(this.enduranceDiscount) ?? 0;
+      this.toggles.set(entry.key, { perSecond: power.end / power.ap, discount });
     }
     this.hpRoom = GameData.attribAt(this.at.maxMax, 'HitPoints', this.level) - this.totals.hpBase;
   }
@@ -123,28 +123,28 @@ export class FinderBase {
   /**
    * Read one power with a slotting.
    *
-   * @param e The power's entry in the build.
+   * @param entry The power's entry in the build.
    * @param slots The slots to read it with.
    * @return Its state.
    */
-  state(e: BuildEntry, slots: Slot[]): EntryState {
+  state(entry: BuildEntry, slots: Slot[]): EntryState {
     const lines: Vec = new Map();
     let strength: Map<number, number>;
-    const place = this.place.get(e.key);
+    const place = this.place.get(entry.key);
     if (place !== undefined) {
       // a piece an earlier running power holds gives its own effects there, not here
       const earlier = workingPieces(this.gd, this.totalsState, slots).filter(
         (id) => (this.holders.get(id)?.[0] ?? place) < place,
       );
-      const run = runningLines(this.gd, this.at, this.totalsState, { power: e.power, slots }, earlier);
+      const run = runningLines(this.gd, this.at, this.totalsState, { power: entry.power, slots }, earlier);
       addLines(lines, run.lines);
       strength = run.strength;
     } else {
       const usable = slots.filter((s) => s.level <= this.level).map((s) => s.enh);
-      strength = powerStrength(this.gd, this.at, e.power, usable, this.level).post;
+      strength = powerStrength(this.gd, this.at, entry.power, usable, this.level).post;
     }
     const bonuses: EntryState['bonuses'] = new Map();
-    for (const bn of earnedBonuses(this.gd, [{ ...e, slots }], this.level)) {
+    for (const bn of earnedBonuses(this.gd, [{ ...entry, slots }], this.level)) {
       const key = `${bn.power.id}${bn.global ? 'g' : 's'}`;
       const current = bonuses.get(key);
       if (current) current.copies++;
@@ -166,17 +166,17 @@ export class FinderBase {
    *    endurance discount + its own slotted reduction (see computeTotals), so the power's new
    *    slotting moves its own cost and a changed discount bonus moves every toggle's.
    *
-   * @param e The power's entry.
+   * @param entry The power's entry.
    * @param from Its state as the build has it (the totals were worked out with it).
    * @param to Its state with the other slotting.
    * @return The change per line, before caps, and the bonuses lost to the rule of five.
    */
-  delta(e: BuildEntry, from: EntryState, to: EntryState): LineDelta {
+  delta(entry: BuildEntry, from: EntryState, to: EntryState): LineDelta {
     const lines: Vec = new Map();
     for (const [key, v] of to.lines) lines.set(key, v);
     for (const [key, v] of from.lines) lines.set(key, (lines.get(key) ?? 0) - v);
 
-    const place = this.place.get(e.key);
+    const place = this.place.get(entry.key);
     if (place !== undefined) {
       const was = new Set(workingPieces(this.gd, this.totalsState, from.slots));
       const now = new Set(workingPieces(this.gd, this.totalsState, to.slots));
@@ -211,12 +211,12 @@ export class FinderBase {
     }
 
     const moved = lines.get('endrdx') ?? 0;
-    if (this.toggles.size && (moved || (this.toggles.has(e.key) && to.discount !== from.discount))) {
+    if (this.toggles.size && (moved || (this.toggles.has(entry.key) && to.discount !== from.discount))) {
       const global = this.value('endrdx');
       let change = 0;
       for (const [key, t] of this.toggles) {
         const now = t.perSecond / Math.max(0.01, 1 + global + t.discount);
-        const next = t.perSecond / Math.max(0.01, 1 + global + moved + (key === e.key ? to.discount : t.discount));
+        const next = t.perSecond / Math.max(0.01, 1 + global + moved + (key === entry.key ? to.discount : t.discount));
         change += next - now;
       }
       // the line holds what the toggles drain, as a negative number

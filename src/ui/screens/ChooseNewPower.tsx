@@ -27,7 +27,7 @@ import { icon, type Skin } from '../skin/skin.ts';
 
 /** The green description box: follows the hovered power (on phones, the chosen one when nothing is hovered). */
 function HoverDescription({ skin, fallback, box }: { skin: Skin; fallback: Power | null; box?: Rect }) {
-  const shown = useHover((h) => h.description?.p) ?? fallback;
+  const shown = useHover((h) => h.description?.power) ?? fallback;
   return (
     <DescriptionBox
       skin={skin}
@@ -196,17 +196,17 @@ export function ChooseNewPower({ skin }: { skin: Skin }) {
   // Advanced Respec (the tray's Respec button) within a Respec build's respec: a click picks the
   // power and moves on (Next, or Finish when reopened from the overview)
   const auto = advanced && inRespec(gd, level.base, pick);
-  const onPick = (p: Power) => {
+  const onPick = (power: Power) => {
     // a power from a set chosen on the pool picker keeps that set shown; others drop it. A swap
     // that drops enhancements or frees slots is asked about on Finish (store.finishSwap)
     if (auto) {
       // the second click of a double-click would take a power on the next screen too
       if (!autoAdvanceReady()) return;
-      choosePower(p.id);
+      choosePower(power.id);
       finishLevel();
       return;
     }
-    choosePower(p.id === level.pendingPower ? undefined : p.id);
+    choosePower(power.id === level.pendingPower ? undefined : power.id);
   };
   const firstStep = level.step === 0 && level.pickInStep === 0;
   const lvl = stepsOf(steps, level)[level.step]?.level ?? 0;

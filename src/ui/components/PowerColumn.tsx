@@ -60,8 +60,8 @@ interface PowerColumnProps {
   g: ColumnGeom;
   sets: SetOption[];
   pending?: number;
-  onPick?: (p: Power) => void;
-  onHover?: (p: Power | null, anchor?: DOMRect) => void;
+  onPick?: (power: Power) => void;
+  onHover?: (power: Power | null, anchor?: DOMRect) => void;
   onLong?: (o: PowerOption, pt: { x: number; y: number }) => void; // phones: a long press (window px)
   flash?: { id: number; key: string; label: string } | null; // a refused pick: that bar flashes `label`
 }

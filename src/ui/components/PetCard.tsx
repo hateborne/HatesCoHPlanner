@@ -103,28 +103,28 @@ function sourceText(s: PetSource): string {
  * name glows under the pointer; a click (a tap on a phone) opens its pane (PetPaneLayer), which on
  * the desktop pops out of the row.
  *
- * @param props.entry The pet's row (its card is worked out when its pane opens).
+ * @param props.petEntry The pet's row (its card is worked out when its pane opens).
  */
-export function PetRow({ entry }: { entry: PetEntry }) {
+export function PetRow({ petEntry }: { petEntry: PetEntry }) {
   const stage = useStage();
   const row = useRef<HTMLDivElement>(null);
   // the pane pops out of the row: where the row is goes with it (a click on the open pet's row lands
   // on the pane's backdrop, which closes it)
   const open = () =>
-    usePetPane.setState({ key: entry.key, anchor: toStage(row.current?.getBoundingClientRect(), stage) });
+    usePetPane.setState({ key: petEntry.key, anchor: toStage(row.current?.getBoundingClientRect(), stage) });
   return (
     <div
       ref={row}
       className="pet-row"
-      data-testid={`pet:${entry.key}`}
+      data-testid={`pet:${petEntry.key}`}
       onClick={open}
-      {...pressKeys(open, undefined, `${entry.name} ${petCount(entry.sources)}`)}
+      {...pressKeys(open, undefined, `${petEntry.name} ${petCount(petEntry.sources)}`)}
       style={{ display: 'flex', justifyContent: 'space-between', padding: '1px 0', cursor: 'pointer' }}
     >
       <span className="pet-name" style={{ paddingLeft: MARK_W }}>
-        {entry.name}
+        {petEntry.name}
       </span>
-      <span>{petCount(entry.sources)}</span>
+      <span>{petCount(petEntry.sources)}</span>
     </div>
   );
 }
@@ -151,10 +151,10 @@ export function PetPaneLayer({
   skin: Skin;
   entries: readonly PetEntry[];
   build: Build | null | undefined;
-  onSwitch?: (p: Power, on: boolean) => void;
+  onSwitch?: (power: Power, on: boolean) => void;
 }) {
   const key = usePetPane((s) => s.key);
-  const entry = key ? entries.find((e) => e.key === key) : undefined;
+  const petEntry = key ? entries.find((e) => e.key === key) : undefined;
   // the pane goes with the screen that drew it, and with a pet the build no longer makes; a layout
   // flip (phone and desktop) swaps one layer for another in one commit, which keeps it open
   useEffect(() => {
@@ -165,30 +165,30 @@ export function PetPaneLayer({
     };
   }, []);
   useEffect(() => {
-    if (key && !entry) closePane();
-  }, [key, entry]);
-  if (!entry || !build) return null;
-  return <PetPane gd={gd} skin={skin} entry={entry} build={build} onSwitch={onSwitch} />;
+    if (key && !petEntry) closePane();
+  }, [key, petEntry]);
+  if (!petEntry || !build) return null;
+  return <PetPane gd={gd} skin={skin} petEntry={petEntry} build={build} onSwitch={onSwitch} />;
 }
 
 function PetPane({
   gd,
   skin,
-  entry,
+  petEntry,
   build,
   onSwitch,
 }: {
   gd: GameData;
   skin: Skin;
-  entry: PetEntry;
+  petEntry: PetEntry;
   build: Build;
-  onSwitch?: (p: Power, on: boolean) => void;
+  onSwitch?: (power: Power, on: boolean) => void;
 }) {
   const stage = useStage();
   useEscape(closePane);
   // the hovered power's card goes with the pane
   useEffect(() => () => useHover.setState({ petPower: null }), []);
-  const card = entry.card();
+  const card = petEntry.card();
   const at = gd.archetype(build.at);
   const phone = stage.phone;
   // a phone keeps a strip above and below the pane, where a tap closes it
@@ -360,7 +360,7 @@ function PetSwitch({
   skin: Skin;
   power: Power;
   build: Build;
-  onSwitch?: (p: Power, on: boolean) => void;
+  onSwitch?: (power: Power, on: boolean) => void;
 }) {
   const box = {
     position: 'relative' as const,
@@ -426,7 +426,7 @@ function PowerBlock({
   when?: string;
   lines: readonly InfoEffect[];
   build: Build;
-  onSwitch?: (p: Power, on: boolean) => void;
+  onSwitch?: (power: Power, on: boolean) => void;
 }) {
   return (
     <div style={{ marginTop: 6 }}>
@@ -471,7 +471,7 @@ function PetPowers({
   skin: Skin;
   card: PetCard;
   build: Build;
-  onSwitch?: (p: Power, on: boolean) => void;
+  onSwitch?: (power: Power, on: boolean) => void;
 }) {
   const stage = useStage();
   const shared = { gd, skin, card, build, onSwitch };

@@ -151,7 +151,7 @@ describe('Issue 28, Page 3 data (the December 16, 2025 client)', () => {
 
   it("shows Page 4's enhancement frames (the December client has none)", () => {
     expect(p3.core.manifest.framesFrom).toBe('i28p4');
-    for (const b of p3.boosts) expect(b.bf).toEqual(p4.power(b.id).bf);
+    for (const boost of p3.boosts) expect(boost.bf).toEqual(p4.power(boost.id).bf);
   });
 });
 

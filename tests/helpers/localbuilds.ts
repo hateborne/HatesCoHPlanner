@@ -44,11 +44,11 @@ const PARTS = ['problem', 'build', 'link', 'reopened', 'numbers', 'notes'] as co
 export function localChanges(before: Record<string, LocalEntry>, now: Record<string, LocalEntry>): LocalChange[] {
   const lists = new Map<string, string[]>();
   const add = (what: string, id: string) => lists.set(what, [...(lists.get(what) ?? []), id]);
-  for (const [id, entry] of Object.entries(before)) {
+  for (const [id, localEntry] of Object.entries(before)) {
     const other = now[id];
     if (!other) add('gone', id);
     else {
-      const part = PARTS.find((name) => entry[name] !== other[name]);
+      const part = PARTS.find((name) => localEntry[name] !== other[name]);
       if (part) add(part, id);
     }
   }

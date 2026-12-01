@@ -163,7 +163,7 @@ const ORIGIN_PREFIX = /^((Generic|Magic|Mutation|Natural|Science|Technology)_)+/
 /** How an enhancement Mids has no record of goes to Mids: the nearest piece it has, and why. */
 interface StandIn {
   // the Mids record and grade written
-  entry: MidsMap['enh'][number];
+  midsEntry: MidsMap['enh'][number];
   grade: string;
   // the IO level written (a set piece's top level), when it has one
   ioLevel?: number;
@@ -202,24 +202,24 @@ class Translator {
     for (const [a, b] of Object.entries(map.names ?? {})) this.names.set(a.toLowerCase(), b);
     if (map.exportNames)
       this.exportNames = new Map(Object.entries(map.exportNames).map(([a, b]) => [a.toLowerCase(), b]));
-    for (const b of gd.boosts) {
-      this.boostByDisplay.set(norm(b.dn), b.id);
-      this.boostsByDisplay.set(norm(b.dn), [...(this.boostsByDisplay.get(norm(b.dn)) ?? []), b.id]);
+    for (const boost of gd.boosts) {
+      this.boostByDisplay.set(norm(boost.dn), boost.id);
+      this.boostsByDisplay.set(norm(boost.dn), [...(this.boostsByDisplay.get(norm(boost.dn)) ?? []), boost.id]);
     }
-    for (const e of map.enh) {
-      this.byUid.set(e.uid.toLowerCase(), e);
-      this.bySi.set(e.si, e);
-      if (e.boost !== undefined) this.boostToMids.set(e.boost, e);
-      if (e.normal) this.normalBySuffix.set(e.normal.toLowerCase(), e);
-      if (e.long) this.byName.set(norm(e.long), e);
-      if (e.type === 1) this.byName.set(norm(e.name), e);
+    for (const midsEntry of map.enh) {
+      this.byUid.set(midsEntry.uid.toLowerCase(), midsEntry);
+      this.bySi.set(midsEntry.si, midsEntry);
+      if (midsEntry.boost !== undefined) this.boostToMids.set(midsEntry.boost, midsEntry);
+      if (midsEntry.normal) this.normalBySuffix.set(midsEntry.normal.toLowerCase(), midsEntry);
+      if (midsEntry.long) this.byName.set(norm(midsEntry.long), midsEntry);
+      if (midsEntry.type === 1) this.byName.set(norm(midsEntry.name), midsEntry);
     }
     // a set piece Mids keeps under another internal name (Crafted_Shrapnel_A is the game's
     // Crafted_Artillery_A) exports by the same full-name match the import uses
-    for (const e of map.enh) {
-      if (e.boost !== undefined || e.normal) continue;
-      const boost = this.boostByLongName(e);
-      if (boost !== undefined && !this.boostToMids.has(boost)) this.boostToMids.set(boost, e);
+    for (const midsEntry of map.enh) {
+      if (midsEntry.boost !== undefined || midsEntry.normal) continue;
+      const boost = this.boostByLongName(midsEntry);
+      if (boost !== undefined && !this.boostToMids.has(boost)) this.boostToMids.set(boost, midsEntry);
     }
     for (const [si, pid] of map.powers) {
       this.powerBySi.set(si, pid);
@@ -268,15 +268,15 @@ class Translator {
    * one of the two in two of them (Mutation_Magic, Natural_Magic), and the first in the data's
    * order is taken (they are the same strength).
    */
-  boostFor(entry: MidsMap['enh'][number] | undefined, grade: string, originName: string): number | undefined {
-    if (!entry) return undefined;
-    if (entry.boost !== undefined) return entry.boost;
-    if (!entry.normal) return this.boostByLongName(entry);
+  boostFor(midsEntry: MidsMap['enh'][number] | undefined, grade: string, originName: string): number | undefined {
+    if (!midsEntry) return undefined;
+    if (midsEntry.boost !== undefined) return midsEntry.boost;
+    if (!midsEntry.normal) return this.boostByLongName(midsEntry);
     if (grade === 'DualO') {
-      const want = entry.normal.toLowerCase();
+      const want = midsEntry.normal.toLowerCase();
       const lowerName = originName.toLowerCase();
-      const dual = this.gd.boosts.find((b) => {
-        const n = shortName(b);
+      const dual = this.gd.boosts.find((boost) => {
+        const n = shortName(boost);
         const prefix = ORIGIN_PREFIX.exec(n)?.[0] ?? '';
         const origins = prefix.toLowerCase().split('_').filter(Boolean);
         return origins.length === 2 && origins.includes(lowerName) && n.slice(prefix.length).toLowerCase() === want;
@@ -284,7 +284,8 @@ class Translator {
       if (dual) return dual.id;
     }
     const prefix = grade === 'TrainingO' ? 'Generic' : originName;
-    return this.gd.powerByName.get(`boosts.${prefix}_${entry.normal}.${prefix}_${entry.normal}`.toLowerCase())?.id;
+    return this.gd.powerByName.get(`boosts.${prefix}_${midsEntry.normal}.${prefix}_${midsEntry.normal}`.toLowerCase())
+      ?.id;
   }
 
   /**
@@ -292,29 +293,29 @@ class Translator {
    * for it (its Crafted_Shrapnel_A is the game's Crafted_Artillery_A): matched by its full name
    * ("Artillery: Accuracy/Damage"), the version (crafted, attuned, superior) by the Mids id's prefix.
    *
-   * @param entry The Mids enhancement record.
+   * @param midsEntry The Mids enhancement record.
    * @return The game's boost id, or undefined.
    */
-  boostByLongName(entry: MidsMap['enh'][number]): number | undefined {
-    if (!entry.long) return undefined;
+  boostByLongName(midsEntry: MidsMap['enh'][number]): number | undefined {
+    if (!midsEntry.long) return undefined;
     const version = (n: string) => /^(Superior_Attuned|Superior|Attuned|Crafted)_/.exec(n)?.[1] ?? '';
-    const want = version(entry.uid);
-    return (this.boostsByDisplay.get(norm(entry.long)) ?? []).find(
+    const want = version(midsEntry.uid);
+    return (this.boostsByDisplay.get(norm(midsEntry.long)) ?? []).find(
       (id) => version(shortName(this.gd.power(id))) === want,
     );
   }
 
   /** Mids record + grade for one of our enhancements (a two-origin piece is a DO, one origin an SO). */
-  midsFor(boostId: number): { entry: MidsMap['enh'][number]; grade: string } | undefined {
+  midsFor(boostId: number): { midsEntry: MidsMap['enh'][number]; grade: string } | undefined {
     const direct = this.boostToMids.get(boostId);
-    if (direct) return { entry: direct, grade: 'None' };
-    const b = this.gd.power(boostId);
-    const kind = enhKind(this.gd, b);
+    if (direct) return { midsEntry: direct, grade: 'None' };
+    const boost = this.gd.power(boostId);
+    const kind = enhKind(this.gd, boost);
     if (kind === 'Training' || kind === 'Origin') {
-      const prefix = ORIGIN_PREFIX.exec(shortName(b))?.[0] ?? '';
-      const entry = this.normalBySuffix.get(shortName(b).slice(prefix.length).toLowerCase());
+      const prefix = ORIGIN_PREFIX.exec(shortName(boost))?.[0] ?? '';
+      const midsEntry = this.normalBySuffix.get(shortName(boost).slice(prefix.length).toLowerCase());
       const origins = prefix.split('_').filter(Boolean).length;
-      if (entry) return { entry, grade: kind === 'Training' ? 'TrainingO' : origins > 1 ? 'DualO' : 'SingleO' };
+      if (midsEntry) return { midsEntry, grade: kind === 'Training' ? 'TrainingO' : origins > 1 ? 'DualO' : 'SingleO' };
     }
     return undefined;
   }
@@ -359,10 +360,10 @@ class Translator {
         };
     }
     if (n.startsWith('Yins_')) {
-      const entry = this.normalBySuffix.get(n.slice(5).replace(ORIGIN_PREFIX, '').toLowerCase());
-      if (entry)
+      const midsEntry = this.normalBySuffix.get(n.slice(5).replace(ORIGIN_PREFIX, '').toLowerCase());
+      if (midsEntry)
         return {
-          entry,
+          midsEntry,
           grade: 'SingleO',
           key: "Yin's talismans: Mids has none, so",
           one: 'one goes to Mids as a Single Origin enhancement of its type',
@@ -563,10 +564,10 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
   const fromEntries = from ? new BuildRules(gd, from).entries() : [];
   const toEnh = (e: MbdEnh | null | undefined, where: string): SlottedEnh | undefined => {
     if (!e) return undefined;
-    const entry =
+    const midsEntry =
       (e.Uid ? t.byUid.get(e.Uid.toLowerCase()) : undefined) ??
       (e.Enhancement ? t.byName.get(norm(e.Enhancement)) : undefined);
-    let boost = t.boostFor(entry, e.Grade ?? 'None', originData.n);
+    let boost = t.boostFor(midsEntry, e.Grade ?? 'None', originData.n);
     if (boost === undefined && e.Enhancement) boost = t.boostByDisplay.get(norm(e.Enhancement));
     // a set the Mids database the map was built from doesn't have at all: Mids normally names an
     // IO set piece by the game's own boost name, so look that up in the game data itself
@@ -578,32 +579,32 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
       return undefined;
     }
     const out: SlottedEnh = { boost };
-    const bp = gd.power(boost);
-    if (bp.bie && !bp.bup) out.ioLevel = Math.max(0, Math.min(52, e.IoLevel ?? 49));
+    const boostPower = gd.power(boost);
+    if (boostPower.bie && !boostPower.bup) out.ioLevel = Math.max(0, Math.min(52, e.IoLevel ?? 49));
     const rel = RELATIVE.indexOf(e.RelativeLevel ?? 'Even');
-    if (!bp.bie && rel > 0 && rel !== 4) out.rel = rel - 4;
-    if (bp.bb && rel > 4) out.boosters = rel - 4;
+    if (!boostPower.bie && rel > 0 && rel !== 4) out.rel = rel - 4;
+    if (boostPower.bb && rel > 4) out.boosters = rel - 4;
     return out;
   };
   // Mids' StatInclude, by entry key: applied once the build is put together (applyIncluded), since a
   // power's default can depend on the rest of the build
   const included = new Map<string, boolean>();
-  const toSlots = (p: MbdPower, where: string): Slot[] =>
-    p.SlotEntries.map((s) => ({ level: Math.max(0, s.Level - 1), enh: toEnh(s.Enhancement, where) }));
+  const toSlots = (midsPower: MbdPower, where: string): Slot[] =>
+    midsPower.SlotEntries.map((s) => ({ level: Math.max(0, s.Level - 1), enh: toEnh(s.Enhancement, where) }));
   /**
    * A power's slots: the linked build's own when Mids holds them as the planner exported them,
    * else slot by slot, the link's where the slot is unchanged and the file's where it was changed.
    */
   const mergedSlots = (
-    p: MbdPower,
+    midsPower: MbdPower,
     refP: MbdPower | undefined,
     own: Slot[] | undefined,
     counted: Slot[] | undefined,
     where: string,
   ): Slot[] => {
-    if (!refP || !counted) return toSlots(p, where);
-    if (own && sameSlots(p, refP)) return own.map(copySlot);
-    return p.SlotEntries.map((s, k) => {
+    if (!refP || !counted) return toSlots(midsPower, where);
+    if (own && sameSlots(midsPower, refP)) return own.map(copySlot);
+    return midsPower.SlotEntries.map((s, k) => {
       const r = refP.SlotEntries[k];
       const c = counted[k];
       return r && c && sameSlot(s, r)
@@ -627,8 +628,11 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
 
   const used = new Set<number>();
   const seen = new Set<number>(); // auto-granted powers the file holds
-  m.PowerEntries.forEach((p, i) => {
-    const k = from && p.PowerName ? linkPicks.get(`${p.PowerName.toLowerCase()}|${p.Level}`) : undefined;
+  m.PowerEntries.forEach((midsPower, i) => {
+    const k =
+      from && midsPower.PowerName
+        ? linkPicks.get(`${midsPower.PowerName.toLowerCase()}|${midsPower.Level}`)
+        : undefined;
     // a pick the file holds as the planner exported it: the link's, exactly
     if (k !== undefined && !used.has(k)) {
       const fromPick = from!.picks[k]!;
@@ -639,22 +643,22 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
       build.picks[k] = {
         power: fromPick.power,
         level: fromPick.level,
-        slots: mergedSlots(p, refP, fromPick.slots, counted?.slots, gd.power(fromPick.power).dn),
+        slots: mergedSlots(midsPower, refP, fromPick.slots, counted?.slots, gd.power(fromPick.power).dn),
       };
       // the link's switch: Mids rewrites StatInclude for every power when it saves (MidsReborn 3.8)
       if (fromPick.on !== undefined) build.picks[k]!.on = fromPick.on;
       return;
     }
-    if (!p.PowerName) return;
-    const pid = powerOf(p.PowerName);
+    if (!midsPower.PowerName) return;
+    const pid = powerOf(midsPower.PowerName);
     if (pid === undefined) {
       // Auto-granted powers Mids names differently only matter if they carried enhancements.
-      if (i < sched.length || p.SlotEntries.some((s) => s.Enhancement)) {
-        warn.push(`${readablePower(p.PowerName)} isn't in the planner's game data, so it was left out`);
+      if (i < sched.length || midsPower.SlotEntries.some((s) => s.Enhancement)) {
+        warn.push(`${readablePower(midsPower.PowerName)} isn't in the planner's game data, so it was left out`);
       }
       return;
     }
-    const level = Math.max(0, p.Level - 1);
+    const level = Math.max(0, midsPower.Level - 1);
     const name = gd.power(pid).dn;
     // an auto-granted power of the link moved into the picks' places is still one
     if (i < sched.length && !linkGrants.has(pid)) {
@@ -663,28 +667,28 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
       if (index < 0) index = sched.findIndex((l, k) => l === level && !used.has(k));
       if (index < 0) {
         warn.push(
-          `${name} was taken at level ${readable(String(p.Level))}, which has no free power pick, so it was left out`,
+          `${name} was taken at level ${readable(String(midsPower.Level))}, which has no free power pick, so it was left out`,
         );
         return;
       }
       used.add(index);
-      build.picks[index] = { power: pid, level, slots: toSlots(p, name) };
-      if (typeof p.StatInclude === 'boolean') included.set(`pick:${index}`, p.StatInclude);
+      build.picks[index] = { power: pid, level, slots: toSlots(midsPower, name) };
+      if (typeof midsPower.StatInclude === 'boolean') included.set(`pick:${index}`, midsPower.StatInclude);
     } else {
       seen.add(pid);
       const j = ref ? ref.powers.findIndex((x, k) => k >= sched.length && x === pid) : -1;
       const refG = j >= 0 ? ref!.mbd.PowerEntries[j] : undefined;
       const own = from?.granted[pid];
-      if (refG && sameSlots(p, refG)) {
+      if (refG && sameSlots(midsPower, refG)) {
         // as the planner exported it: the link's record, or none where the link had none
         if (own) build.granted[pid] = { ...own, slots: own.slots.map(copySlot) };
         return;
       }
       const counted = fromEntries.find((e) => e.key === `grant:${pid}`);
-      build.granted[pid] = { slots: mergedSlots(p, refG, own?.slots ?? [], counted?.slots, name) };
+      build.granted[pid] = { slots: mergedSlots(midsPower, refG, own?.slots ?? [], counted?.slots, name) };
       if (refG) {
         if (own?.on !== undefined) build.granted[pid]!.on = own.on; // the link's switch, as for picks
-      } else if (typeof p.StatInclude === 'boolean') included.set(`grant:${pid}`, p.StatInclude);
+      } else if (typeof midsPower.StatInclude === 'boolean') included.set(`grant:${pid}`, midsPower.StatInclude);
     }
   });
   if (from) {
@@ -703,9 +707,9 @@ export function importMbd(gd: GameData, map: MidsMap, m: Mbd, reading: MbdReadin
         );
     });
     // auto-granted powers Mids has no record of come back from the link
-    for (const [key, g] of Object.entries(from.granted)) {
+    for (const [key, granted] of Object.entries(from.granted)) {
       const pid = Number(key);
-      if (!seen.has(pid) && !t.midsHas(pid)) build.granted[pid] = { ...g, slots: g.slots.map(copySlot) };
+      if (!seen.has(pid) && !t.midsHas(pid)) build.granted[pid] = { ...granted, slots: granted.slots.map(copySlot) };
     }
     // what Mids has no field for, while the picks are the link's
     if (m.Alignment === ref!.mbd.Alignment) build.alignment = from.alignment;
@@ -772,9 +776,9 @@ function applyIncluded(gd: GameData, build: Build, included: Map<string, boolean
     defaults = defaultsOf(gd, counted);
     for (const g of exclusiveGroups(counted)) {
       let kept = false;
-      for (const e of g) {
-        if (!(included.get(e.key) ?? defaults.get(e.key))) continue;
-        if (kept) included.set(e.key, false);
+      for (const entry of g) {
+        if (!(included.get(entry.key) ?? defaults.get(entry.key))) continue;
+        if (kept) included.set(entry.key, false);
         kept = true;
       }
     }
@@ -839,8 +843,8 @@ export function exportMbd(
   };
   const enh = (s: Slot): MbdEnh | null => {
     if (!s.enh) return null;
-    const bp = gd.power(s.enh.boost);
-    const rel = bp.bie ? 4 + (s.enh.boosters ?? 0) : 4 + Math.max(-3, s.enh.rel ?? 0);
+    const boostPower = gd.power(s.enh.boost);
+    const rel = boostPower.bie ? 4 + (s.enh.boosters ?? 0) : 4 + Math.max(-3, s.enh.rel ?? 0);
     const m = t.midsFor(s.enh.boost);
     if (!m) {
       // Mids has no such piece: the nearest one it has stands in, and the comment's link brings the real one back
@@ -848,7 +852,7 @@ export function exportMbd(
       if (!sub) {
         // "Set: Aspect" reads as "Set (Aspect)" before the warning's own colon
         count(
-          `${bp.dn.replace(/^([^:]+): (.+)$/, '$1 ($2)')}: Mids has no such enhancement, so`,
+          `${boostPower.dn.replace(/^([^:]+): (.+)$/, '$1 ($2)')}: Mids has no such enhancement, so`,
           'its slot is empty in Mids (the planner keeps it)',
           '# slots are empty in Mids (the planner keeps them)',
         );
@@ -856,7 +860,7 @@ export function exportMbd(
       }
       count(sub.key, sub.one, sub.many);
       return {
-        Uid: sub.entry.uid,
+        Uid: sub.midsEntry.uid,
         Grade: sub.grade,
         IoLevel: sub.ioLevel ?? 49,
         RelativeLevel: RELATIVE[rel] ?? 'Even',
@@ -864,10 +868,12 @@ export function exportMbd(
       };
     }
     // Mids goes down to -3: an outleveled piece (it gives nothing in the game) goes out at -3
-    if (!bp.bie && (s.enh.rel ?? 0) < -3)
-      warn.push(`${bp.dn} is outleveled (it gives nothing); Mids has no level below -3, so it is exported at -3`);
+    if (!boostPower.bie && (s.enh.rel ?? 0) < -3)
+      warn.push(
+        `${boostPower.dn} is outleveled (it gives nothing); Mids has no level below -3, so it is exported at -3`,
+      );
     return {
-      Uid: m.entry.uid,
+      Uid: m.midsEntry.uid,
       Grade: m.grade,
       IoLevel: s.enh.ioLevel ?? 49,
       RelativeLevel: RELATIVE[rel] ?? 'Even',
@@ -879,7 +885,13 @@ export function exportMbd(
   const entries = rules.entries();
   const defaults = defaultsOf(gd, rules.entries());
   const powers: (number | null)[] = [];
-  const entry = (key: string, pid: number | null, level: number, slots: Slot[], on: boolean | undefined): MbdPower => {
+  const midsPowerFor = (
+    key: string,
+    pid: number | null,
+    level: number,
+    slots: Slot[],
+    on: boolean | undefined,
+  ): MbdPower => {
     powers.push(pid);
     if (pid !== null && !t.midsHas(pid) && (key.startsWith('pick:') || slots.some((s) => s.enh))) {
       const set = gd.setOfPower.get(pid)?.set.id ?? -1;
@@ -903,11 +915,13 @@ export function exportMbd(
     };
   };
   const PowerEntries: MbdPower[] = build.picks.map((p, i) => {
-    const e = entries.find((x) => x.key === `pick:${i}`);
-    return p && e ? entry(e.key, p.power, p.level, e.slots, p.on ?? undefined) : entry('', null, 0, [], false);
+    const entry = entries.find((x) => x.key === `pick:${i}`);
+    return p && entry
+      ? midsPowerFor(entry.key, p.power, p.level, entry.slots, p.on ?? undefined)
+      : midsPowerFor('', null, 0, [], false);
   });
-  for (const e of entries.filter((x) => x.source === 'grant')) {
-    PowerEntries.push(entry(e.key, e.power.id, e.level, e.slots, e.on));
+  for (const entry of entries.filter((x) => x.source === 'grant')) {
+    PowerEntries.push(midsPowerFor(entry.key, entry.power.id, entry.level, entry.slots, entry.on));
   }
   const mbd: Mbd = {
     // Version: the planner release, as X.Y.Z like the 0.1.0 it replaced
@@ -1045,7 +1059,7 @@ export async function buildToMxDz(
   for (const s of mbd.PowerSets) w.netString(s);
   w.i32(build.picks.length);
   w.i32(mbd.PowerEntries.length - 1);
-  mbd.PowerEntries.forEach((p, i) => {
+  mbd.PowerEntries.forEach((midsPower, i) => {
     const pid = powers[i];
     const si = pid !== null && pid !== undefined ? t.siByPower.get(pid) : undefined;
     if (si === undefined) {
@@ -1053,22 +1067,22 @@ export async function buildToMxDz(
       w.i32(-1);
     } else {
       w.i32(si);
-      w.i8(Math.max(0, p.Level - 1));
-      w.bool(!!p.StatInclude);
+      w.i8(Math.max(0, midsPower.Level - 1));
+      w.bool(!!midsPower.StatInclude);
       w.bool(false);
       w.i32(0);
       w.i32(0);
       w.i8(-1); // no sub powers
     }
-    w.i8(p.SlotEntries.length - 1);
-    for (const s of p.SlotEntries) {
+    w.i8(midsPower.SlotEntries.length - 1);
+    for (const s of midsPower.SlotEntries) {
       w.i8(s.Level - 1);
       w.bool(false);
-      const e = s.Enhancement ? t.byUid.get((s.Enhancement.Uid ?? '').toLowerCase()) : undefined;
-      if (!e) w.i32(-1);
+      const midsEntry = s.Enhancement ? t.byUid.get((s.Enhancement.Uid ?? '').toLowerCase()) : undefined;
+      if (!midsEntry) w.i32(-1);
       else {
-        w.i32(e.si);
-        if (e.type === 1 || e.type === 3) {
+        w.i32(midsEntry.si);
+        if (midsEntry.type === 1 || midsEntry.type === 3) {
           w.i8(RELATIVE.indexOf(s.Enhancement!.RelativeLevel ?? 'Even'));
           w.i8(GRADES.indexOf(s.Enhancement!.Grade ?? 'None'));
         } else {
@@ -1161,18 +1175,18 @@ function planNames(
     const s = gd.setById.get(id);
     s?.p.forEach((pid, i) => {
       if ((s.av[i] ?? -1) < 0) return; // only powers a player picks
-      const pw = gd.power(pid);
-      add(byDisplay, key(pw.dn), pid);
-      add(byInternal, key((pw.n.split('.').pop() ?? '').replace(/_/g, ' ')), pid);
+      const power = gd.power(pid);
+      add(byDisplay, key(power.dn), pid);
+      add(byInternal, key((power.n.split('.').pop() ?? '').replace(/_/g, ' ')), pid);
     });
   }
   const out = new Map<MbdPower, string>();
   const usedLines = new Set<number>();
   const taken = new Set<number>();
-  for (const e of lost) {
+  for (const midsPower of lost) {
     const found = new Map<number, number>(); // power id -> plan line, over the unused lines at its level
     plan.forEach((pl, li) => {
-      if (pl.level !== e.Level || usedLines.has(li)) return;
+      if (pl.level !== midsPower.Level || usedLines.has(li)) return;
       const k = key(pl.name);
       // a display name, even of a power already identified, is never read as an internal name
       const hit = byDisplay.has(k) ? byDisplay.get(k) : byInternal.get(k);
@@ -1182,7 +1196,7 @@ function planNames(
     const [pid, li] = [...found][0]!;
     usedLines.add(li);
     taken.add(pid);
-    out.set(e, gd.power(pid).n);
+    out.set(midsPower, gd.power(pid).n);
   }
   return out;
 }
@@ -1232,10 +1246,10 @@ async function mxdzToMbd(
     const si = qualified ? -2 : r.i32();
     if (qualified) {
       const uid = r.netString();
-      const e = t.byUid.get(uid.toLowerCase());
+      const midsEntry = t.byUid.get(uid.toLowerCase());
       if (!uid) return null;
       held = true;
-      return readTail(e);
+      return readTail(midsEntry);
     }
     if (si < 0) return null;
     held = true;
@@ -1255,7 +1269,7 @@ async function mxdzToMbd(
   const entries: MbdPower[] = [];
   const knownPids = new Set<number>(); // powers the chunk itself identified
   // unidentified powers; text is '' when they'd be left out quietly
-  const lost: { entry: MbdPower; text: string }[] = [];
+  const lost: { midsPower: MbdPower; text: string }[] = [];
   for (let i = 0; i <= nPowers; i++) {
     let powerName = '';
     let level = -1;
@@ -1297,16 +1311,16 @@ async function mxdzToMbd(
     // as importMbd does: past the picks, an unknown power with no enhancements is one the game
     // grants that Mids names its own way (Afterburner) or the data lacks (Fast_Snipe), or one the
     // planner doesn't plan (Incarnate powers): nothing is lost, so it is left out without a warning
-    const entry: MbdPower = { PowerName: powerName, Level: level, StatInclude: included, SlotEntries: slots };
+    const midsPower: MbdPower = { PowerName: powerName, Level: level, StatInclude: included, SlotEntries: slots };
     if (unknown)
       lost.push({
-        entry,
+        midsPower,
         text:
           i < picks || held
             ? `A power couldn't be identified${pname ? ` (${readablePower(pname)})` : ''}, so it was left out`
             : '',
       });
-    entries.push(entry);
+    entries.push(midsPower);
   }
   // the posted plan names what the chunk's indexes couldn't; a name that isn't exactly one power stays lost
   const named =
@@ -1318,12 +1332,12 @@ async function mxdzToMbd(
           classKey,
           plan,
           knownPids,
-          lost.filter((l) => l.entry.Level >= 1).map((l) => l.entry),
+          lost.filter((l) => l.midsPower.Level >= 1).map((l) => l.midsPower),
         )
       : new Map<MbdPower, string>();
   for (const l of lost) {
-    const n = named.get(l.entry);
-    if (n) l.entry.PowerName = n;
+    const n = named.get(l.midsPower);
+    if (n) l.midsPower.PowerName = n;
     else if (l.text) warn.push(l.text);
   }
   return {

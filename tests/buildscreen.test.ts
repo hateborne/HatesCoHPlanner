@@ -119,8 +119,8 @@ describe('builds planned short of 50', () => {
 describe('power tooltip slot details', () => {
   it('lists Crushing Field the way the game tooltip does', () => {
     const set = gd.setsInCategory('Controller_Control').find((s) => s.dn === 'Gravity Control')!;
-    const p = set.p.map((id) => gd.power(id)).find((x) => x.dn === 'Crushing Field')!;
-    expect(allowedTypes(gd, p)).toEqual([
+    const power = set.p.map((id) => gd.power(id)).find((x) => x.dn === 'Crushing Field')!;
+    expect(allowedTypes(gd, power)).toEqual([
       'Enhance Slow Movement',
       'Reduce Endurance Cost',
       'Enhance Range',
@@ -129,7 +129,7 @@ describe('power tooltip slot details', () => {
       'Enhance Damage',
       'Enhance Accuracy',
     ]);
-    expect(allowedSetCategories(gd, p)).toEqual([
+    expect(allowedSetCategories(gd, power)).toEqual([
       'Controller Archetype Sets',
       'Universal Damage Sets',
       'Slow Movement',

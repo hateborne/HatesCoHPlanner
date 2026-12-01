@@ -103,12 +103,14 @@ export async function encodeShare(build: Build): Promise<string> {
     w.u8(onCode(p.on));
     writeSlots(w, p.slots);
   }
-  const grants = Object.entries(build.granted).filter(([, g]) => g.slots.length || g.on !== undefined);
+  const grants = Object.entries(build.granted).filter(
+    ([, granted]) => granted.slots.length || granted.on !== undefined,
+  );
   w.varint(grants.length);
-  for (const [pid, g] of grants) {
+  for (const [pid, granted] of grants) {
     w.varint(Number(pid));
-    w.u8(onCode(g.on));
-    writeSlots(w, g.slots);
+    w.u8(onCode(granted.on));
+    writeSlots(w, granted.slots);
   }
   w.varint(build.endLevel === undefined ? 0 : build.endLevel + 1);
   w.netString(build.dataVersion);
@@ -165,14 +167,14 @@ async function readShare(payload: string): Promise<Build> {
   const n = count(r, LIMITS.picks);
   const picks: Build['picks'] = [];
   for (let i = 0; i < n; i++) {
-    const power = r.varint();
-    if (!power) {
+    const powerId = r.varint();
+    if (!powerId) {
       picks.push(null);
       continue;
     }
     const level = r.u8();
     const on = onValue(r.u8());
-    picks.push({ power, level, on, slots: readSlots(r) });
+    picks.push({ power: powerId, level, on, slots: readSlots(r) });
   }
   const granted: Build['granted'] = {};
   const g = count(r, LIMITS.granted);

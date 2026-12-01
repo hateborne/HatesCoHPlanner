@@ -56,11 +56,11 @@ export function isPieceGlobal(b: BoostSetBonus): boolean {
 export function earnedBonuses(gd: GameData, entries: BuildEntry[], level = 49): EarnedBonus[] {
   const out: EarnedBonus[] = [];
   const counts = new Map<number, number>();
-  for (const e of entries) {
-    if (e.level > level) continue;
+  for (const entry of entries) {
+    if (entry.level > level) continue;
     const bySet = new Map<number, { set: BoostSet; letters: Set<number>; pieces: Power[] }>();
     const names: string[] = []; // every enhancement in the power, for PowerBoostsSlotted>
-    for (const s of e.slots) {
+    for (const s of entry.slots) {
       if (!s.enh || s.level > level) continue;
       const boost = gd.power(s.enh.boost);
       names.push(shortName(boost).toLowerCase());
@@ -83,14 +83,14 @@ export function earnedBonuses(gd: GameData, entries: BuildEntry[], level = 49): 
         const named = new Set((b.req ?? []).map((t) => t.toLowerCase()));
         const piece = global ? pieces.find((x) => named.has(shortName(x).toLowerCase())) : undefined;
         for (const pid of b.auto) {
-          const p = gd.powerById.get(pid);
-          if (!p) continue;
+          const power = gd.powerById.get(pid);
+          if (!power) continue;
           const c = (counts.get(pid) ?? 0) + 1;
           counts.set(pid, c);
           out.push({
-            power: p,
+            power,
             set,
-            entryKey: e.key,
+            entryKey: entry.key,
             slotted: n,
             suppressed: c > RULE_OF_FIVE,
             global,
@@ -147,8 +147,12 @@ export function setBonusLines(
   const out: SetBonusLine[] = [];
   for (const b of set.bon) {
     if (isPieceGlobal(b)) continue;
-    for (const power of b.auto)
-      out.push({ min: b.min, power, state: then.got.has(power) ? (now.got.has(power) ? 'earned' : 'new') : 'none' });
+    for (const powerId of b.auto)
+      out.push({
+        min: b.min,
+        power: powerId,
+        state: then.got.has(powerId) ? (now.got.has(powerId) ? 'earned' : 'new') : 'none',
+      });
     // its extra power (not one the totals list): by the pieces alone
     const within = (n: number) => n >= b.min && n <= b.max;
     if (b.bp !== undefined)

@@ -101,10 +101,10 @@ describe('one piece of a set earns no set bonus', () => {
           secondary: sid(vd, 'Blaster_Support.Fire_Manipulation'),
           pickCount: VP.length,
         });
-      const withPiece = (power: number, boost?: number): Build => {
+      const withPiece = (powerId: number, boost?: number): Build => {
         const build = blank();
         build.picks[3] = {
-          power,
+          power: powerId,
           level: VP[3]!,
           slots: [{ level: VP[3]!, ...(boost !== undefined ? { enh: { boost, ioLevel: 49 } } : {}) }],
         };
@@ -112,20 +112,23 @@ describe('one piece of a set earns no set bonus', () => {
       };
       // the power's build entry, made once per power; each piece then swaps in its one slot
       const entries = new Map<number, BuildEntry>();
-      const entryOf = (power: number): BuildEntry => {
-        let e = entries.get(power);
-        if (!e)
-          entries.set(power, (e = new BuildRules(vd, withPiece(power)).entries().find((x) => x.key === 'pick:3')!));
-        return e;
+      const entryOf = (powerId: number): BuildEntry => {
+        let entry = entries.get(powerId);
+        if (!entry)
+          entries.set(
+            powerId,
+            (entry = new BuildRules(vd, withPiece(powerId)).entries().find((x) => x.key === 'pick:3')!),
+          );
+        return entry;
       };
       let pieces = 0;
       const globalSets = new Set<string>(); // sets whose global piece was seen earning its global
       for (const set of vd.boostSets) {
-        const power = set.elig[0];
-        if (power === undefined) continue;
+        const powerId = set.elig[0];
+        if (powerId === undefined) continue;
         for (const variants of set.slots) {
           for (const boost of variants) {
-            const one: BuildEntry = { ...entryOf(power), slots: [{ level: VP[3]!, enh: { boost, ioLevel: 49 } }] };
+            const one: BuildEntry = { ...entryOf(powerId), slots: [{ level: VP[3]!, enh: { boost, ioLevel: 49 } }] };
             const bon = earnedBonuses(vd, [one]).filter((x) => x.set.id === set.id);
             pieces++;
             expect(
@@ -139,7 +142,7 @@ describe('one piece of a set earns no set bonus', () => {
               `${vd.power(boost).n} alone`,
             ).toEqual(bon.map(() => boost));
             globalSets.add(set.n);
-            const build = withPiece(power, boost);
+            const build = withPiece(powerId, boost);
             const totals = computeTotals(vd, new BuildRules(vd, build), build);
             expect(
               totals.setGroups.find((g) => g.set.id === set.id),

@@ -122,7 +122,7 @@ interface Props {
   slot: number;
   originIndex: number;
   atId: number;
-  refusal: (b: Power) => string | null; // BuildRules.slotRefusal for this slot
+  refusal: (boost: Power) => string | null; // BuildRules.slotRefusal for this slot
   lastLevel: number; // the build's last level (0-based): an IO works from 3 levels below its own
   onPlace: (p: Placement[]) => void;
   /** @return Why several pieces can't go in together as placed (the game's refusal for one of them), or null. */
@@ -193,7 +193,7 @@ export function EnhancementPicker({
   const { atCap, setAtCap } = useStore(useShallow((s) => ({ atCap: s.enhAtCap, setAtCap: s.setEnhAtCap })));
   const current = entry.slots[slot]?.enh;
   // the piece already in this slot always shows, whatever the build now says about it
-  const allowed = (b: Power) => b.id === current?.boost || !refusal(b);
+  const allowed = (boost: Power) => boost.id === current?.boost || !refusal(boost);
   const valid = useMemo(() => {
     const list = gd.boosts.filter(
       (b) => canSlot(gd, entry.power, b, originIndex) && (b.id === current?.boost || !refusal(b)),
@@ -204,9 +204,9 @@ export function EnhancementPicker({
   }, [gd, entry.power, originIndex, current?.boost, refusal]);
   const byTab = useMemo(() => {
     const m = new Map<Tab, Power[]>();
-    for (const b of valid) {
-      const t = tabOf(enhKind(gd, b));
-      if (t) m.set(t, [...(m.get(t) ?? []), b]);
+    for (const boost of valid) {
+      const t = tabOf(enhKind(gd, boost));
+      if (t) m.set(t, [...(m.get(t) ?? []), boost]);
     }
     return m;
   }, [gd, valid]);
@@ -230,9 +230,9 @@ export function EnhancementPicker({
    * @return The piece's level range (0-based) when its level can be chosen, else null: the levels
    *   it is made at, up to 3 above the build's last level (boost_Effectiveness).
    */
-  const rangeOf = (b: Power): [number, number] | null => {
-    const r = ioLevelRange(gd, b);
-    const hi = capLevel(gd, b, lastLevel);
+  const rangeOf = (boost: Power): [number, number] | null => {
+    const r = ioLevelRange(gd, boost);
+    const hi = capLevel(gd, boost, lastLevel);
     return r && hi !== null ? [r[0], hi] : null;
   };
   /** @return The piece at the highest level the build can use (Max Slot/Build Level). */
@@ -262,8 +262,8 @@ export function EnhancementPicker({
   // sets eligible for this power, grouped by set type
   const sets = useMemo(() => {
     const ids = new Set<number>();
-    for (const b of byTab.get('Sets') ?? []) {
-      const ref = gd.boostSetOf.get(b.id);
+    for (const boost of byTab.get('Sets') ?? []) {
+      const ref = gd.boostSetOf.get(boost.id);
       if (ref) ids.add(ref.set.id);
     }
     const list = [...ids]
@@ -315,8 +315,8 @@ export function EnhancementPicker({
     const add = (id: number) => m.has(id) || m.set(id, m.size);
     for (const t of TABS) {
       if (t === 'Sets') for (const boostSet of sets) for (const v of boostSet.slots) v.forEach(add);
-      else if (t === 'Special') for (const g of specialGroups) for (const b of g.list) add(b.id);
-      else for (const b of byTab.get(t) ?? []) add(b.id);
+      else if (t === 'Special') for (const g of specialGroups) for (const boost of g.list) add(boost.id);
+      else for (const boost of byTab.get(t) ?? []) add(boost.id);
     }
     return m;
   }, [sets, specialGroups, byTab]);
@@ -327,8 +327,8 @@ export function EnhancementPicker({
     return r ? `${r.set.id}:${r.letter}` : `b${id}`;
   };
   /** @return The piece's other version (crafted <-> attuned), when the build allows it here. */
-  const altOf = (b: Power): number | undefined => {
-    const r = gd.boostSetOf.get(b.id);
+  const altOf = (boost: Power): number | undefined => {
+    const r = gd.boostSetOf.get(boost.id);
     const alt = r ? r.set.slots[r.letter]?.[r.variant === 0 ? 1 : 0] : undefined;
     return alt !== undefined && allowed(gd.power(alt)) ? alt : undefined;
   };
@@ -336,55 +336,55 @@ export function EnhancementPicker({
    * A piece as it is chosen: at the cap with Max Slot/Build Level on, else at `like`'s level
    * (the other pieces chosen with it) or the last placed one, clamped to its range.
    *
-   * @param b The piece.
+   * @param boost The piece.
    * @param like A piece already chosen, whose level and boosters it takes.
    */
-  const make = (b: Power, like?: SlottedEnh): SlottedEnh => {
-    const range = rangeOf(b);
+  const make = (boost: Power, like?: SlottedEnh): SlottedEnh => {
+    const range = rangeOf(boost);
     const want = like?.ioLevel ?? last?.ioLevel;
     const ioLevel = range
       ? atCap
         ? range[1]
-        : madeLevel(gd, b, Math.max(range[0], Math.min(range[1], want ?? range[1])))
-      : defaultLevel(gd, b);
+        : madeLevel(gd, boost, Math.max(range[0], Math.min(range[1], want ?? range[1])))
+      : defaultLevel(gd, boost);
     return {
-      boost: b.id,
+      boost: boost.id,
       ioLevel,
-      rel: b.bie ? undefined : (like?.rel ?? 0),
-      boosters: b.bb ? (like?.boosters ?? 0) : 0,
+      rel: boost.bie ? undefined : (like?.rel ?? 0),
+      boosters: boost.bb ? (like?.boosters ?? 0) : 0,
     };
   };
   /**
    * A click on a piece: chooses it alone, or with `add` (Ctrl+Click, Select several) adds it to the
    * pieces chosen, or takes it out again. Past the slots there are, "FULL!" shows over it.
    */
-  const choose = (b: Power, add: boolean) => {
+  const choose = (boost: Power, add: boolean) => {
     setLvlDraft(null);
     setPlaceError(null);
     if (!add) {
-      setPicks([make(b)]);
+      setPicks([make(boost)]);
       return;
     }
-    const k = picks.findIndex((p) => rowOf(p.boost) === rowOf(b.id));
+    const k = picks.findIndex((p) => rowOf(p.boost) === rowOf(boost.id));
     if (k >= 0) {
       setPicks(picks.filter((_, i) => i !== k));
       return;
     }
     if (picks.length >= targets.length) {
       const id = ++fullId.current;
-      setFulls((f) => [...f, { id, boost: b.id }]);
+      setFulls((f) => [...f, { id, boost: boost.id }]);
       window.setTimeout(() => setFulls((f) => f.filter((x) => x.id !== id)), 1000);
       return;
     }
     // the shared controls' settings: the Attuned box, the level, relative level and boosters shown
     const like: SlottedEnh = {
-      boost: b.id,
+      boost: boost.id,
       ioLevel: ranged[0]?.ioLevel,
       rel: relPick?.rel,
       boosters: boosted?.boosters,
     };
-    const alt = attuned && !b.bup ? altOf(b) : undefined;
-    setPicks([...picks, make(alt !== undefined ? gd.power(alt) : b, like)]);
+    const alt = attuned && !boost.bup ? altOf(boost) : undefined;
+    setPicks([...picks, make(alt !== undefined ? gd.power(alt) : boost, like)]);
   };
   /** @return Where Place would put the chosen pieces: each with its slot (none while nothing is chosen). */
   const placing = (): Placement[] =>
@@ -481,9 +481,9 @@ export function EnhancementPicker({
   };
 
   /** @return A piece's name in the details: its set's name dropped when the set is the one shown. */
-  const shortOf = (b: Power) => {
-    const ref = gd.boostSetOf.get(b.id);
-    return (ref && pieceName(b, ref.set.dn)) || b.dn;
+  const shortOf = (boost: Power) => {
+    const ref = gd.boostSetOf.get(boost.id);
+    return (ref && pieceName(boost, ref.set.dn)) || boost.dn;
   };
   // several pieces from one set are titled by the set ("Unbreakable Guard:")
   const pickSets = new Set(picks.map((p) => gd.boostSetOf.get(p.boost)?.set.id));
@@ -504,32 +504,32 @@ export function EnhancementPicker({
    */
   const enhList = (list: Power[], setName?: string) => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-      {list.map((b) => {
-        const own = setName === undefined ? b.dn : pieceName(b, setName);
+      {list.map((boost) => {
+        const own = setName === undefined ? boost.dn : pieceName(boost, setName);
         // a set row stands for its piece: it stays lit when the attuned version is the one chosen
-        const on = picks.some((p) => rowOf(p.boost) === rowOf(b.id));
+        const on = picks.some((p) => rowOf(p.boost) === rowOf(boost.id));
         return (
           <div
-            key={b.id}
-            data-testid={`boost:${b.id}`}
-            onClick={(ev) => choose(b, several || ev.ctrlKey || ev.metaKey)}
+            key={boost.id}
+            data-testid={`boost:${boost.id}`}
+            onClick={(ev) => choose(boost, several || ev.ctrlKey || ev.metaKey)}
             // phones: a long press starts Select several with this piece in (one already chosen stays);
             // with a single slot to fill there is nothing to add to, so it just chooses the piece
             {...(phone
               ? longPress(() => {
-                  if (targets.length < 2) return choose(b, /*add=*/ false);
+                  if (targets.length < 2) return choose(boost, /*add=*/ false);
                   setSeveral(true);
-                  if (!on) choose(b, /*add=*/ true);
+                  if (!on) choose(boost, /*add=*/ true);
                 })
               : {})}
-            {...pressKeys(() => choose(b, several), undefined, own || b.dn)}
+            {...pressKeys(() => choose(boost, several), undefined, own || boost.dn)}
             onKeyDown={(ev) => {
               // Enter or Space picks it; with Ctrl (or Cmd) it adds it, as Ctrl+Click does
               if (ev.target !== ev.currentTarget || (ev.key !== 'Enter' && ev.key !== ' ')) return;
               ev.preventDefault();
-              choose(b, several || ev.ctrlKey || ev.metaKey);
+              choose(boost, several || ev.ctrlKey || ev.metaKey);
             }}
-            title={gameText(b.sh)}
+            title={gameText(boost.sh)}
             style={{
               position: 'relative',
               display: 'flex',
@@ -545,13 +545,13 @@ export function EnhancementPicker({
           >
             {/* its own box: EnhIcon centers itself with auto margins, which a flex row would stretch */}
             <div style={{ flexShrink: 0 }}>
-              <EnhIcon gd={gd} b={b} size={52} />
+              <EnhIcon gd={gd} boost={boost} size={52} />
             </div>
             <div className="body-text" style={{ fontSize: phone ? 19 : 16, color: '#cfe8ff', lineHeight: 1.2 }}>
-              {own || b.dn}
+              {own || boost.dn}
             </div>
             {fulls
-              .filter((f) => f.boost === b.id)
+              .filter((f) => f.boost === boost.id)
               .map((f) => (
                 <FadingText
                   key={f.id}
@@ -838,7 +838,7 @@ export function EnhancementPicker({
               {/* phones: no icon or name here (the chosen rows are lit in the list above) */}
               {phone ? null : (
                 <>
-                  <EnhIcon gd={gd} b={selectedBoost} size={80} />
+                  <EnhIcon gd={gd} boost={selectedBoost} size={80} />
                   <TitleText style={{ fontSize: 20, whiteSpace: 'normal' }}>
                     {multi ? (oneSet ? `${oneSet.dn}:` : 'Multiple Selections') : selectedBoost.dn}
                   </TitleText>
@@ -980,14 +980,14 @@ export function EnhancementPicker({
                   ))}
                   <div style={{ height: phone ? 26 : 22 }} />
                   {picks.map((p) => {
-                    const b = gd.power(p.boost);
+                    const boost = gd.power(p.boost);
                     return (
                       <div
                         key={p.boost}
                         data-testid={`picker:piece:${p.boost}`}
                         style={{ fontSize: phone ? 16 : 14, lineHeight: 1.15, marginBottom: 6 }}
                       >
-                        <div style={MULTI_HEAD}>{shortOf(b)}</div>
+                        <div style={MULTI_HEAD}>{shortOf(boost)}</div>
                         {enhLines(gd, at, entry.power, p, 49).map((v) => (
                           <TotalsRow
                             key={v.label}
@@ -1094,24 +1094,24 @@ export function EnhancementPicker({
  * Enhancement icon as drawEnhancementOriginLevelEx layers it: the left / right origin or
  * invention frame halves, the type disc (pog, 48/64) and the 46/64 icon on top.
  */
-export function EnhIcon({ gd, b, size }: { gd: GameData; b: Power; size: number }) {
+export function EnhIcon({ gd, boost, size }: { gd: GameData; boost: Power; size: number }) {
   const inner = (size * 46) / 64;
   const pogSize = (size * 48) / 64;
-  const pog = boostPog(gd, b);
+  const pog = boostPog(gd, boost);
   return (
     <div style={{ position: 'relative', width: size, height: size, margin: '0 auto' }}>
-      {b.bf?.[0] ? (
+      {boost.bf?.[0] ? (
         <img
-          src={icon('enh', b.bf[0])}
+          src={icon('enh', boost.bf[0])}
           width={size / 2}
           height={size}
           alt=""
           style={{ position: 'absolute', left: 0, top: 0 }}
         />
       ) : null}
-      {b.bf?.[1] ? (
+      {boost.bf?.[1] ? (
         <img
-          src={icon('enh', b.bf[1])}
+          src={icon('enh', boost.bf[1])}
           width={size / 2}
           height={size}
           alt=""
@@ -1128,7 +1128,7 @@ export function EnhIcon({ gd, b, size }: { gd: GameData; b: Power; size: number 
         />
       ) : null}
       <img
-        src={icon('enh', b.icon)}
+        src={icon('enh', boost.icon)}
         width={inner}
         height={inner}
         alt=""

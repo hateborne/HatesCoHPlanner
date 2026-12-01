@@ -21,21 +21,21 @@ const L50 = 49;
 function figures(
   gd: GameData,
   classKey: string,
-  power: string,
+  fullName: string,
   enh: Map<number, number> | null,
 ): Record<string, string> {
   const at = gd.archetypeByName.get(classKey.toLowerCase());
-  const p = gd.powerByName.get(power.toLowerCase());
-  if (!at || !p) throw new Error(`no ${classKey} or ${power}`);
-  return Object.fromEntries(powerInfo(gd, at, p, L50, enh).figures.map((r) => [r.label, segText(r.value)]));
+  const power = gd.powerByName.get(fullName.toLowerCase());
+  if (!at || !power) throw new Error(`no ${classKey} or ${fullName}`);
+  return Object.fromEntries(powerInfo(gd, at, power, L50, enh).figures.map((r) => [r.label, segText(r.value)]));
 }
 
 /** @return The effect sentences of a power's info as text, notes after " / ". */
-function lines(gd: GameData, classKey: string, power: string, enh: Map<number, number> | null): string[] {
+function lines(gd: GameData, classKey: string, fullName: string, enh: Map<number, number> | null): string[] {
   const at = gd.archetypeByName.get(classKey.toLowerCase());
-  const p = gd.powerByName.get(power.toLowerCase());
-  if (!at || !p) throw new Error(`no ${classKey} or ${power}`);
-  return powerInfo(gd, at, p, L50, enh).effects.map((e) => [segText(e.line), ...e.notes.map(segText)].join(' / '));
+  const power = gd.powerByName.get(fullName.toLowerCase());
+  if (!at || !power) throw new Error(`no ${classKey} or ${fullName}`);
+  return powerInfo(gd, at, power, L50, enh).effects.map((e) => [segText(e.line), ...e.notes.map(segText)].join(' / '));
 }
 
 /**
@@ -273,9 +273,9 @@ describe("ExecutePower (the client's getTotalDamage counts what a power executes
   const gd = loadData('i28p4');
   const EXEC = gd.attribByName.get('ExecutePower')!;
   /** @return Average Damage of a power object (base and enhanced) for an archetype at 50. */
-  const avg = (classKey: string, p: Power, enh: Map<number, number> | null) =>
+  const avg = (classKey: string, power: Power, enh: Map<number, number> | null) =>
     segText(
-      powerInfo(gd, gd.archetypeByName.get(classKey.toLowerCase())!, p, L50, enh).figures.find(
+      powerInfo(gd, gd.archetypeByName.get(classKey.toLowerCase())!, power, L50, enh).figures.find(
         (r) => r.label === 'Average Damage:',
       )?.value ?? [],
     );

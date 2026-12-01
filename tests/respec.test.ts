@@ -256,12 +256,12 @@ describe('the respec wizard', () => {
       .entries()
       .filter((e) => e.source === 'pick')
       .sort((a, b) => b.level - a.level);
-    for (const e of late) {
+    for (const entry of late) {
       for (;;) {
         const rules = new BuildRules(gd, previewBuild(gd, steps, useStore.getState().level!));
-        const current = rules.entries().find((x) => x.key === e.key)!;
+        const current = rules.entries().find((x) => x.key === entry.key)!;
         if (rules.slotsLeft(levels) <= 0 || rules.slotBlock(current, step.level, levels) !== null) break;
-        useStore.getState().addPendingSlot(e.key);
+        useStore.getState().addPendingSlot(entry.key);
       }
     }
     const last = gd.core.schedule.power.length - 1;

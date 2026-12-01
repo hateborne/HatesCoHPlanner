@@ -178,15 +178,15 @@ describe('Arachnos branches (open at level 24)', () => {
   });
 
   it('pass the build checks with a branch power at level 1 in a build past 24, and flag it in one stopped before', () => {
-    const power = pid(gd, CHANNELGUN);
+    const powerId = pid(gd, CHANNELGUN);
     for (const build of [
-      setPick(gd, arachnos('class_arachnos_soldier', 49), 0, power),
-      trained(setPick(gd, arachnos('class_arachnos_soldier'), 0, power)),
+      setPick(gd, arachnos('class_arachnos_soldier', 49), 0, powerId),
+      trained(setPick(gd, arachnos('class_arachnos_soldier'), 0, powerId)),
     ]) {
       expect(new BuildRules(gd, build).issues().filter((i) => i.key === 'pick:0')).toEqual([]);
-      expect(checkBuild(gd, build).build?.picks[0]?.power).toBe(power);
+      expect(checkBuild(gd, build).build?.picks[0]?.power).toBe(powerId);
     }
-    const stopped = { ...trained(setPick(gd, arachnos('class_arachnos_soldier'), 0, power)), endLevel: 21 };
+    const stopped = { ...trained(setPick(gd, arachnos('class_arachnos_soldier'), 0, powerId)), endLevel: 21 };
     expect(new BuildRules(gd, stopped).issues().find((i) => i.key === 'pick:0')?.message).toBe('Available at level 24');
   });
 

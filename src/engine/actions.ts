@@ -23,8 +23,8 @@ export function slotsFor(build: Build, key: string): { slots: Slot[]; set: (s: S
     return { slots: p.slots, set: (s) => (p.slots = s) };
   }
   if (kind === 'grant') {
-    const g = (build.granted[n] ??= { slots: [] });
-    return { slots: g.slots, set: (s) => (g.slots = s) };
+    const granted = (build.granted[n] ??= { slots: [] });
+    return { slots: granted.slots, set: (s) => (granted.slots = s) };
   }
   return null;
 }
@@ -36,23 +36,23 @@ export function slotsFor(build: Build, key: string): { slots: Slot[]; set: (s: S
  * @param gd Game data.
  * @param build Build.
  * @param i Pick index.
- * @param power Power id.
+ * @param powerId Power id.
  * @param carry The pick being replaced when `build` no longer holds it (reopening a level from the
  *   overview clears the pick so the screen can offer it again); defaults to build.picks[i].
  */
-export function setPick(gd: GameData, build: Build, i: number, power: number, carry?: Pick | null): Build {
+export function setPick(gd: GameData, build: Build, i: number, powerId: number, carry?: Pick | null): Build {
   const updated = cloneBuild(build);
   const level = gd.core.schedule.power[i] ?? 49;
   const previous = updated.picks[i] ?? carry;
-  const p = gd.power(power);
+  const power = gd.power(powerId);
   const originIndex = originIndexOf(gd, updated);
   const slots: Slot[] = (previous?.slots ?? []).map((s) => {
     if (!s.enh) return { level: s.level };
     const boost = gd.powerById.get(s.enh.boost);
-    return boost && canSlot(gd, p, boost, originIndex) ? { ...s } : { level: s.level };
+    return boost && canSlot(gd, power, boost, originIndex) ? { ...s } : { level: s.level };
   });
   if (slots[0]) slots[0].level = level;
-  updated.picks[i] = { power, level, slots, on: undefined };
+  updated.picks[i] = { power: powerId, level, slots, on: undefined };
   return updated;
 }
 
@@ -82,18 +82,20 @@ export interface SwapResult {
  * @param gd Game data.
  * @param build The build with the old power still in the pick.
  * @param i 0-based pick index.
- * @param power The new power's id.
+ * @param powerId The new power's id.
  * @return The new build, the enhancements dropped and kept, and the levels of the freed slots.
  */
-export function swapPick(gd: GameData, build: Build, i: number, power: number): SwapResult {
+export function swapPick(gd: GameData, build: Build, i: number, powerId: number): SwapResult {
   const before = new BuildRules(gd, build).entries();
-  const updated = setPick(gd, build, i, power);
+  const updated = setPick(gd, build, i, powerId);
   const previous = build.picks[i]?.slots ?? [];
   const pick = updated.picks[i]!;
-  const p = gd.power(power);
+  const power = gd.power(powerId);
   const rules = new BuildRules(gd, updated);
   // a power that takes no slots holds none (the overview shows it without rings)
-  pick.slots = rules.slottable(p) ? pick.slots.slice(0, Math.max(1, Math.min(p.maxB ?? 0, MAX_BOUGHT_SLOTS + 1))) : [];
+  pick.slots = rules.slottable(power)
+    ? pick.slots.slice(0, Math.max(1, Math.min(power.maxB ?? 0, MAX_BOUGHT_SLOTS + 1)))
+    : [];
   const key = `pick:${i}`;
   const dropped: SwapPiece[] = [];
   const kept: SwapPiece[] = [];
@@ -125,27 +127,27 @@ function dropGoneGrants(
   freed: number[],
 ): void {
   const after = new Set(new BuildRules(gd, updated).entries().map((e) => e.key));
-  for (const e of before) {
-    if (e.source !== 'grant' || after.has(e.key)) continue;
-    e.slots.forEach((s, k) => {
-      if (s.enh) dropped.push({ key: e.key, slot: k, enh: s.enh });
+  for (const entry of before) {
+    if (entry.source !== 'grant' || after.has(entry.key)) continue;
+    entry.slots.forEach((s, k) => {
+      if (s.enh) dropped.push({ key: entry.key, slot: k, enh: s.enh });
       if (k > 0) freed.push(s.level);
     });
-    const g = updated.granted[e.power.id];
-    if (g) g.slots = [];
+    const granted = updated.granted[entry.power.id];
+    if (granted) granted.slots = [];
   }
 }
 
 /**
  * @param build The build.
  * @param pick A pick index.
- * @param power A power id.
+ * @param powerId A power id.
  * @return The later pick that holds the power, or -1 (also for one past the build's stop level,
  *   which the overview doesn't show).
  */
-export function laterPick(build: Build, pick: number, power: number): number {
+export function laterPick(build: Build, pick: number, powerId: number): number {
   const end = build.endLevel ?? MAX_LEVEL;
-  return build.picks.findIndex((p, i) => i > pick && p?.power === power && p.level <= end);
+  return build.picks.findIndex((p, i) => i > pick && p?.power === powerId && p.level <= end);
 }
 
 /**
@@ -276,14 +278,14 @@ export function moveLater(
   const put = putLater(gd, updated, later, old, `pick:${pick}`);
   // granted powers now granted later: the slots gained before their new level go
   const rules = new BuildRules(gd, put.build);
-  for (const e of rules.entries()) {
-    const was = before.get(e.key);
-    const g = put.build.granted[e.power.id];
-    if (e.source !== 'grant' || was === undefined || e.level <= was || !g?.slots.length) continue;
-    g.slots = g.slots.filter((s, k) => {
-      const stays = k === 0 || s.level >= e.level || rules.slotsAnyPower(s.level);
+  for (const entry of rules.entries()) {
+    const was = before.get(entry.key);
+    const granted = put.build.granted[entry.power.id];
+    if (entry.source !== 'grant' || was === undefined || entry.level <= was || !granted?.slots.length) continue;
+    granted.slots = granted.slots.filter((s, k) => {
+      const stays = k === 0 || s.level >= entry.level || rules.slotsAnyPower(s.level);
       if (!stays) {
-        if (s.enh) put.dropped.push({ key: e.key, slot: k, enh: s.enh });
+        if (s.enh) put.dropped.push({ key: entry.key, slot: k, enh: s.enh });
         put.freed.push(s.level);
       }
       return stays;
@@ -317,7 +319,10 @@ export function raiseToCap(gd: GameData, build: Build): Build {
   };
   const picks = build.picks.map((p) => (p ? { ...p, slots: mapSlots(p.slots) } : p));
   const granted = Object.fromEntries(
-    Object.entries(build.granted).map(([k, g]) => [k, { ...g, slots: mapSlots(g.slots) }]),
+    Object.entries(build.granted).map(([k, grantedState]) => [
+      k,
+      { ...grantedState, slots: mapSlots(grantedState.slots) },
+    ]),
   );
   return moved ? { ...build, picks, granted } : build;
 }
@@ -381,12 +386,12 @@ export function rebookRespecSlots(gd: GameData, build: Build): Build {
   if (top === undefined) return build;
   const movable = (s: Slot, i: number) => i > 0 && s.level <= top && !s.enh;
   const held: { key: string; owned: number; level: number }[] = [];
-  for (const e of new BuildRules(gd, build).entries()) {
-    const raw = e.key.startsWith('grant:')
-      ? build.granted[Number(e.key.slice(6))]?.slots
-      : build.picks[Number(e.key.slice(5))]?.slots;
+  for (const entry of new BuildRules(gd, build).entries()) {
+    const raw = entry.key.startsWith('grant:')
+      ? build.granted[Number(entry.key.slice(6))]?.slots
+      : build.picks[Number(entry.key.slice(5))]?.slots;
     raw?.forEach((s, i) => {
-      if (movable(s, i)) held.push({ key: e.key, owned: e.level, level: s.level });
+      if (movable(s, i)) held.push({ key: entry.key, owned: entry.level, level: s.level });
     });
   }
   const levels = lowestFreeLevels(
@@ -495,7 +500,8 @@ export function truncateAbove(build: Build, level: number): Build {
   const updated = cloneBuild(build);
   updated.picks = updated.picks.map((p) => (p && p.level > level ? null : p));
   for (const p of updated.picks) if (p) p.slots = p.slots.filter((s, i) => i === 0 || s.level <= level);
-  for (const g of Object.values(updated.granted)) g.slots = g.slots.filter((s, i) => i === 0 || s.level <= level);
+  for (const granted of Object.values(updated.granted))
+    granted.slots = granted.slots.filter((s, i) => i === 0 || s.level <= level);
   return updated;
 }
 
@@ -510,8 +516,8 @@ export function truncateAbove(build: Build, level: number): Build {
 export function setExclusive(build: Build, members: number[], chosen: number | undefined): Build {
   const updated = cloneBuild(build);
   for (const pid of members) {
-    const g = (updated.granted[pid] ??= { slots: [] });
-    g.on = pid === chosen ? true : undefined;
+    const granted = (updated.granted[pid] ??= { slots: [] });
+    granted.on = pid === chosen ? true : undefined;
   }
   return updated;
 }

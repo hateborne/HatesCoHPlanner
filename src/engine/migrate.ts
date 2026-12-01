@@ -124,16 +124,16 @@ function fitSlots(gd: GameData, build: Build): { build: Build; changes: string[]
   const levels = new Map(entries.map((e) => [e.key, e.slots.slice(1).map((s) => s.level)]));
   const owner = new Map(entries.map((e) => [e.key, e.level]));
   const before = new Map([...levels].map(([k, v]) => [k, [...v]]));
-  for (const e of entries) {
-    const mine = levels.get(e.key)!;
+  for (const entry of entries) {
+    const mine = levels.get(entry.key)!;
     for (let si = 0; si < mine.length; si++) {
       const l = mine[si]!;
-      if (l >= e.level || rules.slotsAnyPower(l)) continue;
+      if (l >= entry.level || rules.slotsAnyPower(l)) continue;
       let best: { key: string; index: number; level: number } | undefined;
       for (const [key, theirs] of levels) {
-        if (key === e.key || l < owner.get(key)!) continue;
+        if (key === entry.key || l < owner.get(key)!) continue;
         theirs.forEach((m, index) => {
-          if (m >= e.level && (!best || m < best.level)) best = { key, index, level: m };
+          if (m >= entry.level && (!best || m < best.level)) best = { key, index, level: m };
         });
       }
       if (!best) continue;
@@ -143,15 +143,15 @@ function fitSlots(gd: GameData, build: Build): { build: Build; changes: string[]
   }
   const updated = cloneBuild(build);
   const changes: string[] = [];
-  for (const e of entries) {
-    const old = before.get(e.key)!;
-    const now = [...levels.get(e.key)!].sort((x, y) => x - y);
+  for (const entry of entries) {
+    const old = before.get(entry.key)!;
+    const now = [...levels.get(entry.key)!].sort((x, y) => x - y);
     if (now.every((l, i) => l === old[i])) continue;
-    const ref = slotsFor(updated, e.key);
+    const ref = slotsFor(updated, entry.key);
     if (!ref) continue;
-    const slots = ref.slots.length ? ref.slots : e.slots;
-    ref.set([{ ...slots[0]!, level: e.level }, ...slots.slice(1).map((s, i) => ({ ...s, level: now[i]! }))]);
-    changes.push(`${e.power.dn} slots: levels ${levelList(minus(old, now))} -> ${levelList(minus(now, old))}`);
+    const slots = ref.slots.length ? ref.slots : entry.slots;
+    ref.set([{ ...slots[0]!, level: entry.level }, ...slots.slice(1).map((s, i) => ({ ...s, level: now[i]! }))]);
+    changes.push(`${entry.power.dn} slots: levels ${levelList(minus(old, now))} -> ${levelList(minus(now, old))}`);
   }
   return { build: updated, changes };
 }
