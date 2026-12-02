@@ -7,7 +7,7 @@ import type { GameData } from '../src/data/gamedata.ts';
 import type { Power, PowerSet } from '../src/data/types.ts';
 import type { Build, SlottedEnh } from '../src/engine/build.ts';
 import { boostFamily, type BoostFamily } from '../src/engine/enhance.ts';
-import { BuildRules } from '../src/engine/rules.ts';
+import { BuildRules, isPatronSet } from '../src/engine/rules.ts';
 import { levelSteps, respecSteps } from '../src/engine/schedule.ts';
 import { loadData } from '../tests/helpers/data.ts';
 
@@ -251,6 +251,15 @@ export class Player {
       if (!kind) throw new Error(`${gd.power(powerId).n} is not offered`);
       await this.press(this.button(`Choose from new ${kind} power set`));
       await this.press(this.id(`set:${powerSet.id}`));
+      // a Patron pool says how it is unlocked (e2e/patron.spec.ts checks the note itself): OK, as a
+      // player presses it. Not every build is told (an Arachnos one is not), so it is only looked for.
+      if (isPatronSet(gd, powerSet)) {
+        const ok = this.button('OK');
+        if (await this.present(ok, 1500)) {
+          await this.press(ok);
+          await expect(ok).toHaveCount(0);
+        }
+      }
       await this.press(this.id(`power:${powerId}`)); // phones switch to "2. Power" on their own
       await this.press(this.button('Finish'));
       await expect(this.id(`set:${powerSet.id}`)).toHaveCount(0); // back on Choose a New Power
