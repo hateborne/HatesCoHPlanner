@@ -1182,6 +1182,10 @@ level-up screens): add a step there before changing that screen.
   enhancement's recipe and salvage on the clipboard.
   `combat.spec.ts` opens a link and turns on the totals' Out of Combat switch: the totals change,
   the link and the saved build don't, and a reload opens with it off.
+  `patron.spec.ts` respecs a build to its first epic pick and chooses a Patron Power Pool, as a
+  hero and as a villain: the note says how the pools are unlocked (a hero's adds the change of
+  alignment), links the wiki, comes up once each time the screen opens, and the pool's power is
+  then taken as any other. The shared driver presses OK on that note wherever a walk meets it.
 
   They find elements by `data-testid` (`testId` on `CheckBar`, `SlotRing`, `PhoneTabs`); the shared
   driver is `e2e/player.ts`. Run them after changing the screens or the level-up flow.
