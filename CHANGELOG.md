@@ -5,6 +5,8 @@ in plain words. The full notes of every release are on the repository's GitHub R
 
 ## Unreleased
 
+## v1.4.0 - December 1, 2026
+
 ### Changed
 
 - Patron Power Pools now have their own red section on the epic power set screen, and picking one explains that they are unlocked by villain story arcs (and, for heroes and Praetorians, that the character must change alignment to get them).
