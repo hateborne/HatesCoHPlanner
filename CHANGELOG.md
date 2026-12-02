@@ -5,6 +5,10 @@ in plain words. The full notes of every release are on the repository's GitHub R
 
 ## Unreleased
 
+### Fixed
+
+- The advanced tooltip now lists the effects of powers that change with the situation, such as Adrenaline Boost, the snipes, the Assassin's strikes and Titan Weapons' attacks, which showed none before.
+
 ## v1.4.0 - December 1, 2026
 
 ### Changed
