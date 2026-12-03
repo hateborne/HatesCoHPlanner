@@ -93,6 +93,12 @@ The run then exports icons, UI textures, fonts and sounds to `public/assets/` an
 - It saves `ids.json` first, and refuses a damaged one (an id used twice, a mixed-case key).
 - It refuses to shrink the asset set, and writes images atomically under names it checks.
 - Reports are committed, so machine paths in them are replaced with placeholders.
+- It writes only inside the repository, except the files of its decode cache. Every checkout, git
+  worktrees included, shares the main checkout's `pipeline/.cache` (`COH_CACHE`, or `"cache"` in
+  `pipeline/paths.local.json`, names another folder), and a worktree without its own
+  `paths.local.json` reads the main checkout's. The live decode cache has a file per client and
+  decoder, so branches with different decoders keep their own, and the newest three per server are
+  kept.
 
 Re-running on an unchanged client changes no files. After a patch:
 

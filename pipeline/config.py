@@ -14,11 +14,16 @@ pipeline/paths.example.json) or in environment variables, which win over the fil
               existing map and skips validation.
   COH_CLIENT_THUNDERSPY  the Thunderspy client install (Thunderspy.exe, tspy/bin.pigg, piggs/);
               in the file: "servers": {"thunderspy": {"client": ...}}
+  COH_CACHE   optional: the decode cache folder ("cache" in the file). Without it every checkout
+              of the repository, git worktrees included, shares the main checkout's pipeline/.cache.
+
+A git worktree without its own paths.local.json reads the main checkout's.
 
 The paths above are Homecoming's until select_server() picks another game server (run.py's
 --server): each server has its own client layout, data folder, ids file and reports (SERVERS).
 
-Everything the pipeline writes stays inside the repository (out_path enforces it).
+Everything the pipeline writes stays inside the repository (out_path enforces it), except the
+files of its decode cache (CACHE_DIR).
 """
 
 from __future__ import annotations
@@ -27,12 +32,51 @@ import json
 import os
 import re
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 TOOLS_DIR = REPO / "tools"
-LOCAL_PATHS = REPO / "pipeline" / "paths.local.json"
+
+
+def main_checkout(repo: Path) -> Path:
+    """Find the main checkout of the repository a checkout belongs to.
+
+    Reads git's own files (no git process): a linked worktree's .git is a file naming its folder
+    under the main checkout's .git, whose commondir file leads back to that .git.
+
+    @param repo The root of a checkout.
+    @return The main checkout's root; repo itself when it is the main checkout, a submodule, or
+            anything this can't read.
+    """
+    dot = repo / ".git"
+    if not dot.is_file():
+        return repo
+    try:
+        text = dot.read_text(encoding="utf-8").strip()
+    except OSError:
+        return repo
+    if not text.startswith("gitdir:"):
+        return repo
+    gitdir = Path(text[len("gitdir:") :].strip())
+    if not gitdir.is_absolute():
+        gitdir = repo / gitdir
+    try:
+        common = Path((gitdir / "commondir").read_text(encoding="utf-8").strip())
+    except OSError:
+        return repo  # a submodule's gitdir has no commondir
+    common = (common if common.is_absolute() else gitdir / common).resolve()
+    # a bare repository's worktrees have no main checkout
+    if common.name != ".git" or not common.parent.is_dir():
+        return repo
+    return common.parent
+
+
+MAIN_CHECKOUT = main_checkout(REPO)
+_OWN_LOCAL = REPO / "pipeline" / "paths.local.json"
+# a worktree without its own file reads the main checkout's
+LOCAL_PATHS = _OWN_LOCAL if _OWN_LOCAL.exists() else MAIN_CHECKOUT / "pipeline" / "paths.local.json"
 
 
 LOCAL_ERROR: str | None = None  # set when paths.local.json exists but is not valid JSON
@@ -51,7 +95,8 @@ def _load_local() -> dict:
             raise ValueError("top level is not an object")
         return data
     except ValueError as e:
-        LOCAL_ERROR = f"pipeline/paths.local.json is not valid JSON ({e})"
+        whose = "" if LOCAL_PATHS == _OWN_LOCAL else "the main checkout's "
+        LOCAL_ERROR = f"{whose}pipeline/paths.local.json is not valid JSON ({e})"
         return {}
 
 
@@ -194,8 +239,10 @@ def data_dir(server_id: str) -> Path:
     return REPO / "public" / "data" / s.data if s.data else REPO / "public" / "data"
 
 
-# Outputs (inside the repo only).
-CACHE_DIR = REPO / "pipeline" / ".cache"
+# Outputs (inside the repo only, but for the cache, which every worktree shares).
+LIVE_CACHES_KEPT = 3  # live decode caches kept per server (one per decoder and client)
+_cache = _setting("COH_CACHE", "cache")
+CACHE_DIR = Path(_cache).resolve() if _cache else MAIN_CHECKOUT / "pipeline" / ".cache"
 ASSETS_OUT = REPO / "public" / "assets"
 FONTS_DIR = REPO / "pipeline" / "inputs" / "fonts"  # vendored game fonts (committed)
 
@@ -224,7 +271,7 @@ def select_server(server_id: str) -> None:
         DATA_OUT, \
         REPORT, \
         IDS_FILE, \
-        CACHE_FILE, \
+        CACHE_STEM, \
         BASE_TEX_PIGGS, \
         LIVE_TEX_PIGGS
     s = SERVER = SERVERS[server_id]
@@ -242,7 +289,7 @@ def select_server(server_id: str) -> None:
     DATA_OUT = data_dir(s.id)
     REPORT = REPO / "pipeline" / f"{s.report}.md"
     IDS_FILE = REPO / "pipeline" / s.ids
-    CACHE_FILE = CACHE_DIR / ("live.pickle" if s is HOMECOMING else f"live-{s.id}.pickle")
+    CACHE_STEM = "live" if s is HOMECOMING else f"live-{s.id}"
     BASE_TEX_PIGGS = [I24_ASSETS / n for n in ("texGui1.pigg", "stage1b.pigg", "stage2.pigg", "stage3.pigg")]
     if s.live_tex is None:
         LIVE_TEX_PIGGS = sorted(p for p in LIVE_ASSETS.glob("*.pigg") if p != BIN_PIGG)
@@ -364,10 +411,16 @@ def mids_available() -> bool:
 def out_path(path: Path | str) -> Path:
     """Resolve an output path and refuse anything outside the repository.
 
+    The one exception is a file directly in the decode cache, which a worktree shares with the main
+    checkout (or COH_CACHE names): only its own files, never a folder below it.
+
     @param path Path to be written.
-    @return The resolved path, guaranteed to be inside REPO.
+    @return The resolved path, guaranteed to be inside REPO or a file of CACHE_DIR.
     """
     p = Path(path).resolve()
+    if p.parent == CACHE_DIR.resolve():
+        p.parent.mkdir(parents=True, exist_ok=True)
+        return p
     if REPO not in p.parents and p != REPO:
         raise RuntimeError(f"refusing to write outside the repo: {p}")
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -410,7 +463,61 @@ def atomic_write(path: Path | str, data: str | bytes) -> bool:
             return False
     except OSError:
         pass
-    tmp = p.with_name(p.name + ".tmp")
+    tmp = temp_path(p)
     tmp.write_bytes(raw)
-    os.replace(tmp, p)
+    replace_file(tmp, p)
     return True
+
+
+def temp_path(path: Path) -> Path:
+    """@return A temp file beside path that no other process writing path uses (the cache is shared)."""
+    return path.with_name(f"{path.name}.{os.getpid()}.tmp")
+
+
+def replace_file(tmp: Path, path: Path, tries: int = 10) -> None:
+    """Move a finished temp file over its destination, waiting out a reader that holds it open.
+
+    Windows refuses to replace a file another process has open (another worktree's run reading the
+    shared cache); that reader lets go within moments, so the move is tried again before giving up.
+
+    @param tmp The finished temp file.
+    @param path Its destination.
+    @param tries How many times to try the move.
+    @raise PermissionError When the destination stays held; the temp file is removed first.
+    """
+    for i in range(tries):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if i == tries - 1:
+                tmp.unlink(missing_ok=True)
+                raise
+            time.sleep(0.2 * (i + 1))
+
+
+def prune_cache(stem: str, keep: Path, count: int = LIVE_CACHES_KEPT) -> None:
+    """Delete a server's oldest live decode caches, keeping the newest few.
+
+    Each decoder and client gets its own cache file (live-<key>.pickle), so worktrees on branches
+    with different decoders don't overwrite each other's; this keeps their number bounded. Files
+    are ranked by modification time, which load() refreshes on every use.
+
+    @param stem The server's cache name ("live", "live-thunderspy").
+    @param keep The file just used or written, always kept.
+    @param count How many files to keep in all.
+    """
+    pattern = re.compile(re.escape(stem) + r"(-[0-9a-f]{12})?\.pickle")
+    files = []
+    try:
+        for p in CACHE_DIR.iterdir():
+            if pattern.fullmatch(p.name) and p != keep:
+                files.append((p.stat().st_mtime, p))
+    except OSError:
+        return  # gone mid-listing (another run pruned): leave it to the next prune
+    files.sort(reverse=True)
+    for _, p in files[max(count - 1, 0) :]:
+        try:
+            p.unlink()
+        except OSError:
+            pass  # another run is reading it: the next prune gets it
