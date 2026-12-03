@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { bonusChoices, fitQuery, pickablePowers, setGroupsOf } from '../../engine/finder/view.ts';
 import { BuildRules } from '../../engine/rules.ts';
@@ -13,6 +13,7 @@ import { PhoneTooltipLayer } from '../components/PhoneTooltip.tsx';
 import { useStage } from '../components/Stage.tsx';
 import { useEscape } from '../escape.ts';
 import { useFreshHover } from '../hover.ts';
+import { closeOnOutsideClick } from '../outsideclick.ts';
 import type { Skin } from '../skin/skin.ts';
 import { ChoosePowers } from './setfinder/ChoosePowers.tsx';
 import { Detail } from './setfinder/Detail.tsx';
@@ -57,27 +58,6 @@ function KeepSelectedButton({ width }: KeepSelectedButtonProps) {
       {isKept ? 'Let it go' : 'Keep this swap'}
     </button>
   );
-}
-
-// whether the press under way began on the overlay itself, outside the pane
-let pressedOutside = false;
-
-/**
- * The overlay's handlers: a click outside the pane closes it, but only one that began outside it.
- *
- * A press that begins in the pane and is let go outside it (dragging a scroll bar, selecting text)
- * ends in a click on the overlay, the nearest element under both: that one leaves the pane open.
- *
- * @return The overlay's mouse down and click handlers.
- */
-function closeOnOutsideClick(): { onMouseDown: (e: MouseEvent) => void; onClick: (e: MouseEvent) => void } {
-  return {
-    onMouseDown: (e) => void (pressedOutside = e.target === e.currentTarget),
-    onClick: (e) => {
-      if (pressedOutside && e.target === e.currentTarget) closeSetFinder();
-      pressedOutside = false;
-    },
-  };
 }
 
 /** The props of SetFinder. */
@@ -386,7 +366,7 @@ export default function SetFinder({ skin }: SetFinderProps) {
     const sets = { x: 140, w: 850 };
     const needs = { x: 1010, w: 860 };
     return (
-      <div className="overlay" {...closeOnOutsideClick()}>
+      <div className="overlay" {...closeOnOutsideClick(closeSetFinder)}>
         <div onClick={(e) => e.stopPropagation()}>
           <MenuFrame x={F.x} y={F.y} w={F.w} h={F.h} r25 style={{ background: skin.panel }} skin={skin} />
           <SetTitle
@@ -431,7 +411,7 @@ export default function SetFinder({ skin }: SetFinderProps) {
     );
   }
   return (
-    <div className="overlay" {...closeOnOutsideClick()}>
+    <div className="overlay" {...closeOnOutsideClick(closeSetFinder)}>
       <div onClick={(e) => e.stopPropagation()}>
         <MenuFrame x={F.x} y={F.y} w={F.w} h={F.h} r25 style={{ background: skin.panel }} skin={skin} />
         <SetTitle x={F.x + 40} y={F.y + 20} size={34} width={F.w - 80} text={FINDER_NAME} skin={skin} />

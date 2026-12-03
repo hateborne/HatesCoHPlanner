@@ -36,6 +36,7 @@ import { useStage } from '../components/Stage.tsx';
 import { TitleText } from '../components/GameText.tsx';
 import { safeFileName } from '../../io/filename.ts';
 import { ATTENTION, MUTED_TEXT, PLAIN_TEXT } from '../skin/palette.ts';
+import { closeOnOutsideClick } from '../outsideclick.ts';
 
 // the absolute position of a menu button, in stage px
 const buttonAt = (left: number, top: number) => ({ left, top, position: 'absolute' as const });
@@ -413,7 +414,7 @@ export function BuildMenu({ skin, onClose }: BuildMenuProps) {
     : { left: 980, top: 170, width: 730 };
   const listButton = { position: 'static' as const, height: phone ? 48 : 32 };
   return (
-    <div className="overlay" onClick={onClose}>
+    <div className="overlay" {...closeOnOutsideClick(onClose)}>
       <div onClick={(e) => e.stopPropagation()}>
         <MenuFrame
           x={L.frame[0]!}

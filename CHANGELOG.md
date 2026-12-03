@@ -18,6 +18,7 @@ in plain words. The full notes of every release are on the repository's GitHub R
 ### Fixed
 
 - The advanced tooltip now lists the effects of powers that change with the situation, such as Adrenaline Boost, the snipes, the Assassin's strikes and Titan Weapons' attacks, which showed none before; the set finder now counts those powers' damage too, so its suggestions for them may change.
+- Dragging from inside the build menu or the enhancement picker and letting go outside it (to select text or move a scroll bar) no longer closes it; a click outside still does.
 
 ## v1.4.0 - December 1, 2026
 

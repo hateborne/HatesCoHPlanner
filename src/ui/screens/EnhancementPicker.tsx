@@ -42,6 +42,7 @@ import { useEscape } from '../escape.ts';
 import { smf } from '../smf.tsx';
 import { percentText } from '../format.ts';
 import { CHOSEN, ISSUE, MUTED_TEXT, PLAIN_TEXT } from '../skin/palette.ts';
+import { closeOnOutsideClick } from '../outsideclick.ts';
 
 /** A tab of the enhancement picker. */
 type Tab = 'Training' | 'Origin' | 'Invention' | 'Sets' | 'Special';
@@ -675,7 +676,7 @@ export function EnhancementPicker({
   const setsH = Math.round(listH * 0.45); // phones: the most the set names' box takes of the list
 
   return (
-    <div className="overlay" onClick={onClose}>
+    <div className="overlay" {...closeOnOutsideClick(onClose)}>
       <div onClick={(e) => e.stopPropagation()}>
         <MenuFrame x={frameX} y={frameY} w={frameW} h={frameH} r25 skin={skin} style={{ background: skin.panel }} />
         <SetTitle x={G.title[0]!} y={G.title[1]!} size={titleSize} width={titleW} text={titleText} skin={skin} />
