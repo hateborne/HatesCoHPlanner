@@ -17,7 +17,15 @@ import {
 } from '../data/servers.ts';
 import { resolveVersion, type GameVersions } from '../data/versions.ts';
 import { STALLED_MS } from '../data/watch.ts';
-import { laterPick, moveLater, raiseToCap, swapPick, takeEarlier, type SwapBoost } from '../engine/actions.ts';
+import {
+  laterPick,
+  moveLater,
+  raiseToCap,
+  swapBreaks,
+  swapPick,
+  takeEarlier,
+  type SwapBoost,
+} from '../engine/actions.ts';
 import { cleanName, cloneBuild, hasWork, newBuild, type Build } from '../engine/build.ts';
 import { BuildRules, buildPairProblem, levelUpRespec, MAX_LEVEL } from '../engine/rules.ts';
 import { checkBuild, type Checked } from '../engine/validate.ts';
@@ -34,10 +42,8 @@ import {
   continueTarget,
   currentPick,
   dropsEnhancements,
-  flaggedSection,
   inRespec,
   LOCKED,
-  newlyFlagged,
   offerAgain,
   previewBuild,
   sameScreen,
@@ -165,8 +171,9 @@ function toldDropped(count: number): void {
 
 /**
  * Finish a pick reopened from the overview: swap its power (swapPick), asking first when that drops
- * enhancements, frees slots or flags other picks (never in Advanced Respec's respec), then show the
- * overview, or the slot screen when slots were freed. Cancel leaves the player on the power screen.
+ * enhancements or frees slots (never in Advanced Respec's respec), then show the overview, or the
+ * slot screen when slots were freed. Cancel leaves the player on the power screen. A swap that would
+ * break a later pick (swapBreaks) is refused, saying which.
  *
  * @param gd Game data.
  * @param steps The leveling steps.
@@ -176,6 +183,20 @@ async function finishSwap(gd: GameData, steps: LevelStep[], level: LevelContext)
   const pickIndex = currentPick(steps, level);
   const powerId = level.pendingPower;
   if (powerId === undefined || pickIndex < 0) return;
+  // the full check: the screens grey what the quick one finds
+  const breaks = swapBreaks(
+    gd,
+    level.orig,
+    level.base,
+    pickIndex,
+    powerId,
+    /*chained=*/ !!level.chain,
+    /*everyPick=*/ true,
+  );
+  if (breaks) {
+    await useStore.getState().tell({ title: "Can't change this power", text: breaks });
+    return;
+  }
   // a power the build takes at a later pick, taken here instead (in a chain, later than the swap so far)
   const later = laterPick(level.chain ? level.base : level.orig, pickIndex, powerId);
   if (later >= 0) return takeEarlierFlow(gd, steps, level, pickIndex, later);
@@ -183,8 +204,7 @@ async function finishSwap(gd: GameData, steps: LevelStep[], level: LevelContext)
   const sw = swapPick(gd, level.chain ? level.base : level.orig, pickIndex, powerId);
   const store = useStore.getState();
   const advanced = store.advancedRespec && inRespec(gd, level.orig, pickIndex);
-  const flagged = old ? newlyFlagged(gd, level.orig, sw.build, [pickIndex]) : [];
-  if (old && !advanced && (sw.dropped.length || sw.freed.length || flagged.length)) {
+  if (old && !advanced && (sw.dropped.length || sw.freed.length)) {
     const from = gd.power(old.power).dn;
     const to = gd.power(powerId).dn;
     const key = `pick:${pickIndex}`;
@@ -207,7 +227,6 @@ async function finishSwap(gd: GameData, steps: LevelStep[], level: LevelContext)
         ? [{ heading: 'The following enhancements will be kept:', lines: sw.kept.map(keptLabel) }]
         : []),
       ...(sw.dropped.length && freedCount ? [{ heading: `It also frees ${frees}`, lines: [] }] : []),
-      ...flaggedSection(flagged),
     ];
     const ok = await store.askConfirm({
       title: 'Change power?',
@@ -280,7 +299,7 @@ function openNext(then: readonly number[] | undefined): void {
  * enhancements dropped); when A can't be taken at L the swap is refused, saying why. Within the
  * respec (or for an earlier pick that held nothing) L is emptied instead: A leaves with its
  * enhancements, and the player chooses L again (A offered first), then places A's bought slots.
- * Both ask first, listing the picks it flags (Advanced Respec asks nothing within the respec);
+ * Both ask first (Advanced Respec asks nothing within the respec);
  * Cancel stays on the power screen, and Undo Swap later on undoes it all. A pick being chosen again
  * (a chain) may take a later power too: the move starts from the swap so far, the chain goes on to
  * that later pick, and the slots to place gather along it.
@@ -324,14 +343,10 @@ async function takeEarlierFlow(
     const frees = freedCount
       ? ` It frees ${freedCount} enhancement slot${freedCount > 1 ? 's' : ''} gained before level ${atL}; you'll place ${freedCount > 1 ? 'them' : 'it'} next.`
       : '';
-    const sections = [
-      ...(put.dropped.length ? [{ heading: '', lines: put.dropped.map(label) }] : []),
-      ...flaggedSection(newlyFlagged(gd, orig, put.build, [pickIndex, later])),
-    ];
     const ok = await store.askConfirm({
       title: 'Change power?',
       text: `Taking ${b} at level ${atE} moves ${a} to level ${atL}.${frees}${put.dropped.length ? ' The following enhancements will be dropped:' : ''}`,
-      sections: sections.length ? sections : undefined,
+      sections: put.dropped.length ? [{ heading: '', lines: put.dropped.map(label) }] : undefined,
       highlight: [b, a],
       okLabel: 'OK',
     });
@@ -344,18 +359,15 @@ async function takeEarlierFlow(
   const advanced = store.advancedRespec && inRespec(gd, orig, later);
   if (!advanced) {
     const slotsAt = moved.freed.length ? ', as well as reinserting enhancement slots' : '';
-    const sections = [
-      ...(moved.dropped.length
-        ? [{ heading: 'The following enhancements will be dropped:', lines: moved.dropped.map(label) }]
-        : []),
-      ...flaggedSection(newlyFlagged(gd, orig, moved.build, [pickIndex, later])),
-    ];
+    const sections = moved.dropped.length
+      ? [{ heading: 'The following enhancements will be dropped:', lines: moved.dropped.map(label) }]
+      : undefined;
     const ok = await store.askConfirm({
       title: 'Change power?',
       text: old
         ? `Selecting ${b} instead of ${a} at level ${atE} will require that ${a} be reselected at level ${atL}${slotsAt}.`
         : `Selecting ${b} at level ${atE} will require that a power be reselected at level ${atL}.`,
-      sections: sections.length ? sections : undefined,
+      sections,
       highlight: old ? [b, a] : [b],
       okLabel: 'OK',
     });

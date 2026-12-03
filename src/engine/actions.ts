@@ -295,6 +295,235 @@ export function moveLater(
 }
 
 /**
+ * @return Whether a pick is in a Respec build's respec (at or below its respec level): there the
+ *   player is trusted more (the respec flow, Advanced Respec); picks after it level as usual.
+ */
+export function inRespec(gd: GameData, build: Build, pickIndex: number): boolean {
+  return build.respecTo !== undefined && (gd.core.schedule.power[pickIndex] ?? MAX_LEVEL) <= build.respecTo;
+}
+
+// per game data: the powers whose pick can change which powers the build is granted
+const grantInputs = new WeakMap<GameData, Set<number>>();
+
+/**
+ * @return The powers whose pick can change which powers the build is granted (BuildRules.granted):
+ *   those an automatic power's requirement names (or whose power set it names), and those in a power
+ *   set that holds automatic powers.
+ */
+function grantSensitive(gd: GameData): Set<number> {
+  let out = grantInputs.get(gd);
+  if (out) return out;
+  const found = new Set<number>();
+  // adds every power of a power set
+  const addSet = (powerSet: { p: number[] } | undefined) => powerSet?.p.forEach((pid) => found.add(pid));
+  for (const power of gd.powerById.values()) {
+    if (!power.auto) continue;
+    addSet(gd.setOfPower.get(power.id)?.powerSet);
+    for (const token of power.br ?? []) {
+      const named = gd.powerByName.get(token.toLowerCase());
+      if (named) found.add(named.id);
+      addSet(gd.setByName.get(token.toLowerCase()));
+    }
+  }
+  grantInputs.set(gd, (out = found));
+  return out;
+}
+
+/**
+ * Why a build's pick breaks a rule (a prerequisite gone, a set limit), as BuildRules.issues finds it:
+ * the pick checked as if it were being made.
+ *
+ * @param gd Game data.
+ * @param rules The build's rules (their granted powers are reused when the pick can't change them).
+ * @param pickIndex The pick.
+ * @return The reason, or null when it breaks none.
+ */
+function pickFault(gd: GameData, rules: BuildRules, pickIndex: number): string | null {
+  const build = rules.build;
+  const pick = build.picks[pickIndex];
+  if (!pick) return null;
+  const without = { ...build, picks: build.picks.map((p, j) => (j === pickIndex ? null : p)) };
+  // working out the granted powers is the costly part of new rules, and most picks can't change them
+  const probeRules = grantSensitive(gd).has(pick.power) ? new BuildRules(gd, without) : rules.reslotted(without);
+  const probe = probeRules.powerOption(pick.power, pickIndex);
+  return probe.state === 'available' ? null : (probe.reason ?? 'Not allowed at this level');
+}
+
+/**
+ * @return Whether a pick of this power can break a rule because of the build's other picks: a
+ *   primary or secondary power with no requirements (most picks) can't, so it needn't be checked.
+ */
+function leansOnOthers(gd: GameData, build: Build, powerId: number): boolean {
+  const powerSet = gd.setOfPower.get(powerId)?.powerSet;
+  if (!powerSet || (powerSet.id !== build.primary && powerSet.id !== build.secondary)) return true;
+  return !!(gd.power(powerId).br?.length || powerSet.sr?.length || powerSet.sbr?.length);
+}
+
+// each build before a change: its rules, and its picks' faults by pick, power and level (brokenPicks)
+const faultsBefore = new WeakMap<Build, { rules: BuildRules; faults: Map<string, string | null> }>();
+
+/**
+ * The picks a change leaves breaking a rule they met before (Evasive Maneuvers without a second
+ * Flight power): only picks that keep the same power are looked at.
+ *
+ * The quick check (the screens') looks only from the level the change starts at, and skips the
+ * primary and secondary powers that need nothing (leansOnOthers); the full one (Finish) looks at
+ * every pick, so a rule the quick one misses still can't break a pick unseen.
+ *
+ * @param gd Game data.
+ * @param before The build before the change.
+ * @param after The build after it (only its picks are read).
+ * @param everyPick Whether to look at every pick (the full check).
+ * @return Each pick broken, with the reason.
+ */
+export function brokenPicks(
+  gd: GameData,
+  before: Build,
+  after: Build,
+  everyPick = false,
+): { pickIndex: number; reason: string }[] {
+  const count = Math.max(before.picks.length, after.picks.length);
+  const changed: number[] = [];
+  for (let i = 0; i < count; i++) {
+    const [was, now] = [before.picks[i]?.power, after.picks[i]?.power];
+    if (was === now) continue;
+    if (was !== undefined) changed.push(was);
+    if (now !== undefined) changed.push(now);
+  }
+  let first = 0;
+  while (!everyPick && first < count && before.picks[first]?.power === after.picks[first]?.power) first++;
+  // a pick sees the others made at its own level (level 1's two), so start at the first of those
+  const at = gd.core.schedule.power;
+  while (first > 0 && at[first - 1] === at[first]) first--;
+  // the build before is the same for every option a screen checks: its picks are looked at once
+  const had = faultsBefore.get(before) ?? {
+    rules: new BuildRules(gd, before),
+    faults: new Map<string, string | null>(),
+  };
+  faultsBefore.set(before, had);
+  // a change of powers that can't change the grants leaves the granted powers as they were (their
+  // working out is the costly part of new rules)
+  const sensitive = grantSensitive(gd);
+  const afterRules = changed.some((p) => sensitive.has(p)) ? new BuildRules(gd, after) : had.rules.reslotted(after);
+  const out: { pickIndex: number; reason: string }[] = [];
+  for (let i = first; i < count; i++) {
+    const pick = after.picks[i];
+    if (!pick || before.picks[i]?.power !== pick.power) continue;
+    if (!everyPick && !leansOnOthers(gd, after, pick.power)) continue;
+    const key = `${i}:${pick.power}:${pick.level}`;
+    let was = had.faults.get(key);
+    if (was === undefined) had.faults.set(key, (was = pickFault(gd, had.rules, i)));
+    // (a pick that broke a rule already is the player's to fix, not this change's)
+    if (was) continue;
+    const why = pickFault(gd, afterRules, i);
+    if (why) out.push({ pickIndex: i, reason: why });
+  }
+  return out;
+}
+
+/**
+ * The picks Finish makes when a power is chosen on a pick reopened from the overview (store.finishSwap
+ * and takeEarlierFlow), for checking what it does to the other picks.
+ *
+ * As previewBuild, but where the later pick is chosen again (within a Respec build's respec) the old
+ * power is put back there when it can be taken there, as the screen offers it first: a different
+ * choice there is checked when it is made. A plain swap's slots and enhancements are left as they
+ * were: no rule a pick breaks reads them, and working them out costs more than the check.
+ *
+ * @param gd Game data.
+ * @param orig The build before the swap.
+ * @param base The build the screen picks into (in a chain, the swap so far).
+ * @param pickIndex The pick reopened.
+ * @param powerId The power chosen.
+ * @param chained Whether this pick is being chosen again after a swap (LevelContext.chain).
+ * @return The build, or null when the swap is refused anyway (moveLater's refusal).
+ */
+export function swapPreview(
+  gd: GameData,
+  orig: Build,
+  base: Build,
+  pickIndex: number,
+  powerId: number,
+  chained: boolean,
+): Build | null {
+  const start = chained ? base : orig;
+  const later = laterPick(start, pickIndex, powerId);
+  if (later < 0) {
+    const picks = [...start.picks];
+    picks[pickIndex] = { power: powerId, level: gd.core.schedule.power[pickIndex] ?? MAX_LEVEL, slots: [] };
+    return { ...start, picks };
+  }
+  const old = start.picks[pickIndex];
+  if (old && !inRespec(gd, start, later)) {
+    const moved = moveLater(gd, start, pickIndex, later);
+    return moved.refusal ? null : moved.result.build;
+  }
+  const taken = takeEarlier(gd, start, pickIndex, later).build;
+  if (!old || new BuildRules(gd, taken).powerOption(old.power, later).state !== 'available') return taken;
+  return putLater(gd, taken, later, old, `pick:${pickIndex}`).build;
+}
+
+/**
+ * Why choosing a power on a pick reopened from the overview is refused: it would break a later pick
+ * that keeps its power (a prerequisite it needs gone: Evasive Maneuvers without a second Flight
+ * power). The player changes that pick first.
+ *
+ * @param gd Game data.
+ * @param orig The build before the swap.
+ * @param base The build the screen picks into.
+ * @param pickIndex The pick reopened.
+ * @param powerId The power chosen.
+ * @param chained Whether this pick is being chosen again after a swap (LevelContext.chain).
+ * @param everyPick Whether to look at every pick (Finish), not only the quick check the screens make
+ *   (brokenPicks).
+ * @return The reason, naming the picks it would break, or null when it breaks none.
+ */
+export function swapBreaks(
+  gd: GameData,
+  orig: Build,
+  base: Build,
+  pickIndex: number,
+  powerId: number,
+  chained: boolean,
+  everyPick = false,
+): string | null {
+  const after = swapPreview(gd, orig, base, pickIndex, powerId, chained);
+  const broken = after ? brokenPicks(gd, orig, after, everyPick) : [];
+  if (!after || !broken.length) return null;
+  const names = broken.map(
+    (x) =>
+      `your level ${(gd.core.schedule.power[x.pickIndex] ?? 0) + 1} power, ${gd.power(after.picks[x.pickIndex]!.power).dn} (${x.reason})`,
+  );
+  return `This would break ${names.join(', and ')}. Change ${broken.length > 1 ? 'those' : 'that one'} first.`;
+}
+
+/**
+ * A power option on a pick reopened from the overview: earlierOption, then greyed with the reason
+ * when choosing it would break a later pick (swapBreaks).
+ *
+ * @param gd Game data.
+ * @param orig The build before the swap.
+ * @param base The build the screen picks into.
+ * @param pickIndex The pick reopened.
+ * @param o The option as the screen lists it.
+ * @param chained Whether this pick is being chosen again after a swap (LevelContext.chain).
+ * @return The option to show.
+ */
+export function swapOption(
+  gd: GameData,
+  orig: Build,
+  base: Build,
+  pickIndex: number,
+  o: PowerOption,
+  chained: boolean,
+): PowerOption {
+  const option = earlierOption(gd, base, pickIndex, o);
+  if (option.state !== 'available') return option;
+  const why = swapBreaks(gd, orig, base, pickIndex, option.power.id, chained);
+  return why ? { ...option, state: 'unavailable', reason: why } : option;
+}
+
+/**
  * Raise every crafted IO and set piece to the highest level the build can use (Build Level or Set
  * Max Level): its set's top level, or the build's last level plus the levels an IO works above the
  * character, whichever is lower. Pieces already at or above it stay as they are.

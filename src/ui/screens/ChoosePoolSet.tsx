@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { Power, PowerSet } from '../../data/types.ts';
-import { earlierOption } from '../../engine/actions.ts';
+import { swapOption } from '../../engine/actions.ts';
 import { BuildRules, isPatronSet, patronArcNote } from '../../engine/rules.ts';
 import { autoAdvanceReady, currentPick, inRespec, useStore } from '../../state/store.ts';
 import { useEscape } from '../escape.ts';
@@ -100,6 +100,16 @@ export function ChoosePoolSet({ skin, kind }: ChoosePoolSetProps) {
   const [patronTold, setPatronTold] = useState(false); // the hero Patron note, once a visit
   const stage = useStage();
   const { phone } = stage;
+  // the chosen set's powers. Reopened from the overview, or chosen again after a swap: a power the
+  // build takes later can be taken here instead, and a power that would break a later pick is greyed
+  // (worked out once per set: keyed on the swap's builds, not the level, which choosing a power replaces)
+  const [orig, base, chained, edit] = [level?.orig, level?.base, !!level?.chain, level?.mode === 'edit'];
+  const powers = useMemo(() => {
+    if (!gd || !orig || !base || setId === undefined) return [];
+    const baseRules = new BuildRules(gd, base);
+    const options = gd.powerset(setId).p.map((pid) => baseRules.powerOption(pid, pickIndex));
+    return edit ? options.map((o) => swapOption(gd, orig, base, pickIndex, o, chained)) : options;
+  }, [gd, orig, base, chained, edit, setId, pickIndex]);
   if (!gd || !level || !rules) return null;
 
   const choices = rules.newSetChoices(kind, pickIndex);
@@ -113,14 +123,6 @@ export function ChoosePoolSet({ skin, kind }: ChoosePoolSetProps) {
   const patronOff = others.length && patron.length ? vy((others.length - 1) * 61 + 48 + PATRON_GAP + 48) : 0;
   const chosen = setId !== undefined ? gd.powerset(setId) : undefined;
   const powSkin = chosen && patronIds.has(chosen.id) ? PATRON_SKIN : skin;
-  // reopened from the overview, or chosen again after a swap: a power the build takes later can be
-  // taken here instead
-  const earlier = level.mode === 'edit';
-  const powers = chosen
-    ? chosen.p
-        .map((pid) => rules.powerOption(pid, pickIndex))
-        .map((o) => (earlier ? earlierOption(gd, level.base, pickIndex, o) : o))
-    : [];
   const description = (
     <PoolDescription
       skin={skin}

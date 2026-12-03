@@ -1008,12 +1008,18 @@ allow it; a slot holding an enhancement keeps its level, and a slot level reopen
 keeps the level the player placed. Such screens reopened from the overview carry the respec's own
 title and "Current Respec Level" line.
 
-Every swap question also lists the picks the swap leaves breaking a rule (`newlyFlagged`: they are
-flagged in red, never changed), and asks for that alone. The power screen's Totals show the build
-Finish would make (`previewBuild`). Once a swap is confirmed, the screens after it (choosing a pick
-again, freed slots) say "Undo Swap" where they'd say Cancel; Finish with freed slots no power can
-take asks first. Advanced Respec ignores a click within `AUTO_GAP_MS` of the last one it moved on
-from (`autoAdvanceReady`), so a double-click doesn't also take a power on the next screen.
+A swap never breaks another pick: a power whose swap would leave a later pick, keeping its power,
+breaking a rule it met before (a pool prerequisite gone: Evasive Maneuvers without a second Flight
+power) is greyed on the power and pool screens, its tooltip naming that pick (`swapOption`,
+`swapBreaks`, checked on the picks Finish would make, `swapPreview`, with `brokenPicks`); Finish
+refuses it too, Advanced Respec included. The player changes the later pick first. The screens
+check only the picks from the swap's level on that can break (`brokenPicks`' quick check, once per
+screen); Finish checks every pick, so a rule the quick check misses still can't break one. The power
+screen's Totals show the build Finish would make (`previewBuild`). Once a swap is confirmed, the
+screens after it (choosing a pick again, freed slots) say "Undo Swap" where they'd say Cancel;
+Finish with freed slots no power can take asks first. Advanced Respec ignores a click within
+`AUTO_GAP_MS` of the last one it moved on from (`autoAdvanceReady`), so a double-click doesn't also
+take a power on the next screen.
 
 **Advanced Respec** is a browser setting (`advancedRespec`, localStorage `hcp.advancedRespec`),
 not part of the build: the tray's "Respec: Normal / Advanced" button (phones: the menu pane)

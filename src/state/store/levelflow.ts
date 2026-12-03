@@ -5,6 +5,7 @@
 import type { GameData } from '../../data/gamedata.ts';
 import {
   addSlot,
+  inRespec,
   laterPick,
   moveLater,
   rebookRespecSlots,
@@ -15,9 +16,11 @@ import {
 } from '../../engine/actions.ts';
 import { boostName } from '../../engine/enhance.ts';
 import { cloneBuild, type Build } from '../../engine/build.ts';
-import { BuildRules, MAX_LEVEL } from '../../engine/rules.ts';
+import { BuildRules } from '../../engine/rules.ts';
 import { lowestFreeLevels, respecSteps, stepSlotLevels, type LevelStep } from '../../engine/schedule.ts';
-import type { DialogSection, LevelContext } from './types.ts';
+import type { LevelContext } from './types.ts';
+
+export { inRespec };
 
 /** @return The steps the level-up flow walks: a Respec's own order, else the leveling steps. */
 export function stepsOf(steps: LevelStep[], l: LevelContext): LevelStep[] {
@@ -286,41 +289,6 @@ export function respecUnfinished(gd: GameData, build: Build, steps: LevelStep[])
   if (build.respecTo === undefined) return false;
   const rules = new BuildRules(gd, build);
   return respecSteps(steps, build.respecTo).some((s) => !stepDone(rules, build, s));
-}
-
-/**
- * @return Whether a pick is in a Respec build's respec (at or below its respec level): there the
- *   player is trusted more (the respec flow, Advanced Respec); picks after it level as usual.
- */
-export function inRespec(gd: GameData, build: Build, pickIndex: number): boolean {
-  return build.respecTo !== undefined && (gd.core.schedule.power[pickIndex] ?? MAX_LEVEL) <= build.respecTo;
-}
-
-/**
- * The picks a change leaves breaking a rule they didn't break before (a pool prerequisite gone, a
- * set limit reached), as a swap's question lists them: they are flagged in red, never changed.
- *
- * @param gd Game data.
- * @param before The build before the change.
- * @param after The build after it.
- * @param skip The picks the change itself is about.
- * @return One line per pick ("Level 14: Air Superiority (Requirements not met)").
- */
-export function newlyFlagged(gd: GameData, before: Build, after: Build, skip: number[]): string[] {
-  const had = new Set(new BuildRules(gd, before).issues().map((i) => `${i.key}|${i.message}`));
-  const out: string[] = [];
-  for (const i of new BuildRules(gd, after).issues()) {
-    const k = i.key.startsWith('pick:') ? Number(i.key.slice(5)) : -1;
-    const pick = k >= 0 ? after.picks[k] : null;
-    if (!pick || i.slot !== undefined || skip.includes(k) || had.has(`${i.key}|${i.message}`)) continue;
-    out.push(`Level ${pick.level + 1}: ${gd.power(pick.power).dn} (${i.message})`);
-  }
-  return out;
-}
-
-/** @return The section listing the picks a change flags, if any. */
-export function flaggedSection(lines: string[]): DialogSection[] {
-  return lines.length ? [{ heading: 'These picks will be flagged in red (they no longer meet a rule):', lines }] : [];
 }
 
 /**

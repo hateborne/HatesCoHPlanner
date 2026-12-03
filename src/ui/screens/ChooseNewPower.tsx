@@ -3,7 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import type { GameData } from '../../data/gamedata.ts';
 import type { Power } from '../../data/types.ts';
 import type { Build } from '../../engine/build.ts';
-import { earlierOption } from '../../engine/actions.ts';
+import { swapOption } from '../../engine/actions.ts';
 import { BuildRules, type PowerOption, type SetOption } from '../../engine/rules.ts';
 import { autoAdvanceReady, currentPick, inRespec, stepsOf, useStore, type LevelContext } from '../../state/store.ts';
 import { useEscape } from '../escape.ts';
@@ -183,18 +183,20 @@ export function ChooseNewPower({ skin }: ChooseNewPowerProps) {
   const pickIndex = level ? currentPick(steps, level) : -1;
   const rules = useMemo(() => (gd && level ? new BuildRules(gd, level.base) : null), [gd, level]);
   // reopened from the overview, or chosen again after a swap: a power the build takes later can be
-  // taken here instead (store.takeEarlierFlow), when it could be taken at this level (worked out once
-  // per screen)
+  // taken here instead (store.takeEarlierFlow), when it could be taken at this level, and a power that
+  // would break a later pick is greyed (worked out once per screen)
   const earlier = level?.mode === 'edit';
+  // (keyed on the swap's builds, not the level: choosing a power replaces the level)
+  const [orig, base, chained] = [level?.orig, level?.base, !!level?.chain];
   const offerOf = useMemo(() => {
     const seen = new Map<number, PowerOption>();
     return (o: PowerOption) => {
-      if (!earlier || !gd || !level) return o;
+      if (!earlier || !gd || !orig || !base) return o;
       let v = seen.get(o.power.id);
-      if (!v) seen.set(o.power.id, (v = earlierOption(gd, level.base, pickIndex, o)));
+      if (!v) seen.set(o.power.id, (v = swapOption(gd, orig, base, pickIndex, o, chained)));
       return v;
     };
-  }, [earlier, gd, level, pickIndex]);
+  }, [earlier, gd, orig, base, chained, pickIndex]);
   const options = useMemo(
     () => (rules ? rules.setOptions(pickIndex).map((o) => ({ ...o, powers: o.powers.map(offerOf) })) : []),
     [rules, pickIndex, offerOf],

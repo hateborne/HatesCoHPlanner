@@ -1,13 +1,14 @@
 /**
  * Swapping a power from the overview (store.finishSwap): the question listing the enhancements a
- * swap drops and keeps, Cancel staying on the power screen, the freed-slot screen, and Advanced
- * Respec, which asks nothing.
+ * swap drops and keeps, Cancel staying on the power screen, the freed-slot screen, Advanced
+ * Respec, which asks nothing, and the swaps refused because they would break a later pick.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { earlierOption, laterPick } from '../src/engine/actions.ts';
+import { brokenPicks, earlierOption, laterPick, swapOption, swapPreview } from '../src/engine/actions.ts';
 import { newBuild, type Build } from '../src/engine/build.ts';
 import { BuildRules } from '../src/engine/rules.ts';
 import { levelSteps } from '../src/engine/schedule.ts';
+import { decodeShare } from '../src/io/share.ts';
 import { autoAdvanceReady, previewBuild, useStore } from '../src/state/store.ts';
 import { loadData, pid, sid } from './helpers/data.ts';
 
@@ -410,21 +411,105 @@ describe('review fixes', () => {
     expect(store().level!.flow![0]!.slotLevels).toEqual([between]);
   });
 
-  it('lists the picks a swap leaves breaking a rule, and asks even when nothing is dropped', () => {
-    const build = peacebringer();
+  /** A Peacebringer with Combat Jumping (level 4) and Long Jump (6), which its later Leap needs. */
+  function leaper(respecTo?: number): { build: Build; leapAt: number } {
+    const build = peacebringer(respecTo);
     const leapAt = P.findIndex((l) => l >= 13);
     build.picks[3] = { power: CJ, level: P[3]!, slots: [{ level: P[3]! }] };
     build.picks[4] = { power: pid(gd, 'Pool.Leaping.Long_Jump'), level: P[4]!, slots: [{ level: P[4]! }] };
     build.picks[leapAt] = { power: LEAP, level: P[leapAt]!, slots: [{ level: P[leapAt]! }] };
-    swap(build, 3, pid(gd, 'Peacebringer_Offensive.Luminous_Blast.Gleaming_Blast'));
-    const c = store().confirmDialog!;
-    expect(c.text).toBe('Changing Combat Jumping to Gleaming Blast for the level 4 power choice.');
-    expect(c.sections).toEqual([
-      {
-        heading: 'These picks will be flagged in red (they no longer meet a rule):',
-        lines: [`Level ${P[leapAt]! + 1}: ${gd.power(LEAP).dn} (Requirements not met)`],
-      },
-    ]);
+    return { build, leapAt };
+  }
+  const BLAST = pid(gd, 'Peacebringer_Offensive.Luminous_Blast.Gleaming_Blast');
+  // a power's option on pick 3 reopened from the overview
+  const offerAt3 = (build: Build, powerId: number) => {
+    const base = { ...build, picks: build.picks.map((p, i) => (i === 3 ? null : p)) };
+    return swapOption(gd, build, base, 3, new BuildRules(gd, base).powerOption(powerId, 3), /*chained=*/ false);
+  };
+
+  it('greys a power that would leave a later pick without its prerequisite, naming that pick', () => {
+    const { build, leapAt } = leaper();
+    expect(new BuildRules(gd, build).issues()).toEqual([]);
+    const o = offerAt3(build, BLAST);
+    expect(o.state).toBe('unavailable');
+    expect(o.reason).toBe(
+      `This would break your level ${P[leapAt]! + 1} power, ${gd.power(LEAP).dn} (Requirements not met). Change that one first.`,
+    );
+    // another Leaping power keeps the prerequisite, and the pick's own power stays on offer
+    expect(offerAt3(build, pid(gd, 'Pool.Leaping.Jump_Kick')).state).toBe('available');
+    expect(offerAt3(build, CJ).state).toBe('available');
+  });
+
+  it('refuses such a swap at Finish too, Advanced Respec included', async () => {
+    for (const advanced of [false, true]) {
+      const { build, leapAt } = leaper(/*respecTo=*/ advanced ? 49 : undefined);
+      swap(build, 3, BLAST, advanced);
+      await tick();
+      expect(store().confirmDialog!.title).toBe("Can't change this power");
+      expect(store().confirmDialog!.text).toContain(`your level ${P[leapAt]! + 1} power, ${gd.power(LEAP).dn}`);
+      store().closeConfirm(true);
+      await tick();
+      // still on the power screen, the build as it was
+      expect(store().screenId).toBe('level');
+      expect(store().build).toBe(build);
+    }
+  });
+
+  it("refuses the owner's case: Combat Flight swapped away under Evasive Maneuvers (Mastermind, Respec)", async () => {
+    // the reported build, its Evasive Maneuvers given back the two Flight powers it needs
+    const build = await decodeShare(
+      'eJwdyMsuA1EcgPHvTNv_9KZqqnpnMEdP6RjTWFhb9EGEiBWJeg4REZF4BU9hISERFho7L-C2dalIT37Jt_iUm-TKuXS8zf3BoR_5_b5vto62d3cGHap_GgQcHJIkEZ6NHUKaNFmyDI0iociTZ6QTSIICBYoU8XgyKSR14anYO_dUPH02zqmn4pmTcY49FX9qF3GpUqVOnSaPJqMkQ5NZy-dd55AcPj7z1oeegAczCdfBFLzpElJi0QoIuDdlpEzAktXmVVeQCm3adKwXXUNqLFtdutyaBtKgS2hF3JgW0iIiIraGwRz8hgvwE2r4Dg3cmRX4CldhFK4BpPZ6GwfrvX-W9jFn',
+    );
+    const EM = pid(gd, 'Pool.Flight.Afterburner');
+    const em = build.picks.findIndex((p) => p?.power === EM);
+    const [a, c] = [em - 2, em - 1];
+    const was = build.picks[a]!.power;
+    build.picks[a] = { ...build.picks[a]!, power: pid(gd, 'Pool.Flight.Combat_Flight') };
+    build.picks[c] = { ...build.picks[c]!, power: pid(gd, 'Pool.Flight.Fly') };
+    expect(new BuildRules(gd, build).issues()).toEqual([]);
+    swap(build, a, was, /*advanced=*/ true);
+    await tick();
+    expect(store().confirmDialog!.title).toBe("Can't change this power");
+    expect(store().confirmDialog!.text).toBe(
+      `This would break your level ${P[em]! + 1} power, ${gd.power(EM).dn} (Requirements not met). Change that one first.`,
+    );
+    expect(store().build!.picks[a]!.power).toBe(pid(gd, 'Pool.Flight.Combat_Flight'));
+  });
+
+  it('greys a later power taken earlier when the power it displaces is a prerequisite', () => {
+    // a Respec build chooses the later pick again, Combat Jumping offered first there
+    const offer = (at: number) => {
+      const { build } = leaper(/*respecTo=*/ 49);
+      build.picks[at] = { power: BLAST, level: P[at]!, slots: [{ level: P[at]! }] };
+      return offerAt3(build, BLAST);
+    };
+    const { leapAt } = leaper();
+    // before Leap: Combat Jumping taken there instead still comes before Leap
+    expect(offer(5).state).toBe('available');
+    // after Leap: Combat Jumping would come too late for it
+    expect(offer(leapAt + 1).reason).toMatch(/^This would break your level \d+ power, /);
+  });
+
+  it('checks every pick at Finish, the screens only the picks a swap can reach', () => {
+    const { build, leapAt } = leaper();
+    const base = { ...build, picks: build.picks.map((p, i) => (i === 3 ? null : p)) };
+    const after = swapPreview(gd, build, base, 3, BLAST, /*chained=*/ false)!;
+    // only the picks change: the preview keeps the slots as they were
+    expect(after.picks[3]).toEqual({ power: BLAST, level: P[3], slots: [] });
+    const broken = [{ pickIndex: leapAt, reason: 'Requirements not met' }];
+    expect(brokenPicks(gd, build, after)).toEqual(broken);
+    expect(brokenPicks(gd, build, after, /*everyPick=*/ true)).toEqual(broken);
+    // a swap within the primary (no grants change) breaks nothing
+    const bolt = { ...build, picks: build.picks.map((p, i) => (i === 0 ? { ...p!, power: BLAST } : p)) };
+    expect(brokenPicks(gd, build, bolt)).toEqual([]);
+    expect(brokenPicks(gd, build, bolt, /*everyPick=*/ true)).toEqual([]);
+  });
+
+  it('asks nothing more when a swap breaks no later pick and drops nothing', () => {
+    const { build } = leaper();
+    swap(build, 3, pid(gd, 'Pool.Leaping.Jump_Kick'));
+    expect(store().confirmDialog).toBeNull();
+    expect(store().build!.picks[3]!.power).toBe(pid(gd, 'Pool.Leaping.Jump_Kick'));
   });
 
   it('a Respec build levels as usual past its respec level', () => {
