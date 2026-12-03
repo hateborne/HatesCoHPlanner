@@ -76,6 +76,9 @@ export interface FinderQuery {
   groups?: string[]; // set categories to keep to ("Ranged Damage", "Defense Sets"); absent: every category
   powers?: PowerPick[]; // the powers to keep to; absent: every power
   attuned?: boolean; // place attuned pieces instead of crafted ones at the highest usable level
+  // a budget search: the dearest salvage a swap's boosts need counts against it, and of `tags` only
+  // seasonal sets are let in, with no attuned boosts (absent: salvage plays no part)
+  budget?: boolean;
 }
 
 export const MAX_GOALS = 3;

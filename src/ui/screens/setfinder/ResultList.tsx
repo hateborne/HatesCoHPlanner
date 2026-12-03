@@ -1,5 +1,5 @@
 /** The set finder's lists of swaps: the kept ones and the results, their rows and their order. */
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { memo, useEffect, useMemo, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { GameData } from '../../../data/gamedata.ts';
 import { warningText } from '../../../engine/finder/labels.ts';
@@ -7,6 +7,7 @@ import { queryProblem } from '../../../engine/finder/query.ts';
 import type { RankedSwap } from '../../../engine/finder/search.ts';
 import { bySet, sortSwaps } from '../../../engine/finder/view.ts';
 import { swapId, useFinder } from '../../../state/finder.ts';
+import { toggleUnfolded, useFinderOpen } from '../../../state/finderopen.ts';
 import { TitleText } from '../../components/GameText.tsx';
 import { Sprite } from '../../components/Sprite.tsx';
 import { useHover } from '../../hover.ts';
@@ -25,31 +26,36 @@ interface ResultRowProps {
   selected: boolean; // its gains and losses are the ones shown
   phone: boolean; // the phone layout
   busy: boolean; // a search is running: the list is on its way out
-  onKeep: () => void; // keep it, or let it go when kept
-  onSelect: () => void; // show its gains and losses, or stop showing them
+  onKeep: (swap: RankedSwap, kept: boolean) => void; // keep it, or let it go when kept
+  onSelect: (id: string) => void; // show its gains and losses, or stop showing them
 }
 
 /**
  * One swap in a list: the box that keeps it or lets it go, what it places, and its warnings.
  * Clicking the row (or Enter on its text) shows its gains and losses; pointing at it does on desktop.
+ *
+ * Drawn again only when what it is given changes (its handlers are the same ones every time), so
+ * a click on one row doesn't draw the whole list again.
  */
-function ResultRow({ gd, swap, kept, selected, phone, busy, onKeep, onSelect }: ResultRowProps) {
+const ResultRow = memo(function ResultRow({ gd, swap, kept, selected, phone, busy, onKeep, onSelect }: ResultRowProps) {
   const id = swapId(swap);
   const name = `${gd.boostSetById.get(swap.set)?.dn ?? 'Set'} into ${gd.powerById.get(swap.power)?.dn ?? 'a power'}`;
   const warned = swap.warnings.length
     ? `${swap.warnings.length} ${swap.warnings.length === 1 ? 'warning' : 'warnings'}`
     : '';
-  // phones have no pointer to hover with: a tap would leave a hover behind that never clears
+  // shows its gains and losses, or stops showing them
+  const show = () => onSelect(id);
+  // phones have no pointer to hover with: a tap would leave a hover behind that never clears.
+  // The hover is taken off when the pointer leaves the lists (ResultList), not each row: between
+  // two rows the panel keeps showing the last one instead of working out the summary in passing.
+  // A touch screen given the desktop layout (a wide tablet) taps too: only a mouse points
   const hover = phone
     ? {}
-    : {
-        onMouseEnter: () => useHover.setState({ swap: id }),
-        onMouseLeave: () => useHover.setState((h) => (h.swap === id ? { swap: null } : h)),
-      };
+    : { onPointerEnter: (e: PointerEvent) => void (e.pointerType === 'mouse' && useHover.setState({ swap: id })) };
   return (
     <div
       data-testid={`finder:swap:${id}`}
-      onClick={onSelect}
+      onClick={show}
       {...hover}
       className="body-text"
       style={{
@@ -66,19 +72,21 @@ function ResultRow({ gd, swap, kept, selected, phone, busy, onKeep, onSelect }: 
       <input
         type="checkbox"
         data-testid={`finder:keep:${id}`}
+        data-keep={id}
         aria-label={kept ? `Kept: ${name}. Untick to let it go` : `Keep ${name}`}
         title={kept ? 'Kept: untick to let it go' : 'Keep this swap'}
         checked={kept}
         // while the list is being ranked again, what it offers may no longer fit
         disabled={busy && !kept}
         onClick={(e) => e.stopPropagation()}
-        onChange={onKeep}
+        onChange={() => onKeep(swap, kept)}
         style={{ flexShrink: 0, width: phone ? 28 : 20, height: phone ? 28 : 20, margin: 0 }}
       />
       {/* the keyboard's way to the row: Enter on it shows the swap, as a click anywhere on the row
           does (its name stands in for its text, so it says the warnings too) */}
       <div
-        {...pressKeys(onSelect, undefined, `${name}${warned ? `, ${warned}` : ''}: show its gains and losses`)}
+        {...pressKeys(show, undefined, `${name}${warned ? `, ${warned}` : ''}: show its gains and losses`)}
+        data-row={id}
         style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}
       >
         <SwapLine gd={gd} swap={swap} phone={phone} />
@@ -93,6 +101,48 @@ function ResultRow({ gd, swap, kept, selected, phone, busy, onKeep, onSelect }: 
       </div>
     </div>
   );
+});
+
+/**
+ * Tick or untick a swap's box. Its row then moves between the lists with no mouseleave, so the
+ * hover it leaves behind is cleared; a keyboard's place goes with the box to where the row now is.
+ *
+ * @param s The swap.
+ * @param isKept Whether it is kept now (it is then let go).
+ */
+function toggleKept(s: RankedSwap, isKept: boolean): void {
+  const finder = useFinder.getState();
+  const before = finder.kept;
+  const id = swapId(s);
+  const box = document.activeElement instanceof HTMLElement && document.activeElement.dataset.keep === id;
+  if (isKept) finder.drop(s.key);
+  else finder.keep(s);
+  if (useFinder.getState().kept === before) return;
+  useHover.setState({ swap: null });
+  if (!box) return;
+  // the box was drawn anew in the other list: without this the keyboard would start from the top
+  // of the page. A box let go is off while the list is ranked again, and the row may not come
+  // back at all: then the row's name takes the keyboard's place, or the lists themselves
+  requestAnimationFrame(() => {
+    const at = CSS.escape(id);
+    const again = document.querySelector<HTMLInputElement>(`[data-keep="${at}"]`);
+    const to =
+      again && !again.disabled
+        ? again
+        : (document.querySelector<HTMLElement>(`[data-row="${at}"]`) ??
+          document.querySelector<HTMLElement>('[data-finder-lists]'));
+    to?.focus({ preventScroll: true });
+  });
+}
+
+/**
+ * Show a swap's gains and losses, or stop showing them when they are the ones shown.
+ *
+ * @param id The swap's id.
+ */
+function toggleSelected(id: string): void {
+  const finder = useFinder.getState();
+  finder.select(finder.selected === id ? null : id);
 }
 
 /** The props of SortLabel. */
@@ -170,25 +220,23 @@ interface ResultListProps {
  * (SortLabel) every placement is a row of its own.
  */
 export function ResultList({ gd, phone, hasSlots }: ResultListProps) {
-  const { result, busy, kept, selected, select, keep, drop, problem, loading, query, searched, searchedKept, sort } =
-    useFinder(
-      useShallow((s) => ({
-        sort: s.sort,
-        result: s.result,
-        busy: s.progress !== null,
-        kept: s.kept,
-        selected: s.selected,
-        select: s.select,
-        keep: s.keep,
-        drop: s.drop,
-        problem: s.problem,
-        loading: s.loading,
-        query: s.query,
-        searched: s.searched,
-        searchedKept: s.searchedKept,
-      })),
-    );
-  const [more, setMore] = useState<ReadonlySet<number>>(new Set());
+  // only what the lists draw from: of the form, why it can't be searched and whether it changed
+  // since the list was made, not the form itself (changing it must not draw every row again)
+  const { result, busy, kept, selected, problem, loading, unready, formChanged, searchedKept, sort } = useFinder(
+    useShallow((s) => ({
+      sort: s.sort,
+      result: s.result,
+      busy: s.progress !== null,
+      kept: s.kept,
+      selected: s.selected,
+      problem: s.problem,
+      loading: s.loading,
+      unready: s.result ? null : queryProblem(s.query),
+      formChanged: s.searched !== s.query,
+      searchedKept: s.searchedKept,
+    })),
+  );
+  const more = useFinderOpen((s) => s.unfolded);
   const keptIds = useMemo(() => new Set(kept.map(swapId)), [kept]);
   // a kept swap shows under Kept only (a list not ranked again since it was kept still holds it)
   const found = useMemo(
@@ -202,19 +250,13 @@ export function ResultList({ gd, phone, hasSlots }: ResultListProps) {
   );
   const sets = useMemo(() => bySet(found), [found]);
   const keptShown = useMemo(() => sortSwaps(gd, kept, sort), [gd, kept, sort]);
+  // a list ranked again has other rows under the pointer: the hover on a row of the old one goes
+  useEffect(() => {
+    useHover.setState((h) => (h.swap ? { swap: null } : h));
+  }, [result]);
   if (loading) return <div className="description-text">Loading the build statistics...</div>;
   if (problem) return <div className="description-text">{problem}</div>;
 
-  /**
-   * Tick or untick a swap's box. Its row then moves between the lists with no mouseleave, so the
-   * hover it leaves behind is cleared.
-   */
-  const toggle = (s: RankedSwap, isKept: boolean) => {
-    const before = useFinder.getState().kept;
-    if (isKept) drop(s.key);
-    else keep(s);
-    if (useFinder.getState().kept !== before) useHover.setState({ swap: null });
-  };
   /**
    * One swap as a result row, with its Keep box and select handler.
    *
@@ -223,33 +265,28 @@ export function ResultList({ gd, phone, hasSlots }: ResultListProps) {
    */
   const row = (s: RankedSwap) => {
     const id = swapId(s);
-    const isKept = keptIds.has(id);
     return (
       <ResultRow
         key={id}
         gd={gd}
         swap={s}
-        kept={isKept}
+        kept={keptIds.has(id)}
         selected={selected === id}
         phone={phone}
         busy={busy}
-        onKeep={() => toggle(s, isKept)}
-        onSelect={() => select(selected === id ? null : id)}
+        onKeep={toggleKept}
+        onSelect={toggleSelected}
       />
     );
   };
   // shows or hides a set's further swaps in the list
-  const fold = (set: number) => setMore(new Set(more.has(set) ? [...more].filter((x) => x !== set) : [...more, set]));
+  const fold = toggleUnfolded;
   const small: CSSProperties = { fontSize: phone ? 16 : 13 };
   let results: ReactNode;
   if (!result) {
     results = (
       <div className="description-text">
-        {busy ? (
-          <SearchLabel idle="" />
-        ) : (
-          (queryProblem(query) ?? 'Press Search to rank the sets this build could slot.')
-        )}
+        {busy ? <SearchLabel idle="" /> : (unready ?? 'Press Search to rank the sets this build could slot.')}
       </div>
     );
   } else if (result.problem) {
@@ -276,12 +313,12 @@ export function ResultList({ gd, phone, hasSlots }: ResultListProps) {
             {...pressKeys(() => fold(g.set))}
             style={{ ...small, color: MUTED_TEXT, cursor: 'pointer', padding: phone ? '8px 46px' : '0 38px 4px' }}
           >
-            {more.has(g.set) ? 'Hide' : 'Show'} {g.others.length}
+            {more.includes(g.set) ? 'Hide' : 'Show'} {g.others.length}
             {' other '}
             {g.others.length === 1 ? 'placement' : 'placements'}
           </div>
         ) : null}
-        {more.has(g.set) ? <div style={{ marginLeft: phone ? 16 : 24 }}>{g.others.map(row)}</div> : null}
+        {more.includes(g.set) ? <div style={{ marginLeft: phone ? 16 : 24 }}>{g.others.map(row)}</div> : null}
       </div>
     ));
   }
@@ -289,13 +326,20 @@ export function ResultList({ gd, phone, hasSlots }: ResultListProps) {
   const outOfDate =
     !result || busy
       ? null
-      : searched !== query
+      : formChanged
         ? 'The search has changed since this list was made.'
         : searchedKept !== kept
           ? 'Your kept swaps have changed since this list was made.'
           : null;
   return (
-    <div>
+    // the pointer left the lists: no swap is pointed at any more (see ResultRow). The lists can
+    // take the keyboard's place when a row that had it is gone (toggleKept)
+    <div
+      data-finder-lists
+      tabIndex={-1}
+      style={{ outline: 'none' }}
+      onMouseLeave={phone ? undefined : () => useHover.setState((h) => (h.swap ? { swap: null } : h))}
+    >
       <Note />
       <div style={{ display: 'flex', alignItems: 'center' }}>
         {kept.length ? <TitleText style={{ fontSize: 18 }}>Kept</TitleText> : null}

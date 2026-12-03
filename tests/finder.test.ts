@@ -3,13 +3,14 @@ import { join } from 'node:path';
 import { brotliDecompressSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import type { FinderStatistics } from '../src/data/finderstatistics.ts';
-import { truncateAbove } from '../src/engine/actions.ts';
+import { checkRecipes } from '../src/data/recipes.ts';
+import { setEnh, setEnhs, truncateAbove } from '../src/engine/actions.ts';
 import { newBuild, type Build, type Slot } from '../src/engine/build.ts';
 import { setRarity } from '../src/engine/enhance.ts';
-import { boostKind } from '../src/engine/finder/candidates.ts';
+import { boostFor, boostKind, DEAR_SALVAGE, dearSalvage, enhFor } from '../src/engine/finder/candidates.ts';
 import { DEFENSE_SOFT_CAP, FinderBase } from '../src/engine/finder/core.ts';
 import { buildDiff } from '../src/engine/finder/diff.ts';
-import { BASELINE, groupFor, LOSS_WEIGHT, MAIN_WEIGHT, weightsFor } from '../src/engine/finder/goals.ts';
+import { BASELINE, CHANNELS, groupFor, LOSS_WEIGHT, MAIN_WEIGHT, weightsFor } from '../src/engine/finder/goals.ts';
 import {
   applySwap,
   applySwaps,
@@ -23,10 +24,22 @@ import { slottedNumbers } from '../src/engine/finder/powernumbers.ts';
 import { queryProblem, type FinderQuery } from '../src/engine/finder/query.ts';
 import { isSelfHeal, rolesOf } from '../src/engine/finder/roles.ts';
 import { needsFor, Scorer } from '../src/engine/finder/score.ts';
-import { finderProblem, findSwaps, searchSwaps, swapsLegal } from '../src/engine/finder/search.ts';
+import {
+  BUDGET_FULL_SET,
+  BUDGET_STEP,
+  budgetCharge,
+  finderProblem,
+  findSwaps,
+  insertRanked,
+  POWERS_SHARE,
+  refusedSwaps,
+  searchSwaps,
+  swapsLegal,
+  type RankedSwap,
+} from '../src/engine/finder/search.ts';
 import { powerInfo, segText } from '../src/engine/powerinfo.ts';
 import { BuildRules, type BuildEntry } from '../src/engine/rules.ts';
-import { computeTotals } from '../src/engine/totals.ts';
+import { computeTotals, totalsState } from '../src/engine/totals.ts';
 import { importMbd, importMidsText, type Mbd } from '../src/io/mids.ts';
 import { loadData, loadMidsMapFile, pid, sid } from './helpers/data.ts';
 
@@ -35,6 +48,14 @@ const buildStatistics = JSON.parse(
   readFileSync(join(process.cwd(), 'public', 'data', 'finder', 'stats.json'), 'utf-8'),
 ) as FinderStatistics;
 const map = loadMidsMapFile(gd.core.manifest.dataVersion);
+// the default game version's recipes and salvage, as the set finder reads them
+const recipes = checkRecipes(
+  JSON.parse(
+    readFileSync(join(process.cwd(), 'public', 'data', 'recipes', `${gd.core.manifest.dataVersion}.json`), 'utf-8'),
+  ),
+)!;
+// a published Homecoming version older than the one the statistics were made on
+const OLDER_VERSION = 'i28p3';
 // the text of a forum build fixture
 const fixture = (name: string) => readFileSync(join(process.cwd(), 'tests', 'fixtures', 'builds', name), 'utf-8');
 // a power by its full name
@@ -454,10 +475,34 @@ describe('finder: search', () => {
       stale: [],
       problem: 'Pick at least one priority.',
     });
-    expect(finderProblem(gd, build, buildStatistics)).toBeNull();
-    expect(finderProblem(gd, { ...build, dataVersion: 'i28p3' }, buildStatistics)).toMatch(/game version/);
-    expect(finderProblem(gd, build, null)).toMatch(/game version/);
-    expect(finderProblem(loadData(undefined, 'thunderspy'), build, buildStatistics)).toMatch(/Homecoming builds only/);
+    expect(finderProblem(gd, buildStatistics)).toBeNull();
+    expect(finderProblem(gd, null)).toMatch(/no build statistics/);
+    expect(finderProblem(loadData(undefined, 'thunderspy'), buildStatistics)).toMatch(/Homecoming builds only/);
+  });
+
+  it('searches a build on another Homecoming game version than the statistics were made on', () => {
+    const older = loadData(OLDER_VERSION);
+    expect(older.core.manifest.dataVersion).not.toBe(buildStatistics.dataVersion);
+    // ids are the same on every version of a server, so the same picks and slots are that version's build
+    const build: Build = { ...brute(), dataVersion: OLDER_VERSION };
+    const rules = new BuildRules(older, build);
+    // the powers that have slots
+    const slotted = (r: BuildRules) =>
+      r
+        .entries()
+        .filter((e) => e.slots.length)
+        .map((e) => e.power.n);
+    expect(slotted(rules)).toEqual(slotted(new BuildRules(gd, brute())));
+    expect(finderProblem(older, buildStatistics)).toBeNull();
+    const found = findSwaps({ gd: older, buildStatistics, build, query: query({}) });
+    expect(found.problem).toBeUndefined();
+    expect(found.swaps.length).toBeGreaterThan(0);
+    const before = issuesOf(rules);
+    for (const s of found.swaps.slice(0, 5)) {
+      expect(older.boostSetById.get(s.set)).toBeDefined();
+      expect(swapsLegal(older, build, [s])).toBe(true);
+      expectNoNewIssue(before, rules.reslotted(applySwap(build, s)));
+    }
   });
 
   it('reports its progress power by power, and stays fast', async () => {
@@ -476,6 +521,14 @@ describe('finder: search', () => {
     expect(steps).toEqual([...steps].sort((x, y) => x - y));
     expect(steps[steps.length - 1]).toBe(1);
     expect(step.value.swaps.length).toBeGreaterThan(0);
+    // it stops for breath after each set of each power and once the build is read, not once a power:
+    // far more often than the build has powers, starting before any power is done
+    const powers = new BuildRules(gd, build).entries().length;
+    expect(steps[0]).toBe(0);
+    expect(steps.length).toBeGreaterThan(3 * powers);
+    // the last check of the ranked list has its own share of the progress, past the powers'
+    expect(steps.some((s) => s > POWERS_SHARE && s < 1)).toBe(true);
+    expect(steps.filter((s) => s <= POWERS_SHARE).length).toBeGreaterThan(3 * powers);
     // about 0.2 s on a desktop; the limit only guards against a change that makes it many times slower
     expect(took).toBeLessThan(5000);
   }, 60000);
@@ -579,6 +632,49 @@ describe('finder: review fixes', () => {
     expect([...bare.lines.keys()].some((k) => k.startsWith('def.'))).toBe(true);
   });
 
+  it("counts a power's endurance cost once, whatever roles it plays", async () => {
+    const build = await dominator();
+    const rules = new BuildRules(gd, build);
+    const base = new FinderBase(gd, rules, build);
+    const real = weightsFor(
+      gd,
+      buildStatistics,
+      base.at.n,
+      query({ goals: [{ goal: 'endurance', importance: 'high' }] }),
+    );
+    // only the endurance channels are worth anything, so the score is theirs alone
+    const endurance = new Map(CHANNELS.filter((c) => c.endsWith('.endurance')).map((c) => [c, 1]));
+    const weights = {
+      ...real,
+      lineWorth: new Map(),
+      lineLossWorth: new Map(),
+      channel: endurance,
+      channelLoss: endurance,
+    };
+    const scorer = new Scorer(base, weights, new Map());
+    const hymn = rules.entries().find((x) => x.power.n === 'Dominator_Control.Symphony_Control.Hymn_of_Dissonance')!;
+    const roles = scorer.rolesOf(hymn);
+    expect(roles.roles.map((r) => r.role)).toEqual(['singleTarget', 'control']);
+    expect(roles.endurance).toBe(true);
+    // from no enhancements to endurance reduction in every slot
+    const bare = hymn.slots.map((x) => ({ level: x.level }));
+    const reduced = hymn.slots.map((x) => ({
+      level: x.level,
+      enh: { boost: boost('Crafted_Endurance_Discount'), ioLevel: 49 },
+    }));
+    const from = base.state(hymn, bare);
+    const to = base.state(hymn, reduced);
+    const discount = gd.attribByName.get('EnduranceDiscount')!;
+    const gain = (to.strength.get(discount) ?? 0) - (from.strength.get(discount) ?? 0);
+    expect(gain).toBeGreaterThan(0);
+    // each role stands for half of the one cost
+    const half = roles.roles.reduce(
+      (sum, r) => sum + (gain * scorer.shareOf(hymn, r.role)) / real.channelUnit[`${r.role}.endurance`] / 2,
+      0,
+    );
+    expect(scorer.score(hymn, from, to).score).toBeCloseTo(half, 9);
+  });
+
   it('leaves a set piece in a slot the build does not have yet out of the count', () => {
     // Healing Flames holds two Miracle pieces, the second in a slot gained after the stop level
     const build: Build = { ...brute(), endLevel: 20 };
@@ -599,6 +695,185 @@ describe('finder: review fixes', () => {
     expect(found[0]!.count).toBe(1 + found[0]!.boosts.length);
     expect(found[0]!.boosts.some((p) => p.enh.boost === boost('Crafted_Miracle_B'))).toBe(false);
     expect(found[0]!.boosts.every((p) => p.slot !== 3)).toBe(true);
+  });
+});
+
+describe('finder: budget searches', () => {
+  /** @return The dear salvage a swap's boosts need between them, read as a budget search reads it. */
+  const dearOf = (s: Swap, from: typeof recipes | null = recipes) =>
+    s.boosts.reduce((n, p) => n + dearSalvage(gd, from, setOf(s), p.enh), 0);
+  // a swap's power, set and enhancements, as one string
+  const idOf = (s: Swap) =>
+    `${s.key}|${s.set}|${s.boosts.map((p) => `${p.slot}:${p.enh.boost}:${p.enh.ioLevel ?? ''}`).join(',')}`;
+
+  it('lets one dear salvage off for a full set, and charges for the rest', () => {
+    expect(budgetCharge(0, 2)).toBe(0);
+    expect(budgetCharge(1, BUDGET_FULL_SET)).toBe(0);
+    expect(budgetCharge(1, 6)).toBe(0);
+    expect(budgetCharge(1, BUDGET_FULL_SET - 1)).toBe(BUDGET_STEP);
+    expect(budgetCharge(2, 2)).toBe(2 * BUDGET_STEP);
+    expect(budgetCharge(6, 6)).toBe(5 * BUDGET_STEP);
+  });
+
+  it("reads a crafted enhancement's dear salvage from its recipe, and goes by the set's rarity without one", () => {
+    // an enhancement and its set, by the enhancement's full name
+    const boostNamed = (name: string) => {
+      const p = powerNamed(name);
+      return { p, boostSet: gd.boostSetOf.get(p.id)!.boostSet };
+    };
+    // Luck of the Gambler's recharge enhancement, crafted at 50: what its recipe takes there
+    const gambler = boostNamed('Boosts.Crafted_Luck_of_the_Gambler_F.Crafted_Luck_of_the_Gambler_F');
+    const tier = recipes.recipes[gambler.p.n]!.t.find((t) => t[0] <= 50 && 50 <= t[1])!;
+    const inRecipe = tier[2].filter((i) => recipes.salvage[i]![1] >= DEAR_SALVAGE).length;
+    expect(inRecipe).toBeGreaterThan(0);
+    expect(dearSalvage(gd, recipes, gambler.boostSet, { boost: gambler.p.id, ioLevel: 49 })).toBe(inRecipe);
+    // an uncommon set whose recipes take none
+    const curare = boostNamed('Boosts.Crafted_Essence_of_Curare_A.Crafted_Essence_of_Curare_A');
+    expect(setRarity(curare.boostSet)?.kind).toBe('uncommon');
+    expect(dearSalvage(gd, recipes, curare.boostSet, { boost: curare.p.id, ioLevel: 49 })).toBe(0);
+    // no recipe file to read: a rare set's enhancement counts one, an uncommon set's none
+    expect(dearSalvage(gd, null, gambler.boostSet, { boost: gambler.p.id, ioLevel: 49 })).toBe(1);
+    expect(dearSalvage(gd, null, curare.boostSet, { boost: curare.p.id, ioLevel: 49 })).toBe(0);
+    // a seasonal set is bought whole: no recipe, no salvage
+    const winter = gd.boostSets.find((s) => setRarity(s)?.kind === 'winter')!;
+    expect(dearSalvage(gd, recipes, winter, { boost: winter.slots[0]![0]! })).toBe(0);
+    // with the recipes read, a rare set's piece they have no recipe for is bought whole too: only
+    // with no recipes to read is it guessed
+    const attuned = boostNamed('Boosts.Attuned_Luck_of_the_Gambler_F.Attuned_Luck_of_the_Gambler_F');
+    expect(recipes.recipes[attuned.p.n]).toBeUndefined();
+    expect(dearSalvage(gd, recipes, attuned.boostSet, { boost: attuned.p.id })).toBe(0);
+    expect(dearSalvage(gd, null, attuned.boostSet, { boost: attuned.p.id })).toBe(1);
+  });
+
+  it('leaves salvage out of a search that is not a budget one', () => {
+    const build = corruptor();
+    const plain = findSwaps({ gd, buildStatistics, build, query: query({}), limit: 500 }).swaps;
+    const withRecipes = findSwaps({ gd, buildStatistics, build, query: query({}), recipes, limit: 500 }).swaps;
+    expect(withRecipes).toEqual(plain);
+    // the list holds sets that need dear salvage and sets that need none
+    expect(plain.some((s) => dearOf(s) > 0)).toBe(true);
+    expect(plain.some((s) => dearOf(s) === 0)).toBe(true);
+  });
+
+  it('counts dear salvage against a swap in a budget search', () => {
+    const build = corruptor();
+    const plain = findSwaps({ gd, buildStatistics, build, query: query({}), limit: 500 }).swaps;
+    const cheap = findSwaps({ gd, buildStatistics, build, query: query({ budget: true }), recipes, limit: 500 }).swaps;
+    expect(cheap.length).toBeGreaterThan(0);
+    const byId = new Map(plain.map((s): [string, RankedSwap] => [idOf(s), s]));
+    let charged = 0;
+    for (const s of cheap) {
+      const same = byId.get(idOf(s));
+      if (!same) continue;
+      // the same enhancements in the same slots: the score differs by the charge and nothing else
+      expect(same.score - s.score, setOf(s).n).toBeCloseTo(budgetCharge(dearOf(s), s.count), 9);
+      if (dearOf(s) > 0) charged++;
+    }
+    expect(charged).toBeGreaterThan(0);
+    // a swap must still be worth more than its salvage, and the list as a whole needs less of it
+    for (const s of cheap) expect(s.score).toBeGreaterThan(0);
+    expect(cheap.map((s) => s.score)).toEqual(cheap.map((s) => s.score).sort((x, y) => y - x));
+    // the dear salvage a whole list needs
+    const total = (list: RankedSwap[]) => list.reduce((n, s) => n + dearOf(s), 0);
+    expect(total(cheap)).toBeLessThan(total(plain));
+    // a set none of whose enhancements needs dear salvage is offered just as before: the same swaps, scores and order
+    const free = (s: Swap) =>
+      setOf(s).slots.every((_, letter) => {
+        const p = boostFor(gd, setOf(s), letter, /*attuned=*/ false);
+        return !p || dearSalvage(gd, recipes, setOf(s), enhFor(gd, p, 49)) === 0;
+      });
+    // the swaps of sets that need no dear salvage, with their scores
+    const freeOf = (list: RankedSwap[]) => list.filter(free).map((s) => [idOf(s), s.score]);
+    expect(freeOf(plain).length).toBeGreaterThan(0);
+    expect(freeOf(cheap)).toEqual(freeOf(plain));
+    // and a swap that pays for salvage never climbs past one it stood below
+    const rank = new Map(plain.map((s, i): [string, number] => [idOf(s), i]));
+    const paid = cheap.filter((s) => rank.has(idOf(s)) && budgetCharge(dearOf(s), s.count) > 0);
+    for (const s of paid) {
+      const above = cheap
+        .slice(0, cheap.indexOf(s))
+        .filter((x) => rank.has(idOf(x)) && budgetCharge(dearOf(x), x.count) === 0);
+      const wasAbove = plain
+        .slice(0, rank.get(idOf(s))!)
+        .filter((x) => budgetCharge(dearOf(x), x.count) === 0 && cheap.some((c) => idOf(c) === idOf(x)));
+      for (const x of wasAbove) expect(above.map(idOf), setOf(s).n).toContain(idOf(x));
+    }
+    // every swap is still one the game takes
+    const rules = new BuildRules(gd, build);
+    for (const s of cheap.slice(0, 10)) expect(swapsLegal(gd, build, [s], rules), setOf(s).n).toBe(true);
+  });
+
+  it("goes by each set's rarity when there is no recipe file to read", () => {
+    const build = corruptor();
+    const plain = findSwaps({ gd, buildStatistics, build, query: query({}), limit: 500 }).swaps;
+    const guessed = findSwaps({ gd, buildStatistics, build, query: query({ budget: true }), limit: 500 }).swaps;
+    expect(guessed.length).toBeGreaterThan(0);
+    const byId = new Map(plain.map((s): [string, RankedSwap] => [idOf(s), s]));
+    let rare = 0;
+    for (const s of guessed) {
+      expect(s.score).toBeGreaterThan(0);
+      const same = byId.get(idOf(s));
+      if (!same) continue;
+      // a rare set's enhancements count one each, an uncommon set's none
+      const each = setRarity(setOf(s))?.kind === 'rare' ? 1 : 0;
+      expect(same.score - s.score, setOf(s).n).toBeCloseTo(budgetCharge(each * s.boosts.length, s.count), 9);
+      rare += each;
+    }
+    expect(rare).toBeGreaterThan(0);
+    expect(guessed).toEqual(
+      findSwaps({ gd, buildStatistics, build, query: query({ budget: true }), recipes: null, limit: 500 }).swaps,
+    );
+  });
+
+  it('lists every swap that gives a wanted bonus, the dear ones lower', () => {
+    const build = corruptor();
+    const main = { lineKey: 'rech', depth: 'any' as const };
+    // a swap's power and set
+    const pair = (s: Swap) => `${s.key}|${s.set}`;
+    const plain = findSwaps({ gd, buildStatistics, build, query: query({ main }), limit: 500 }).swaps;
+    const cheap = findSwaps({
+      gd,
+      buildStatistics,
+      build,
+      query: query({ main, budget: true }),
+      recipes,
+      limit: 500,
+    }).swaps;
+    expect(cheap.length).toBeGreaterThan(0);
+    // the wanted bonus is a filter, and the charge is not: no power and set is dropped for what it costs
+    expect(cheap.map(pair).sort()).toEqual(plain.map(pair).sort());
+    for (const s of cheap) expect(new Map(s.lines).get('rech') ?? 0, setOf(s).n).toBeGreaterThan(0);
+    // a swap that pays for salvage is still listed when the charge takes it below zero
+    const byPair = new Map(plain.map((s): [string, RankedSwap] => [pair(s), s]));
+    expect(cheap.some((s) => s.score < byPair.get(pair(s))!.score)).toBe(true);
+  });
+
+  it('leaves PvP, purple and archetype sets and attuned enhancements out, and takes seasonal sets when asked', () => {
+    const build = corruptor();
+    // the swaps a search with the given query finds
+    const run = (q: Partial<FinderQuery>) =>
+      findSwaps({ gd, buildStatistics, build, query: query(q), recipes, limit: 500 }).swaps;
+    // the rarities of a list's sets
+    const kinds = (list: RankedSwap[]) => new Set(list.map((s) => setRarity(setOf(s))?.kind));
+    // the swap places a seasonal set
+    const seasonal = (s: Swap) => ['winter', 'superiorWinter', 'event'].includes(setRarity(setOf(s))?.kind ?? '');
+    // every tag ticked and attuned enhancements asked for: a budget search takes the seasonal tag alone
+    const all = run({ budget: true, tags: ALL_TAGS, attuned: true });
+    expect([...kinds(all)].sort()).toEqual([...kinds(run({ budget: true, tags: ['seasonal'] }))].sort());
+    expect(all.some(seasonal)).toBe(true);
+    for (const k of kinds(all)) expect(['uncommon', 'rare', 'winter', 'superiorWinter', 'event']).toContain(k);
+    // enhancements go in crafted wherever the set has a crafted version
+    for (const s of all.filter((x) => !seasonal(x))) {
+      for (const p of s.boosts) expect(gd.power(p.enh.boost).bup, gd.power(p.enh.boost).n).toBeFalsy();
+    }
+    // without the seasonal tag: uncommon and rare sets only, whatever else is ticked
+    expect([...kinds(run({ budget: true, tags: ['pvp', 'purple', 'archetype'] }))].sort()).toEqual([
+      'rare',
+      'uncommon',
+    ]);
+    // a seasonal set takes no salvage: it scores as it does in a search that is not a budget one
+    const plain = new Map(run({ tags: ['seasonal'] }).map((s): [string, RankedSwap] => [idOf(s), s]));
+    for (const s of all.filter(seasonal)) expect(plain.get(idOf(s))?.score, setOf(s).n).toBeCloseTo(s.score, 9);
   });
 });
 
@@ -706,6 +981,144 @@ describe('finder: swaps together', () => {
     // a swap written for another power is refused, not applied blind
     expect(swapsLegal(gd, build, [{ ...shield, power: -1 }])).toBe(false);
     expect(swapsLegal(gd, build, [])).toBe(true);
+    // which of them the game refuses: both hold the one unique enhancement, so both
+    expect(refusedSwaps(gd, build, [shield, flames])).toEqual([shield, flames]);
+    expect(refusedSwaps(gd, build, [shield])).toEqual([]);
+  });
+
+  it('names the swaps the game refuses, whatever order they come in', async () => {
+    const build = await dominator();
+    const rules = new BuildRules(gd, build);
+    /**
+     * A one-enhancement swap into the named power's slot.
+     *
+     * @param name The power's full name.
+     * @param set The set's internal name.
+     * @param slot The slot's index in the power.
+     * @param enh The enhancement placed.
+     * @return The swap.
+     */
+    const swap = (name: string, set: string, slot: number, enh: { boost: number; ioLevel?: number }): Swap => {
+      const e = rules.entries().find((x) => x.power.n === name)!;
+      return {
+        key: e.key,
+        power: e.power.id,
+        freeLevel: e.level,
+        set: gd.boostSets.find((s) => s.n === set)!.id,
+        count: 1,
+        boosts: [{ slot, enh }],
+        before: slotIds(e.slots),
+      };
+    };
+    // two unique enhancements the build holds, each taken out by one swap and put into another power by a second
+    const out = swap('Dominator_Control.Symphony_Control.Aria_of_Stasis', 'Annihilation', 0, {
+      boost: boost('Crafted_Annihilation_A'),
+      ioLevel: 49,
+    });
+    const into = swap('Dominator_Control.Symphony_Control.Hymn_of_Dissonance', 'Superior_Dominating_Grasp', 3, {
+      boost: boost('Superior_Attuned_Superior_Dominating_Grasp_E'),
+    });
+    const out2 = swap('Dominator_Assault.Dark_Assault.Gloom', 'Winters_Bite', 0, {
+      boost: boost('Attuned_Winters_Bite_A'),
+    });
+    const into2 = swap('Dominator_Assault.Dark_Assault.Dark_Blast', 'Apocalypse', 0, {
+      boost: boost('Crafted_Apocalypse_F'),
+      ioLevel: 49,
+    });
+    expect(refusedSwaps(gd, build, [into, out, out2, into2])).toEqual([]);
+    expect(refusedSwaps(gd, build, [into2, out2, out, into])).toEqual([]);
+    // without the swap that took its enhancement out, only the one that put it in is refused: never a
+    // swap that stands on another one still there, wherever it sits in the list
+    expect(refusedSwaps(gd, build, [into, out, into2])).toEqual([into2]);
+    expect(refusedSwaps(gd, build, [into2, into, out])).toEqual([into2]);
+    expect(refusedSwaps(gd, build, [into, out2, into2])).toEqual([into]);
+    expect(refusedSwaps(gd, build, [into, into2])).toEqual([into, into2]);
+  });
+});
+
+describe('finder: swaps into a build', () => {
+  it('places every enhancement with one copy of the build, as placing them one at a time would', async () => {
+    const build = await dominator();
+    const before = JSON.stringify(build);
+    const found = findSwaps({ gd, buildStatistics, build, query: query({ tags: ALL_TAGS }) }).swaps.slice(0, 4);
+    // one per power, as kept swaps are
+    const swaps = found.filter((s, i) => found.findIndex((x) => x.key === s.key) === i);
+    expect(swaps.length).toBeGreaterThan(1);
+    let one = build;
+    for (const s of swaps) for (const p of s.boosts) one = setEnh(one, s.key, p.slot, p.enh, s.freeLevel);
+    const all = applySwaps(build, swaps);
+    expect(all).toEqual(one);
+    expect(all).not.toBe(build);
+    expect(JSON.stringify(build)).toBe(before);
+    // the new build shares nothing with the swaps it was made from
+    const first = swaps[0]!;
+    const firstBoost = first.boosts[0]!;
+    const placed = new BuildRules(gd, all).entries().find((e) => e.key === first.key)!.slots[firstBoost.slot]!.enh;
+    expect(placed).toEqual(firstBoost.enh);
+    expect(placed).not.toBe(firstBoost.enh);
+    // nothing to place, or nowhere to place it: the build itself comes back, with no state made for the miss
+    expect(applySwaps(build, [])).toBe(build);
+    expect(setEnhs(build, [{ key: 'pick:9999', slot: 0, enh: firstBoost.enh, freeLevel: 0 }])).toBe(build);
+    expect(setEnhs(build, [{ key: 'grant:987654321', slot: 5, enh: firstBoost.enh, freeLevel: 0 }])).toBe(build);
+    expect(JSON.stringify(build)).toBe(before);
+    // a miss beside a hit: the hit is placed, and the miss leaves no state of its own in the new build
+    const hit = { key: first.key, slot: firstBoost.slot, enh: firstBoost.enh, freeLevel: first.freeLevel };
+    const mixed = setEnhs(build, [
+      hit,
+      { key: 'grant:987654321', slot: 5, enh: firstBoost.enh, freeLevel: 0 },
+      { key: 'pick:9999', slot: 0, enh: firstBoost.enh, freeLevel: 0 },
+    ]);
+    expect(mixed).toEqual(setEnhs(build, [hit]));
+    expect(mixed).not.toBe(build);
+    expect(Object.keys(mixed.granted)).toEqual(Object.keys(build.granted));
+  });
+
+  it("puts a refused pair's next count back at its place in the ranking", () => {
+    // highest score first, then by name
+    const byRank = (a: { score: number; name: string }, b: { score: number; name: string }) =>
+      b.score - a.score || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+    // an item to rank
+    const item = (score: number, name: string) => ({ score, name });
+    const list = [item(9, 'a'), item(7, 'b'), item(5, 'c'), item(5, 'd'), item(2, 'e')];
+    // past what ranks before it, past its equals, before what ranks after it
+    expect(insertRanked(list, 0, item(5, 'cc'), byRank)).toBe(3);
+    expect(list.map((x) => x.name)).toEqual(['a', 'b', 'c', 'cc', 'd', 'e']);
+    // never at or before the item being worked on, even when it would rank before it
+    expect(insertRanked(list, 2, item(8, 'x'), byRank)).toBe(3);
+    expect(list.map((x) => x.name)).toEqual(['a', 'b', 'c', 'x', 'cc', 'd', 'e']);
+    // last when nothing ranks after it, and into an empty tail
+    expect(insertRanked(list, 3, item(1, 'z'), byRank)).toBe(list.length - 1);
+    const one = [item(4, 'only')];
+    expect(insertRanked(one, 0, item(3, 'next'), byRank)).toBe(1);
+    expect(one.map((x) => x.name)).toEqual(['only', 'next']);
+  });
+
+  it('takes a totals state only for the level and combat state it was made for', async () => {
+    const build = await dominator();
+    const rules = new BuildRules(gd, build);
+    const at50 = computeTotals(gd, rules, build, 49);
+    expect(computeTotals(gd, rules, build, 49, false, totalsState(gd, rules, build, 49))).toEqual(at50);
+    // one made for another level is passed over, not mixed in
+    expect(computeTotals(gd, rules, build, 49, false, totalsState(gd, rules, build, 19))).toEqual(at50);
+    // and one made for another combat state (the set finder's own counts travel speed and stealth)
+    const travel = computeTotals(gd, rules, build, 49, 'travel');
+    expect(computeTotals(gd, rules, build, 49, 'travel', totalsState(gd, rules, build, 49, 'travel'))).toEqual(travel);
+    expect(computeTotals(gd, rules, build, 49, 'travel', totalsState(gd, rules, build, 49))).toEqual(travel);
+    expect(computeTotals(gd, rules, build, 49, false, totalsState(gd, rules, build, 49, 'travel'))).toEqual(at50);
+    // and one made for another build
+    const other = corruptor();
+    expect(computeTotals(gd, rules, build, 49, false, totalsState(gd, new BuildRules(gd, other), other, 49))).toEqual(
+      at50,
+    );
+  });
+
+  it('never searches on from a kept swap whose enhancements the game data lacks', async () => {
+    const build = await dominator();
+    const real = findSwaps({ gd, buildStatistics, build, query: query({}) }).swaps[0]!;
+    const bad: Swap = { ...real, boosts: real.boosts.map((p) => ({ ...p, enh: { boost: -5 } })) };
+    const res = findSwaps({ gd, buildStatistics, build, kept: [bad], query: query({}) });
+    expect(res.stale).toEqual([bad.key]);
+    expect(res.swaps.length).toBeGreaterThan(0);
   });
 });
 

@@ -1126,21 +1126,26 @@ interface BoostIconProps {
   gd: GameData; // the game data, to pick the type disc
   boost: Power; // the enhancement to draw
   size: number; // its width and height in px
+  // fetch its pictures only when it nears the part of a list in view (a long list of icons, most
+  // of them scrolled out of sight)
+  lazy?: boolean;
 }
 
 /**
  * Enhancement icon as drawEnhancementOriginLevelEx layers it: the left / right origin or
  * invention frame halves, the type disc (pog, 48/64) and the 46/64 icon on top.
  */
-export function BoostIcon({ gd, boost, size }: BoostIconProps) {
+export function BoostIcon({ gd, boost, size, lazy }: BoostIconProps) {
   const inner = (size * 46) / 64;
   const pogSize = (size * 48) / 64;
   const pog = boostPog(gd, boost);
+  const loading = lazy ? 'lazy' : undefined;
   return (
     <div style={{ position: 'relative', width: size, height: size, margin: '0 auto' }}>
       {boost.bf?.[0] ? (
         <img
           src={icon('enh', boost.bf[0])}
+          loading={loading}
           width={size / 2}
           height={size}
           alt=""
@@ -1150,6 +1155,7 @@ export function BoostIcon({ gd, boost, size }: BoostIconProps) {
       {boost.bf?.[1] ? (
         <img
           src={icon('enh', boost.bf[1])}
+          loading={loading}
           width={size / 2}
           height={size}
           alt=""
@@ -1159,6 +1165,7 @@ export function BoostIcon({ gd, boost, size }: BoostIconProps) {
       {pog ? (
         <img
           src={icon('enh', pog)}
+          loading={loading}
           width={pogSize}
           height={pogSize}
           alt=""
@@ -1167,6 +1174,7 @@ export function BoostIcon({ gd, boost, size }: BoostIconProps) {
       ) : null}
       <img
         src={icon('enh', boost.icon)}
+        loading={loading}
         width={inner}
         height={inner}
         alt=""

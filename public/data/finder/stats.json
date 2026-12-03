@@ -1,11 +1,11 @@
 {
  "v": 1,
  "dataVersion": "i28p4",
- "builds": 3016,
+ "builds": 3076,
  "minGroup": 25,
  "groups": {
   "all": {
-   "n": 3016,
+   "n": 3076,
    "stats": {
     "absorb": {
      "share": 0,
@@ -15,78 +15,78 @@
      "bonus": 0
     },
     "acc": {
-     "share": 0.0675,
-     "lift": 1.2222,
+     "share": 0.0671,
+     "lift": 1.2164,
      "unit": 0.09,
      "total": 0.39,
      "bonus": 0.38
     },
     "def.00": {
-     "share": 0.0075,
-     "lift": 0.43,
+     "share": 0.0074,
+     "lift": 0.4264,
      "unit": 0.025,
-     "total": 0.1876,
+     "total": 0.1895,
      "bonus": 0.025
     },
     "def.01": {
      "share": 0.0131,
-     "lift": 0.8704,
+     "lift": 0.8732,
      "unit": 0.0201,
-     "total": 0.217,
+     "total": 0.2177,
      "bonus": 0.05
     },
     "def.02": {
-     "share": 0.0048,
-     "lift": 0.2394,
+     "share": 0.0054,
+     "lift": 0.2721,
      "unit": 0.025,
-     "total": 0.1717,
+     "total": 0.1719,
      "bonus": 0
     },
     "def.03": {
-     "share": 0.0137,
-     "lift": 0.7969,
+     "share": 0.0138,
+     "lift": 0.8038,
      "unit": 0.0158,
-     "total": 0.2133,
+     "total": 0.2144,
      "bonus": 0.0375
     },
     "def.04": {
-     "share": 0.0137,
-     "lift": 0.7969,
+     "share": 0.0138,
+     "lift": 0.8038,
      "unit": 0.0158,
-     "total": 0.2133,
+     "total": 0.2155,
      "bonus": 0.0375
     },
     "def.05": {
-     "share": 0.0089,
-     "lift": 0.3197,
+     "share": 0.0103,
+     "lift": 0.3691,
      "unit": 0.0156,
-     "total": 0.1729,
+     "total": 0.1777,
      "bonus": 0
     },
     "def.06": {
-     "share": 0.0089,
-     "lift": 0.3197,
+     "share": 0.0103,
+     "lift": 0.3691,
      "unit": 0.0156,
-     "total": 0.1729,
+     "total": 0.1777,
      "bonus": 0
     },
     "def.07": {
      "share": 0.0106,
-     "lift": 0.5006,
+     "lift": 0.4993,
      "unit": 0.0164,
-     "total": 0.203,
+     "total": 0.2052,
      "bonus": 0.0188
     },
     "def.08": {
      "share": 0.0106,
-     "lift": 0.5006,
+     "lift": 0.4993,
      "unit": 0.0164,
-     "total": 0.1999,
+     "total": 0.2006,
      "bonus": 0.0188
     },
     "def.09": {
-     "share": 0.0019,
-     "lift": 0.1986,
+     "share": 0.0018,
+     "lift": 0.1957,
      "unit": 0.0313,
      "total": 0.1633,
      "bonus": 0
@@ -149,112 +149,112 @@
     },
     "dmg.00": {
      "share": 0.0035,
-     "lift": 0.7782,
+     "lift": 0.7683,
      "unit": 0.025,
      "total": 0.12,
      "bonus": 0.08
     },
     "dmg.01": {
      "share": 0.0035,
-     "lift": 0.7782,
+     "lift": 0.7683,
      "unit": 0.025,
      "total": 0.12,
      "bonus": 0.08
     },
     "dmg.02": {
      "share": 0.0035,
-     "lift": 0.7782,
+     "lift": 0.7683,
      "unit": 0.025,
      "total": 0.12,
      "bonus": 0.08
     },
     "dmg.03": {
      "share": 0.0035,
-     "lift": 0.7782,
+     "lift": 0.7683,
      "unit": 0.025,
      "total": 0.12,
      "bonus": 0.08
     },
     "dmg.04": {
      "share": 0.0035,
-     "lift": 0.7782,
+     "lift": 0.7683,
      "unit": 0.025,
      "total": 0.12,
      "bonus": 0.08
     },
     "dmg.05": {
      "share": 0.0035,
-     "lift": 0.7782,
+     "lift": 0.7683,
      "unit": 0.025,
      "total": 0.12,
      "bonus": 0.08
     },
     "dmg.06": {
      "share": 0.0035,
-     "lift": 0.7782,
+     "lift": 0.7683,
      "unit": 0.025,
      "total": 0.12,
      "bonus": 0.08
     },
     "dmg.07": {
      "share": 0.0032,
-     "lift": 0.3025,
+     "lift": 0.304,
      "unit": 0.05,
      "total": 0,
      "bonus": 0
     },
     "dmg.08": {
      "share": 0.0035,
-     "lift": 0.7782,
+     "lift": 0.7683,
      "unit": 0.025,
      "total": 0.08,
      "bonus": 0.08
     },
     "dmg.09": {
      "share": 0.0035,
-     "lift": 0.7782,
+     "lift": 0.7683,
      "unit": 0.025,
      "total": 0.12,
      "bonus": 0.08
     },
     "dmg.10": {
      "share": 0.0035,
-     "lift": 0.7782,
+     "lift": 0.7683,
      "unit": 0.025,
      "total": 0.08,
      "bonus": 0.08
     },
     "dmg.11": {
      "share": 0.0035,
-     "lift": 0.7782,
+     "lift": 0.7683,
      "unit": 0.025,
      "total": 0.08,
      "bonus": 0.08
     },
     "dmg.12": {
      "share": 0.0035,
-     "lift": 0.7782,
+     "lift": 0.7683,
      "unit": 0.025,
      "total": 0.08,
      "bonus": 0.08
     },
     "dmg.13": {
      "share": 0.0035,
-     "lift": 0.7782,
+     "lift": 0.7683,
      "unit": 0.025,
      "total": 0.08,
      "bonus": 0.08
     },
     "endmax": {
-     "share": 0.0224,
-     "lift": 0.6231,
+     "share": 0.0223,
+     "lift": 0.618,
      "unit": 1.8,
      "total": 3.6,
      "bonus": 2.25
     },
     "endrdx": {
-     "share": 0.0305,
-     "lift": 3.811,
+     "share": 0.0301,
+     "lift": 3.7586,
      "unit": 0.03,
      "total": 0.0625,
      "bonus": 0.0625
@@ -263,33 +263,33 @@
      "share": 0,
      "lift": 0,
      "unit": 0,
-     "total": -1.2269,
+     "total": -1.2293,
      "bonus": 0
     },
     "fly": {
-     "share": 0.0057,
-     "lift": 0.7209,
+     "share": 0.0058,
+     "lift": 0.7432,
      "unit": 0.06,
      "total": 0.2115,
      "bonus": 0.075
     },
     "hp": {
-     "share": 0.1415,
-     "lift": 1.4253,
-     "unit": 19.2403,
-     "total": 1504.6431,
-     "bonus": 160.4335
+     "share": 0.1399,
+     "lift": 1.4096,
+     "unit": 19.3234,
+     "total": 1514.3139,
+     "bonus": 158.1248
     },
     "jumph": {
-     "share": 0.0057,
-     "lift": 0.7209,
+     "share": 0.0058,
+     "lift": 0.7432,
      "unit": 0.06,
      "total": 3.743,
      "bonus": 0.075
     },
     "jumpspd": {
-     "share": 0.0057,
-     "lift": 0.7209,
+     "share": 0.0058,
+     "lift": 0.7432,
      "unit": 0.06,
      "total": 1.33,
      "bonus": 0.075
@@ -345,14 +345,14 @@
     },
     "mezprot.Knock": {
      "share": 0.0037,
-     "lift": 1.0763,
+     "lift": 1.056,
      "unit": 3,
      "total": 9,
      "bonus": 0
     },
     "mezprot.Knockup": {
      "share": 0.0037,
-     "lift": 1.0763,
+     "lift": 1.056,
      "unit": 3,
      "total": 9,
      "bonus": 0
@@ -387,23 +387,23 @@
     },
     "mezres.Confused": {
      "share": 0.0183,
-     "lift": 0.8922,
+     "lift": 0.8912,
      "unit": 0.05,
      "total": 0.8625,
      "bonus": 0.6625
     },
     "mezres.Held": {
      "share": 0.0183,
-     "lift": 0.8922,
+     "lift": 0.8912,
      "unit": 0.05,
-     "total": 0.7625,
+     "total": 0.75,
      "bonus": 0.6625
     },
     "mezres.Immobilized": {
      "share": 0.0183,
-     "lift": 0.8922,
+     "lift": 0.8912,
      "unit": 0.05,
-     "total": 1.1734,
+     "total": 1.1805,
      "bonus": 0.6625
     },
     "mezres.Knock": {
@@ -429,14 +429,14 @@
     },
     "mezres.Sleep": {
      "share": 0.0183,
-     "lift": 0.8922,
+     "lift": 0.8912,
      "unit": 0.05,
      "total": 1.2805,
      "bonus": 0.6625
     },
     "mezres.Stunned": {
      "share": 0.0183,
-     "lift": 0.8922,
+     "lift": 0.8912,
      "unit": 0.05,
      "total": 0.7375,
      "bonus": 0.6625
@@ -450,9 +450,9 @@
     },
     "mezres.Terrorized": {
      "share": 0.0183,
-     "lift": 0.8922,
+     "lift": 0.8912,
      "unit": 0.05,
-     "total": 0.875,
+     "total": 0.8864,
      "bonus": 0.6625
     },
     "perc": {
@@ -463,80 +463,80 @@
      "bonus": 0
     },
     "range": {
-     "share": 0.0092,
-     "lift": 1.7118,
-     "unit": 0.0586,
+     "share": 0.0091,
+     "lift": 1.6906,
+     "unit": 0.0585,
      "total": 0,
      "bonus": 0
     },
     "rech": {
-     "share": 0.1241,
-     "lift": 1.5729,
+     "share": 0.1228,
+     "lift": 1.5566,
      "unit": 0.0625,
-     "total": 1.4375,
+     "total": 1.4313,
      "bonus": 0.4875
     },
     "recov": {
-     "share": 0.0952,
-     "lift": 1.0359,
+     "share": 0.0962,
+     "lift": 1.0465,
      "unit": 0.021,
-     "total": 0.8394,
+     "total": 0.8362,
      "bonus": 0.13
     },
     "regen": {
-     "share": 0.0625,
-     "lift": 1.1603,
+     "share": 0.062,
+     "lift": 1.1503,
      "unit": 0.1,
-     "total": 1.5155,
+     "total": 1.56,
      "bonus": 0.38
     },
     "res.00": {
-     "share": 0.017,
-     "lift": 1.0015,
+     "share": 0.0169,
+     "lift": 0.9968,
      "unit": 0.0225,
-     "total": 0.5792,
+     "total": 0.5755,
      "bonus": 0.0975
     },
     "res.01": {
-     "share": 0.017,
-     "lift": 1.0015,
+     "share": 0.0169,
+     "lift": 0.9968,
      "unit": 0.0225,
-     "total": 0.5739,
+     "total": 0.572,
      "bonus": 0.0975
     },
     "res.02": {
-     "share": 0.0224,
-     "lift": 1.2414,
+     "share": 0.0227,
+     "lift": 1.2591,
      "unit": 0.03,
-     "total": 0.35,
+     "total": 0.3599,
      "bonus": 0.1725
     },
     "res.03": {
-     "share": 0.0224,
-     "lift": 1.2414,
+     "share": 0.0227,
+     "lift": 1.2591,
      "unit": 0.03,
-     "total": 0.3332,
+     "total": 0.3371,
      "bonus": 0.1725
     },
     "res.04": {
-     "share": 0.016,
-     "lift": 1.4609,
-     "unit": 0.0273,
-     "total": 0.3198,
+     "share": 0.0157,
+     "lift": 1.4383,
+     "unit": 0.0274,
+     "total": 0.3141,
      "bonus": 0.0975
     },
     "res.05": {
-     "share": 0.016,
-     "lift": 1.4609,
-     "unit": 0.0273,
-     "total": 0.2743,
+     "share": 0.0157,
+     "lift": 1.4383,
+     "unit": 0.0274,
+     "total": 0.2675,
      "bonus": 0.0975
     },
     "res.06": {
      "share": 0.0039,
-     "lift": 0.2366,
+     "lift": 0.2326,
      "unit": 0.0375,
-     "total": 0.1889,
+     "total": 0.1886,
      "bonus": 0.03
     },
     "res.07": {
@@ -548,9 +548,9 @@
     },
     "res.09": {
      "share": 0.0039,
-     "lift": 0.2366,
+     "lift": 0.2326,
      "unit": 0.0375,
-     "total": 0.2632,
+     "total": 0.2641,
      "bonus": 0.03
     },
     "res.10": {
@@ -624,8 +624,8 @@
      "bonus": 0
     },
     "resx.RechargeTime": {
-     "share": 0.0153,
-     "lift": 2.1463,
+     "share": 0.0154,
+     "lift": 2.1556,
      "unit": 0.1,
      "total": 0.6,
      "bonus": 0.3
@@ -645,8 +645,8 @@
      "bonus": 0
     },
     "resx.SpeedFlying": {
-     "share": 0.0153,
-     "lift": 2.1463,
+     "share": 0.0154,
+     "lift": 2.1556,
      "unit": 0.1,
      "total": 0.55,
      "bonus": 0.3
@@ -659,8 +659,8 @@
      "bonus": 0
     },
     "resx.SpeedRunning": {
-     "share": 0.0153,
-     "lift": 2.1463,
+     "share": 0.0154,
+     "lift": 2.1556,
      "unit": 0.1,
      "total": 0.55,
      "bonus": 0.3
@@ -680,8 +680,8 @@
      "bonus": 0
     },
     "run": {
-     "share": 0.0057,
-     "lift": 0.7209,
+     "share": 0.0058,
+     "lift": 0.7432,
      "unit": 0.06,
      "total": 0.575,
      "bonus": 0.075
@@ -1861,7 +1861,7 @@
    }
   },
   "Class_Blaster": {
-   "n": 290,
+   "n": 297,
    "stats": {
     "absorb": {
      "share": 0,
@@ -1871,78 +1871,78 @@
      "bonus": 0
     },
     "acc": {
-     "share": 0.0775,
-     "lift": 1.3958,
+     "share": 0.0766,
+     "lift": 1.3807,
      "unit": 0.09,
      "total": 0.45,
      "bonus": 0.45
     },
     "def.00": {
-     "share": 0.0112,
-     "lift": 0.6015,
+     "share": 0.0111,
+     "lift": 0.5936,
      "unit": 0.025,
-     "total": 0.2069,
+     "total": 0.2045,
      "bonus": 0.05
     },
     "def.01": {
-     "share": 0.013,
-     "lift": 0.8664,
+     "share": 0.0131,
+     "lift": 0.8721,
      "unit": 0.0188,
      "total": 0.2032,
      "bonus": 0.0313
     },
     "def.02": {
-     "share": 0.0035,
-     "lift": 0.179,
+     "share": 0.0043,
+     "lift": 0.2196,
      "unit": 0.025,
      "total": 0.1719,
      "bonus": 0
     },
     "def.03": {
-     "share": 0.0113,
-     "lift": 0.6914,
+     "share": 0.0114,
+     "lift": 0.7026,
      "unit": 0.0156,
      "total": 0.1875,
      "bonus": 0.0156
     },
     "def.04": {
-     "share": 0.0113,
-     "lift": 0.6914,
+     "share": 0.0114,
+     "lift": 0.7026,
      "unit": 0.0156,
      "total": 0.1875,
      "bonus": 0.0156
     },
     "def.05": {
-     "share": 0.0081,
-     "lift": 0.2965,
+     "share": 0.0098,
+     "lift": 0.3565,
      "unit": 0.0156,
      "total": 0.1719,
      "bonus": 0
     },
     "def.06": {
-     "share": 0.0081,
-     "lift": 0.2965,
+     "share": 0.0098,
+     "lift": 0.3565,
      "unit": 0.0156,
      "total": 0.1719,
      "bonus": 0
     },
     "def.07": {
-     "share": 0.0167,
-     "lift": 0.7512,
+     "share": 0.0166,
+     "lift": 0.7489,
      "unit": 0.0172,
-     "total": 0.207,
-     "bonus": 0.0375
+     "total": 0.2094,
+     "bonus": 0.05
     },
     "def.08": {
-     "share": 0.0167,
-     "lift": 0.7512,
+     "share": 0.0166,
+     "lift": 0.7489,
      "unit": 0.0172,
-     "total": 0.2047,
-     "bonus": 0.0375
+     "total": 0.2094,
+     "bonus": 0.05
     },
     "def.09": {
      "share": 0.0011,
-     "lift": 0.1212,
+     "lift": 0.1184,
      "unit": 0.0313,
      "total": 0.1719,
      "bonus": 0
@@ -2004,113 +2004,113 @@
      "bonus": 0
     },
     "dmg.00": {
-     "share": 0.0051,
-     "lift": 1.0822,
+     "share": 0.005,
+     "lift": 1.0624,
      "unit": 0.025,
-     "total": 0.339,
+     "total": 0.329,
      "bonus": 0.1
     },
     "dmg.01": {
-     "share": 0.0051,
-     "lift": 1.0822,
+     "share": 0.005,
+     "lift": 1.0624,
      "unit": 0.025,
-     "total": 0.339,
+     "total": 0.329,
      "bonus": 0.1
     },
     "dmg.02": {
-     "share": 0.0051,
-     "lift": 1.0822,
+     "share": 0.005,
+     "lift": 1.0624,
      "unit": 0.025,
-     "total": 0.339,
+     "total": 0.329,
      "bonus": 0.1
     },
     "dmg.03": {
-     "share": 0.0051,
-     "lift": 1.0822,
+     "share": 0.005,
+     "lift": 1.0624,
      "unit": 0.025,
-     "total": 0.339,
+     "total": 0.329,
      "bonus": 0.1
     },
     "dmg.04": {
-     "share": 0.0051,
-     "lift": 1.0822,
+     "share": 0.005,
+     "lift": 1.0624,
      "unit": 0.025,
-     "total": 0.339,
+     "total": 0.329,
      "bonus": 0.1
     },
     "dmg.05": {
-     "share": 0.0051,
-     "lift": 1.0822,
+     "share": 0.005,
+     "lift": 1.0624,
      "unit": 0.025,
-     "total": 0.339,
+     "total": 0.329,
      "bonus": 0.1
     },
     "dmg.06": {
-     "share": 0.0051,
-     "lift": 1.0822,
+     "share": 0.005,
+     "lift": 1.0624,
      "unit": 0.025,
-     "total": 0.339,
+     "total": 0.329,
      "bonus": 0.1
     },
     "dmg.07": {
-     "share": 0.0004,
-     "lift": 0.0373,
+     "share": 0.0006,
+     "lift": 0.0536,
      "unit": 0.05,
      "total": 0,
      "bonus": 0
     },
     "dmg.08": {
-     "share": 0.0051,
-     "lift": 1.0822,
+     "share": 0.005,
+     "lift": 1.0624,
      "unit": 0.025,
      "total": 0.1,
      "bonus": 0.1
     },
     "dmg.09": {
-     "share": 0.0051,
-     "lift": 1.0822,
+     "share": 0.005,
+     "lift": 1.0624,
      "unit": 0.025,
-     "total": 0.339,
+     "total": 0.329,
      "bonus": 0.1
     },
     "dmg.10": {
-     "share": 0.0051,
-     "lift": 1.0822,
+     "share": 0.005,
+     "lift": 1.0624,
      "unit": 0.025,
      "total": 0.1,
      "bonus": 0.1
     },
     "dmg.11": {
-     "share": 0.0051,
-     "lift": 1.0822,
+     "share": 0.005,
+     "lift": 1.0624,
      "unit": 0.025,
      "total": 0.1,
      "bonus": 0.1
     },
     "dmg.12": {
-     "share": 0.0051,
-     "lift": 1.0822,
+     "share": 0.005,
+     "lift": 1.0624,
      "unit": 0.025,
      "total": 0.1,
      "bonus": 0.1
     },
     "dmg.13": {
-     "share": 0.0051,
-     "lift": 1.0822,
+     "share": 0.005,
+     "lift": 1.0624,
      "unit": 0.025,
      "total": 0.1,
      "bonus": 0.1
     },
     "endmax": {
-     "share": 0.0363,
-     "lift": 0.9486,
+     "share": 0.0355,
+     "lift": 0.9274,
      "unit": 1.8,
      "total": 3.6,
      "bonus": 3.6
     },
     "endrdx": {
-     "share": 0.0312,
-     "lift": 3.895,
+     "share": 0.0305,
+     "lift": 3.8159,
      "unit": 0.03,
      "total": 0.0625,
      "bonus": 0.0625
@@ -2119,33 +2119,33 @@
      "share": 0,
      "lift": 0,
      "unit": 0,
-     "total": -1.4802,
+     "total": -1.4727,
      "bonus": 0
     },
     "fly": {
      "share": 0.0069,
-     "lift": 0.8782,
+     "lift": 0.8804,
      "unit": 0.06,
      "total": 0.2865,
      "bonus": 0.075
     },
     "hp": {
-     "share": 0.1302,
-     "lift": 1.3032,
+     "share": 0.1281,
+     "lift": 1.2826,
      "unit": 18.0714,
      "total": 1439.6882,
      "bonus": 144.5712
     },
     "jumph": {
      "share": 0.0069,
-     "lift": 0.8782,
+     "lift": 0.8804,
      "unit": 0.06,
      "total": 3.818,
      "bonus": 0.075
     },
     "jumpspd": {
      "share": 0.0069,
-     "lift": 0.8782,
+     "lift": 0.8804,
      "unit": 0.06,
      "total": 1.405,
      "bonus": 0.075
@@ -2200,15 +2200,15 @@
      "bonus": 0
     },
     "mezprot.Knock": {
-     "share": 0.0059,
-     "lift": 1.6983,
+     "share": 0.0057,
+     "lift": 1.6583,
      "unit": 3,
      "total": 3,
      "bonus": 3
     },
     "mezprot.Knockup": {
-     "share": 0.0059,
-     "lift": 1.6983,
+     "share": 0.0057,
+     "lift": 1.6583,
      "unit": 3,
      "total": 3,
      "bonus": 3
@@ -2235,36 +2235,36 @@
      "bonus": 0
     },
     "mezres.Confused": {
-     "share": 0.0131,
-     "lift": 0.6633,
+     "share": 0.0133,
+     "lift": 0.6695,
      "unit": 0.05,
-     "total": 0.8114,
+     "total": 0.8238,
      "bonus": 0.5
     },
     "mezres.Held": {
-     "share": 0.0131,
-     "lift": 0.6633,
+     "share": 0.0133,
+     "lift": 0.6695,
      "unit": 0.05,
      "total": 0.525,
      "bonus": 0.5
     },
     "mezres.Immobilized": {
-     "share": 0.0131,
-     "lift": 0.6633,
+     "share": 0.0133,
+     "lift": 0.6695,
      "unit": 0.05,
      "total": 1.0094,
      "bonus": 0.5
     },
     "mezres.Sleep": {
-     "share": 0.0131,
-     "lift": 0.6633,
+     "share": 0.0133,
+     "lift": 0.6695,
      "unit": 0.05,
      "total": 1.0094,
      "bonus": 0.5
     },
     "mezres.Stunned": {
-     "share": 0.0131,
-     "lift": 0.6633,
+     "share": 0.0133,
+     "lift": 0.6695,
      "unit": 0.05,
      "total": 0.525,
      "bonus": 0.5
@@ -2277,10 +2277,10 @@
      "bonus": 0
     },
     "mezres.Terrorized": {
-     "share": 0.0131,
-     "lift": 0.6633,
+     "share": 0.0133,
+     "lift": 0.6695,
      "unit": 0.05,
-     "total": 0.8114,
+     "total": 0.8238,
      "bonus": 0.5
     },
     "perc": {
@@ -2291,85 +2291,85 @@
      "bonus": 0
     },
     "range": {
-     "share": 0.0218,
-     "lift": 3.5952,
+     "share": 0.0214,
+     "lift": 3.5397,
      "unit": 0.075,
      "total": 0.1,
      "bonus": 0.1
     },
     "rech": {
-     "share": 0.1314,
-     "lift": 1.634,
+     "share": 0.1293,
+     "lift": 1.6082,
      "unit": 0.0625,
-     "total": 1.45,
+     "total": 1.4375,
      "bonus": 0.55
     },
     "recov": {
-     "share": 0.0939,
-     "lift": 1.0023,
+     "share": 0.0966,
+     "lift": 1.031,
      "unit": 0.02,
-     "total": 1.4612,
+     "total": 1.4372,
      "bonus": 0.13
     },
     "regen": {
-     "share": 0.051,
-     "lift": 0.9631,
+     "share": 0.0502,
+     "lift": 0.9478,
      "unit": 0.1,
-     "total": 2.0056,
+     "total": 1.9876,
      "bonus": 0.3
     },
     "res.00": {
-     "share": 0.009,
-     "lift": 0.5816,
+     "share": 0.0089,
+     "lift": 0.5781,
      "unit": 0.0225,
-     "total": 0.5476,
+     "total": 0.5459,
      "bonus": 0.0375
     },
     "res.01": {
-     "share": 0.009,
-     "lift": 0.5816,
+     "share": 0.0089,
+     "lift": 0.5781,
      "unit": 0.0225,
-     "total": 0.5476,
+     "total": 0.5459,
      "bonus": 0.0375
     },
     "res.02": {
-     "share": 0.02,
-     "lift": 1.1331,
+     "share": 0.0207,
+     "lift": 1.1724,
      "unit": 0.03,
      "total": 0.23,
      "bonus": 0.15
     },
     "res.03": {
-     "share": 0.02,
-     "lift": 1.1331,
+     "share": 0.0207,
+     "lift": 1.1724,
      "unit": 0.03,
-     "total": 0.2258,
+     "total": 0.23,
      "bonus": 0.15
     },
     "res.04": {
-     "share": 0.0105,
-     "lift": 0.9534,
+     "share": 0.0103,
+     "lift": 0.9324,
      "unit": 0.0263,
      "total": 0.1175,
      "bonus": 0.0675
     },
     "res.05": {
-     "share": 0.0105,
-     "lift": 0.9534,
+     "share": 0.0103,
+     "lift": 0.9324,
      "unit": 0.0263,
      "total": 0.1175,
      "bonus": 0.0675
     },
     "res.06": {
-     "share": 0.0028,
-     "lift": 0.1682,
+     "share": 0.0027,
+     "lift": 0.1643,
      "unit": 0.0375,
-     "total": 0.0787,
+     "total": 0.065,
      "bonus": 0.0375
     },
     "res.09": {
-     "share": 0.0028,
-     "lift": 0.1682,
+     "share": 0.0027,
+     "lift": 0.1643,
      "unit": 0.0375,
      "total": 0.0875,
      "bonus": 0.0375
@@ -2403,8 +2403,8 @@
      "bonus": 0
     },
     "resx.RechargeTime": {
-     "share": 0.0189,
-     "lift": 2.6524,
+     "share": 0.0191,
+     "lift": 2.6731,
      "unit": 0.1,
      "total": 0.6,
      "bonus": 0.3
@@ -2424,8 +2424,8 @@
      "bonus": 0
     },
     "resx.SpeedFlying": {
-     "share": 0.0189,
-     "lift": 2.6524,
+     "share": 0.0191,
+     "lift": 2.6731,
      "unit": 0.1,
      "total": 0.6,
      "bonus": 0.3
@@ -2438,8 +2438,8 @@
      "bonus": 0
     },
     "resx.SpeedRunning": {
-     "share": 0.0189,
-     "lift": 2.6524,
+     "share": 0.0191,
+     "lift": 2.6731,
      "unit": 0.1,
      "total": 0.6,
      "bonus": 0.3
@@ -2460,7 +2460,7 @@
     },
     "run": {
      "share": 0.0069,
-     "lift": 0.8782,
+     "lift": 0.8804,
      "unit": 0.06,
      "total": 0.65,
      "bonus": 0.075
@@ -2482,7 +2482,7 @@
    }
   },
   "Class_Brute": {
-   "n": 347,
+   "n": 369,
    "stats": {
     "absorb": {
      "share": 0,
@@ -2492,80 +2492,80 @@
      "bonus": 0
     },
     "acc": {
-     "share": 0.0369,
-     "lift": 0.7054,
+     "share": 0.0382,
+     "lift": 0.7299,
      "unit": 0.09,
      "total": 0.24,
      "bonus": 0.24
     },
     "def.00": {
-     "share": 0.0022,
-     "lift": 0.1319,
+     "share": 0.0023,
+     "lift": 0.1404,
      "unit": 0.025,
-     "total": 0.1537,
+     "total": 0.16,
      "bonus": 0
     },
     "def.01": {
-     "share": 0.0205,
-     "lift": 1.3353,
+     "share": 0.0203,
+     "lift": 1.3273,
      "unit": 0.0219,
-     "total": 0.2413,
+     "total": 0.245,
      "bonus": 0.075
     },
     "def.02": {
-     "share": 0.0034,
-     "lift": 0.1752,
+     "share": 0.0055,
+     "lift": 0.2852,
      "unit": 0.025,
      "total": 0.1537,
      "bonus": 0
     },
     "def.03": {
-     "share": 0.0227,
-     "lift": 1.2796,
+     "share": 0.0228,
+     "lift": 1.2841,
      "unit": 0.0172,
-     "total": 0.2422,
+     "total": 0.243,
      "bonus": 0.075
     },
     "def.04": {
-     "share": 0.0227,
-     "lift": 1.2796,
+     "share": 0.0228,
+     "lift": 1.2841,
      "unit": 0.0172,
-     "total": 0.2422,
+     "total": 0.243,
      "bonus": 0.075
     },
     "def.05": {
-     "share": 0.0088,
-     "lift": 0.3227,
+     "share": 0.0132,
+     "lift": 0.4817,
      "unit": 0.0156,
-     "total": 0.1622,
+     "total": 0.185,
      "bonus": 0
     },
     "def.06": {
-     "share": 0.0088,
-     "lift": 0.3227,
+     "share": 0.0132,
+     "lift": 0.4817,
      "unit": 0.0156,
-     "total": 0.1622,
+     "total": 0.185,
      "bonus": 0
     },
     "def.07": {
-     "share": 0.0044,
-     "lift": 0.2102,
+     "share": 0.0047,
+     "lift": 0.2261,
      "unit": 0.0156,
-     "total": 0.1774,
+     "total": 0.1945,
      "bonus": 0
     },
     "def.08": {
-     "share": 0.0044,
-     "lift": 0.2102,
+     "share": 0.0047,
+     "lift": 0.2261,
      "unit": 0.0156,
-     "total": 0.1774,
+     "total": 0.1945,
      "bonus": 0
     },
     "def.09": {
      "share": 0.0005,
-     "lift": 0.0571,
+     "lift": 0.0537,
      "unit": 0.0313,
-     "total": 0.1543,
+     "total": 0.1601,
      "bonus": 0
     },
     "def.10": {
@@ -2625,113 +2625,113 @@
      "bonus": 0
     },
     "dmg.00": {
-     "share": 0.0039,
-     "lift": 0.8363,
+     "share": 0.0038,
+     "lift": 0.8039,
      "unit": 0.025,
      "total": 0.1,
      "bonus": 0.08
     },
     "dmg.01": {
-     "share": 0.0039,
-     "lift": 0.8363,
+     "share": 0.0038,
+     "lift": 0.8039,
      "unit": 0.025,
      "total": 0.1,
      "bonus": 0.08
     },
     "dmg.02": {
-     "share": 0.0039,
-     "lift": 0.8363,
+     "share": 0.0038,
+     "lift": 0.8039,
      "unit": 0.025,
      "total": 0.1,
      "bonus": 0.08
     },
     "dmg.03": {
-     "share": 0.0039,
-     "lift": 0.8363,
+     "share": 0.0038,
+     "lift": 0.8039,
      "unit": 0.025,
      "total": 0.1,
      "bonus": 0.08
     },
     "dmg.04": {
-     "share": 0.0039,
-     "lift": 0.8363,
+     "share": 0.0038,
+     "lift": 0.8039,
      "unit": 0.025,
      "total": 0.1,
      "bonus": 0.08
     },
     "dmg.05": {
-     "share": 0.0039,
-     "lift": 0.8363,
+     "share": 0.0038,
+     "lift": 0.8039,
      "unit": 0.025,
      "total": 0.1,
      "bonus": 0.08
     },
     "dmg.06": {
-     "share": 0.0039,
-     "lift": 0.8363,
+     "share": 0.0038,
+     "lift": 0.8039,
      "unit": 0.025,
      "total": 0.1,
      "bonus": 0.08
     },
     "dmg.07": {
-     "share": 0.0016,
-     "lift": 0.1502,
+     "share": 0.0017,
+     "lift": 0.1676,
      "unit": 0.05,
      "total": 0,
      "bonus": 0
     },
     "dmg.08": {
-     "share": 0.0039,
-     "lift": 0.8363,
+     "share": 0.0038,
+     "lift": 0.8039,
      "unit": 0.025,
      "total": 0.08,
      "bonus": 0.08
     },
     "dmg.09": {
-     "share": 0.0039,
-     "lift": 0.8363,
+     "share": 0.0038,
+     "lift": 0.8039,
      "unit": 0.025,
      "total": 0.1,
      "bonus": 0.08
     },
     "dmg.10": {
-     "share": 0.0039,
-     "lift": 0.8363,
+     "share": 0.0038,
+     "lift": 0.8039,
      "unit": 0.025,
      "total": 0.08,
      "bonus": 0.08
     },
     "dmg.11": {
-     "share": 0.0039,
-     "lift": 0.8363,
+     "share": 0.0038,
+     "lift": 0.8039,
      "unit": 0.025,
      "total": 0.08,
      "bonus": 0.08
     },
     "dmg.12": {
-     "share": 0.0039,
-     "lift": 0.8363,
+     "share": 0.0038,
+     "lift": 0.8039,
      "unit": 0.025,
      "total": 0.08,
      "bonus": 0.08
     },
     "dmg.13": {
-     "share": 0.0039,
-     "lift": 0.8363,
+     "share": 0.0038,
+     "lift": 0.8039,
      "unit": 0.025,
      "total": 0.08,
      "bonus": 0.08
     },
     "endmax": {
-     "share": 0.005,
-     "lift": 0.1468,
+     "share": 0.0054,
+     "lift": 0.1581,
      "unit": 1.8,
      "total": 0,
      "bonus": 0
     },
     "endrdx": {
-     "share": 0.0275,
-     "lift": 3.4345,
+     "share": 0.0264,
+     "lift": 3.2973,
      "unit": 0.03,
      "total": 0.0625,
      "bonus": 0.0625
@@ -2740,33 +2740,33 @@
      "share": 0,
      "lift": 0,
      "unit": 0,
-     "total": -1.2717,
+     "total": -1.2911,
      "bonus": 0
     },
     "fly": {
-     "share": 0.0056,
-     "lift": 0.7056,
+     "share": 0.0061,
+     "lift": 0.7804,
      "unit": 0.06,
      "total": 0.2115,
      "bonus": 0.075
     },
     "hp": {
-     "share": 0.1462,
-     "lift": 1.4721,
+     "share": 0.1412,
+     "lift": 1.4217,
      "unit": 24.0953,
-     "total": 2268.3658,
+     "total": 2244.2705,
      "bonus": 228.9049
     },
     "jumph": {
-     "share": 0.0056,
-     "lift": 0.7056,
+     "share": 0.0061,
+     "lift": 0.7804,
      "unit": 0.06,
      "total": 3.743,
      "bonus": 0.075
     },
     "jumpspd": {
-     "share": 0.0056,
-     "lift": 0.7056,
+     "share": 0.0061,
+     "lift": 0.7804,
      "unit": 0.06,
      "total": 1.405,
      "bonus": 0.075
@@ -2821,15 +2821,15 @@
      "bonus": 0
     },
     "mezprot.Knock": {
-     "share": 0.0019,
-     "lift": 0.5395,
+     "share": 0.0018,
+     "lift": 0.5073,
      "unit": 3,
      "total": 10,
      "bonus": 0
     },
     "mezprot.Knockup": {
-     "share": 0.0019,
-     "lift": 0.5395,
+     "share": 0.0018,
+     "lift": 0.5073,
      "unit": 3,
      "total": 10,
      "bonus": 0
@@ -2863,25 +2863,25 @@
      "bonus": 0
     },
     "mezres.Confused": {
-     "share": 0.0249,
-     "lift": 1.1637,
+     "share": 0.0244,
+     "lift": 1.1404,
      "unit": 0.05,
-     "total": 1.0625,
-     "bonus": 0.9875
+     "total": 1.05,
+     "bonus": 0.975
     },
     "mezres.Held": {
-     "share": 0.0249,
-     "lift": 1.1637,
+     "share": 0.0244,
+     "lift": 1.1404,
      "unit": 0.05,
-     "total": 1.025,
-     "bonus": 0.9875
+     "total": 1.0125,
+     "bonus": 0.975
     },
     "mezres.Immobilized": {
-     "share": 0.0249,
-     "lift": 1.1637,
+     "share": 0.0244,
+     "lift": 1.1404,
      "unit": 0.05,
      "total": 1.5555,
-     "bonus": 0.9875
+     "bonus": 0.975
     },
     "mezres.Knock": {
      "share": 0,
@@ -2905,18 +2905,18 @@
      "bonus": 0
     },
     "mezres.Sleep": {
-     "share": 0.0249,
-     "lift": 1.1637,
+     "share": 0.0244,
+     "lift": 1.1404,
      "unit": 0.05,
      "total": 1.618,
-     "bonus": 0.9875
+     "bonus": 0.975
     },
     "mezres.Stunned": {
-     "share": 0.0249,
-     "lift": 1.1637,
+     "share": 0.0244,
+     "lift": 1.1404,
      "unit": 0.05,
-     "total": 1.0625,
-     "bonus": 0.9875
+     "total": 1.025,
+     "bonus": 0.975
     },
     "mezres.Teleport": {
      "share": 0,
@@ -2926,11 +2926,11 @@
      "bonus": 0
     },
     "mezres.Terrorized": {
-     "share": 0.0249,
-     "lift": 1.1637,
+     "share": 0.0244,
+     "lift": 1.1404,
      "unit": 0.05,
      "total": 1.075,
-     "bonus": 0.9875
+     "bonus": 0.975
     },
     "perc": {
      "share": 0,
@@ -2941,79 +2941,79 @@
     },
     "range": {
      "share": 0.0006,
-     "lift": 0.135,
+     "lift": 0.1269,
      "unit": 0.05,
      "total": 0,
      "bonus": 0
     },
     "rech": {
-     "share": 0.0831,
-     "lift": 1.081,
+     "share": 0.0811,
+     "lift": 1.0555,
      "unit": 0.0625,
-     "total": 1.2875,
+     "total": 1.275,
      "bonus": 0.3625
     },
     "recov": {
-     "share": 0.086,
-     "lift": 0.9837,
+     "share": 0.0881,
+     "lift": 1.0081,
      "unit": 0.0225,
-     "total": 0.891,
+     "total": 0.8803,
      "bonus": 0.13
     },
     "regen": {
-     "share": 0.076,
-     "lift": 1.3496,
+     "share": 0.0743,
+     "lift": 1.3199,
      "unit": 0.1,
-     "total": 2.5287,
-     "bonus": 0.52
+     "total": 2.5274,
+     "bonus": 0.5
     },
     "res.00": {
-     "share": 0.0307,
-     "lift": 1.6503,
+     "share": 0.0297,
+     "lift": 1.599,
      "unit": 0.0225,
-     "total": 0.8148,
+     "total": 0.8073,
      "bonus": 0.1875
     },
     "res.01": {
-     "share": 0.0307,
-     "lift": 1.6503,
+     "share": 0.0297,
+     "lift": 1.599,
      "unit": 0.0225,
-     "total": 0.7888,
+     "total": 0.7669,
      "bonus": 0.1875
     },
     "res.02": {
-     "share": 0.0265,
-     "lift": 1.4085,
+     "share": 0.027,
+     "lift": 1.4334,
      "unit": 0.03,
-     "total": 0.536,
+     "total": 0.5955,
      "bonus": 0.21
     },
     "res.03": {
-     "share": 0.0265,
-     "lift": 1.4085,
+     "share": 0.027,
+     "lift": 1.4334,
      "unit": 0.03,
-     "total": 0.4791,
+     "total": 0.4811,
      "bonus": 0.21
     },
     "res.04": {
-     "share": 0.0215,
-     "lift": 1.9963,
+     "share": 0.0205,
+     "lift": 1.8987,
      "unit": 0.03,
-     "total": 0.4844,
-     "bonus": 0.1725
+     "total": 0.475,
+     "bonus": 0.165
     },
     "res.05": {
-     "share": 0.0215,
-     "lift": 1.9963,
+     "share": 0.0205,
+     "lift": 1.8987,
      "unit": 0.03,
-     "total": 0.4793,
-     "bonus": 0.1725
+     "total": 0.4396,
+     "bonus": 0.165
     },
     "res.06": {
-     "share": 0.0028,
-     "lift": 0.1708,
+     "share": 0.0026,
+     "lift": 0.1612,
      "unit": 0.0375,
-     "total": 0.3022,
+     "total": 0.2686,
      "bonus": 0
     },
     "res.07": {
@@ -3024,10 +3024,10 @@
      "bonus": 0
     },
     "res.09": {
-     "share": 0.0028,
-     "lift": 0.1708,
+     "share": 0.0026,
+     "lift": 0.1612,
      "unit": 0.0375,
-     "total": 0.3381,
+     "total": 0.3261,
      "bonus": 0
     },
     "res.10": {
@@ -3062,7 +3062,7 @@
      "share": 0,
      "lift": 0,
      "unit": 0,
-     "total": 0.173,
+     "total": 0.1276,
      "bonus": 0
     },
     "resx.Endurance": {
@@ -3101,8 +3101,8 @@
      "bonus": 0
     },
     "resx.RechargeTime": {
-     "share": 0.0165,
-     "lift": 2.3164,
+     "share": 0.0167,
+     "lift": 2.3335,
      "unit": 0.1,
      "total": 0.8,
      "bonus": 0.3
@@ -3122,10 +3122,10 @@
      "bonus": 0
     },
     "resx.SpeedFlying": {
-     "share": 0.0165,
-     "lift": 2.3164,
+     "share": 0.0167,
+     "lift": 2.3335,
      "unit": 0.1,
-     "total": 0.7133,
+     "total": 0.7,
      "bonus": 0.3
     },
     "resx.SpeedJumping": {
@@ -3136,10 +3136,10 @@
      "bonus": 0
     },
     "resx.SpeedRunning": {
-     "share": 0.0165,
-     "lift": 2.3164,
+     "share": 0.0167,
+     "lift": 2.3335,
      "unit": 0.1,
-     "total": 0.7133,
+     "total": 0.7,
      "bonus": 0.3
     },
     "resx.Taunt": {
@@ -3157,8 +3157,8 @@
      "bonus": 0
     },
     "run": {
-     "share": 0.0056,
-     "lift": 0.7056,
+     "share": 0.0061,
+     "lift": 0.7804,
      "unit": 0.06,
      "total": 0.575,
      "bonus": 0.075
@@ -3180,7 +3180,7 @@
    }
   },
   "Class_Controller": {
-   "n": 257,
+   "n": 258,
    "stats": {
     "absorb": {
      "share": 0,
@@ -3190,8 +3190,8 @@
      "bonus": 0
     },
     "acc": {
-     "share": 0.084,
-     "lift": 1.4854,
+     "share": 0.0838,
+     "lift": 1.4813,
      "unit": 0.09,
      "total": 0.45,
      "bonus": 0.45
@@ -3205,63 +3205,63 @@
     },
     "def.01": {
      "share": 0.009,
-     "lift": 0.5925,
+     "lift": 0.5933,
      "unit": 0.0188,
-     "total": 0.2169,
+     "total": 0.2175,
      "bonus": 0.0313
     },
     "def.02": {
-     "share": 0.0039,
-     "lift": 0.1975,
+     "share": 0.004,
+     "lift": 0.2046,
      "unit": 0.025,
-     "total": 0.1804,
+     "total": 0.182,
      "bonus": 0
     },
     "def.03": {
      "share": 0.0074,
-     "lift": 0.4507,
+     "lift": 0.4506,
      "unit": 0.0156,
-     "total": 0.2929,
+     "total": 0.2923,
      "bonus": 0.0156
     },
     "def.04": {
      "share": 0.0074,
-     "lift": 0.4507,
+     "lift": 0.4506,
      "unit": 0.0156,
-     "total": 0.2929,
+     "total": 0.2923,
      "bonus": 0.0156
     },
     "def.05": {
-     "share": 0.006,
-     "lift": 0.2152,
+     "share": 0.0063,
+     "lift": 0.2254,
      "unit": 0.0156,
-     "total": 0.1918,
+     "total": 0.1924,
      "bonus": 0
     },
     "def.06": {
-     "share": 0.006,
-     "lift": 0.2152,
+     "share": 0.0063,
+     "lift": 0.2254,
      "unit": 0.0156,
-     "total": 0.1918,
+     "total": 0.1924,
      "bonus": 0
     },
     "def.07": {
-     "share": 0.0156,
-     "lift": 0.6958,
+     "share": 0.0157,
+     "lift": 0.6963,
      "unit": 0.0172,
      "total": 0.2525,
      "bonus": 0.025
     },
     "def.08": {
-     "share": 0.0156,
-     "lift": 0.6958,
+     "share": 0.0157,
+     "lift": 0.6963,
      "unit": 0.0172,
-     "total": 0.217,
+     "total": 0.2222,
      "bonus": 0.025
     },
     "def.09": {
-     "share": 0.0054,
-     "lift": 0.5658,
+     "share": 0.0053,
+     "lift": 0.5636,
      "unit": 0.0313,
      "total": 0.1579,
      "bonus": 0
@@ -3324,112 +3324,112 @@
     },
     "dmg.00": {
      "share": 0.0046,
-     "lift": 1.0185,
+     "lift": 1.0156,
      "unit": 0.025,
      "total": 0.11,
      "bonus": 0.09
     },
     "dmg.01": {
      "share": 0.0046,
-     "lift": 1.0185,
+     "lift": 1.0156,
      "unit": 0.025,
      "total": 0.11,
      "bonus": 0.09
     },
     "dmg.02": {
      "share": 0.0046,
-     "lift": 1.0185,
+     "lift": 1.0156,
      "unit": 0.025,
      "total": 0.11,
      "bonus": 0.09
     },
     "dmg.03": {
      "share": 0.0046,
-     "lift": 1.0185,
+     "lift": 1.0156,
      "unit": 0.025,
      "total": 0.11,
      "bonus": 0.09
     },
     "dmg.04": {
      "share": 0.0046,
-     "lift": 1.0185,
+     "lift": 1.0156,
      "unit": 0.025,
      "total": 0.11,
      "bonus": 0.09
     },
     "dmg.05": {
      "share": 0.0046,
-     "lift": 1.0185,
+     "lift": 1.0156,
      "unit": 0.025,
      "total": 0.11,
      "bonus": 0.09
     },
     "dmg.06": {
      "share": 0.0046,
-     "lift": 1.0185,
+     "lift": 1.0156,
      "unit": 0.025,
      "total": 0.11,
      "bonus": 0.09
     },
     "dmg.07": {
      "share": 0.0011,
-     "lift": 0.1088,
+     "lift": 0.1084,
      "unit": 0.05,
      "total": 0,
      "bonus": 0
     },
     "dmg.08": {
      "share": 0.0046,
-     "lift": 1.0185,
+     "lift": 1.0156,
      "unit": 0.025,
      "total": 0.09,
      "bonus": 0.09
     },
     "dmg.09": {
      "share": 0.0046,
-     "lift": 1.0185,
+     "lift": 1.0156,
      "unit": 0.025,
      "total": 0.11,
      "bonus": 0.09
     },
     "dmg.10": {
      "share": 0.0046,
-     "lift": 1.0185,
+     "lift": 1.0156,
      "unit": 0.025,
      "total": 0.09,
      "bonus": 0.09
     },
     "dmg.11": {
      "share": 0.0046,
-     "lift": 1.0185,
+     "lift": 1.0156,
      "unit": 0.025,
      "total": 0.09,
      "bonus": 0.09
     },
     "dmg.12": {
      "share": 0.0046,
-     "lift": 1.0185,
+     "lift": 1.0156,
      "unit": 0.025,
      "total": 0.09,
      "bonus": 0.09
     },
     "dmg.13": {
      "share": 0.0046,
-     "lift": 1.0185,
+     "lift": 1.0156,
      "unit": 0.025,
      "total": 0.09,
      "bonus": 0.09
     },
     "endmax": {
      "share": 0.0171,
-     "lift": 0.4943,
+     "lift": 0.4951,
      "unit": 1.8,
      "total": 2.25,
      "bonus": 1.8
     },
     "endrdx": {
      "share": 0.0312,
-     "lift": 3.8476,
+     "lift": 3.8409,
      "unit": 0.03,
      "total": 0.0625,
      "bonus": 0.0625
@@ -3438,33 +3438,33 @@
      "share": 0,
      "lift": 0,
      "unit": 0,
-     "total": -1.1489,
+     "total": -1.1478,
      "bonus": 0
     },
     "fly": {
-     "share": 0.0056,
-     "lift": 0.7052,
+     "share": 0.0057,
+     "lift": 0.7108,
      "unit": 0.06,
      "total": 0.2115,
      "bonus": 0.075
     },
     "hp": {
-     "share": 0.1379,
-     "lift": 1.3656,
+     "share": 0.1375,
+     "lift": 1.3615,
      "unit": 15.2602,
      "total": 1211.9182,
      "bonus": 129.7121
     },
     "jumph": {
-     "share": 0.0056,
-     "lift": 0.7052,
+     "share": 0.0057,
+     "lift": 0.7108,
      "unit": 0.06,
      "total": 3.743,
      "bonus": 0.075
     },
     "jumpspd": {
-     "share": 0.0056,
-     "lift": 0.7052,
+     "share": 0.0057,
+     "lift": 0.7108,
      "unit": 0.06,
      "total": 1.33,
      "bonus": 0.075
@@ -3513,14 +3513,14 @@
     },
     "mezprot.Knock": {
      "share": 0.0059,
-     "lift": 1.6806,
+     "lift": 1.6741,
      "unit": 3,
      "total": 3,
      "bonus": 3
     },
     "mezprot.Knockup": {
      "share": 0.0059,
-     "lift": 1.6806,
+     "lift": 1.6741,
      "unit": 3,
      "total": 3,
      "bonus": 3
@@ -3547,22 +3547,22 @@
      "bonus": 0
     },
     "mezres.Confused": {
-     "share": 0.0147,
-     "lift": 0.7199,
+     "share": 0.0148,
+     "lift": 0.7209,
      "unit": 0.05,
      "total": 0.65,
      "bonus": 0.5375
     },
     "mezres.Held": {
-     "share": 0.0147,
-     "lift": 0.7199,
+     "share": 0.0148,
+     "lift": 0.7209,
      "unit": 0.05,
      "total": 0.6125,
      "bonus": 0.5375
     },
     "mezres.Immobilized": {
-     "share": 0.0147,
-     "lift": 0.7199,
+     "share": 0.0148,
+     "lift": 0.7209,
      "unit": 0.05,
      "total": 0.9594,
      "bonus": 0.5375
@@ -3582,15 +3582,15 @@
      "bonus": 0
     },
     "mezres.Sleep": {
-     "share": 0.0147,
-     "lift": 0.7199,
+     "share": 0.0148,
+     "lift": 0.7209,
      "unit": 0.05,
      "total": 1.0594,
      "bonus": 0.5375
     },
     "mezres.Stunned": {
-     "share": 0.0147,
-     "lift": 0.7199,
+     "share": 0.0148,
+     "lift": 0.7209,
      "unit": 0.05,
      "total": 0.575,
      "bonus": 0.5375
@@ -3603,8 +3603,8 @@
      "bonus": 0
     },
     "mezres.Terrorized": {
-     "share": 0.0147,
-     "lift": 0.7199,
+     "share": 0.0148,
+     "lift": 0.7209,
      "unit": 0.05,
      "total": 0.675,
      "bonus": 0.5375
@@ -3618,77 +3618,77 @@
     },
     "range": {
      "share": 0.0018,
-     "lift": 0.3867,
+     "lift": 0.3852,
      "unit": 0.05,
      "total": 0,
      "bonus": 0
     },
     "rech": {
-     "share": 0.1513,
-     "lift": 1.9434,
+     "share": 0.151,
+     "lift": 1.939,
      "unit": 0.0625,
      "total": 1.5875,
      "bonus": 0.575
     },
     "recov": {
-     "share": 0.1069,
-     "lift": 1.2065,
+     "share": 0.107,
+     "lift": 1.2083,
      "unit": 0.0225,
-     "total": 0.7572,
-     "bonus": 0.145
+     "total": 0.7566,
+     "bonus": 0.1475
     },
     "regen": {
-     "share": 0.072,
-     "lift": 1.3408,
+     "share": 0.0717,
+     "lift": 1.3366,
      "unit": 0.1,
      "total": 0.98,
      "bonus": 0.42
     },
     "res.00": {
      "share": 0.0111,
-     "lift": 0.6454,
+     "lift": 0.6458,
      "unit": 0.0225,
      "total": 0.5044,
      "bonus": 0.0375
     },
     "res.01": {
      "share": 0.0111,
-     "lift": 0.6454,
+     "lift": 0.6458,
      "unit": 0.0225,
-     "total": 0.5035,
+     "total": 0.504,
      "bonus": 0.0375
     },
     "res.02": {
-     "share": 0.0212,
-     "lift": 1.1853,
+     "share": 0.0213,
+     "lift": 1.19,
      "unit": 0.03,
      "total": 0.26,
      "bonus": 0.15
     },
     "res.03": {
-     "share": 0.0212,
-     "lift": 1.1853,
+     "share": 0.0213,
+     "lift": 1.19,
      "unit": 0.03,
      "total": 0.26,
      "bonus": 0.15
     },
     "res.04": {
      "share": 0.0122,
-     "lift": 1.0897,
+     "lift": 1.0872,
      "unit": 0.0263,
-     "total": 0.2325,
+     "total": 0.2311,
      "bonus": 0.0825
     },
     "res.05": {
      "share": 0.0122,
-     "lift": 1.0897,
+     "lift": 1.0872,
      "unit": 0.0263,
      "total": 0.155,
      "bonus": 0.0825
     },
     "res.06": {
      "share": 0.0032,
-     "lift": 0.1912,
+     "lift": 0.1911,
      "unit": 0.0375,
      "total": 0.11,
      "bonus": 0.0375
@@ -3702,7 +3702,7 @@
     },
     "res.09": {
      "share": 0.0032,
-     "lift": 0.1912,
+     "lift": 0.1911,
      "unit": 0.0375,
      "total": 0.1908,
      "bonus": 0.0375
@@ -3744,7 +3744,7 @@
     },
     "resx.RechargeTime": {
      "share": 0.0104,
-     "lift": 1.4349,
+     "lift": 1.4429,
      "unit": 0.1,
      "total": 0.35,
      "bonus": 0.15
@@ -3765,7 +3765,7 @@
     },
     "resx.SpeedFlying": {
      "share": 0.0104,
-     "lift": 1.4349,
+     "lift": 1.4429,
      "unit": 0.1,
      "total": 0.35,
      "bonus": 0.15
@@ -3779,7 +3779,7 @@
     },
     "resx.SpeedRunning": {
      "share": 0.0104,
-     "lift": 1.4349,
+     "lift": 1.4429,
      "unit": 0.1,
      "total": 0.35,
      "bonus": 0.15
@@ -3799,8 +3799,8 @@
      "bonus": 0
     },
     "run": {
-     "share": 0.0056,
-     "lift": 0.7052,
+     "share": 0.0057,
+     "lift": 0.7108,
      "unit": 0.06,
      "total": 0.5,
      "bonus": 0.075
@@ -3822,7 +3822,7 @@
    }
   },
   "Class_Corruptor": {
-   "n": 219,
+   "n": 224,
    "stats": {
     "absorb": {
      "share": 0,
@@ -3832,78 +3832,78 @@
      "bonus": 0
     },
     "acc": {
-     "share": 0.0742,
-     "lift": 1.3079,
+     "share": 0.0735,
+     "lift": 1.2963,
      "unit": 0.09,
-     "total": 0.4,
-     "bonus": 0.4
+     "total": 0.39,
+     "bonus": 0.39
     },
     "def.00": {
-     "share": 0.0146,
-     "lift": 0.8005,
+     "share": 0.0144,
+     "lift": 0.7907,
      "unit": 0.025,
      "total": 0.2399,
      "bonus": 0.075
     },
     "def.01": {
      "share": 0.01,
-     "lift": 0.6603,
+     "lift": 0.6628,
      "unit": 0.0188,
      "total": 0.2115,
      "bonus": 0.0313
     },
     "def.02": {
-     "share": 0.0058,
-     "lift": 0.2749,
+     "share": 0.0066,
+     "lift": 0.3097,
      "unit": 0.025,
-     "total": 0.1993,
+     "total": 0.2013,
      "bonus": 0
     },
     "def.03": {
      "share": 0.0077,
-     "lift": 0.4698,
+     "lift": 0.4689,
      "unit": 0.0156,
-     "total": 0.2094,
+     "total": 0.2104,
      "bonus": 0.0156
     },
     "def.04": {
      "share": 0.0077,
-     "lift": 0.4698,
+     "lift": 0.4689,
      "unit": 0.0156,
-     "total": 0.2094,
+     "total": 0.2104,
      "bonus": 0.0156
     },
     "def.05": {
-     "share": 0.0078,
-     "lift": 0.2687,
+     "share": 0.0095,
+     "lift": 0.3276,
      "unit": 0.0156,
      "total": 0.1938,
      "bonus": 0
     },
     "def.06": {
-     "share": 0.0078,
-     "lift": 0.2687,
+     "share": 0.0095,
+     "lift": 0.3276,
      "unit": 0.0156,
      "total": 0.1938,
      "bonus": 0
     },
     "def.07": {
      "share": 0.0141,
-     "lift": 0.6962,
+     "lift": 0.6976,
      "unit": 0.0172,
-     "total": 0.2275,
-     "bonus": 0.0376
+     "total": 0.2289,
+     "bonus": 0.0407
     },
     "def.08": {
      "share": 0.0141,
-     "lift": 0.6962,
+     "lift": 0.6976,
      "unit": 0.0172,
-     "total": 0.2137,
-     "bonus": 0.0376
+     "total": 0.2176,
+     "bonus": 0.0407
     },
     "def.09": {
-     "share": 0.0011,
-     "lift": 0.1129,
+     "share": 0.001,
+     "lift": 0.1104,
      "unit": 0.0313,
      "total": 0.1524,
      "bonus": 0
@@ -3966,112 +3966,112 @@
     },
     "dmg.00": {
      "share": 0.0026,
-     "lift": 0.5797,
+     "lift": 0.5713,
      "unit": 0.025,
      "total": 0.08,
      "bonus": 0.04
     },
     "dmg.01": {
      "share": 0.0026,
-     "lift": 0.5797,
+     "lift": 0.5713,
      "unit": 0.025,
      "total": 0.08,
      "bonus": 0.04
     },
     "dmg.02": {
      "share": 0.0026,
-     "lift": 0.5797,
+     "lift": 0.5713,
      "unit": 0.025,
      "total": 0.08,
      "bonus": 0.04
     },
     "dmg.03": {
      "share": 0.0026,
-     "lift": 0.5797,
+     "lift": 0.5713,
      "unit": 0.025,
      "total": 0.08,
      "bonus": 0.04
     },
     "dmg.04": {
      "share": 0.0026,
-     "lift": 0.5797,
+     "lift": 0.5713,
      "unit": 0.025,
      "total": 0.08,
      "bonus": 0.04
     },
     "dmg.05": {
      "share": 0.0026,
-     "lift": 0.5797,
+     "lift": 0.5713,
      "unit": 0.025,
      "total": 0.08,
      "bonus": 0.04
     },
     "dmg.06": {
      "share": 0.0026,
-     "lift": 0.5797,
+     "lift": 0.5713,
      "unit": 0.025,
      "total": 0.08,
      "bonus": 0.04
     },
     "dmg.07": {
-     "share": 0.0013,
-     "lift": 0.1269,
+     "share": 0.0014,
+     "lift": 0.1372,
      "unit": 0.05,
      "total": 0,
      "bonus": 0
     },
     "dmg.08": {
      "share": 0.0026,
-     "lift": 0.5797,
+     "lift": 0.5713,
      "unit": 0.025,
      "total": 0.04,
      "bonus": 0.04
     },
     "dmg.09": {
      "share": 0.0026,
-     "lift": 0.5797,
+     "lift": 0.5713,
      "unit": 0.025,
      "total": 0.08,
      "bonus": 0.04
     },
     "dmg.10": {
      "share": 0.0026,
-     "lift": 0.5797,
+     "lift": 0.5713,
      "unit": 0.025,
      "total": 0.04,
      "bonus": 0.04
     },
     "dmg.11": {
      "share": 0.0026,
-     "lift": 0.5797,
+     "lift": 0.5713,
      "unit": 0.025,
      "total": 0.04,
      "bonus": 0.04
     },
     "dmg.12": {
      "share": 0.0026,
-     "lift": 0.5797,
+     "lift": 0.5713,
      "unit": 0.025,
      "total": 0.04,
      "bonus": 0.04
     },
     "dmg.13": {
      "share": 0.0026,
-     "lift": 0.5797,
+     "lift": 0.5713,
      "unit": 0.025,
      "total": 0.04,
      "bonus": 0.04
     },
     "endmax": {
-     "share": 0.0519,
-     "lift": 1.3525,
+     "share": 0.0511,
+     "lift": 1.3311,
      "unit": 1.8,
      "total": 5.4,
      "bonus": 5.4
     },
     "endrdx": {
-     "share": 0.0337,
-     "lift": 4.1649,
+     "share": 0.0331,
+     "lift": 4.0918,
      "unit": 0.03,
      "total": 0.0625,
      "bonus": 0.0625
@@ -4084,29 +4084,29 @@
      "bonus": 0
     },
     "fly": {
-     "share": 0.0059,
-     "lift": 0.7368,
+     "share": 0.0061,
+     "lift": 0.7634,
      "unit": 0.06,
      "total": 0.2115,
      "bonus": 0.075
     },
     "hp": {
-     "share": 0.1469,
-     "lift": 1.4642,
+     "share": 0.1454,
+     "lift": 1.4494,
      "unit": 16.0635,
      "total": 1291.7731,
      "bonus": 140.5556
     },
     "jumph": {
-     "share": 0.0059,
-     "lift": 0.7368,
+     "share": 0.0061,
+     "lift": 0.7634,
      "unit": 0.06,
      "total": 3.743,
      "bonus": 0.075
     },
     "jumpspd": {
-     "share": 0.0059,
-     "lift": 0.7368,
+     "share": 0.0061,
+     "lift": 0.7634,
      "unit": 0.06,
      "total": 1.33,
      "bonus": 0.075
@@ -4161,15 +4161,15 @@
      "bonus": 0
     },
     "mezprot.Knock": {
-     "share": 0.0074,
-     "lift": 2.1129,
+     "share": 0.0072,
+     "lift": 2.0657,
      "unit": 3,
      "total": 3,
      "bonus": 3
     },
     "mezprot.Knockup": {
-     "share": 0.0074,
-     "lift": 2.1129,
+     "share": 0.0072,
+     "lift": 2.0657,
      "unit": 3,
      "total": 3,
      "bonus": 3
@@ -4197,21 +4197,21 @@
     },
     "mezres.Confused": {
      "share": 0.0142,
-     "lift": 0.7092,
+     "lift": 0.71,
      "unit": 0.05,
-     "total": 0.6875,
+     "total": 0.7,
      "bonus": 0.5
     },
     "mezres.Held": {
      "share": 0.0142,
-     "lift": 0.7092,
+     "lift": 0.71,
      "unit": 0.05,
      "total": 0.525,
      "bonus": 0.5
     },
     "mezres.Immobilized": {
      "share": 0.0142,
-     "lift": 0.7092,
+     "lift": 0.71,
      "unit": 0.05,
      "total": 0.9844,
      "bonus": 0.5
@@ -4232,14 +4232,14 @@
     },
     "mezres.Sleep": {
      "share": 0.0142,
-     "lift": 0.7092,
+     "lift": 0.71,
      "unit": 0.05,
      "total": 1.0094,
      "bonus": 0.5
     },
     "mezres.Stunned": {
      "share": 0.0142,
-     "lift": 0.7092,
+     "lift": 0.71,
      "unit": 0.05,
      "total": 0.525,
      "bonus": 0.5
@@ -4253,9 +4253,9 @@
     },
     "mezres.Terrorized": {
      "share": 0.0142,
-     "lift": 0.7092,
+     "lift": 0.71,
      "unit": 0.05,
-     "total": 0.7125,
+     "total": 0.725,
      "bonus": 0.5
     },
     "perc": {
@@ -4266,85 +4266,85 @@
      "bonus": 0
     },
     "range": {
-     "share": 0.0151,
-     "lift": 2.4711,
+     "share": 0.0148,
+     "lift": 2.4159,
      "unit": 0.075,
      "total": 0.1,
      "bonus": 0.1
     },
     "rech": {
-     "share": 0.1498,
-     "lift": 1.848,
+     "share": 0.148,
+     "lift": 1.8253,
      "unit": 0.0625,
      "total": 1.5625,
-     "bonus": 0.5625
+     "bonus": 0.55
     },
     "recov": {
-     "share": 0.0984,
-     "lift": 1.1136,
+     "share": 0.0998,
+     "lift": 1.1298,
      "unit": 0.0225,
      "total": 0.7622,
      "bonus": 0.13
     },
     "regen": {
-     "share": 0.057,
-     "lift": 1.0646,
+     "share": 0.0563,
+     "lift": 1.0513,
      "unit": 0.1,
-     "total": 1.02,
+     "total": 1.01,
      "bonus": 0.32
     },
     "res.00": {
      "share": 0.0076,
-     "lift": 0.4887,
+     "lift": 0.4853,
      "unit": 0.0225,
      "total": 0.5664,
      "bonus": 0.0375
     },
     "res.01": {
      "share": 0.0076,
-     "lift": 0.4887,
+     "lift": 0.4853,
      "unit": 0.0225,
-     "total": 0.5664,
+     "total": 0.5659,
      "bonus": 0.0375
     },
     "res.02": {
-     "share": 0.0201,
-     "lift": 1.1259,
-     "unit": 0.03,
-     "total": 0.2375,
-     "bonus": 0.15
-    },
-    "res.03": {
-     "share": 0.0201,
-     "lift": 1.1259,
+     "share": 0.0206,
+     "lift": 1.1516,
      "unit": 0.03,
      "total": 0.245,
      "bonus": 0.15
     },
+    "res.03": {
+     "share": 0.0206,
+     "lift": 1.1516,
+     "unit": 0.03,
+     "total": 0.2525,
+     "bonus": 0.15
+    },
     "res.04": {
-     "share": 0.0122,
-     "lift": 1.0905,
+     "share": 0.0119,
+     "lift": 1.0661,
      "unit": 0.0263,
-     "total": 0.2871,
+     "total": 0.2848,
      "bonus": 0.0675
     },
     "res.05": {
-     "share": 0.0122,
-     "lift": 1.0905,
+     "share": 0.0119,
+     "lift": 1.0661,
      "unit": 0.0263,
      "total": 0.14,
      "bonus": 0.0675
     },
     "res.06": {
-     "share": 0.0049,
-     "lift": 0.2955,
+     "share": 0.0048,
+     "lift": 0.2889,
      "unit": 0.0375,
-     "total": 0.1408,
+     "total": 0.1375,
      "bonus": 0.0375
     },
     "res.09": {
-     "share": 0.0049,
-     "lift": 0.2955,
+     "share": 0.0048,
+     "lift": 0.2889,
      "unit": 0.0375,
      "total": 0.1313,
      "bonus": 0.0375
@@ -4378,8 +4378,8 @@
      "bonus": 0
     },
     "resx.RechargeTime": {
-     "share": 0.0113,
-     "lift": 1.5698,
+     "share": 0.0116,
+     "lift": 1.604,
      "unit": 0.1,
      "total": 0.35,
      "bonus": 0.15
@@ -4399,8 +4399,8 @@
      "bonus": 0
     },
     "resx.SpeedFlying": {
-     "share": 0.0113,
-     "lift": 1.5698,
+     "share": 0.0116,
+     "lift": 1.604,
      "unit": 0.1,
      "total": 0.35,
      "bonus": 0.15
@@ -4413,8 +4413,8 @@
      "bonus": 0
     },
     "resx.SpeedRunning": {
-     "share": 0.0113,
-     "lift": 1.5698,
+     "share": 0.0116,
+     "lift": 1.604,
      "unit": 0.1,
      "total": 0.35,
      "bonus": 0.15
@@ -4434,10 +4434,10 @@
      "bonus": 0
     },
     "run": {
-     "share": 0.0059,
-     "lift": 0.7368,
+     "share": 0.0061,
+     "lift": 0.7634,
      "unit": 0.06,
-     "total": 0.425,
+     "total": 0.455,
      "bonus": 0.075
     },
     "stealth": {
@@ -4457,7 +4457,7 @@
    }
   },
   "Class_Defender": {
-   "n": 188,
+   "n": 189,
    "stats": {
     "absorb": {
      "share": 0,
@@ -4467,78 +4467,78 @@
      "bonus": 0
     },
     "acc": {
-     "share": 0.0582,
-     "lift": 1.0374,
+     "share": 0.058,
+     "lift": 1.0333,
      "unit": 0.09,
      "total": 0.3,
      "bonus": 0.3
     },
     "def.00": {
      "share": 0.0164,
-     "lift": 0.9102,
+     "lift": 0.9082,
      "unit": 0.025,
      "total": 0.2323,
      "bonus": 0.075
     },
     "def.01": {
      "share": 0.0049,
-     "lift": 0.3249,
+     "lift": 0.3276,
      "unit": 0.0188,
-     "total": 0.1758,
+     "total": 0.1761,
      "bonus": 0
     },
     "def.02": {
-     "share": 0.0045,
-     "lift": 0.2147,
+     "share": 0.0047,
+     "lift": 0.2255,
      "unit": 0.025,
      "total": 0.1448,
      "bonus": 0
     },
     "def.03": {
      "share": 0.0036,
-     "lift": 0.2223,
+     "lift": 0.2235,
      "unit": 0.0156,
      "total": 0.1604,
      "bonus": 0
     },
     "def.04": {
      "share": 0.0036,
-     "lift": 0.2223,
+     "lift": 0.2235,
      "unit": 0.0156,
      "total": 0.1604,
      "bonus": 0
     },
     "def.05": {
-     "share": 0.0062,
-     "lift": 0.2161,
+     "share": 0.0067,
+     "lift": 0.2335,
      "unit": 0.0156,
      "total": 0.1448,
      "bonus": 0
     },
     "def.06": {
-     "share": 0.0062,
-     "lift": 0.2161,
+     "share": 0.0067,
+     "lift": 0.2335,
      "unit": 0.0156,
      "total": 0.1448,
      "bonus": 0
     },
     "def.07": {
      "share": 0.0144,
-     "lift": 0.718,
+     "lift": 0.7187,
      "unit": 0.0172,
-     "total": 0.2052,
+     "total": 0.2062,
      "bonus": 0.0375
     },
     "def.08": {
      "share": 0.0144,
-     "lift": 0.718,
+     "lift": 0.7187,
      "unit": 0.0172,
-     "total": 0.2014,
+     "total": 0.2017,
      "bonus": 0.0375
     },
     "def.09": {
      "share": 0.001,
-     "lift": 0.1023,
+     "lift": 0.1018,
      "unit": 0.0313,
      "total": 0.1448,
      "bonus": 0
@@ -4601,112 +4601,112 @@
     },
     "dmg.00": {
      "share": 0.0023,
-     "lift": 0.5246,
+     "lift": 0.5219,
      "unit": 0.025,
      "total": 0.36,
      "bonus": 0.04
     },
     "dmg.01": {
      "share": 0.0023,
-     "lift": 0.5246,
+     "lift": 0.5219,
      "unit": 0.025,
      "total": 0.36,
      "bonus": 0.04
     },
     "dmg.02": {
      "share": 0.0023,
-     "lift": 0.5246,
+     "lift": 0.5219,
      "unit": 0.025,
      "total": 0.36,
      "bonus": 0.04
     },
     "dmg.03": {
      "share": 0.0023,
-     "lift": 0.5246,
+     "lift": 0.5219,
      "unit": 0.025,
      "total": 0.36,
      "bonus": 0.04
     },
     "dmg.04": {
      "share": 0.0023,
-     "lift": 0.5246,
+     "lift": 0.5219,
      "unit": 0.025,
      "total": 0.36,
      "bonus": 0.04
     },
     "dmg.05": {
      "share": 0.0023,
-     "lift": 0.5246,
+     "lift": 0.5219,
      "unit": 0.025,
      "total": 0.36,
      "bonus": 0.04
     },
     "dmg.06": {
      "share": 0.0023,
-     "lift": 0.5246,
+     "lift": 0.5219,
      "unit": 0.025,
      "total": 0.36,
      "bonus": 0.04
     },
     "dmg.07": {
-     "share": 0.0233,
-     "lift": 1.6605,
+     "share": 0.0232,
+     "lift": 1.6517,
      "unit": 0.05,
      "total": 0.08,
      "bonus": 0.08
     },
     "dmg.08": {
      "share": 0.0023,
-     "lift": 0.5246,
+     "lift": 0.5219,
      "unit": 0.025,
      "total": 0.04,
      "bonus": 0.04
     },
     "dmg.09": {
      "share": 0.0023,
-     "lift": 0.5246,
+     "lift": 0.5219,
      "unit": 0.025,
      "total": 0.36,
      "bonus": 0.04
     },
     "dmg.10": {
      "share": 0.0023,
-     "lift": 0.5246,
+     "lift": 0.5219,
      "unit": 0.025,
      "total": 0.04,
      "bonus": 0.04
     },
     "dmg.11": {
      "share": 0.0023,
-     "lift": 0.5246,
+     "lift": 0.5219,
      "unit": 0.025,
      "total": 0.04,
      "bonus": 0.04
     },
     "dmg.12": {
      "share": 0.0023,
-     "lift": 0.5246,
+     "lift": 0.5219,
      "unit": 0.025,
      "total": 0.04,
      "bonus": 0.04
     },
     "dmg.13": {
      "share": 0.0023,
-     "lift": 0.5246,
+     "lift": 0.5219,
      "unit": 0.025,
      "total": 0.04,
      "bonus": 0.04
     },
     "endmax": {
      "share": 0.0542,
-     "lift": 1.4273,
+     "lift": 1.4267,
      "unit": 1.8,
      "total": 5.85,
      "bonus": 5.4
     },
     "endrdx": {
-     "share": 0.0303,
-     "lift": 3.7796,
+     "share": 0.0302,
+     "lift": 3.7674,
      "unit": 0.03,
      "total": 0.0625,
      "bonus": 0.0625
@@ -4715,33 +4715,33 @@
      "share": 0,
      "lift": 0,
      "unit": 0,
-     "total": -1.1283,
+     "total": -1.1276,
      "bonus": 0
     },
     "fly": {
-     "share": 0.0065,
-     "lift": 0.8244,
+     "share": 0.0066,
+     "lift": 0.8349,
      "unit": 0.06,
      "total": 0.2115,
      "bonus": 0.075
     },
     "hp": {
-     "share": 0.1493,
-     "lift": 1.5029,
+     "share": 0.1491,
+     "lift": 1.5006,
      "unit": 15.2602,
      "total": 1227.1784,
      "bonus": 133.5272
     },
     "jumph": {
-     "share": 0.0065,
-     "lift": 0.8244,
+     "share": 0.0066,
+     "lift": 0.8349,
      "unit": 0.06,
      "total": 3.743,
      "bonus": 0.075
     },
     "jumpspd": {
-     "share": 0.0065,
-     "lift": 0.8244,
+     "share": 0.0066,
+     "lift": 0.8349,
      "unit": 0.06,
      "total": 1.33,
      "bonus": 0.075
@@ -4790,14 +4790,14 @@
     },
     "mezprot.Knock": {
      "share": 0.0071,
-     "lift": 2.0474,
+     "lift": 2.0473,
      "unit": 3,
      "total": 3,
      "bonus": 3
     },
     "mezprot.Knockup": {
      "share": 0.0071,
-     "lift": 2.0474,
+     "lift": 2.0473,
      "unit": 3,
      "total": 3,
      "bonus": 3
@@ -4818,35 +4818,35 @@
     },
     "mezres.Confused": {
      "share": 0.0133,
-     "lift": 0.6709,
+     "lift": 0.6701,
      "unit": 0.05,
-     "total": 1.2256,
+     "total": 1.2194,
      "bonus": 0.475
     },
     "mezres.Held": {
      "share": 0.0133,
-     "lift": 0.6709,
+     "lift": 0.6701,
      "unit": 0.05,
      "total": 0.5,
      "bonus": 0.475
     },
     "mezres.Immobilized": {
      "share": 0.0133,
-     "lift": 0.6709,
+     "lift": 0.6701,
      "unit": 0.05,
-     "total": 0.4938,
+     "total": 0.4875,
      "bonus": 0.475
     },
     "mezres.Sleep": {
      "share": 0.0133,
-     "lift": 0.6709,
+     "lift": 0.6701,
      "unit": 0.05,
      "total": 0.9719,
      "bonus": 0.475
     },
     "mezres.Stunned": {
      "share": 0.0133,
-     "lift": 0.6709,
+     "lift": 0.6701,
      "unit": 0.05,
      "total": 0.4875,
      "bonus": 0.475
@@ -4860,7 +4860,7 @@
     },
     "mezres.Terrorized": {
      "share": 0.0133,
-     "lift": 0.6709,
+     "lift": 0.6701,
      "unit": 0.05,
      "total": 1.2319,
      "bonus": 0.475
@@ -4873,78 +4873,78 @@
      "bonus": 0
     },
     "range": {
-     "share": 0.0198,
-     "lift": 3.2709,
+     "share": 0.0197,
+     "lift": 3.2536,
      "unit": 0.075,
      "total": 0.1,
      "bonus": 0.1
     },
     "rech": {
-     "share": 0.1597,
-     "lift": 1.9895,
+     "share": 0.159,
+     "lift": 1.9816,
      "unit": 0.0625,
      "total": 1.625,
      "bonus": 0.6
     },
     "recov": {
-     "share": 0.0988,
-     "lift": 1.053,
+     "share": 0.0989,
+     "lift": 1.054,
      "unit": 0.02,
      "total": 0.7372,
      "bonus": 0.115
     },
     "regen": {
-     "share": 0.0608,
-     "lift": 1.147,
+     "share": 0.0607,
+     "lift": 1.1457,
      "unit": 0.1,
      "total": 0.98,
      "bonus": 0.36
     },
     "res.00": {
      "share": 0.0071,
-     "lift": 0.4596,
+     "lift": 0.4604,
      "unit": 0.0225,
      "total": 0.5117,
      "bonus": 0.03
     },
     "res.01": {
      "share": 0.0071,
-     "lift": 0.4596,
+     "lift": 0.4604,
      "unit": 0.0225,
      "total": 0.5117,
      "bonus": 0.03
     },
     "res.02": {
      "share": 0.0193,
-     "lift": 1.0886,
+     "lift": 1.09,
      "unit": 0.03,
-     "total": 0.2113,
+     "total": 0.215,
      "bonus": 0.135
     },
     "res.03": {
      "share": 0.0193,
-     "lift": 1.0886,
+     "lift": 1.09,
      "unit": 0.03,
-     "total": 0.2138,
+     "total": 0.215,
      "bonus": 0.135
     },
     "res.04": {
-     "share": 0.0127,
-     "lift": 1.1482,
+     "share": 0.0126,
+     "lift": 1.1422,
      "unit": 0.0263,
      "total": 0.3475,
      "bonus": 0.075
     },
     "res.05": {
-     "share": 0.0127,
-     "lift": 1.1482,
+     "share": 0.0126,
+     "lift": 1.1422,
      "unit": 0.0263,
      "total": 0.125,
      "bonus": 0.075
     },
     "res.06": {
      "share": 0.0034,
-     "lift": 0.2059,
+     "lift": 0.2048,
      "unit": 0.0375,
      "total": 0.11,
      "bonus": 0.03
@@ -4958,7 +4958,7 @@
     },
     "res.09": {
      "share": 0.0034,
-     "lift": 0.2059,
+     "lift": 0.2048,
      "unit": 0.0375,
      "total": 0.0875,
      "bonus": 0.03
@@ -4992,8 +4992,8 @@
      "bonus": 0
     },
     "resx.RechargeTime": {
-     "share": 0.0117,
-     "lift": 1.6439,
+     "share": 0.0118,
+     "lift": 1.651,
      "unit": 0.1,
      "total": 0.35,
      "bonus": 0.15
@@ -5013,8 +5013,8 @@
      "bonus": 0
     },
     "resx.SpeedFlying": {
-     "share": 0.0117,
-     "lift": 1.6439,
+     "share": 0.0118,
+     "lift": 1.651,
      "unit": 0.1,
      "total": 0.35,
      "bonus": 0.15
@@ -5027,8 +5027,8 @@
      "bonus": 0
     },
     "resx.SpeedRunning": {
-     "share": 0.0117,
-     "lift": 1.6439,
+     "share": 0.0118,
+     "lift": 1.651,
      "unit": 0.1,
      "total": 0.35,
      "bonus": 0.15
@@ -5048,8 +5048,8 @@
      "bonus": 0
     },
     "run": {
-     "share": 0.0065,
-     "lift": 0.8244,
+     "share": 0.0066,
+     "lift": 0.8349,
      "unit": 0.06,
      "total": 0.425,
      "bonus": 0.075
@@ -5629,7 +5629,7 @@
    }
   },
   "Class_Mastermind": {
-   "n": 134,
+   "n": 136,
    "stats": {
     "absorb": {
      "share": 0,
@@ -5639,78 +5639,78 @@
      "bonus": 0
     },
     "acc": {
-     "share": 0.0775,
-     "lift": 1.3915,
+     "share": 0.0769,
+     "lift": 1.3824,
      "unit": 0.09,
      "total": 0.39,
      "bonus": 0.39
     },
     "def.00": {
-     "share": 0.0081,
-     "lift": 0.4901,
+     "share": 0.008,
+     "lift": 0.4882,
      "unit": 0.025,
-     "total": 0.1834,
+     "total": 0.1847,
      "bonus": 0.0313
     },
     "def.01": {
-     "share": 0.0129,
-     "lift": 0.8953,
+     "share": 0.0128,
+     "lift": 0.8876,
      "unit": 0.0219,
-     "total": 0.1876,
+     "total": 0.1883,
      "bonus": 0.0313
     },
     "def.02": {
-     "share": 0.0031,
-     "lift": 0.1592,
+     "share": 0.0037,
+     "lift": 0.1907,
      "unit": 0.025,
-     "total": 0.1555,
+     "total": 0.157,
      "bonus": 0
     },
     "def.03": {
-     "share": 0.0109,
-     "lift": 0.6272,
+     "share": 0.011,
+     "lift": 0.6308,
      "unit": 0.0156,
-     "total": 0.2011,
+     "total": 0.2026,
      "bonus": 0.0156
     },
     "def.04": {
-     "share": 0.0109,
-     "lift": 0.6272,
+     "share": 0.011,
+     "lift": 0.6308,
      "unit": 0.0156,
-     "total": 0.2011,
+     "total": 0.2026,
      "bonus": 0.0156
     },
     "def.05": {
-     "share": 0.0042,
-     "lift": 0.1524,
+     "share": 0.0053,
+     "lift": 0.1937,
      "unit": 0.0156,
-     "total": 0.1512,
+     "total": 0.1558,
      "bonus": 0
     },
     "def.06": {
-     "share": 0.0042,
-     "lift": 0.1524,
+     "share": 0.0053,
+     "lift": 0.1937,
      "unit": 0.0156,
-     "total": 0.1512,
+     "total": 0.1558,
      "bonus": 0
     },
     "def.07": {
      "share": 0.0089,
-     "lift": 0.427,
+     "lift": 0.4279,
      "unit": 0.0156,
      "total": 0.187,
      "bonus": 0.0188
     },
     "def.08": {
      "share": 0.0089,
-     "lift": 0.427,
+     "lift": 0.4279,
      "unit": 0.0156,
-     "total": 0.1652,
+     "total": 0.1655,
      "bonus": 0.0188
     },
     "def.09": {
      "share": 0.0007,
-     "lift": 0.0759,
+     "lift": 0.0747,
      "unit": 0.0313,
      "total": 0.128,
      "bonus": 0
@@ -5773,112 +5773,112 @@
     },
     "dmg.00": {
      "share": 0.0041,
-     "lift": 0.9368,
+     "lift": 0.9292,
      "unit": 0.025,
      "total": 0.1825,
-     "bonus": 0.075
+     "bonus": 0.07
     },
     "dmg.01": {
      "share": 0.0041,
-     "lift": 0.9368,
+     "lift": 0.9292,
      "unit": 0.025,
      "total": 0.1825,
-     "bonus": 0.075
+     "bonus": 0.07
     },
     "dmg.02": {
      "share": 0.0041,
-     "lift": 0.9368,
+     "lift": 0.9292,
      "unit": 0.025,
      "total": 0.1825,
-     "bonus": 0.075
+     "bonus": 0.07
     },
     "dmg.03": {
      "share": 0.0041,
-     "lift": 0.9368,
+     "lift": 0.9292,
      "unit": 0.025,
      "total": 0.1825,
-     "bonus": 0.075
+     "bonus": 0.07
     },
     "dmg.04": {
      "share": 0.0041,
-     "lift": 0.9368,
+     "lift": 0.9292,
      "unit": 0.025,
      "total": 0.1825,
-     "bonus": 0.075
+     "bonus": 0.07
     },
     "dmg.05": {
      "share": 0.0041,
-     "lift": 0.9368,
+     "lift": 0.9292,
      "unit": 0.025,
      "total": 0.1825,
-     "bonus": 0.075
+     "bonus": 0.07
     },
     "dmg.06": {
      "share": 0.0041,
-     "lift": 0.9368,
+     "lift": 0.9292,
      "unit": 0.025,
      "total": 0.1825,
-     "bonus": 0.075
+     "bonus": 0.07
     },
     "dmg.07": {
-     "share": 0.0013,
-     "lift": 0.1216,
+     "share": 0.0014,
+     "lift": 0.1384,
      "unit": 0.05,
      "total": 0,
      "bonus": 0
     },
     "dmg.08": {
      "share": 0.0041,
-     "lift": 0.9368,
+     "lift": 0.9292,
      "unit": 0.025,
-     "total": 0.075,
-     "bonus": 0.075
+     "total": 0.07,
+     "bonus": 0.07
     },
     "dmg.09": {
      "share": 0.0041,
-     "lift": 0.9368,
+     "lift": 0.9292,
      "unit": 0.025,
      "total": 0.1825,
-     "bonus": 0.075
+     "bonus": 0.07
     },
     "dmg.10": {
      "share": 0.0041,
-     "lift": 0.9368,
+     "lift": 0.9292,
      "unit": 0.025,
-     "total": 0.075,
-     "bonus": 0.075
+     "total": 0.07,
+     "bonus": 0.07
     },
     "dmg.11": {
      "share": 0.0041,
-     "lift": 0.9368,
+     "lift": 0.9292,
      "unit": 0.025,
-     "total": 0.075,
-     "bonus": 0.075
+     "total": 0.07,
+     "bonus": 0.07
     },
     "dmg.12": {
      "share": 0.0041,
-     "lift": 0.9368,
+     "lift": 0.9292,
      "unit": 0.025,
-     "total": 0.075,
-     "bonus": 0.075
+     "total": 0.07,
+     "bonus": 0.07
     },
     "dmg.13": {
      "share": 0.0041,
-     "lift": 0.9368,
+     "lift": 0.9292,
      "unit": 0.025,
-     "total": 0.075,
-     "bonus": 0.075
+     "total": 0.07,
+     "bonus": 0.07
     },
     "endmax": {
      "share": 0.0133,
-     "lift": 0.391,
+     "lift": 0.3911,
      "unit": 1.8,
      "total": 1.8,
      "bonus": 1.8
     },
     "endrdx": {
-     "share": 0.0341,
-     "lift": 4.2672,
+     "share": 0.0338,
+     "lift": 4.2345,
      "unit": 0.03,
      "total": 0.0625,
      "bonus": 0.0625
@@ -5891,29 +5891,29 @@
      "bonus": 0
     },
     "fly": {
-     "share": 0.0059,
-     "lift": 0.749,
+     "share": 0.006,
+     "lift": 0.7675,
      "unit": 0.06,
      "total": 0.2865,
      "bonus": 0.075
     },
     "hp": {
-     "share": 0.1488,
-     "lift": 1.4976,
+     "share": 0.1477,
+     "lift": 1.4867,
      "unit": 12.0476,
      "total": 965.8145,
      "bonus": 102.4046
     },
     "jumph": {
-     "share": 0.0059,
-     "lift": 0.749,
+     "share": 0.006,
+     "lift": 0.7675,
      "unit": 0.06,
      "total": 3.743,
      "bonus": 0.075
     },
     "jumpspd": {
-     "share": 0.0059,
-     "lift": 0.749,
+     "share": 0.006,
+     "lift": 0.7675,
      "unit": 0.06,
      "total": 1.33,
      "bonus": 0.075
@@ -5961,15 +5961,15 @@
      "bonus": 0
     },
     "mezprot.Knock": {
-     "share": 0.0082,
-     "lift": 2.3774,
+     "share": 0.0081,
+     "lift": 2.3424,
      "unit": 3,
      "total": 3,
      "bonus": 3
     },
     "mezprot.Knockup": {
-     "share": 0.0082,
-     "lift": 2.3774,
+     "share": 0.0081,
+     "lift": 2.3424,
      "unit": 3,
      "total": 3,
      "bonus": 3
@@ -5997,23 +5997,23 @@
     },
     "mezres.Confused": {
      "share": 0.0181,
-     "lift": 0.8329,
+     "lift": 0.8325,
      "unit": 0.05,
-     "total": 0.9979,
+     "total": 1.0041,
      "bonus": 0.55
     },
     "mezres.Held": {
      "share": 0.0181,
-     "lift": 0.8329,
+     "lift": 0.8325,
      "unit": 0.05,
-     "total": 0.6,
+     "total": 0.6125,
      "bonus": 0.55
     },
     "mezres.Immobilized": {
      "share": 0.0181,
-     "lift": 0.8329,
+     "lift": 0.8325,
      "unit": 0.05,
-     "total": 0.6188,
+     "total": 0.6313,
      "bonus": 0.55
     },
     "mezres.Knock": {
@@ -6032,16 +6032,16 @@
     },
     "mezres.Sleep": {
      "share": 0.0181,
-     "lift": 0.8329,
+     "lift": 0.8325,
      "unit": 0.05,
-     "total": 1.0844,
+     "total": 1.0969,
      "bonus": 0.55
     },
     "mezres.Stunned": {
      "share": 0.0181,
-     "lift": 0.8329,
+     "lift": 0.8325,
      "unit": 0.05,
-     "total": 0.6,
+     "total": 0.6125,
      "bonus": 0.55
     },
     "mezres.Teleport": {
@@ -6053,9 +6053,9 @@
     },
     "mezres.Terrorized": {
      "share": 0.0181,
-     "lift": 0.8329,
+     "lift": 0.8325,
      "unit": 0.05,
-     "total": 1.0166,
+     "total": 1.0229,
      "bonus": 0.55
     },
     "perc": {
@@ -6067,86 +6067,86 @@
     },
     "range": {
      "share": 0.001,
-     "lift": 0.2204,
+     "lift": 0.2171,
      "unit": 0.05,
      "total": 0,
      "bonus": 0
     },
     "rech": {
-     "share": 0.1575,
-     "lift": 1.9749,
+     "share": 0.1563,
+     "lift": 1.9598,
      "unit": 0.0625,
      "total": 1.55,
      "bonus": 0.5625
     },
     "recov": {
-     "share": 0.0757,
-     "lift": 0.8688,
+     "share": 0.0763,
+     "lift": 0.8759,
      "unit": 0.0225,
-     "total": 0.7672,
+     "total": 0.7616,
      "bonus": 0.1
     },
     "regen": {
-     "share": 0.0709,
-     "lift": 1.3432,
+     "share": 0.0702,
+     "lift": 1.3299,
      "unit": 0.1,
      "total": 1.08,
      "bonus": 0.42
     },
     "res.00": {
-     "share": 0.0177,
-     "lift": 0.953,
+     "share": 0.0176,
+     "lift": 0.9492,
      "unit": 0.0225,
-     "total": 0.5049,
+     "total": 0.5044,
      "bonus": 0.0825
     },
     "res.01": {
-     "share": 0.0177,
-     "lift": 0.953,
+     "share": 0.0176,
+     "lift": 0.9492,
      "unit": 0.0225,
-     "total": 0.5043,
+     "total": 0.5042,
      "bonus": 0.0825
     },
     "res.02": {
-     "share": 0.0163,
-     "lift": 0.8668,
+     "share": 0.0165,
+     "lift": 0.8795,
      "unit": 0.03,
-     "total": 0.1775,
+     "total": 0.1788,
      "bonus": 0.1125
     },
     "res.03": {
-     "share": 0.0163,
-     "lift": 0.8668,
+     "share": 0.0165,
+     "lift": 0.8795,
      "unit": 0.03,
      "total": 0.18,
      "bonus": 0.1125
     },
     "res.04": {
-     "share": 0.0174,
-     "lift": 1.6199,
+     "share": 0.0172,
+     "lift": 1.6023,
      "unit": 0.03,
      "total": 0.3674,
-     "bonus": 0.1013
+     "bonus": 0.0975
     },
     "res.05": {
-     "share": 0.0174,
-     "lift": 1.6199,
+     "share": 0.0172,
+     "lift": 1.6023,
      "unit": 0.03,
      "total": 0.1875,
-     "bonus": 0.1013
+     "bonus": 0.0975
     },
     "res.06": {
      "share": 0.0058,
-     "lift": 0.334,
+     "lift": 0.3331,
      "unit": 0.0375,
      "total": 0.11,
      "bonus": 0.06
     },
     "res.09": {
      "share": 0.0058,
-     "lift": 0.334,
+     "lift": 0.3331,
      "unit": 0.0375,
-     "total": 0.205,
+     "total": 0.1942,
      "bonus": 0.06
     },
     "resx.Endurance": {
@@ -6178,8 +6178,8 @@
      "bonus": 0
     },
     "resx.RechargeTime": {
-     "share": 0.0104,
-     "lift": 1.4555,
+     "share": 0.0105,
+     "lift": 1.4702,
      "unit": 0.1,
      "total": 0.35,
      "bonus": 0.15
@@ -6199,8 +6199,8 @@
      "bonus": 0
     },
     "resx.SpeedFlying": {
-     "share": 0.0104,
-     "lift": 1.4555,
+     "share": 0.0105,
+     "lift": 1.4702,
      "unit": 0.1,
      "total": 0.35,
      "bonus": 0.15
@@ -6213,8 +6213,8 @@
      "bonus": 0
     },
     "resx.SpeedRunning": {
-     "share": 0.0104,
-     "lift": 1.4555,
+     "share": 0.0105,
+     "lift": 1.4702,
      "unit": 0.1,
      "total": 0.35,
      "bonus": 0.15
@@ -6234,8 +6234,8 @@
      "bonus": 0
     },
     "run": {
-     "share": 0.0059,
-     "lift": 0.749,
+     "share": 0.006,
+     "lift": 0.7675,
      "unit": 0.06,
      "total": 0.425,
      "bonus": 0.075
@@ -8881,7 +8881,7 @@
    }
   },
   "Class_Tanker": {
-   "n": 402,
+   "n": 424,
    "stats": {
     "absorb": {
      "share": 0,
@@ -8891,80 +8891,80 @@
      "bonus": 0
     },
     "acc": {
-     "share": 0.0468,
-     "lift": 0.9031,
+     "share": 0.0467,
+     "lift": 0.9007,
      "unit": 0.09,
      "total": 0.3,
      "bonus": 0.3
     },
     "def.00": {
      "share": 0.001,
-     "lift": 0.06,
+     "lift": 0.0625,
      "unit": 0.025,
-     "total": 0.1687,
+     "total": 0.1689,
      "bonus": 0
     },
     "def.01": {
-     "share": 0.0105,
-     "lift": 0.7366,
+     "share": 0.0107,
+     "lift": 0.746,
      "unit": 0.0219,
-     "total": 0.2178,
+     "total": 0.2187,
      "bonus": 0.05
     },
     "def.02": {
-     "share": 0.0028,
-     "lift": 0.1481,
+     "share": 0.0046,
+     "lift": 0.2372,
      "unit": 0.025,
      "total": 0.1702,
      "bonus": 0
     },
     "def.03": {
-     "share": 0.0087,
-     "lift": 0.5052,
+     "share": 0.0093,
+     "lift": 0.5403,
      "unit": 0.0156,
      "total": 0.2083,
      "bonus": 0.025
     },
     "def.04": {
-     "share": 0.0087,
-     "lift": 0.5052,
+     "share": 0.0093,
+     "lift": 0.5403,
      "unit": 0.0156,
-     "total": 0.2083,
+     "total": 0.2101,
      "bonus": 0.025
     },
     "def.05": {
-     "share": 0.007,
-     "lift": 0.2561,
+     "share": 0.0105,
+     "lift": 0.3859,
      "unit": 0.0156,
-     "total": 0.1787,
+     "total": 0.1913,
      "bonus": 0
     },
     "def.06": {
-     "share": 0.007,
-     "lift": 0.2561,
+     "share": 0.0105,
+     "lift": 0.3859,
      "unit": 0.0156,
-     "total": 0.1787,
+     "total": 0.1913,
      "bonus": 0
     },
     "def.07": {
-     "share": 0.0016,
-     "lift": 0.0752,
+     "share": 0.0017,
+     "lift": 0.0816,
      "unit": 0.0156,
-     "total": 0.2339,
+     "total": 0.2223,
      "bonus": 0
     },
     "def.08": {
-     "share": 0.0016,
-     "lift": 0.0752,
+     "share": 0.0017,
+     "lift": 0.0816,
      "unit": 0.0156,
-     "total": 0.2339,
+     "total": 0.2223,
      "bonus": 0
     },
     "def.09": {
-     "share": 0.0005,
-     "lift": 0.0584,
+     "share": 0.0006,
+     "lift": 0.0626,
      "unit": 0.0313,
-     "total": 0.1702,
+     "total": 0.1705,
      "bonus": 0
     },
     "def.10": {
@@ -9025,147 +9025,147 @@
     },
     "dmg.00": {
      "share": 0.0025,
-     "lift": 0.5807,
+     "lift": 0.5646,
      "unit": 0.025,
      "total": 0.08,
      "bonus": 0.04
     },
     "dmg.01": {
      "share": 0.0025,
-     "lift": 0.5807,
+     "lift": 0.5646,
      "unit": 0.025,
      "total": 0.08,
      "bonus": 0.04
     },
     "dmg.02": {
      "share": 0.0025,
-     "lift": 0.5807,
+     "lift": 0.5646,
      "unit": 0.025,
      "total": 0.08,
      "bonus": 0.04
     },
     "dmg.03": {
      "share": 0.0025,
-     "lift": 0.5807,
+     "lift": 0.5646,
      "unit": 0.025,
      "total": 0.08,
      "bonus": 0.04
     },
     "dmg.04": {
      "share": 0.0025,
-     "lift": 0.5807,
+     "lift": 0.5646,
      "unit": 0.025,
      "total": 0.08,
      "bonus": 0.04
     },
     "dmg.05": {
      "share": 0.0025,
-     "lift": 0.5807,
+     "lift": 0.5646,
      "unit": 0.025,
      "total": 0.08,
      "bonus": 0.04
     },
     "dmg.06": {
      "share": 0.0025,
-     "lift": 0.5807,
+     "lift": 0.5646,
      "unit": 0.025,
      "total": 0.08,
      "bonus": 0.04
     },
     "dmg.07": {
      "share": 0.0018,
-     "lift": 0.1798,
+     "lift": 0.1768,
      "unit": 0.05,
      "total": 0,
      "bonus": 0
     },
     "dmg.08": {
      "share": 0.0025,
-     "lift": 0.5807,
+     "lift": 0.5646,
      "unit": 0.025,
      "total": 0.04,
      "bonus": 0.04
     },
     "dmg.09": {
      "share": 0.0025,
-     "lift": 0.5807,
+     "lift": 0.5646,
      "unit": 0.025,
      "total": 0.08,
      "bonus": 0.04
     },
     "dmg.10": {
      "share": 0.0025,
-     "lift": 0.5807,
+     "lift": 0.5646,
      "unit": 0.025,
      "total": 0.04,
      "bonus": 0.04
     },
     "dmg.11": {
      "share": 0.0025,
-     "lift": 0.5807,
+     "lift": 0.5646,
      "unit": 0.025,
      "total": 0.04,
      "bonus": 0.04
     },
     "dmg.12": {
      "share": 0.0025,
-     "lift": 0.5807,
+     "lift": 0.5646,
      "unit": 0.025,
      "total": 0.04,
      "bonus": 0.04
     },
     "dmg.13": {
      "share": 0.0025,
-     "lift": 0.5807,
+     "lift": 0.5646,
      "unit": 0.025,
      "total": 0.04,
      "bonus": 0.04
     },
     "endmax": {
-     "share": 0.0342,
-     "lift": 0.9103,
+     "share": 0.0333,
+     "lift": 0.8848,
      "unit": 1.8,
      "total": 3.6,
      "bonus": 3.6
     },
     "endrdx": {
-     "share": 0.0328,
-     "lift": 4.1358,
+     "share": 0.0316,
+     "lift": 3.9832,
      "unit": 0.03,
-     "total": 0.149,
+     "total": 0.125,
      "bonus": 0.0625
     },
     "enduse": {
      "share": 0,
      "lift": 0,
      "unit": 0,
-     "total": -1.1501,
+     "total": -1.1648,
      "bonus": 0
     },
     "fly": {
-     "share": 0.0063,
-     "lift": 0.8026,
+     "share": 0.0067,
+     "lift": 0.8635,
      "unit": 0.06,
      "total": 0.2115,
      "bonus": 0.075
     },
     "hp": {
-     "share": 0.1582,
-     "lift": 1.6033,
-     "unit": 28.1111,
-     "total": 2709.1597,
+     "share": 0.1531,
+     "lift": 1.552,
+     "unit": 28.111,
+     "total": 2681.0486,
      "bonus": 274.0827
     },
     "jumph": {
-     "share": 0.0063,
-     "lift": 0.8026,
+     "share": 0.0067,
+     "lift": 0.8635,
      "unit": 0.06,
      "total": 3.743,
      "bonus": 0.075
     },
     "jumpspd": {
-     "share": 0.0063,
-     "lift": 0.8026,
+     "share": 0.0067,
+     "lift": 0.8635,
      "unit": 0.06,
      "total": 1.33,
      "bonus": 0.075
@@ -9221,14 +9221,14 @@
     },
     "mezprot.Knock": {
      "share": 0.0015,
-     "lift": 0.449,
+     "lift": 0.4257,
      "unit": 3,
      "total": 10,
      "bonus": 0
     },
     "mezprot.Knockup": {
      "share": 0.0015,
-     "lift": 0.449,
+     "lift": 0.4257,
      "unit": 3,
      "total": 10,
      "bonus": 0
@@ -9262,25 +9262,25 @@
      "bonus": 0
     },
     "mezres.Confused": {
-     "share": 0.0253,
-     "lift": 1.176,
+     "share": 0.0251,
+     "lift": 1.163,
      "unit": 0.05,
-     "total": 1,
-     "bonus": 0.9438
+     "total": 1.0063,
+     "bonus": 0.9375
     },
     "mezres.Held": {
-     "share": 0.0253,
-     "lift": 1.176,
+     "share": 0.0251,
+     "lift": 1.163,
      "unit": 0.05,
-     "total": 0.9875,
-     "bonus": 0.9438
+     "total": 0.9813,
+     "bonus": 0.9375
     },
     "mezres.Immobilized": {
-     "share": 0.0253,
-     "lift": 1.176,
+     "share": 0.0251,
+     "lift": 1.163,
      "unit": 0.05,
      "total": 1.6694,
-     "bonus": 0.9438
+     "bonus": 0.9375
     },
     "mezres.Knock": {
      "share": 0,
@@ -9304,18 +9304,18 @@
      "bonus": 0
     },
     "mezres.Sleep": {
-     "share": 0.0253,
-     "lift": 1.176,
+     "share": 0.0251,
+     "lift": 1.163,
      "unit": 0.05,
-     "total": 1.7444,
-     "bonus": 0.9438
+     "total": 1.7381,
+     "bonus": 0.9375
     },
     "mezres.Stunned": {
-     "share": 0.0253,
-     "lift": 1.176,
+     "share": 0.0251,
+     "lift": 1.163,
      "unit": 0.05,
-     "total": 1.0375,
-     "bonus": 0.9438
+     "total": 1.0187,
+     "bonus": 0.9375
     },
     "mezres.Teleport": {
      "share": 0,
@@ -9325,11 +9325,11 @@
      "bonus": 0
     },
     "mezres.Terrorized": {
-     "share": 0.0253,
-     "lift": 1.176,
+     "share": 0.0251,
+     "lift": 1.163,
      "unit": 0.05,
-     "total": 1.05,
-     "bonus": 0.9438
+     "total": 1.0619,
+     "bonus": 0.9375
     },
     "perc": {
      "share": 0,
@@ -9339,80 +9339,80 @@
      "bonus": 0
     },
     "range": {
-     "share": 0.0007,
-     "lift": 0.147,
+     "share": 0.0009,
+     "lift": 0.189,
      "unit": 0.05,
      "total": 0,
      "bonus": 0
     },
     "rech": {
-     "share": 0.1013,
-     "lift": 1.3354,
+     "share": 0.0992,
+     "lift": 1.3085,
      "unit": 0.0625,
-     "total": 1.35,
+     "total": 1.3375,
      "bonus": 0.3875
     },
     "recov": {
-     "share": 0.0776,
-     "lift": 0.8356,
+     "share": 0.081,
+     "lift": 0.8728,
      "unit": 0.02,
      "total": 0.8953,
      "bonus": 0.105
     },
     "regen": {
-     "share": 0.0697,
-     "lift": 1.2497,
+     "share": 0.068,
+     "lift": 1.2183,
      "unit": 0.1,
-     "total": 2.5038,
+     "total": 2.483,
      "bonus": 0.46
     },
     "res.00": {
-     "share": 0.0212,
-     "lift": 1.1457,
+     "share": 0.021,
+     "lift": 1.1351,
      "unit": 0.0225,
-     "total": 0.809,
+     "total": 0.8082,
      "bonus": 0.1125
     },
     "res.01": {
-     "share": 0.0212,
-     "lift": 1.1457,
+     "share": 0.021,
+     "lift": 1.1351,
      "unit": 0.0225,
-     "total": 0.8041,
+     "total": 0.7953,
      "bonus": 0.1125
     },
     "res.02": {
-     "share": 0.0268,
-     "lift": 1.4299,
+     "share": 0.0276,
+     "lift": 1.4725,
      "unit": 0.03,
-     "total": 0.5588,
+     "total": 0.5831,
      "bonus": 0.21
     },
     "res.03": {
-     "share": 0.0268,
-     "lift": 1.4299,
+     "share": 0.0276,
+     "lift": 1.4725,
      "unit": 0.03,
-     "total": 0.5009,
+     "total": 0.5126,
      "bonus": 0.21
     },
     "res.04": {
-     "share": 0.0241,
-     "lift": 2.2737,
+     "share": 0.0231,
+     "lift": 2.1738,
      "unit": 0.03,
-     "total": 0.5225,
-     "bonus": 0.1875
+     "total": 0.5075,
+     "bonus": 0.1763
     },
     "res.05": {
-     "share": 0.0241,
-     "lift": 2.2737,
+     "share": 0.0231,
+     "lift": 2.1738,
      "unit": 0.03,
-     "total": 0.4945,
-     "bonus": 0.1875
+     "total": 0.4817,
+     "bonus": 0.1763
     },
     "res.06": {
-     "share": 0.0074,
-     "lift": 0.4313,
+     "share": 0.0071,
+     "lift": 0.4111,
      "unit": 0.0375,
-     "total": 0.3809,
+     "total": 0.3606,
      "bonus": 0.06
     },
     "res.07": {
@@ -9423,10 +9423,10 @@
      "bonus": 0
     },
     "res.09": {
-     "share": 0.0074,
-     "lift": 0.4313,
+     "share": 0.0071,
+     "lift": 0.4111,
      "unit": 0.0375,
-     "total": 0.4282,
+     "total": 0.4252,
      "bonus": 0.06
     },
     "res.10": {
@@ -9500,8 +9500,8 @@
      "bonus": 0
     },
     "resx.RechargeTime": {
-     "share": 0.0185,
-     "lift": 2.6122,
+     "share": 0.0183,
+     "lift": 2.5915,
      "unit": 0.1,
      "total": 0.8,
      "bonus": 0.3
@@ -9521,8 +9521,8 @@
      "bonus": 0
     },
     "resx.SpeedFlying": {
-     "share": 0.0185,
-     "lift": 2.6122,
+     "share": 0.0183,
+     "lift": 2.5915,
      "unit": 0.1,
      "total": 0.75,
      "bonus": 0.3
@@ -9535,8 +9535,8 @@
      "bonus": 0
     },
     "resx.SpeedRunning": {
-     "share": 0.0185,
-     "lift": 2.6122,
+     "share": 0.0183,
+     "lift": 2.5915,
      "unit": 0.1,
      "total": 0.75,
      "bonus": 0.3
@@ -9556,8 +9556,8 @@
      "bonus": 0
     },
     "run": {
-     "share": 0.0063,
-     "lift": 0.8026,
+     "share": 0.0067,
+     "lift": 0.8635,
      "unit": 0.06,
      "total": 0.575,
      "bonus": 0.075
@@ -10126,41 +10126,41 @@
  "needs": {
   "Class_Blaster": {
    "mezprot.Knock": {
-    "share": 0.7138,
+    "share": 0.7003,
     "typical": 3
    },
    "mezprot.Knockup": {
-    "share": 0.7138,
+    "share": 0.7003,
     "typical": 3
    }
   },
   "Class_Controller": {
    "mezprot.Knock": {
-    "share": 0.6732,
+    "share": 0.6744,
     "typical": 3
    },
    "mezprot.Knockup": {
-    "share": 0.6732,
+    "share": 0.6744,
     "typical": 3
    }
   },
   "Class_Corruptor": {
    "mezprot.Knock": {
-    "share": 0.7534,
+    "share": 0.7366,
     "typical": 3
    },
    "mezprot.Knockup": {
-    "share": 0.7534,
+    "share": 0.7366,
     "typical": 3
    }
   },
   "Class_Defender": {
    "mezprot.Knock": {
-    "share": 0.7979,
+    "share": 0.7989,
     "typical": 3
    },
    "mezprot.Knockup": {
-    "share": 0.7979,
+    "share": 0.7989,
     "typical": 3
    }
   },
@@ -10176,11 +10176,11 @@
   },
   "Class_Mastermind": {
    "mezprot.Knock": {
-    "share": 0.6642,
+    "share": 0.6544,
     "typical": 4
    },
    "mezprot.Knockup": {
-    "share": 0.6642,
+    "share": 0.6544,
     "typical": 4
    }
   },
@@ -10194,23 +10194,43 @@
     "typical": 3
    }
   },
-  "Blaster_Ranged.Fire_Blast": {
+  "Blaster_Ranged.Electrical_Blast": {
    "mezprot.Knock": {
-    "share": 0.7813,
+    "share": 0.6538,
     "typical": 3
    },
    "mezprot.Knockup": {
-    "share": 0.7813,
+    "share": 0.6538,
+    "typical": 3
+   }
+  },
+  "Blaster_Ranged.Fire_Blast": {
+   "mezprot.Knock": {
+    "share": 0.7576,
+    "typical": 3
+   },
+   "mezprot.Knockup": {
+    "share": 0.7576,
+    "typical": 3
+   }
+  },
+  "Blaster_Support.Energy_Manipulation": {
+   "mezprot.Knock": {
+    "share": 0.72,
+    "typical": 3
+   },
+   "mezprot.Knockup": {
+    "share": 0.72,
     "typical": 3
    }
   },
   "Blaster_Support.Fire_Manipulation": {
    "mezprot.Knock": {
-    "share": 0.75,
+    "share": 0.7273,
     "typical": 3
    },
    "mezprot.Knockup": {
-    "share": 0.75,
+    "share": 0.7273,
     "typical": 3
    }
   },
@@ -10236,21 +10256,21 @@
   },
   "Brute_Defense.Electric_Armor": {
    "mezprot.Knock": {
-    "share": 0.3077,
+    "share": 0.2857,
     "typical": 16
    },
    "mezprot.Knockup": {
-    "share": 0.3077,
+    "share": 0.2857,
     "typical": 16
    }
   },
   "Brute_Defense.Fiery_Aura": {
    "mezprot.Knock": {
-    "share": 0.8571,
+    "share": 0.7895,
     "typical": 7
    },
    "mezprot.Knockup": {
-    "share": 0.8571,
+    "share": 0.7895,
     "typical": 7
    }
   },
@@ -10266,11 +10286,11 @@
   },
   "Controller_Control.Fire_Control": {
    "mezprot.Knock": {
-    "share": 0.4615,
+    "share": 0.4815,
     "typical": 3
    },
    "mezprot.Knockup": {
-    "share": 0.4615,
+    "share": 0.4815,
     "typical": 3
    }
   },
@@ -10306,11 +10326,11 @@
   },
   "Corruptor_Ranged.Water_Blast": {
    "mezprot.Knock": {
-    "share": 0.8519,
+    "share": 0.8214,
     "typical": 3
    },
    "mezprot.Knockup": {
-    "share": 0.8519,
+    "share": 0.8214,
     "typical": 3
    }
   },
@@ -10332,6 +10352,16 @@
    "mezprot.Knockup": {
     "share": 0.76,
     "typical": 3
+   }
+  },
+  "Mastermind_Summon.Demon_Summoning": {
+   "mezprot.Knock": {
+    "share": 0.6923,
+    "typical": 5
+   },
+   "mezprot.Knockup": {
+    "share": 0.6923,
+    "typical": 5
    }
   },
   "Scrapper_Defense.Dark_Armor": {
@@ -10376,47 +10406,47 @@
   },
   "Tanker_Defense.Dark_Armor": {
    "mezprot.Knock": {
-    "share": 1,
+    "share": 0.9737,
     "typical": 7
    },
    "mezprot.Knockup": {
-    "share": 1,
+    "share": 0.9737,
     "typical": 7
    }
   },
   "Tanker_Defense.Fiery_Aura": {
    "mezprot.Knock": {
-    "share": 0.8667,
+    "share": 0.7179,
     "typical": 7.5
    },
    "mezprot.Knockup": {
-    "share": 0.8667,
+    "share": 0.7179,
     "typical": 7.5
    }
   }
  },
  "sets": {
   "Absolute_Amazement": {
-   "builds": 0.0587,
+   "builds": 0.0631,
    "pieces": [
     4,
-    0,
+    4,
     1,
-    135,
+    148,
     37
    ],
    "at": {
-    "Class_Blaster": 0.0414,
-    "Class_Brute": 0.0202,
-    "Class_Controller": 0.179,
-    "Class_Corruptor": 0.0868,
-    "Class_Defender": 0.0585,
+    "Class_Blaster": 0.0404,
+    "Class_Brute": 0.0407,
+    "Class_Controller": 0.1783,
+    "Class_Corruptor": 0.0848,
+    "Class_Defender": 0.0582,
     "Class_Dominator": 0.1235,
-    "Class_Mastermind": 0.0373,
+    "Class_Mastermind": 0.0368,
     "Class_Scrapper": 0.025,
     "Class_Sentinel": 0.0118,
     "Class_Stalker": 0.0769,
-    "Class_Tanker": 0.0398
+    "Class_Tanker": 0.059
    }
   },
   "Achilles_Heel": {
@@ -10435,55 +10465,55 @@
   "Adjusted_Targeting": {
    "builds": 0.1499,
    "pieces": [
-    3,
-    406,
     5,
-    43,
+    407,
+    5,
+    49,
     2
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.4167,
     "Class_Arachnos_Widow": 0.4286,
-    "Class_Blaster": 0.0724,
-    "Class_Brute": 0.0663,
-    "Class_Controller": 0.1089,
-    "Class_Corruptor": 0.2009,
-    "Class_Defender": 0.7766,
+    "Class_Blaster": 0.0707,
+    "Class_Brute": 0.0786,
+    "Class_Controller": 0.1085,
+    "Class_Corruptor": 0.1964,
+    "Class_Defender": 0.7725,
     "Class_Dominator": 0.0247,
-    "Class_Mastermind": 0.8284,
+    "Class_Mastermind": 0.8235,
     "Class_Scrapper": 0.0125,
     "Class_Sentinel": 0.0355,
     "Class_Stalker": 0.0202,
-    "Class_Tanker": 0.1095
+    "Class_Tanker": 0.1085
    }
   },
   "Aegis": {
-   "builds": 0.1631,
+   "builds": 0.1775,
    "pieces": [
     6,
-    170,
-    207,
-    50,
+    253,
+    210,
+    98,
     110
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.8333,
     "Class_Arachnos_Widow": 0.1429,
-    "Class_Blaster": 0.0276,
-    "Class_Brute": 0.2622,
-    "Class_Controller": 0.0817,
-    "Class_Corruptor": 0.0639,
-    "Class_Defender": 0.0798,
-    "Class_Mastermind": 0.1119,
+    "Class_Blaster": 0.0505,
+    "Class_Brute": 0.2981,
+    "Class_Controller": 0.0853,
+    "Class_Corruptor": 0.0848,
+    "Class_Defender": 0.0847,
+    "Class_Mastermind": 0.125,
     "Class_Peacebringer": 0.125,
     "Class_Scrapper": 0.2063,
     "Class_Sentinel": 0.284,
     "Class_Stalker": 0.2672,
-    "Class_Tanker": 0.2189
+    "Class_Tanker": 0.2524
    }
   },
   "Analyze_Weakness": {
-   "builds": 0.0083,
+   "builds": 0.0081,
    "pieces": [
     4,
     5,
@@ -10493,117 +10523,117 @@
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.1667,
-    "Class_Blaster": 0.0172,
-    "Class_Brute": 0.0029,
-    "Class_Controller": 0.0156,
-    "Class_Corruptor": 0.0228,
+    "Class_Blaster": 0.0168,
+    "Class_Brute": 0.0027,
+    "Class_Controller": 0.0155,
+    "Class_Corruptor": 0.0223,
     "Class_Defender": 0.0053,
-    "Class_Mastermind": 0.0075,
+    "Class_Mastermind": 0.0074,
     "Class_Scrapper": 0.0031,
     "Class_Sentinel": 0.003,
     "Class_Stalker": 0.0081,
-    "Class_Tanker": 0.005
+    "Class_Tanker": 0.0047
    }
   },
   "Annihilation": {
-   "builds": 0.0942,
+   "builds": 0.0943,
    "pieces": [
-    28,
-    250,
+    33,
+    252,
     0,
     1,
     13
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.1667,
-    "Class_Blaster": 0.1069,
-    "Class_Brute": 0.0605,
-    "Class_Controller": 0.1128,
-    "Class_Corruptor": 0.1279,
-    "Class_Defender": 0.1223,
+    "Class_Blaster": 0.1044,
+    "Class_Brute": 0.0596,
+    "Class_Controller": 0.1163,
+    "Class_Corruptor": 0.1295,
+    "Class_Defender": 0.127,
     "Class_Dominator": 0.0864,
-    "Class_Mastermind": 0.0597,
+    "Class_Mastermind": 0.0662,
     "Class_Scrapper": 0.0375,
     "Class_Sentinel": 0.1479,
     "Class_Stalker": 0.0648,
-    "Class_Tanker": 0.107
+    "Class_Tanker": 0.1038
    }
   },
   "Apocalypse": {
-   "builds": 0.507,
+   "builds": 0.5016,
    "pieces": [
     4,
-    631,
+    635,
     0,
-    691,
+    701,
     206
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.1667,
     "Class_Arachnos_Widow": 0.7143,
-    "Class_Blaster": 0.6655,
-    "Class_Brute": 0.3948,
-    "Class_Controller": 0.7782,
-    "Class_Corruptor": 0.4886,
-    "Class_Defender": 0.7074,
+    "Class_Blaster": 0.6667,
+    "Class_Brute": 0.3794,
+    "Class_Controller": 0.7752,
+    "Class_Corruptor": 0.4911,
+    "Class_Defender": 0.709,
     "Class_Dominator": 0.7202,
-    "Class_Mastermind": 0.3881,
+    "Class_Mastermind": 0.3824,
     "Class_Peacebringer": 0.25,
     "Class_Scrapper": 0.3125,
     "Class_Sentinel": 0.5858,
     "Class_Stalker": 0.247,
-    "Class_Tanker": 0.403,
+    "Class_Tanker": 0.3868,
     "Class_Warshade": 0.5
    }
   },
   "Armageddon": {
-   "builds": 0.4344,
+   "builds": 0.4327,
    "pieces": [
-    5,
-    44,
+    6,
+    52,
     3,
-    969,
+    982,
     289
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.25,
     "Class_Arachnos_Widow": 0.5714,
-    "Class_Blaster": 0.4517,
-    "Class_Brute": 0.585,
-    "Class_Controller": 0.0311,
-    "Class_Corruptor": 0.2968,
-    "Class_Defender": 0.3989,
+    "Class_Blaster": 0.4444,
+    "Class_Brute": 0.5772,
+    "Class_Controller": 0.031,
+    "Class_Corruptor": 0.2946,
+    "Class_Defender": 0.3968,
     "Class_Dominator": 0.3457,
-    "Class_Mastermind": 0.0224,
+    "Class_Mastermind": 0.0221,
     "Class_Peacebringer": 0.75,
     "Class_Scrapper": 0.625,
     "Class_Sentinel": 0.4349,
     "Class_Stalker": 0.4737,
-    "Class_Tanker": 0.6493,
+    "Class_Tanker": 0.6368,
     "Class_Warshade": 0.75
    }
   },
   "Artillery": {
-   "builds": 0.0594,
+   "builds": 0.0585,
    "pieces": [
     1,
-    79,
+    81,
     0,
     13,
     94
    ],
    "at": {
-    "Class_Blaster": 0.1345,
-    "Class_Brute": 0.049,
-    "Class_Controller": 0.0195,
-    "Class_Corruptor": 0.0365,
-    "Class_Defender": 0.0638,
+    "Class_Blaster": 0.1313,
+    "Class_Brute": 0.0488,
+    "Class_Controller": 0.0194,
+    "Class_Corruptor": 0.0357,
+    "Class_Defender": 0.0635,
     "Class_Dominator": 0.07,
-    "Class_Mastermind": 0.097,
+    "Class_Mastermind": 0.0956,
     "Class_Scrapper": 0.0656,
     "Class_Sentinel": 0.0828,
     "Class_Stalker": 0.0688,
-    "Class_Tanker": 0.005
+    "Class_Tanker": 0.0047
    }
   },
   "Assassins_Mark": {
@@ -10633,26 +10663,27 @@
    }
   },
   "Basilisks_Gaze": {
-   "builds": 0.0716,
+   "builds": 0.0705,
    "pieces": [
     0,
     3,
-    116,
+    117,
     6,
     91
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.0833,
     "Class_Arachnos_Widow": 0.1429,
-    "Class_Blaster": 0.0586,
-    "Class_Controller": 0.1984,
-    "Class_Corruptor": 0.0594,
-    "Class_Defender": 0.0372,
+    "Class_Blaster": 0.0572,
+    "Class_Controller": 0.1977,
+    "Class_Corruptor": 0.058,
+    "Class_Defender": 0.037,
     "Class_Dominator": 0.4486,
-    "Class_Mastermind": 0.097,
+    "Class_Mastermind": 0.0956,
     "Class_Scrapper": 0.0063,
     "Class_Sentinel": 0.003,
-    "Class_Stalker": 0.004
+    "Class_Stalker": 0.004,
+    "Class_Tanker": 0.0024
    }
   },
   "Blasters_Wrath": {
@@ -10665,11 +10696,11 @@
     1
    ],
    "at": {
-    "Class_Blaster": 0.0069
+    "Class_Blaster": 0.0067
    }
   },
   "Blessing_of_the_Zephyr": {
-   "builds": 0.0053,
+   "builds": 0.0052,
    "pieces": [
     17,
     1,
@@ -10680,53 +10711,68 @@
    "at": {
     "Class_Blaster": 0.0034,
     "Class_Controller": 0.0078,
-    "Class_Corruptor": 0.0091,
+    "Class_Corruptor": 0.0089,
     "Class_Defender": 0.0106,
     "Class_Dominator": 0.0041,
     "Class_Scrapper": 0.0094,
     "Class_Stalker": 0.0162,
-    "Class_Tanker": 0.0025
+    "Class_Tanker": 0.0024
    }
   },
   "Blood_Mandate": {
-   "builds": 0.0017,
+   "builds": 0.0023,
    "pieces": [
     0,
-    4,
+    5,
     0,
     0,
-    1
+    2
    ],
    "at": {
-    "Class_Brute": 0.0029,
+    "Class_Brute": 0.0027,
     "Class_Controller": 0.0039,
+    "Class_Mastermind": 0.0074,
     "Class_Peacebringer": 0.125,
-    "Class_Sentinel": 0.0059
+    "Class_Sentinel": 0.0059,
+    "Class_Tanker": 0.0024
    }
   },
   "Bombardment": {
-   "builds": 0.0962,
+   "builds": 0.0953,
    "pieces": [
-    8,
-    39,
+    11,
+    40,
     2,
-    169,
+    170,
     175
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.6667,
     "Class_Arachnos_Widow": 0.5714,
-    "Class_Blaster": 0.1103,
-    "Class_Brute": 0.0346,
-    "Class_Controller": 0.1128,
-    "Class_Corruptor": 0.1416,
-    "Class_Defender": 0.0638,
+    "Class_Blaster": 0.1077,
+    "Class_Brute": 0.0325,
+    "Class_Controller": 0.1124,
+    "Class_Corruptor": 0.1384,
+    "Class_Defender": 0.0635,
     "Class_Dominator": 0.107,
-    "Class_Mastermind": 0.0522,
+    "Class_Mastermind": 0.0515,
     "Class_Scrapper": 0.0219,
     "Class_Sentinel": 0.3018,
     "Class_Stalker": 0.0283,
-    "Class_Tanker": 0.0323
+    "Class_Tanker": 0.0377
+   }
+  },
+  "Bonesnap": {
+   "builds": 0.0003,
+   "pieces": [
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "at": {
+    "Class_Tanker": 0.0024
    }
   },
   "Brutes_Fury": {
@@ -10739,11 +10785,11 @@
     0
    ],
    "at": {
-    "Class_Brute": 0.0058
+    "Class_Brute": 0.0054
    }
   },
   "Call_of_the_Sandman": {
-   "builds": 0.007,
+   "builds": 0.0068,
    "pieces": [
     0,
     5,
@@ -10752,17 +10798,17 @@
     9
    ],
    "at": {
-    "Class_Controller": 0.0156,
-    "Class_Corruptor": 0.0046,
+    "Class_Controller": 0.0155,
+    "Class_Corruptor": 0.0045,
     "Class_Defender": 0.0053,
     "Class_Dominator": 0.0247,
-    "Class_Mastermind": 0.0075,
+    "Class_Mastermind": 0.0074,
     "Class_Sentinel": 0.0089,
     "Class_Stalker": 0.0202
    }
   },
   "Call_to_Arms": {
-   "builds": 0.0119,
+   "builds": 0.0117,
    "pieces": [
     0,
     0,
@@ -10772,16 +10818,16 @@
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.1667,
-    "Class_Blaster": 0.0172,
-    "Class_Controller": 0.0506,
-    "Class_Corruptor": 0.0091,
+    "Class_Blaster": 0.0168,
+    "Class_Controller": 0.0504,
+    "Class_Corruptor": 0.0089,
     "Class_Defender": 0.0053,
     "Class_Dominator": 0.0494,
-    "Class_Mastermind": 0.0075
+    "Class_Mastermind": 0.0074
    }
   },
   "Celerity": {
-   "builds": 0.0355,
+   "builds": 0.0348,
    "pieces": [
     13,
     94,
@@ -10792,43 +10838,43 @@
    "at": {
     "Class_Arachnos_Soldier": 0.1667,
     "Class_Arachnos_Widow": 0.1429,
-    "Class_Blaster": 0.0103,
-    "Class_Brute": 0.0259,
-    "Class_Controller": 0.0156,
-    "Class_Corruptor": 0.0183,
+    "Class_Blaster": 0.0101,
+    "Class_Brute": 0.0244,
+    "Class_Controller": 0.0155,
+    "Class_Corruptor": 0.0179,
     "Class_Defender": 0.0106,
     "Class_Dominator": 0.0082,
     "Class_Scrapper": 0.0563,
     "Class_Sentinel": 0.0355,
     "Class_Stalker": 0.17,
-    "Class_Tanker": 0.0199
+    "Class_Tanker": 0.0189
    }
   },
   "Cloud_Senses": {
-   "builds": 0.0872,
+   "builds": 0.0858,
    "pieces": [
     1,
     0,
-    160,
+    161,
     0,
     116
    ],
    "at": {
-    "Class_Blaster": 0.031,
-    "Class_Brute": 0.0202,
-    "Class_Controller": 0.2568,
-    "Class_Corruptor": 0.2055,
-    "Class_Defender": 0.2447,
+    "Class_Blaster": 0.0303,
+    "Class_Brute": 0.019,
+    "Class_Controller": 0.2558,
+    "Class_Corruptor": 0.2009,
+    "Class_Defender": 0.2434,
     "Class_Dominator": 0.0947,
-    "Class_Mastermind": 0.1791,
+    "Class_Mastermind": 0.1765,
     "Class_Scrapper": 0.0313,
     "Class_Sentinel": 0.0385,
     "Class_Stalker": 0.0364,
-    "Class_Tanker": 0.0274
+    "Class_Tanker": 0.0283
    }
   },
   "Coercive_Persuasion": {
-   "builds": 0.0441,
+   "builds": 0.0432,
    "pieces": [
     6,
     0,
@@ -10839,7 +10885,7 @@
    "at": {
     "Class_Arachnos_Widow": 0.5714,
     "Class_Blaster": 0.0034,
-    "Class_Controller": 0.1907,
+    "Class_Controller": 0.1899,
     "Class_Defender": 0.0106,
     "Class_Dominator": 0.284,
     "Class_Scrapper": 0.0125,
@@ -10857,13 +10903,13 @@
     1
    ],
    "at": {
-    "Class_Mastermind": 0.0075
+    "Class_Mastermind": 0.0074
    }
   },
   "Crushing_Impact": {
-   "builds": 0.0935,
+   "builds": 0.092,
    "pieces": [
-    198,
+    200,
     31,
     2,
     18,
@@ -10871,37 +10917,37 @@
    ],
    "at": {
     "Class_Arachnos_Widow": 0.2857,
-    "Class_Blaster": 0.0379,
-    "Class_Brute": 0.2133,
+    "Class_Blaster": 0.037,
+    "Class_Brute": 0.2005,
     "Class_Dominator": 0.0741,
-    "Class_Mastermind": 0.0149,
+    "Class_Mastermind": 0.0147,
     "Class_Scrapper": 0.1625,
     "Class_Sentinel": 0.0296,
     "Class_Stalker": 0.2389,
-    "Class_Tanker": 0.1343
+    "Class_Tanker": 0.1297
    }
   },
   "Cupids_Crush": {
-   "builds": 0.0782,
+   "builds": 0.077,
    "pieces": [
     3,
     1,
     0,
     0,
-    232
+    233
    ],
    "at": {
-    "Class_Blaster": 0.0621,
-    "Class_Brute": 0.0576,
-    "Class_Controller": 0.0623,
-    "Class_Corruptor": 0.0594,
-    "Class_Defender": 0.1064,
+    "Class_Blaster": 0.0606,
+    "Class_Brute": 0.0542,
+    "Class_Controller": 0.062,
+    "Class_Corruptor": 0.058,
+    "Class_Defender": 0.1058,
     "Class_Dominator": 0.1605,
-    "Class_Mastermind": 0.0746,
+    "Class_Mastermind": 0.0735,
     "Class_Scrapper": 0.0719,
     "Class_Sentinel": 0.1302,
     "Class_Stalker": 0.0364,
-    "Class_Tanker": 0.0547,
+    "Class_Tanker": 0.0542,
     "Class_Warshade": 0.5
    }
   },
@@ -10917,11 +10963,11 @@
    "at": {
     "Class_Dominator": 0.0041,
     "Class_Stalker": 0.004,
-    "Class_Tanker": 0.005
+    "Class_Tanker": 0.0047
    }
   },
   "Dampened_Spirits": {
-   "builds": 0.0259,
+   "builds": 0.0254,
    "pieces": [
     2,
     75,
@@ -10931,20 +10977,20 @@
    ],
    "at": {
     "Class_Arachnos_Widow": 0.1429,
-    "Class_Blaster": 0.0517,
-    "Class_Brute": 0.0058,
-    "Class_Controller": 0.0934,
-    "Class_Corruptor": 0.032,
-    "Class_Defender": 0.0319,
+    "Class_Blaster": 0.0505,
+    "Class_Brute": 0.0054,
+    "Class_Controller": 0.093,
+    "Class_Corruptor": 0.0313,
+    "Class_Defender": 0.0317,
     "Class_Dominator": 0.0288,
-    "Class_Mastermind": 0.0672,
+    "Class_Mastermind": 0.0662,
     "Class_Sentinel": 0.0207
    }
   },
   "Dark_Watchers_Despair": {
-   "builds": 0.0441,
+   "builds": 0.0436,
    "pieces": [
-    8,
+    9,
     10,
     97,
     9,
@@ -10952,20 +10998,20 @@
    ],
    "at": {
     "Class_Arachnos_Widow": 0.1429,
-    "Class_Blaster": 0.0138,
-    "Class_Brute": 0.0058,
-    "Class_Controller": 0.1284,
-    "Class_Corruptor": 0.1416,
-    "Class_Defender": 0.1543,
+    "Class_Blaster": 0.0135,
+    "Class_Brute": 0.0054,
+    "Class_Controller": 0.1279,
+    "Class_Corruptor": 0.1384,
+    "Class_Defender": 0.1587,
     "Class_Dominator": 0.0617,
-    "Class_Mastermind": 0.0746,
+    "Class_Mastermind": 0.0735,
     "Class_Scrapper": 0.0063,
     "Class_Sentinel": 0.003,
-    "Class_Tanker": 0.0124
+    "Class_Tanker": 0.0118
    }
   },
   "Decimation": {
-   "builds": 0.0288,
+   "builds": 0.0283,
    "pieces": [
     40,
     17,
@@ -10975,18 +11021,18 @@
    ],
    "at": {
     "Class_Arachnos_Widow": 0.2857,
-    "Class_Blaster": 0.0276,
-    "Class_Brute": 0.0058,
-    "Class_Controller": 0.0195,
-    "Class_Corruptor": 0.0091,
+    "Class_Blaster": 0.0269,
+    "Class_Brute": 0.0054,
+    "Class_Controller": 0.0194,
+    "Class_Corruptor": 0.0089,
     "Class_Defender": 0.0053,
     "Class_Dominator": 0.0041,
-    "Class_Mastermind": 0.0075,
+    "Class_Mastermind": 0.0074,
     "Class_Peacebringer": 0.25,
     "Class_Scrapper": 0.0875,
     "Class_Sentinel": 0.071,
     "Class_Stalker": 0.0202,
-    "Class_Tanker": 0.0149
+    "Class_Tanker": 0.0142
    }
   },
   "Defenders_Bastion": {
@@ -11012,24 +11058,25 @@
     1
    ],
    "at": {
-    "Class_Blaster": 0.0069
+    "Class_Blaster": 0.0067
    }
   },
   "Detonation": {
-   "builds": 0.0003,
+   "builds": 0.0007,
    "pieces": [
     0,
     0,
     0,
-    2,
+    4,
     0
    ],
    "at": {
-    "Class_Brute": 0.0029
+    "Class_Brute": 0.0027,
+    "Class_Tanker": 0.0024
    }
   },
   "Devastation": {
-   "builds": 0.0053,
+   "builds": 0.0052,
    "pieces": [
     0,
     1,
@@ -11046,7 +11093,7 @@
    }
   },
   "Doctored_Wounds": {
-   "builds": 0.124,
+   "builds": 0.1216,
    "pieces": [
     2,
     470,
@@ -11055,18 +11102,18 @@
     77
    ],
    "at": {
-    "Class_Blaster": 0.0552,
-    "Class_Brute": 0.1297,
-    "Class_Controller": 0.1167,
-    "Class_Corruptor": 0.0731,
-    "Class_Defender": 0.0798,
+    "Class_Blaster": 0.0539,
+    "Class_Brute": 0.122,
+    "Class_Controller": 0.1163,
+    "Class_Corruptor": 0.0714,
+    "Class_Defender": 0.0794,
     "Class_Dominator": 0.0576,
-    "Class_Mastermind": 0.209,
+    "Class_Mastermind": 0.2059,
     "Class_Peacebringer": 0.125,
     "Class_Scrapper": 0.1,
     "Class_Sentinel": 0.2722,
     "Class_Stalker": 0.17,
-    "Class_Tanker": 0.107
+    "Class_Tanker": 0.1014
    }
   },
   "Edict_of_the_Master": {
@@ -11083,7 +11130,7 @@
    }
   },
   "Efficacy_Adaptor": {
-   "builds": 0.2742,
+   "builds": 0.2689,
    "pieces": [
     2,
     939,
@@ -11094,23 +11141,23 @@
    "at": {
     "Class_Arachnos_Soldier": 0.6667,
     "Class_Arachnos_Widow": 0.2857,
-    "Class_Blaster": 0.2897,
-    "Class_Brute": 0.2219,
-    "Class_Controller": 0.3152,
-    "Class_Corruptor": 0.2557,
-    "Class_Defender": 0.1649,
+    "Class_Blaster": 0.2828,
+    "Class_Brute": 0.2087,
+    "Class_Controller": 0.314,
+    "Class_Corruptor": 0.25,
+    "Class_Defender": 0.164,
     "Class_Dominator": 0.3498,
-    "Class_Mastermind": 0.3507,
+    "Class_Mastermind": 0.3456,
     "Class_Peacebringer": 0.25,
     "Class_Scrapper": 0.2,
     "Class_Sentinel": 0.3935,
     "Class_Stalker": 0.3198,
-    "Class_Tanker": 0.1915,
+    "Class_Tanker": 0.1816,
     "Class_Warshade": 0.25
    }
   },
   "Encouraged_Accuracy": {
-   "builds": 0.004,
+   "builds": 0.0039,
    "pieces": [
     12,
     0,
@@ -11119,14 +11166,14 @@
     0
    ],
    "at": {
-    "Class_Blaster": 0.0103,
+    "Class_Blaster": 0.0101,
     "Class_Controller": 0.0039,
-    "Class_Mastermind": 0.0299,
-    "Class_Tanker": 0.01
+    "Class_Mastermind": 0.0294,
+    "Class_Tanker": 0.0094
    }
   },
   "Enfeebled_Operation": {
-   "builds": 0.0849,
+   "builds": 0.0832,
    "pieces": [
     0,
     1,
@@ -11136,12 +11183,12 @@
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.1667,
-    "Class_Blaster": 0.231,
-    "Class_Controller": 0.1868,
-    "Class_Corruptor": 0.1598,
-    "Class_Defender": 0.0745,
+    "Class_Blaster": 0.2256,
+    "Class_Controller": 0.186,
+    "Class_Corruptor": 0.1563,
+    "Class_Defender": 0.0741,
     "Class_Dominator": 0.2305,
-    "Class_Mastermind": 0.194,
+    "Class_Mastermind": 0.1912,
     "Class_Sentinel": 0.0237
    }
   },
@@ -11159,45 +11206,45 @@
    }
   },
   "Eradication": {
-   "builds": 0.0564,
+   "builds": 0.0559,
    "pieces": [
-    0,
-    118,
+    1,
+    121,
     3,
     28,
     39
    ],
    "at": {
-    "Class_Blaster": 0.0862,
-    "Class_Brute": 0.0951,
-    "Class_Controller": 0.0661,
-    "Class_Corruptor": 0.0411,
-    "Class_Defender": 0.0319,
+    "Class_Blaster": 0.0875,
+    "Class_Brute": 0.0921,
+    "Class_Controller": 0.0659,
+    "Class_Corruptor": 0.0402,
+    "Class_Defender": 0.0317,
     "Class_Dominator": 0.0864,
-    "Class_Mastermind": 0.0373,
+    "Class_Mastermind": 0.0368,
     "Class_Scrapper": 0.0906,
     "Class_Sentinel": 0.0148,
     "Class_Stalker": 0.0324,
-    "Class_Tanker": 0.0299
+    "Class_Tanker": 0.0283
    }
   },
   "Expedient_Reinforcement": {
-   "builds": 0.1475,
+   "builds": 0.145,
    "pieces": [
     2,
     4,
-    267,
+    268,
     0,
     210
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.25,
-    "Class_Blaster": 0.0931,
-    "Class_Controller": 0.6615,
-    "Class_Corruptor": 0.0731,
-    "Class_Defender": 0.0266,
+    "Class_Blaster": 0.0909,
+    "Class_Controller": 0.6628,
+    "Class_Corruptor": 0.0714,
+    "Class_Defender": 0.0265,
     "Class_Dominator": 0.4979,
-    "Class_Mastermind": 0.6119,
+    "Class_Mastermind": 0.6029,
     "Class_Peacebringer": 0.125,
     "Class_Scrapper": 0.0094,
     "Class_Sentinel": 0.0473,
@@ -11205,17 +11252,17 @@
    }
   },
   "Extreme_Measures": {
-   "builds": 0.0076,
+   "builds": 0.0081,
    "pieces": [
     0,
     0,
     0,
-    0,
+    2,
     23
    ],
    "at": {
-    "Class_Blaster": 0.0379,
-    "Class_Corruptor": 0.0046,
+    "Class_Blaster": 0.0438,
+    "Class_Corruptor": 0.0045,
     "Class_Defender": 0.0053,
     "Class_Dominator": 0.0412
    }
@@ -11230,29 +11277,31 @@
     0
    ],
    "at": {
-    "Class_Tanker": 0.0025
+    "Class_Tanker": 0.0024
    }
   },
   "Fortunata_Hypnosis": {
-   "builds": 0.0166,
+   "builds": 0.0172,
    "pieces": [
     0,
     0,
     0,
-    47,
+    50,
     3
    ],
    "at": {
-    "Class_Controller": 0.0623,
+    "Class_Brute": 0.0027,
+    "Class_Controller": 0.062,
     "Class_Defender": 0.0053,
     "Class_Dominator": 0.0823,
-    "Class_Mastermind": 0.0149,
+    "Class_Mastermind": 0.0147,
     "Class_Sentinel": 0.0059,
-    "Class_Stalker": 0.0364
+    "Class_Stalker": 0.0364,
+    "Class_Tanker": 0.0047
    }
   },
   "Freebird": {
-   "builds": 0.0129,
+   "builds": 0.0127,
    "pieces": [
     1,
     39,
@@ -11261,34 +11310,34 @@
     0
    ],
    "at": {
-    "Class_Blaster": 0.0138,
-    "Class_Controller": 0.0311,
-    "Class_Corruptor": 0.0137,
-    "Class_Defender": 0.016,
+    "Class_Blaster": 0.0135,
+    "Class_Controller": 0.031,
+    "Class_Corruptor": 0.0134,
+    "Class_Defender": 0.0159,
     "Class_Dominator": 0.0041,
-    "Class_Mastermind": 0.0373,
+    "Class_Mastermind": 0.0368,
     "Class_Sentinel": 0.0444
    }
   },
   "Fury_of_the_Gladiator": {
-   "builds": 0.0199,
+   "builds": 0.0244,
    "pieces": [
-    59,
+    87,
     0,
     0,
     0,
     1
    ],
    "at": {
-    "Class_Blaster": 0.0034,
-    "Class_Brute": 0.0231,
-    "Class_Controller": 0.0428,
-    "Class_Corruptor": 0.0365,
-    "Class_Defender": 0.0585,
-    "Class_Mastermind": 0.0448,
+    "Class_Blaster": 0.0168,
+    "Class_Brute": 0.0325,
+    "Class_Controller": 0.0426,
+    "Class_Corruptor": 0.0357,
+    "Class_Defender": 0.0582,
+    "Class_Mastermind": 0.0441,
     "Class_Scrapper": 0.0156,
     "Class_Stalker": 0.0243,
-    "Class_Tanker": 0.01
+    "Class_Tanker": 0.0259
    }
   },
   "Gauntleted_Fist": {
@@ -11301,37 +11350,37 @@
     0
    ],
    "at": {
-    "Class_Tanker": 0.005
+    "Class_Tanker": 0.0047
    }
   },
   "Gaussians_Synchronized_Fire-Control": {
-   "builds": 0.0507,
+   "builds": 0.052,
    "pieces": [
     3,
-    48,
+    49,
     0,
     0,
-    102
+    108
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.6667,
     "Class_Arachnos_Widow": 0.2857,
-    "Class_Blaster": 0.0414,
-    "Class_Brute": 0.0317,
+    "Class_Blaster": 0.0404,
+    "Class_Brute": 0.0379,
     "Class_Controller": 0.0078,
-    "Class_Corruptor": 0.0502,
-    "Class_Defender": 0.0532,
+    "Class_Corruptor": 0.0536,
+    "Class_Defender": 0.0529,
     "Class_Dominator": 0.0453,
-    "Class_Mastermind": 0.0224,
+    "Class_Mastermind": 0.0221,
     "Class_Peacebringer": 0.625,
     "Class_Scrapper": 0.075,
     "Class_Sentinel": 0.0266,
     "Class_Stalker": 0.1012,
-    "Class_Tanker": 0.0498
+    "Class_Tanker": 0.0542
    }
   },
   "Ghost_Widows_Embrace": {
-   "builds": 0.003,
+   "builds": 0.0029,
    "pieces": [
     1,
     8,
@@ -11340,8 +11389,8 @@
     0
    ],
    "at": {
-    "Class_Controller": 0.0117,
-    "Class_Corruptor": 0.0046,
+    "Class_Controller": 0.0116,
+    "Class_Corruptor": 0.0045,
     "Class_Defender": 0.0053,
     "Class_Dominator": 0.0041,
     "Class_Scrapper": 0.0031,
@@ -11350,32 +11399,33 @@
    }
   },
   "Gift_of_the_Ancients": {
-   "builds": 0.0172,
+   "builds": 0.0247,
    "pieces": [
     4,
-    45,
+    102,
     0,
     0,
     6
    ],
    "at": {
-    "Class_Blaster": 0.0069,
-    "Class_Brute": 0.0144,
-    "Class_Controller": 0.0117,
-    "Class_Corruptor": 0.0091,
-    "Class_Defender": 0.0106,
+    "Class_Blaster": 0.0269,
+    "Class_Brute": 0.0217,
+    "Class_Controller": 0.0155,
+    "Class_Corruptor": 0.0313,
+    "Class_Defender": 0.0159,
     "Class_Dominator": 0.0041,
+    "Class_Mastermind": 0.0074,
     "Class_Scrapper": 0.0281,
     "Class_Sentinel": 0.0207,
     "Class_Stalker": 0.0607,
-    "Class_Tanker": 0.0149
+    "Class_Tanker": 0.0307
    }
   },
   "Gladiators_Armor": {
-   "builds": 0.3906,
+   "builds": 0.3833,
    "pieces": [
     80,
-    718,
+    719,
     504,
     38,
     23
@@ -11383,25 +11433,25 @@
    "at": {
     "Class_Arachnos_Soldier": 0.0833,
     "Class_Arachnos_Widow": 0.4286,
-    "Class_Blaster": 0.6793,
-    "Class_Brute": 0.1902,
-    "Class_Controller": 0.6381,
-    "Class_Corruptor": 0.7215,
-    "Class_Defender": 0.766,
+    "Class_Blaster": 0.6633,
+    "Class_Brute": 0.1789,
+    "Class_Controller": 0.6357,
+    "Class_Corruptor": 0.7054,
+    "Class_Defender": 0.7672,
     "Class_Dominator": 0.6173,
-    "Class_Mastermind": 0.6119,
+    "Class_Mastermind": 0.6029,
     "Class_Peacebringer": 0.25,
     "Class_Scrapper": 0.1531,
     "Class_Sentinel": 0.0976,
     "Class_Stalker": 0.2105,
-    "Class_Tanker": 0.1866,
+    "Class_Tanker": 0.1769,
     "Class_Warshade": 0.5
    }
   },
   "Gladiators_Javelin": {
-   "builds": 0.1117,
+   "builds": 0.1115,
    "pieces": [
-    372,
+    378,
     1,
     0,
     0,
@@ -11409,18 +11459,18 @@
    ],
    "at": {
     "Class_Arachnos_Widow": 0.4286,
-    "Class_Blaster": 0.2034,
-    "Class_Brute": 0.0288,
-    "Class_Controller": 0.1284,
-    "Class_Corruptor": 0.2694,
-    "Class_Defender": 0.2766,
+    "Class_Blaster": 0.202,
+    "Class_Brute": 0.0325,
+    "Class_Controller": 0.1279,
+    "Class_Corruptor": 0.2768,
+    "Class_Defender": 0.2751,
     "Class_Dominator": 0.0988,
-    "Class_Mastermind": 0.0896,
+    "Class_Mastermind": 0.0882,
     "Class_Peacebringer": 0.125,
     "Class_Scrapper": 0.0406,
     "Class_Sentinel": 0.1479,
     "Class_Stalker": 0.0526,
-    "Class_Tanker": 0.0174,
+    "Class_Tanker": 0.0165,
     "Class_Warshade": 0.25
    }
   },
@@ -11438,27 +11488,27 @@
    }
   },
   "Gladiators_Strike": {
-   "builds": 0.0477,
+   "builds": 0.0488,
    "pieces": [
-    151,
+    158,
     0,
     0,
     0,
     0
    ],
    "at": {
-    "Class_Blaster": 0.0586,
-    "Class_Brute": 0.0519,
-    "Class_Corruptor": 0.0046,
+    "Class_Blaster": 0.0673,
+    "Class_Brute": 0.0542,
+    "Class_Corruptor": 0.0045,
     "Class_Dominator": 0.0782,
     "Class_Scrapper": 0.0875,
     "Class_Sentinel": 0.0118,
     "Class_Stalker": 0.0729,
-    "Class_Tanker": 0.097
+    "Class_Tanker": 0.0943
    }
   },
   "Glimpse_of_the_Abyss": {
-   "builds": 0.0434,
+   "builds": 0.0426,
    "pieces": [
     0,
     1,
@@ -11468,62 +11518,62 @@
    ],
    "at": {
     "Class_Blaster": 0.0034,
-    "Class_Brute": 0.0202,
-    "Class_Controller": 0.0895,
-    "Class_Corruptor": 0.0685,
-    "Class_Defender": 0.0372,
+    "Class_Brute": 0.019,
+    "Class_Controller": 0.0891,
+    "Class_Corruptor": 0.067,
+    "Class_Defender": 0.037,
     "Class_Dominator": 0.1152,
-    "Class_Mastermind": 0.0373,
+    "Class_Mastermind": 0.0368,
     "Class_Scrapper": 0.0375,
     "Class_Sentinel": 0.0118,
     "Class_Stalker": 0.0283,
-    "Class_Tanker": 0.0547
+    "Class_Tanker": 0.0519
    }
   },
   "Gravitational_Anchor": {
-   "builds": 0.0736,
+   "builds": 0.0725,
    "pieces": [
     1,
     0,
     2,
-    209,
+    210,
     10
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.25,
-    "Class_Brute": 0.0029,
-    "Class_Controller": 0.4047,
-    "Class_Corruptor": 0.0046,
-    "Class_Defender": 0.016,
+    "Class_Brute": 0.0027,
+    "Class_Controller": 0.407,
+    "Class_Corruptor": 0.0045,
+    "Class_Defender": 0.0159,
     "Class_Dominator": 0.4239,
-    "Class_Mastermind": 0.0299,
+    "Class_Mastermind": 0.0294,
     "Class_Scrapper": 0.0063,
     "Class_Sentinel": 0.003
    }
   },
   "Hecatomb": {
-   "builds": 0.3607,
+   "builds": 0.3615,
    "pieces": [
-    8,
-    67,
-    3,
-    761,
+    10,
+    72,
+    5,
+    778,
     249
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.3333,
     "Class_Arachnos_Widow": 0.5714,
-    "Class_Blaster": 0.4,
-    "Class_Brute": 0.5216,
-    "Class_Controller": 0.035,
-    "Class_Corruptor": 0.0365,
+    "Class_Blaster": 0.404,
+    "Class_Brute": 0.5068,
+    "Class_Controller": 0.0349,
+    "Class_Corruptor": 0.0357,
     "Class_Dominator": 0.5391,
-    "Class_Mastermind": 0.0299,
+    "Class_Mastermind": 0.0294,
     "Class_Peacebringer": 0.5,
     "Class_Scrapper": 0.6,
     "Class_Sentinel": 0.0385,
     "Class_Stalker": 0.6356,
-    "Class_Tanker": 0.6567,
+    "Class_Tanker": 0.6557,
     "Class_Warshade": 0.25
    }
   },
@@ -11537,39 +11587,39 @@
     0
    ],
    "at": {
-    "Class_Corruptor": 0.0046,
-    "Class_Mastermind": 0.0224,
+    "Class_Corruptor": 0.0045,
+    "Class_Mastermind": 0.0221,
     "Class_Sentinel": 0.003,
-    "Class_Tanker": 0.0025
+    "Class_Tanker": 0.0024
    }
   },
   "Ice_Mistrals_Torment": {
-   "builds": 0.1233,
+   "builds": 0.1216,
    "pieces": [
     5,
     78,
     1,
-    248,
+    250,
     60
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.1667,
     "Class_Arachnos_Widow": 0.1429,
-    "Class_Blaster": 0.1103,
-    "Class_Brute": 0.0058,
-    "Class_Controller": 0.3424,
-    "Class_Corruptor": 0.3607,
-    "Class_Defender": 0.1915,
+    "Class_Blaster": 0.1077,
+    "Class_Brute": 0.0054,
+    "Class_Controller": 0.3411,
+    "Class_Corruptor": 0.3616,
+    "Class_Defender": 0.1905,
     "Class_Dominator": 0.2881,
-    "Class_Mastermind": 0.2164,
+    "Class_Mastermind": 0.2132,
     "Class_Scrapper": 0.025,
     "Class_Sentinel": 0.0355,
     "Class_Stalker": 0.0162,
-    "Class_Tanker": 0.0224
+    "Class_Tanker": 0.0212
    }
   },
   "Impeded_Swiftness": {
-   "builds": 0.009,
+   "builds": 0.0088,
    "pieces": [
     16,
     0,
@@ -11579,19 +11629,19 @@
    ],
    "at": {
     "Class_Blaster": 0.0034,
-    "Class_Brute": 0.0115,
+    "Class_Brute": 0.0108,
     "Class_Controller": 0.0039,
-    "Class_Corruptor": 0.0228,
+    "Class_Corruptor": 0.0223,
     "Class_Defender": 0.0106,
     "Class_Dominator": 0.0165,
-    "Class_Mastermind": 0.0075,
+    "Class_Mastermind": 0.0074,
     "Class_Scrapper": 0.0031,
     "Class_Stalker": 0.0081,
-    "Class_Tanker": 0.0149
+    "Class_Tanker": 0.0142
    }
   },
   "Impervious_Skin": {
-   "builds": 0.0952,
+   "builds": 0.0933,
    "pieces": [
     5,
     274,
@@ -11601,39 +11651,39 @@
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.0833,
-    "Class_Blaster": 0.0241,
-    "Class_Brute": 0.1239,
-    "Class_Controller": 0.0389,
-    "Class_Corruptor": 0.0228,
-    "Class_Defender": 0.0266,
+    "Class_Blaster": 0.0236,
+    "Class_Brute": 0.1165,
+    "Class_Controller": 0.0388,
+    "Class_Corruptor": 0.0223,
+    "Class_Defender": 0.0265,
     "Class_Dominator": 0.0041,
-    "Class_Mastermind": 0.0224,
+    "Class_Mastermind": 0.0221,
     "Class_Scrapper": 0.1313,
     "Class_Sentinel": 0.216,
     "Class_Stalker": 0.1741,
-    "Class_Tanker": 0.1343
+    "Class_Tanker": 0.1274
    }
   },
   "Impervium_Armor": {
-   "builds": 0.0269,
+   "builds": 0.0273,
    "pieces": [
     9,
     41,
     1,
-    1,
+    4,
     30
    ],
    "at": {
-    "Class_Brute": 0.0461,
+    "Class_Brute": 0.0434,
     "Class_Defender": 0.0053,
     "Class_Scrapper": 0.0563,
     "Class_Sentinel": 0.0769,
     "Class_Stalker": 0.0445,
-    "Class_Tanker": 0.0224
+    "Class_Tanker": 0.0283
    }
   },
   "Induced_Coma": {
-   "builds": 0.0017,
+   "builds": 0.0016,
    "pieces": [
     0,
     0,
@@ -11658,11 +11708,11 @@
    "at": {
     "Class_Controller": 0.0039,
     "Class_Defender": 0.0053,
-    "Class_Tanker": 0.0025
+    "Class_Tanker": 0.0024
    }
   },
   "Javelin_Volley": {
-   "builds": 0.0066,
+   "builds": 0.0065,
    "pieces": [
     20,
     0,
@@ -11671,10 +11721,10 @@
     0
    ],
    "at": {
-    "Class_Blaster": 0.0069,
-    "Class_Controller": 0.0195,
-    "Class_Corruptor": 0.0137,
-    "Class_Defender": 0.016,
+    "Class_Blaster": 0.0067,
+    "Class_Controller": 0.0194,
+    "Class_Corruptor": 0.0134,
+    "Class_Defender": 0.0159,
     "Class_Dominator": 0.0247,
     "Class_Stalker": 0.004
    }
@@ -11693,18 +11743,20 @@
    }
   },
   "Kinetic_Combat": {
-   "builds": 0.002,
+   "builds": 0.0029,
    "pieces": [
+    3,
     0,
-    0,
-    8,
+    12,
     0,
     0
    ],
    "at": {
+    "Class_Blaster": 0.0034,
+    "Class_Brute": 0.0027,
     "Class_Sentinel": 0.0089,
     "Class_Stalker": 0.004,
-    "Class_Tanker": 0.005
+    "Class_Tanker": 0.0071
    }
   },
   "Kinetic_Crash": {
@@ -11718,7 +11770,7 @@
    ],
    "at": {
     "Class_Sentinel": 0.003,
-    "Class_Tanker": 0.0025
+    "Class_Tanker": 0.0024
    }
   },
   "Kismet": {
@@ -11733,13 +11785,13 @@
    "at": {
     "Class_Blaster": 0.0034,
     "Class_Controller": 0.0039,
-    "Class_Corruptor": 0.0091,
+    "Class_Corruptor": 0.0089,
     "Class_Peacebringer": 0.125,
     "Class_Sentinel": 0.003
    }
   },
   "Launch": {
-   "builds": 0.0017,
+   "builds": 0.0016,
    "pieces": [
     5,
     0,
@@ -11749,7 +11801,7 @@
    ],
    "at": {
     "Class_Stalker": 0.0081,
-    "Class_Tanker": 0.0075
+    "Class_Tanker": 0.0071
    }
   },
   "Lethargic_Repose": {
@@ -11763,11 +11815,11 @@
    ],
    "at": {
     "Class_Dominator": 0.0041,
-    "Class_Mastermind": 0.0075
+    "Class_Mastermind": 0.0074
    }
   },
   "Lockdown": {
-   "builds": 0.0096,
+   "builds": 0.0094,
    "pieces": [
     3,
     21,
@@ -11776,74 +11828,74 @@
     4
    ],
    "at": {
-    "Class_Controller": 0.0506,
-    "Class_Corruptor": 0.0228,
-    "Class_Defender": 0.0372,
-    "Class_Mastermind": 0.0224,
+    "Class_Controller": 0.0504,
+    "Class_Corruptor": 0.0223,
+    "Class_Defender": 0.037,
+    "Class_Mastermind": 0.0221,
     "Class_Sentinel": 0.003
    }
   },
   "Luck_of_the_Gambler": {
-   "builds": 0.3133,
+   "builds": 0.3163,
    "pieces": [
-    259,
-    1294,
-    77,
-    18,
+    275,
+    1304,
+    104,
+    24,
     209
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.75,
     "Class_Arachnos_Widow": 0.8571,
-    "Class_Blaster": 0.2828,
-    "Class_Brute": 0.2392,
-    "Class_Controller": 0.4591,
-    "Class_Corruptor": 0.347,
-    "Class_Defender": 0.2926,
+    "Class_Blaster": 0.2761,
+    "Class_Brute": 0.2683,
+    "Class_Controller": 0.4612,
+    "Class_Corruptor": 0.3393,
+    "Class_Defender": 0.291,
     "Class_Dominator": 0.3457,
-    "Class_Mastermind": 0.5373,
+    "Class_Mastermind": 0.5368,
     "Class_Peacebringer": 0.25,
     "Class_Scrapper": 0.25,
     "Class_Sentinel": 0.3462,
     "Class_Stalker": 0.3077,
-    "Class_Tanker": 0.2114
+    "Class_Tanker": 0.2241
    }
   },
   "Maelstroms_Fury": {
-   "builds": 0.0007,
+   "builds": 0.001,
    "pieces": [
     1,
-    2,
+    4,
     0,
     0,
     0
    ],
    "at": {
-    "Class_Brute": 0.0029,
-    "Class_Tanker": 0.0025
+    "Class_Brute": 0.0027,
+    "Class_Tanker": 0.0047
    }
   },
   "Makos_Bite": {
-   "builds": 0.0212,
+   "builds": 0.0218,
    "pieces": [
-    10,
-    6,
+    11,
+    7,
     2,
     2,
-    55
+    56
    ],
    "at": {
-    "Class_Blaster": 0.0379,
-    "Class_Brute": 0.0231,
+    "Class_Blaster": 0.037,
+    "Class_Brute": 0.0271,
     "Class_Dominator": 0.0123,
     "Class_Scrapper": 0.0406,
     "Class_Sentinel": 0.0059,
     "Class_Stalker": 0.0688,
-    "Class_Tanker": 0.0249
+    "Class_Tanker": 0.0259
    }
   },
   "Malaises_Illusions": {
-   "builds": 0.008,
+   "builds": 0.0078,
    "pieces": [
     0,
     0,
@@ -11853,7 +11905,7 @@
    ],
    "at": {
     "Class_Arachnos_Widow": 0.1429,
-    "Class_Controller": 0.0272,
+    "Class_Controller": 0.0271,
     "Class_Dominator": 0.0617,
     "Class_Sentinel": 0.003
    }
@@ -11868,7 +11920,7 @@
     1
    ],
    "at": {
-    "Class_Corruptor": 0.0046
+    "Class_Corruptor": 0.0045
    }
   },
   "Mark_of_Supremacy": {
@@ -11881,7 +11933,7 @@
     0
    ],
    "at": {
-    "Class_Mastermind": 0.0075
+    "Class_Mastermind": 0.0074
    }
   },
   "Might_of_the_Tanker": {
@@ -11894,59 +11946,63 @@
     0
    ],
    "at": {
-    "Class_Tanker": 0.005
+    "Class_Tanker": 0.0047
    }
   },
   "Miracle": {
-   "builds": 0.0202,
+   "builds": 0.0237,
    "pieces": [
     0,
     30,
     1,
-    2,
+    16,
     28
    ],
    "at": {
-    "Class_Brute": 0.0173,
+    "Class_Blaster": 0.0135,
+    "Class_Brute": 0.0271,
     "Class_Controller": 0.0039,
+    "Class_Corruptor": 0.0045,
     "Class_Defender": 0.0053,
+    "Class_Mastermind": 0.0074,
     "Class_Scrapper": 0.0313,
     "Class_Sentinel": 0.0651,
     "Class_Stalker": 0.0526,
-    "Class_Tanker": 0.0199
+    "Class_Tanker": 0.0236
    }
   },
   "Mocking_Beratement": {
-   "builds": 0.0116,
+   "builds": 0.0169,
    "pieces": [
     0,
     10,
     1,
     0,
-    30
+    51
    ],
    "at": {
-    "Class_Blaster": 0.0138,
-    "Class_Brute": 0.0288,
+    "Class_Blaster": 0.0135,
+    "Class_Brute": 0.0515,
     "Class_Defender": 0.0053,
     "Class_Scrapper": 0.0063,
     "Class_Sentinel": 0.003,
     "Class_Stalker": 0.0243,
-    "Class_Tanker": 0.0274
+    "Class_Tanker": 0.0448
    }
   },
   "Multi_Strike": {
-   "builds": 0.0017,
+   "builds": 0.0036,
    "pieces": [
     0,
-    1,
+    2,
     0,
-    4,
+    12,
     2
    ],
    "at": {
-    "Class_Brute": 0.0058,
-    "Class_Tanker": 0.0075
+    "Class_Blaster": 0.0034,
+    "Class_Brute": 0.0136,
+    "Class_Tanker": 0.0118
    }
   },
   "Neuronic_Shutdown": {
@@ -11960,7 +12016,7 @@
    ],
    "at": {
     "Class_Blaster": 0.0034,
-    "Class_Corruptor": 0.0046,
+    "Class_Corruptor": 0.0045,
     "Class_Sentinel": 0.003
    }
   },
@@ -11978,53 +12034,53 @@
    }
   },
   "Numinas_Convalesence": {
-   "builds": 0.066,
+   "builds": 0.0657,
    "pieces": [
-    25,
-    89,
+    26,
+    90,
     2,
     35,
-    56
+    57
    ],
    "at": {
-    "Class_Brute": 0.098,
-    "Class_Controller": 0.0117,
-    "Class_Corruptor": 0.0091,
-    "Class_Defender": 0.0266,
+    "Class_Brute": 0.0976,
+    "Class_Controller": 0.0116,
+    "Class_Corruptor": 0.0089,
+    "Class_Defender": 0.0265,
     "Class_Peacebringer": 0.25,
     "Class_Scrapper": 0.1063,
     "Class_Sentinel": 0.1657,
     "Class_Stalker": 0.0972,
-    "Class_Tanker": 0.097
+    "Class_Tanker": 0.0943
    }
   },
   "Obliteration": {
    "builds": 0.0809,
    "pieces": [
-    61,
-    34,
-    2,
+    65,
+    35,
+    3,
     123,
-    88
+    89
    ],
    "at": {
     "Class_Arachnos_Widow": 0.2857,
-    "Class_Blaster": 0.1586,
-    "Class_Brute": 0.1239,
-    "Class_Controller": 0.0156,
-    "Class_Corruptor": 0.0091,
-    "Class_Defender": 0.0213,
+    "Class_Blaster": 0.1549,
+    "Class_Brute": 0.1247,
+    "Class_Controller": 0.0155,
+    "Class_Corruptor": 0.0089,
+    "Class_Defender": 0.0212,
     "Class_Dominator": 0.0576,
     "Class_Scrapper": 0.1125,
     "Class_Sentinel": 0.0917,
     "Class_Stalker": 0.0567,
-    "Class_Tanker": 0.1194
+    "Class_Tanker": 0.1179
    }
   },
   "Overwhelming_Force": {
-   "builds": 0.0023,
+   "builds": 0.0029,
    "pieces": [
-    3,
+    5,
     4,
     0,
     0,
@@ -12033,11 +12089,12 @@
    "at": {
     "Class_Blaster": 0.0034,
     "Class_Scrapper": 0.0063,
-    "Class_Sentinel": 0.0118
+    "Class_Sentinel": 0.0118,
+    "Class_Tanker": 0.0047
    }
   },
   "Pacing_of_the_Turtle": {
-   "builds": 0.0106,
+   "builds": 0.0104,
    "pieces": [
     24,
     2,
@@ -12046,37 +12103,37 @@
     6
    ],
    "at": {
-    "Class_Brute": 0.0058,
-    "Class_Controller": 0.0195,
-    "Class_Corruptor": 0.0228,
-    "Class_Defender": 0.0585,
-    "Class_Mastermind": 0.0597,
+    "Class_Brute": 0.0054,
+    "Class_Controller": 0.0194,
+    "Class_Corruptor": 0.0223,
+    "Class_Defender": 0.0582,
+    "Class_Mastermind": 0.0588,
     "Class_Scrapper": 0.0031
    }
   },
   "Panacea": {
-   "builds": 0.2752,
+   "builds": 0.2715,
    "pieces": [
     20,
     15,
     0,
-    989,
+    995,
     3
    ],
    "at": {
     "Class_Arachnos_Widow": 0.1429,
-    "Class_Blaster": 0.0172,
-    "Class_Brute": 0.3746,
-    "Class_Controller": 0.2412,
-    "Class_Corruptor": 0.2511,
-    "Class_Defender": 0.3245,
+    "Class_Blaster": 0.0168,
+    "Class_Brute": 0.3577,
+    "Class_Controller": 0.2403,
+    "Class_Corruptor": 0.25,
+    "Class_Defender": 0.3228,
     "Class_Dominator": 0.0082,
-    "Class_Mastermind": 0.3955,
+    "Class_Mastermind": 0.3897,
     "Class_Peacebringer": 0.625,
     "Class_Scrapper": 0.3656,
     "Class_Sentinel": 0.2959,
     "Class_Stalker": 0.2551,
-    "Class_Tanker": 0.4378
+    "Class_Tanker": 0.4198
    }
   },
   "Perfect_Zinger": {
@@ -12086,65 +12143,65 @@
     10,
     7,
     6,
-    7
+    9
    ],
    "at": {
-    "Class_Brute": 0.0346,
+    "Class_Brute": 0.0325,
     "Class_Defender": 0.0053,
     "Class_Scrapper": 0.0188,
     "Class_Stalker": 0.0121,
-    "Class_Tanker": 0.0597
+    "Class_Tanker": 0.059
    }
   },
   "Performance_Shifter": {
-   "builds": 0.5723,
+   "builds": 0.5699,
    "pieces": [
-    944,
-    786,
+    960,
+    797,
     0,
     1,
-    2
+    3
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.3333,
     "Class_Arachnos_Widow": 0.7143,
-    "Class_Blaster": 0.6448,
-    "Class_Brute": 0.5159,
-    "Class_Controller": 0.642,
-    "Class_Corruptor": 0.6895,
-    "Class_Defender": 0.7926,
+    "Class_Blaster": 0.6397,
+    "Class_Brute": 0.5095,
+    "Class_Controller": 0.6434,
+    "Class_Corruptor": 0.6875,
+    "Class_Defender": 0.7937,
     "Class_Dominator": 0.6214,
-    "Class_Mastermind": 0.6269,
+    "Class_Mastermind": 0.6324,
     "Class_Scrapper": 0.5438,
     "Class_Sentinel": 0.2633,
     "Class_Stalker": 0.5263,
-    "Class_Tanker": 0.6368,
+    "Class_Tanker": 0.6226,
     "Class_Warshade": 0.5
    }
   },
   "Positrons_Blast": {
-   "builds": 0.2122,
+   "builds": 0.2152,
    "pieces": [
-    18,
-    76,
+    32,
+    95,
     1,
-    619,
+    625,
     39
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.5,
     "Class_Arachnos_Widow": 0.1429,
-    "Class_Blaster": 0.4,
-    "Class_Brute": 0.0605,
-    "Class_Controller": 0.2568,
-    "Class_Corruptor": 0.4018,
-    "Class_Defender": 0.3351,
+    "Class_Blaster": 0.4108,
+    "Class_Brute": 0.0732,
+    "Class_Controller": 0.2558,
+    "Class_Corruptor": 0.3973,
+    "Class_Defender": 0.3333,
     "Class_Dominator": 0.321,
-    "Class_Mastermind": 0.209,
+    "Class_Mastermind": 0.2059,
     "Class_Scrapper": 0.0469,
     "Class_Sentinel": 0.3876,
     "Class_Stalker": 0.0445,
-    "Class_Tanker": 0.0373,
+    "Class_Tanker": 0.0566,
     "Class_Warshade": 0.25
    }
   },
@@ -12162,83 +12219,83 @@
    }
   },
   "Power_Transfer": {
-   "builds": 0.0763,
+   "builds": 0.0777,
    "pieces": [
-    52,
+    58,
     73,
     7,
     34,
-    76
+    80
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.0833,
-    "Class_Blaster": 0.1345,
-    "Class_Brute": 0.0605,
-    "Class_Controller": 0.1245,
-    "Class_Corruptor": 0.0411,
-    "Class_Defender": 0.0426,
+    "Class_Blaster": 0.1313,
+    "Class_Brute": 0.0678,
+    "Class_Controller": 0.124,
+    "Class_Corruptor": 0.0536,
+    "Class_Defender": 0.0476,
     "Class_Dominator": 0.0658,
-    "Class_Mastermind": 0.0149,
+    "Class_Mastermind": 0.0147,
     "Class_Peacebringer": 0.125,
     "Class_Scrapper": 0.0813,
     "Class_Sentinel": 0.1065,
     "Class_Stalker": 0.0567,
-    "Class_Tanker": 0.0572,
+    "Class_Tanker": 0.0566,
     "Class_Warshade": 0.5
    }
   },
   "Preemptive_Optimization": {
-   "builds": 0.0799,
+   "builds": 0.079,
    "pieces": [
     1,
     6,
     1,
-    7,
-    268
+    8,
+    269
    ],
    "at": {
-    "Class_Blaster": 0.0138,
-    "Class_Brute": 0.0231,
-    "Class_Controller": 0.2374,
-    "Class_Corruptor": 0.274,
-    "Class_Defender": 0.2713,
+    "Class_Blaster": 0.0135,
+    "Class_Brute": 0.0217,
+    "Class_Controller": 0.2403,
+    "Class_Corruptor": 0.2679,
+    "Class_Defender": 0.2698,
     "Class_Dominator": 0.0041,
-    "Class_Mastermind": 0.2463,
+    "Class_Mastermind": 0.25,
     "Class_Scrapper": 0.0219,
     "Class_Sentinel": 0.0089,
     "Class_Stalker": 0.0283,
-    "Class_Tanker": 0.0149
+    "Class_Tanker": 0.0142
    }
   },
   "Preventive_Medicine": {
-   "builds": 0.6754,
+   "builds": 0.6717,
    "pieces": [
     91,
-    644,
-    12,
+    648,
+    39,
     0,
-    1598
+    1615
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.1667,
     "Class_Arachnos_Widow": 0.1429,
-    "Class_Blaster": 0.8655,
-    "Class_Brute": 0.8012,
-    "Class_Controller": 0.4125,
-    "Class_Corruptor": 0.4795,
-    "Class_Defender": 0.516,
+    "Class_Blaster": 0.8552,
+    "Class_Brute": 0.7805,
+    "Class_Controller": 0.4147,
+    "Class_Corruptor": 0.4777,
+    "Class_Defender": 0.5132,
     "Class_Dominator": 0.0864,
-    "Class_Mastermind": 0.4776,
+    "Class_Mastermind": 0.4779,
     "Class_Peacebringer": 0.125,
     "Class_Scrapper": 0.8281,
     "Class_Sentinel": 0.9201,
     "Class_Stalker": 0.8138,
-    "Class_Tanker": 0.8284,
+    "Class_Tanker": 0.8137,
     "Class_Warshade": 0.25
    }
   },
   "Quickfoot": {
-   "builds": 0.0375,
+   "builds": 0.0367,
    "pieces": [
     0,
     117,
@@ -12247,48 +12304,48 @@
     0
    ],
    "at": {
-    "Class_Blaster": 0.0103,
-    "Class_Brute": 0.0663,
-    "Class_Corruptor": 0.0046,
+    "Class_Blaster": 0.0101,
+    "Class_Brute": 0.0623,
+    "Class_Corruptor": 0.0045,
     "Class_Defender": 0.0053,
     "Class_Dominator": 0.0041,
-    "Class_Mastermind": 0.0075,
+    "Class_Mastermind": 0.0074,
     "Class_Peacebringer": 0.125,
     "Class_Scrapper": 0.0531,
     "Class_Sentinel": 0.0444,
     "Class_Stalker": 0.0769,
-    "Class_Tanker": 0.0746,
+    "Class_Tanker": 0.0708,
     "Class_Warshade": 0.25
    }
   },
   "Ragnarok": {
-   "builds": 0.2374,
+   "builds": 0.237,
    "pieces": [
-    4,
-    6,
+    5,
+    9,
     1,
-    700,
+    709,
     5
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.1667,
     "Class_Arachnos_Widow": 0.2857,
-    "Class_Blaster": 0.3103,
-    "Class_Brute": 0.0922,
-    "Class_Controller": 0.2918,
-    "Class_Corruptor": 0.4932,
-    "Class_Defender": 0.4521,
+    "Class_Blaster": 0.3165,
+    "Class_Brute": 0.0894,
+    "Class_Controller": 0.2946,
+    "Class_Corruptor": 0.5,
+    "Class_Defender": 0.4497,
     "Class_Dominator": 0.2963,
-    "Class_Mastermind": 0.2239,
+    "Class_Mastermind": 0.2279,
     "Class_Scrapper": 0.0781,
     "Class_Sentinel": 0.3373,
     "Class_Stalker": 0.0891,
-    "Class_Tanker": 0.1443,
+    "Class_Tanker": 0.1415,
     "Class_Warshade": 0.25
    }
   },
   "Razzle_Dazzle": {
-   "builds": 0.007,
+   "builds": 0.0068,
    "pieces": [
     0,
     0,
@@ -12297,57 +12354,57 @@
     16
    ],
    "at": {
-    "Class_Blaster": 0.0448,
+    "Class_Blaster": 0.0438,
     "Class_Controller": 0.0039,
     "Class_Dominator": 0.0247,
     "Class_Sentinel": 0.003
    }
   },
   "Reactive_Armor": {
-   "builds": 0.0663,
+   "builds": 0.0657,
    "pieces": [
-    1,
-    40,
-    205,
+    2,
+    45,
+    206,
     2,
     0
    ],
    "at": {
-    "Class_Brute": 0.1499,
-    "Class_Corruptor": 0.0046,
+    "Class_Brute": 0.1436,
+    "Class_Corruptor": 0.0045,
     "Class_Scrapper": 0.1688,
     "Class_Sentinel": 0.1006,
     "Class_Stalker": 0.1538,
-    "Class_Tanker": 0.0522
+    "Class_Tanker": 0.0519
    }
   },
   "Reactive_Defenses": {
-   "builds": 0.5444,
+   "builds": 0.5371,
    "pieces": [
-    10,
+    12,
     21,
-    7,
+    9,
     3,
-    1607
+    1614
    ],
    "at": {
     "Class_Arachnos_Soldier": 1,
     "Class_Arachnos_Widow": 1,
-    "Class_Blaster": 0.8828,
-    "Class_Brute": 0.3602,
-    "Class_Controller": 0.7198,
-    "Class_Corruptor": 0.6438,
-    "Class_Defender": 0.6809,
+    "Class_Blaster": 0.8653,
+    "Class_Brute": 0.3442,
+    "Class_Controller": 0.7171,
+    "Class_Corruptor": 0.6295,
+    "Class_Defender": 0.6772,
     "Class_Dominator": 0.4774,
-    "Class_Mastermind": 0.7612,
+    "Class_Mastermind": 0.7574,
     "Class_Scrapper": 0.4688,
     "Class_Sentinel": 0.3757,
     "Class_Stalker": 0.5587,
-    "Class_Tanker": 0.3856
+    "Class_Tanker": 0.3797
    }
   },
   "Rectified_Reticle": {
-   "builds": 0.0053,
+   "builds": 0.0052,
    "pieces": [
     16,
     0,
@@ -12357,39 +12414,39 @@
    ],
    "at": {
     "Class_Blaster": 0.0034,
-    "Class_Corruptor": 0.0046,
+    "Class_Corruptor": 0.0045,
     "Class_Sentinel": 0.0325,
     "Class_Stalker": 0.004,
-    "Class_Tanker": 0.005
+    "Class_Tanker": 0.0047
    }
   },
   "Red_Fortune": {
-   "builds": 0.0998,
+   "builds": 0.1005,
    "pieces": [
     30,
     126,
-    5,
-    10,
-    265
+    6,
+    18,
+    266
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.25,
     "Class_Arachnos_Widow": 0.4286,
-    "Class_Blaster": 0.0345,
-    "Class_Brute": 0.0692,
-    "Class_Controller": 0.1012,
-    "Class_Corruptor": 0.1233,
-    "Class_Defender": 0.1223,
+    "Class_Blaster": 0.0337,
+    "Class_Brute": 0.0759,
+    "Class_Controller": 0.1008,
+    "Class_Corruptor": 0.1205,
+    "Class_Defender": 0.1217,
     "Class_Dominator": 0.07,
-    "Class_Mastermind": 0.1791,
+    "Class_Mastermind": 0.1765,
     "Class_Scrapper": 0.1406,
     "Class_Sentinel": 0.1391,
     "Class_Stalker": 0.17,
-    "Class_Tanker": 0.0249
+    "Class_Tanker": 0.033
    }
   },
   "Regenerative_Tissue": {
-   "builds": 0.0176,
+   "builds": 0.0172,
    "pieces": [
     3,
     50,
@@ -12398,34 +12455,34 @@
     0
    ],
    "at": {
-    "Class_Brute": 0.0202,
+    "Class_Brute": 0.019,
     "Class_Peacebringer": 0.125,
     "Class_Scrapper": 0.0281,
     "Class_Sentinel": 0.0621,
     "Class_Stalker": 0.0243,
-    "Class_Tanker": 0.0224
+    "Class_Tanker": 0.0212
    }
   },
   "Sciroccos_Dervish": {
-   "builds": 0.1247,
+   "builds": 0.1268,
    "pieces": [
-    3,
-    242,
-    136,
-    19,
+    6,
+    244,
+    137,
+    37,
     5
    ],
    "at": {
     "Class_Arachnos_Widow": 0.1429,
-    "Class_Blaster": 0.1172,
-    "Class_Brute": 0.2334,
-    "Class_Corruptor": 0.0274,
-    "Class_Defender": 0.0266,
+    "Class_Blaster": 0.1178,
+    "Class_Brute": 0.2385,
+    "Class_Corruptor": 0.0268,
+    "Class_Defender": 0.0265,
     "Class_Dominator": 0.0412,
     "Class_Scrapper": 0.2281,
     "Class_Sentinel": 0.0769,
     "Class_Stalker": 0.1822,
-    "Class_Tanker": 0.2363
+    "Class_Tanker": 0.2382
    }
   },
   "Scourging_Blast": {
@@ -12438,7 +12495,7 @@
     0
    ],
    "at": {
-    "Class_Corruptor": 0.0091
+    "Class_Corruptor": 0.0089
    }
   },
   "Scrappers_Strike": {
@@ -12465,58 +12522,59 @@
    ],
    "at": {
     "Class_Scrapper": 0.0031,
-    "Class_Tanker": 0.005
+    "Class_Tanker": 0.0047
    }
   },
   "Shield_Breaker": {
-   "builds": 0.0438,
+   "builds": 0.0436,
    "pieces": [
     2,
     3,
-    1,
+    3,
     0,
     129
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.3333,
-    "Class_Blaster": 0.0345,
-    "Class_Controller": 0.1634,
-    "Class_Corruptor": 0.1233,
-    "Class_Defender": 0.0957,
+    "Class_Blaster": 0.0337,
+    "Class_Brute": 0.0027,
+    "Class_Controller": 0.1628,
+    "Class_Corruptor": 0.1205,
+    "Class_Defender": 0.0952,
     "Class_Dominator": 0.0082,
-    "Class_Mastermind": 0.1866,
+    "Class_Mastermind": 0.1838,
     "Class_Sentinel": 0.0089,
-    "Class_Tanker": 0.0025
+    "Class_Tanker": 0.0047
    }
   },
   "Shield_Wall": {
-   "builds": 0.6598,
+   "builds": 0.6476,
    "pieces": [
     2,
-    42,
-    3028,
+    43,
+    3029,
     1,
     2
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.25,
     "Class_Arachnos_Widow": 0.7143,
-    "Class_Blaster": 0.6828,
-    "Class_Brute": 0.6945,
-    "Class_Controller": 0.6031,
-    "Class_Corruptor": 0.7169,
-    "Class_Defender": 0.734,
+    "Class_Blaster": 0.6667,
+    "Class_Brute": 0.6531,
+    "Class_Controller": 0.6008,
+    "Class_Corruptor": 0.7009,
+    "Class_Defender": 0.7302,
     "Class_Dominator": 0.5679,
-    "Class_Mastermind": 0.597,
+    "Class_Mastermind": 0.5956,
     "Class_Peacebringer": 0.125,
     "Class_Scrapper": 0.7656,
     "Class_Sentinel": 0.503,
     "Class_Stalker": 0.6721,
-    "Class_Tanker": 0.7289
+    "Class_Tanker": 0.6934
    }
   },
   "Siphon_Insight": {
-   "builds": 0.0351,
+   "builds": 0.0345,
    "pieces": [
     0,
     0,
@@ -12525,17 +12583,31 @@
     106
    ],
    "at": {
-    "Class_Blaster": 0.0517,
-    "Class_Controller": 0.1128,
-    "Class_Corruptor": 0.0959,
-    "Class_Defender": 0.0372,
+    "Class_Blaster": 0.0505,
+    "Class_Controller": 0.1124,
+    "Class_Corruptor": 0.0938,
+    "Class_Defender": 0.037,
     "Class_Dominator": 0.07,
-    "Class_Mastermind": 0.0746,
+    "Class_Mastermind": 0.0735,
     "Class_Sentinel": 0.0207
    }
   },
+  "Smashing_Haymaker": {
+   "builds": 0.001,
+   "pieces": [
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "at": {
+    "Class_Brute": 0.0027,
+    "Class_Tanker": 0.0047
+   }
+  },
   "Soaring": {
-   "builds": 0.0683,
+   "builds": 0.067,
    "pieces": [
     1,
     205,
@@ -12545,19 +12617,19 @@
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.25,
-    "Class_Blaster": 0.0897,
-    "Class_Brute": 0.0058,
-    "Class_Controller": 0.0895,
-    "Class_Corruptor": 0.137,
-    "Class_Defender": 0.0585,
+    "Class_Blaster": 0.0875,
+    "Class_Brute": 0.0054,
+    "Class_Controller": 0.0891,
+    "Class_Corruptor": 0.1339,
+    "Class_Defender": 0.0582,
     "Class_Dominator": 0.0864,
-    "Class_Mastermind": 0.2388,
+    "Class_Mastermind": 0.2353,
     "Class_Sentinel": 0.1686,
-    "Class_Tanker": 0.0025
+    "Class_Tanker": 0.0024
    }
   },
   "Soulbound_Allegiance": {
-   "builds": 0.0756,
+   "builds": 0.0741,
    "pieces": [
     80,
     148,
@@ -12567,18 +12639,18 @@
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.1667,
-    "Class_Blaster": 0.0172,
-    "Class_Controller": 0.4436,
-    "Class_Corruptor": 0.0548,
-    "Class_Defender": 0.0479,
+    "Class_Blaster": 0.0168,
+    "Class_Controller": 0.4419,
+    "Class_Corruptor": 0.0536,
+    "Class_Defender": 0.0476,
     "Class_Dominator": 0.1728,
-    "Class_Mastermind": 0.2687,
+    "Class_Mastermind": 0.2647,
     "Class_Peacebringer": 0.125,
     "Class_Sentinel": 0.0207
    }
   },
   "Sovereign_Right": {
-   "builds": 0.0275,
+   "builds": 0.027,
    "pieces": [
     3,
     1,
@@ -12587,9 +12659,9 @@
     79
    ],
    "at": {
-    "Class_Controller": 0.0506,
+    "Class_Controller": 0.0504,
     "Class_Dominator": 0.0864,
-    "Class_Mastermind": 0.3582,
+    "Class_Mastermind": 0.3529,
     "Class_Stalker": 0.004
    }
   },
@@ -12607,16 +12679,17 @@
    }
   },
   "Stagger": {
-   "builds": 0.0003,
+   "builds": 0.0007,
    "pieces": [
     0,
-    1,
+    2,
     0,
     0,
     0
    ],
    "at": {
-    "Class_Brute": 0.0029
+    "Class_Brute": 0.0027,
+    "Class_Tanker": 0.0024
    }
   },
   "Stalkers_Guile": {
@@ -12633,7 +12706,7 @@
    }
   },
   "Steadfast_Protection": {
-   "builds": 0.0481,
+   "builds": 0.0471,
    "pieces": [
     111,
     35,
@@ -12643,49 +12716,50 @@
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.3333,
-    "Class_Blaster": 0.0345,
-    "Class_Brute": 0.0403,
-    "Class_Controller": 0.0428,
-    "Class_Corruptor": 0.0594,
-    "Class_Defender": 0.0745,
+    "Class_Blaster": 0.0337,
+    "Class_Brute": 0.0379,
+    "Class_Controller": 0.0426,
+    "Class_Corruptor": 0.058,
+    "Class_Defender": 0.0741,
     "Class_Dominator": 0.0041,
-    "Class_Mastermind": 0.0373,
+    "Class_Mastermind": 0.0368,
     "Class_Peacebringer": 0.125,
     "Class_Scrapper": 0.0563,
     "Class_Sentinel": 0.0473,
     "Class_Stalker": 0.0607,
-    "Class_Tanker": 0.0572
+    "Class_Tanker": 0.0542
    }
   },
   "Sting_of_the_Manticore": {
-   "builds": 0.1081,
+   "builds": 0.1066,
    "pieces": [
     2,
-    228,
+    230,
     0,
     71,
     25
    ],
    "at": {
-    "Class_Blaster": 0.2655,
-    "Class_Corruptor": 0.3288,
-    "Class_Defender": 0.25,
+    "Class_Blaster": 0.2593,
+    "Class_Corruptor": 0.3259,
+    "Class_Defender": 0.254,
     "Class_Dominator": 0.3086,
     "Class_Scrapper": 0.1063,
     "Class_Stalker": 0.085
    }
   },
   "Stupefy": {
-   "builds": 0.0003,
+   "builds": 0.0007,
    "pieces": [
     0,
     1,
     0,
-    0,
+    1,
     0
    ],
    "at": {
-    "Class_Defender": 0.0053
+    "Class_Defender": 0.0053,
+    "Class_Tanker": 0.0024
    }
   },
   "Sudden_Acceleration": {
@@ -12699,16 +12773,16 @@
    ],
    "at": {
     "Class_Controller": 0.0078,
-    "Class_Corruptor": 0.0137,
+    "Class_Corruptor": 0.0134,
     "Class_Defender": 0.0106,
-    "Class_Mastermind": 0.0075,
+    "Class_Mastermind": 0.0074,
     "Class_Sentinel": 0.003,
     "Class_Stalker": 0.004,
-    "Class_Tanker": 0.0025
+    "Class_Tanker": 0.0024
    }
   },
   "Superior_Ascendency_of_the_Dominator": {
-   "builds": 0.0703,
+   "builds": 0.0689,
    "pieces": [
     0,
     0,
@@ -12721,7 +12795,7 @@
    }
   },
   "Superior_Assassins_Mark": {
-   "builds": 0.0706,
+   "builds": 0.0692,
    "pieces": [
     0,
     44,
@@ -12734,98 +12808,98 @@
    }
   },
   "Superior_Avalanche": {
-   "builds": 0.504,
+   "builds": 0.5088,
    "pieces": [
     1113,
-    13,
+    17,
     0,
-    34,
-    402
+    35,
+    442
    ],
    "at": {
     "Class_Arachnos_Widow": 0.4286,
-    "Class_Blaster": 0.5759,
-    "Class_Brute": 0.7752,
-    "Class_Controller": 0.1556,
-    "Class_Corruptor": 0.1963,
-    "Class_Defender": 0.2553,
+    "Class_Blaster": 0.5859,
+    "Class_Brute": 0.7751,
+    "Class_Controller": 0.1589,
+    "Class_Corruptor": 0.2098,
+    "Class_Defender": 0.2593,
     "Class_Dominator": 0.5103,
-    "Class_Mastermind": 0.291,
+    "Class_Mastermind": 0.2868,
     "Class_Peacebringer": 0.25,
     "Class_Scrapper": 0.7813,
     "Class_Sentinel": 0.3047,
     "Class_Stalker": 0.5344,
-    "Class_Tanker": 0.7463
+    "Class_Tanker": 0.7429
    }
   },
   "Superior_Blasters_Wrath": {
-   "builds": 0.0899,
+   "builds": 0.0891,
    "pieces": [
     2,
-    29,
+    32,
     0,
     111,
     136
    ],
    "at": {
-    "Class_Blaster": 0.9345
+    "Class_Blaster": 0.9226
    }
   },
   "Superior_Blistering_Cold": {
-   "builds": 0.4821,
+   "builds": 0.4834,
    "pieces": [
-    1248,
+    1249,
     0,
     1,
-    9,
-    268
+    11,
+    298
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.3333,
     "Class_Arachnos_Widow": 0.5714,
-    "Class_Blaster": 0.5103,
-    "Class_Brute": 0.6888,
-    "Class_Controller": 0.0428,
-    "Class_Corruptor": 0.0365,
-    "Class_Defender": 0.0532,
+    "Class_Blaster": 0.5185,
+    "Class_Brute": 0.6829,
+    "Class_Controller": 0.0426,
+    "Class_Corruptor": 0.0357,
+    "Class_Defender": 0.0529,
     "Class_Dominator": 0.6831,
-    "Class_Mastermind": 0.1343,
+    "Class_Mastermind": 0.1471,
     "Class_Peacebringer": 0.625,
     "Class_Scrapper": 0.7875,
     "Class_Sentinel": 0.4675,
     "Class_Stalker": 0.6559,
-    "Class_Tanker": 0.6642,
+    "Class_Tanker": 0.658,
     "Class_Warshade": 0.5
    }
   },
   "Superior_Brutes_Fury": {
-   "builds": 0.1084,
+   "builds": 0.107,
    "pieces": [
     52,
     5,
     0,
-    1,
+    3,
     270
    ],
    "at": {
-    "Class_Brute": 0.9424
+    "Class_Brute": 0.8916
    }
   },
   "Superior_Command_of_the_Mastermind": {
-   "builds": 0.0308,
+   "builds": 0.0306,
    "pieces": [
     1,
     0,
     44,
     1,
-    48
+    49
    ],
    "at": {
-    "Class_Mastermind": 0.694
+    "Class_Mastermind": 0.6912
    }
   },
   "Superior_Critical_Strikes": {
-   "builds": 0.07,
+   "builds": 0.0686,
    "pieces": [
     41,
     73,
@@ -12838,20 +12912,20 @@
    }
   },
   "Superior_Defenders_Bastion": {
-   "builds": 0.0547,
+   "builds": 0.054,
    "pieces": [
-    9,
+    10,
     3,
     0,
     0,
     157
    ],
    "at": {
-    "Class_Defender": 0.8777
+    "Class_Defender": 0.8783
    }
   },
   "Superior_Defiant_Barrage": {
-   "builds": 0.0942,
+   "builds": 0.0923,
    "pieces": [
     1,
     0,
@@ -12860,11 +12934,11 @@
     141
    ],
    "at": {
-    "Class_Blaster": 0.9793
+    "Class_Blaster": 0.9562
    }
   },
   "Superior_Dominating_Grasp": {
-   "builds": 0.0358,
+   "builds": 0.0351,
    "pieces": [
     0,
     18,
@@ -12877,7 +12951,7 @@
    }
   },
   "Superior_Dominion_of_Arachnos": {
-   "builds": 0.0063,
+   "builds": 0.0062,
    "pieces": [
     0,
     1,
@@ -12891,29 +12965,29 @@
    }
   },
   "Superior_Entomb": {
-   "builds": 0.0086,
+   "builds": 0.0091,
    "pieces": [
-    15,
+    16,
     3,
     1,
     2,
-    5
+    6
    ],
    "at": {
-    "Class_Blaster": 0.0138,
-    "Class_Brute": 0.0115,
+    "Class_Blaster": 0.0168,
+    "Class_Brute": 0.0108,
     "Class_Controller": 0.0039,
-    "Class_Corruptor": 0.0137,
-    "Class_Defender": 0.016,
+    "Class_Corruptor": 0.0134,
+    "Class_Defender": 0.0159,
     "Class_Dominator": 0.0041,
-    "Class_Mastermind": 0.0299,
+    "Class_Mastermind": 0.0368,
     "Class_Scrapper": 0.0031,
     "Class_Sentinel": 0.003,
-    "Class_Tanker": 0.01
+    "Class_Tanker": 0.0094
    }
   },
   "Superior_Essence_Transfer": {
-   "builds": 0.0027,
+   "builds": 0.0026,
    "pieces": [
     0,
     8,
@@ -12927,42 +13001,42 @@
    }
   },
   "Superior_Frozen_Blast": {
-   "builds": 0.4155,
+   "builds": 0.4207,
    "pieces": [
     1227,
-    1,
+    2,
     0,
-    3,
-    48
+    4,
+    87
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.25,
     "Class_Arachnos_Widow": 0.4286,
-    "Class_Blaster": 0.5655,
-    "Class_Brute": 0.3256,
-    "Class_Controller": 0.5642,
-    "Class_Corruptor": 0.5388,
-    "Class_Defender": 0.6489,
+    "Class_Blaster": 0.5724,
+    "Class_Brute": 0.3442,
+    "Class_Controller": 0.5659,
+    "Class_Corruptor": 0.5491,
+    "Class_Defender": 0.6508,
     "Class_Dominator": 0.4938,
-    "Class_Mastermind": 0.3582,
+    "Class_Mastermind": 0.3676,
     "Class_Scrapper": 0.2688,
     "Class_Sentinel": 0.426,
     "Class_Stalker": 0.251,
-    "Class_Tanker": 0.3085,
+    "Class_Tanker": 0.3208,
     "Class_Warshade": 0.25
    }
   },
   "Superior_Gauntleted_Fist": {
-   "builds": 0.1154,
+   "builds": 0.1138,
    "pieces": [
-    1,
+    2,
     163,
     3,
     18,
-    185
+    186
    ],
    "at": {
-    "Class_Tanker": 0.8657
+    "Class_Tanker": 0.8255
    }
   },
   "Superior_Kheldians_Grace": {
@@ -12981,44 +13055,44 @@
   "Superior_Malice_of_the_Corruptor": {
    "builds": 0.0663,
    "pieces": [
-    69,
+    73,
     7,
     0,
     1,
     129
    ],
    "at": {
-    "Class_Corruptor": 0.9132
+    "Class_Corruptor": 0.9107
    }
   },
   "Superior_Mark_of_Supremacy": {
-   "builds": 0.0421,
+   "builds": 0.0416,
    "pieces": [
     13,
-    149,
+    151,
     1,
     0,
     45
    ],
    "at": {
-    "Class_Mastermind": 0.9478
+    "Class_Mastermind": 0.9412
    }
   },
   "Superior_Might_of_the_Tanker": {
-   "builds": 0.1111,
+   "builds": 0.1105,
    "pieces": [
     1,
     19,
-    14,
+    18,
     150,
-    151
+    152
    ],
    "at": {
-    "Class_Tanker": 0.8333
+    "Class_Tanker": 0.8019
    }
   },
   "Superior_Opportunity_Strikes": {
-   "builds": 0.0782,
+   "builds": 0.0767,
    "pieces": [
     0,
     0,
@@ -13031,7 +13105,7 @@
    }
   },
   "Superior_Overpowering_Presence": {
-   "builds": 0.0318,
+   "builds": 0.0312,
    "pieces": [
     0,
     11,
@@ -13040,24 +13114,24 @@
     82
    ],
    "at": {
-    "Class_Controller": 0.3735
+    "Class_Controller": 0.3721
    }
   },
   "Superior_Scourging_Blast": {
-   "builds": 0.0703,
+   "builds": 0.0692,
    "pieces": [
     0,
     90,
-    88,
+    89,
     0,
     54
    ],
    "at": {
-    "Class_Corruptor": 0.968
+    "Class_Corruptor": 0.9509
    }
   },
   "Superior_Scrappers_Strike": {
-   "builds": 0.1051,
+   "builds": 0.1031,
    "pieces": [
     0,
     0,
@@ -13070,7 +13144,7 @@
    }
   },
   "Superior_Sentinels_Ward": {
-   "builds": 0.1097,
+   "builds": 0.1076,
    "pieces": [
     5,
     11,
@@ -13083,7 +13157,7 @@
    }
   },
   "Superior_Spiders_Bite": {
-   "builds": 0.005,
+   "builds": 0.0049,
    "pieces": [
     0,
     0,
@@ -13097,7 +13171,7 @@
    }
   },
   "Superior_Stalkers_Guile": {
-   "builds": 0.0802,
+   "builds": 0.0787,
    "pieces": [
     0,
     0,
@@ -13110,33 +13184,33 @@
    }
   },
   "Superior_Unrelenting_Fury": {
-   "builds": 0.1104,
+   "builds": 0.1086,
    "pieces": [
-    0,
+    3,
     0,
     0,
     0,
     333
    ],
    "at": {
-    "Class_Brute": 0.9597
+    "Class_Brute": 0.9051
    }
   },
   "Superior_Vigilant_Assault": {
-   "builds": 0.06,
+   "builds": 0.0592,
    "pieces": [
     0,
-    163,
+    164,
     21,
     0,
     31
    ],
    "at": {
-    "Class_Defender": 0.9628
+    "Class_Defender": 0.963
    }
   },
   "Superior_Will_of_the_Controller": {
-   "builds": 0.0743,
+   "builds": 0.0728,
    "pieces": [
     0,
     0,
@@ -13145,56 +13219,56 @@
     78
    ],
    "at": {
-    "Class_Controller": 0.8716
+    "Class_Controller": 0.8682
    }
   },
   "Superior_Winters_Bite": {
-   "builds": 0.3644,
+   "builds": 0.3651,
    "pieces": [
     395,
     354,
     0,
-    4,
-    347
+    5,
+    370
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.3333,
-    "Class_Blaster": 0.2552,
-    "Class_Brute": 0.4352,
-    "Class_Controller": 0.2374,
-    "Class_Corruptor": 0.2877,
-    "Class_Defender": 0.2181,
+    "Class_Blaster": 0.2727,
+    "Class_Brute": 0.4228,
+    "Class_Controller": 0.2403,
+    "Class_Corruptor": 0.3036,
+    "Class_Defender": 0.2222,
     "Class_Dominator": 0.3457,
-    "Class_Mastermind": 0.097,
+    "Class_Mastermind": 0.1029,
     "Class_Peacebringer": 0.125,
     "Class_Scrapper": 0.4031,
     "Class_Sentinel": 0.5769,
     "Class_Stalker": 0.2996,
-    "Class_Tanker": 0.5199
+    "Class_Tanker": 0.5024
    }
   },
   "Synapses_Shock": {
-   "builds": 0.191,
+   "builds": 0.1882,
    "pieces": [
-    17,
-    476,
+    18,
+    478,
     1,
     63,
     34
    ],
    "at": {
-    "Class_Blaster": 0.5034,
-    "Class_Brute": 0.2305,
-    "Class_Controller": 0.1128,
-    "Class_Corruptor": 0.1142,
-    "Class_Defender": 0.1489,
+    "Class_Blaster": 0.4916,
+    "Class_Brute": 0.2195,
+    "Class_Controller": 0.1163,
+    "Class_Corruptor": 0.1161,
+    "Class_Defender": 0.1481,
     "Class_Dominator": 0.0576,
-    "Class_Mastermind": 0.1194,
+    "Class_Mastermind": 0.1176,
     "Class_Peacebringer": 0.25,
     "Class_Scrapper": 0.2,
     "Class_Sentinel": 0.1982,
     "Class_Stalker": 0.1053,
-    "Class_Tanker": 0.1915,
+    "Class_Tanker": 0.1816,
     "Class_Warshade": 0.5
    }
   },
@@ -13208,15 +13282,15 @@
     3
    ],
    "at": {
-    "Class_Brute": 0.0029,
+    "Class_Brute": 0.0027,
     "Class_Controller": 0.0078,
-    "Class_Corruptor": 0.0091,
-    "Class_Mastermind": 0.0373,
-    "Class_Tanker": 0.0025
+    "Class_Corruptor": 0.0089,
+    "Class_Mastermind": 0.0368,
+    "Class_Tanker": 0.0024
    }
   },
   "Theft_of_Essence": {
-   "builds": 0.0484,
+   "builds": 0.0475,
    "pieces": [
     0,
     12,
@@ -13225,21 +13299,21 @@
     92
    ],
    "at": {
-    "Class_Blaster": 0.031,
-    "Class_Brute": 0.0519,
-    "Class_Controller": 0.035,
-    "Class_Corruptor": 0.0457,
-    "Class_Defender": 0.0213,
+    "Class_Blaster": 0.0303,
+    "Class_Brute": 0.0488,
+    "Class_Controller": 0.0349,
+    "Class_Corruptor": 0.0446,
+    "Class_Defender": 0.0212,
     "Class_Dominator": 0.0165,
-    "Class_Mastermind": 0.0373,
+    "Class_Mastermind": 0.0368,
     "Class_Scrapper": 0.0531,
     "Class_Sentinel": 0.068,
     "Class_Stalker": 0.085,
-    "Class_Tanker": 0.0647
+    "Class_Tanker": 0.0613
    }
   },
   "Thrust": {
-   "builds": 0.0099,
+   "builds": 0.0098,
    "pieces": [
     0,
     29,
@@ -13248,44 +13322,44 @@
     0
    ],
    "at": {
-    "Class_Blaster": 0.0103,
-    "Class_Brute": 0.0058,
+    "Class_Blaster": 0.0101,
+    "Class_Brute": 0.0054,
     "Class_Controller": 0.0039,
-    "Class_Corruptor": 0.0365,
-    "Class_Defender": 0.0266,
+    "Class_Corruptor": 0.0357,
+    "Class_Defender": 0.0265,
     "Class_Scrapper": 0.0063,
     "Class_Sentinel": 0.003,
     "Class_Stalker": 0.004,
-    "Class_Tanker": 0.0149,
+    "Class_Tanker": 0.0142,
     "Class_Warshade": 0.25
    }
   },
   "Thunderstrike": {
-   "builds": 0.1207,
+   "builds": 0.119,
    "pieces": [
-    3,
-    377,
+    4,
+    378,
     1,
     1,
     16
    ],
    "at": {
     "Class_Arachnos_Widow": 0.1429,
-    "Class_Blaster": 0.1241,
-    "Class_Brute": 0.147,
-    "Class_Controller": 0.1284,
-    "Class_Corruptor": 0.1598,
-    "Class_Defender": 0.1117,
+    "Class_Blaster": 0.1212,
+    "Class_Brute": 0.1436,
+    "Class_Controller": 0.1279,
+    "Class_Corruptor": 0.1563,
+    "Class_Defender": 0.1111,
     "Class_Dominator": 0.2058,
-    "Class_Mastermind": 0.0672,
+    "Class_Mastermind": 0.0662,
     "Class_Scrapper": 0.125,
     "Class_Sentinel": 0.0976,
     "Class_Stalker": 0.166,
-    "Class_Tanker": 0.0348
+    "Class_Tanker": 0.033
    }
   },
   "Titanium_Coating": {
-   "builds": 0.3803,
+   "builds": 0.3729,
    "pieces": [
     75,
     930,
@@ -13297,41 +13371,41 @@
     "Class_Arachnos_Soldier": 0.0833,
     "Class_Arachnos_Widow": 0.1429,
     "Class_Blaster": 0.0034,
-    "Class_Brute": 0.6888,
-    "Class_Controller": 0.1167,
-    "Class_Corruptor": 0.1005,
-    "Class_Defender": 0.0851,
+    "Class_Brute": 0.6477,
+    "Class_Controller": 0.1163,
+    "Class_Corruptor": 0.0982,
+    "Class_Defender": 0.0847,
     "Class_Dominator": 0.0041,
-    "Class_Mastermind": 0.097,
+    "Class_Mastermind": 0.0956,
     "Class_Peacebringer": 0.375,
     "Class_Scrapper": 0.6063,
     "Class_Sentinel": 0.5414,
     "Class_Stalker": 0.5344,
-    "Class_Tanker": 0.7736
+    "Class_Tanker": 0.7335
    }
   },
   "Touch_of_Death": {
-   "builds": 0.068,
+   "builds": 0.067,
    "pieces": [
-    188,
+    189,
     6,
     0,
     0,
     31
    ],
    "at": {
-    "Class_Blaster": 0.0414,
-    "Class_Brute": 0.1268,
-    "Class_Corruptor": 0.0137,
+    "Class_Blaster": 0.0438,
+    "Class_Brute": 0.1192,
+    "Class_Corruptor": 0.0134,
     "Class_Dominator": 0.0329,
     "Class_Scrapper": 0.1875,
     "Class_Sentinel": 0.0148,
     "Class_Stalker": 0.1215,
-    "Class_Tanker": 0.107
+    "Class_Tanker": 0.1014
    }
   },
   "Touch_of_Lady_Grey": {
-   "builds": 0.0073,
+   "builds": 0.0072,
    "pieces": [
     2,
     18,
@@ -13340,39 +13414,39 @@
     1
    ],
    "at": {
-    "Class_Controller": 0.0389,
-    "Class_Corruptor": 0.0046,
+    "Class_Controller": 0.0388,
+    "Class_Corruptor": 0.0045,
     "Class_Defender": 0.0106,
     "Class_Dominator": 0.0288,
-    "Class_Mastermind": 0.0075,
+    "Class_Mastermind": 0.0074,
     "Class_Scrapper": 0.0031
    }
   },
   "Touch_of_the_Nictus": {
-   "builds": 0.0882,
+   "builds": 0.0875,
    "pieces": [
     2,
-    229,
+    232,
     4,
     0,
     35
    ],
    "at": {
-    "Class_Blaster": 0.0448,
-    "Class_Brute": 0.0778,
-    "Class_Controller": 0.1051,
-    "Class_Corruptor": 0.137,
-    "Class_Defender": 0.117,
+    "Class_Blaster": 0.0438,
+    "Class_Brute": 0.0759,
+    "Class_Controller": 0.1047,
+    "Class_Corruptor": 0.1339,
+    "Class_Defender": 0.1164,
     "Class_Dominator": 0.0247,
-    "Class_Mastermind": 0.1194,
+    "Class_Mastermind": 0.1176,
     "Class_Scrapper": 0.1375,
     "Class_Sentinel": 0.0621,
     "Class_Stalker": 0.0607,
-    "Class_Tanker": 0.1119
+    "Class_Tanker": 0.1108
    }
   },
   "Trap_of_the_Hunter": {
-   "builds": 0.0053,
+   "builds": 0.0052,
    "pieces": [
     0,
     1,
@@ -13382,10 +13456,10 @@
    ],
    "at": {
     "Class_Controller": 0.0078,
-    "Class_Corruptor": 0.0137,
-    "Class_Defender": 0.0213,
+    "Class_Corruptor": 0.0134,
+    "Class_Defender": 0.0212,
     "Class_Dominator": 0.0041,
-    "Class_Mastermind": 0.0448
+    "Class_Mastermind": 0.0441
    }
   },
   "Triumphant_Insult": {
@@ -13411,52 +13485,53 @@
     0
    ],
    "at": {
-    "Class_Tanker": 0.005
+    "Class_Tanker": 0.0047
    }
   },
   "Unbreakable_Constraint": {
-   "builds": 0.0962,
+   "builds": 0.0949,
    "pieces": [
     26,
     2,
     0,
-    259,
+    261,
     3
    ],
    "at": {
-    "Class_Blaster": 0.0241,
-    "Class_Controller": 0.3541,
-    "Class_Corruptor": 0.1279,
-    "Class_Defender": 0.1383,
+    "Class_Blaster": 0.0236,
+    "Class_Controller": 0.3527,
+    "Class_Corruptor": 0.1295,
+    "Class_Defender": 0.1376,
     "Class_Dominator": 0.4362,
-    "Class_Mastermind": 0.0597,
-    "Class_Sentinel": 0.071
+    "Class_Mastermind": 0.0588,
+    "Class_Sentinel": 0.071,
+    "Class_Tanker": 0.0024
    }
   },
   "Unbreakable_Guard": {
-   "builds": 0.5816,
+   "builds": 0.5709,
    "pieces": [
-    24,
+    25,
     696,
-    984,
+    988,
     17,
     172
    ],
    "at": {
     "Class_Arachnos_Soldier": 0.4167,
     "Class_Arachnos_Widow": 0.4286,
-    "Class_Blaster": 0.5966,
-    "Class_Brute": 0.634,
-    "Class_Controller": 0.5214,
-    "Class_Corruptor": 0.6758,
-    "Class_Defender": 0.2872,
+    "Class_Blaster": 0.5825,
+    "Class_Brute": 0.5989,
+    "Class_Controller": 0.5194,
+    "Class_Corruptor": 0.6607,
+    "Class_Defender": 0.291,
     "Class_Dominator": 0.5021,
-    "Class_Mastermind": 0.4478,
+    "Class_Mastermind": 0.4412,
     "Class_Peacebringer": 0.875,
     "Class_Scrapper": 0.65,
     "Class_Sentinel": 0.568,
     "Class_Stalker": 0.6032,
-    "Class_Tanker": 0.6866,
+    "Class_Tanker": 0.6509,
     "Class_Warshade": 0.75
    }
   },
@@ -13470,7 +13545,7 @@
     2
    ],
    "at": {
-    "Class_Brute": 0.0058
+    "Class_Brute": 0.0054
    }
   },
   "Unspeakable_Terror": {
@@ -13483,7 +13558,7 @@
     2
    ],
    "at": {
-    "Class_Blaster": 0.0069,
+    "Class_Blaster": 0.0067,
     "Class_Sentinel": 0.0059
    }
   },
@@ -13510,32 +13585,32 @@
     0
    ],
    "at": {
-    "Class_Brute": 0.0086,
-    "Class_Corruptor": 0.0046,
+    "Class_Brute": 0.0081,
+    "Class_Corruptor": 0.0045,
     "Class_Dominator": 0.0041,
     "Class_Stalker": 0.0081,
-    "Class_Tanker": 0.01
+    "Class_Tanker": 0.0094
    }
   },
   "Winters_Gift": {
-   "builds": 0.0424,
+   "builds": 0.0452,
    "pieces": [
-    127,
+    138,
     1,
     0,
     0,
     0
    ],
    "at": {
-    "Class_Blaster": 0.0034,
-    "Class_Brute": 0.0288,
+    "Class_Blaster": 0.0101,
+    "Class_Brute": 0.0298,
     "Class_Controller": 0.0039,
-    "Class_Corruptor": 0.0822,
-    "Class_Defender": 0.0319,
+    "Class_Corruptor": 0.0938,
+    "Class_Defender": 0.0317,
     "Class_Scrapper": 0.0781,
     "Class_Sentinel": 0.0089,
     "Class_Stalker": 0.081,
-    "Class_Tanker": 0.1095
+    "Class_Tanker": 0.1156
    }
   }
  },
@@ -13544,32 +13619,32 @@
   "Boosts.Attuned_Command_of_the_Mastermind_F.Attuned_Command_of_the_Mastermind_F": 0.0003,
   "Boosts.Attuned_Mark_of_Supremacy_F.Attuned_Mark_of_Supremacy_F": 0.0003,
   "Boosts.Attuned_Scrappers_Strike_F.Attuned_Scrappers_Strike_F": 0.0003,
-  "Boosts.Crafted_Aegis_F.Crafted_Aegis_F": 0.2102,
-  "Boosts.Crafted_Blessing_of_the_Zephyr_C.Crafted_Blessing_of_the_Zephyr_C": 0.058,
-  "Boosts.Crafted_Call_to_Arms_F.Crafted_Call_to_Arms_F": 0.0315,
-  "Boosts.Crafted_Edict_of_the_Master_F.Crafted_Edict_of_the_Master_F": 0.0275,
-  "Boosts.Crafted_Expedient_Reinforcement_F.Crafted_Expedient_Reinforcement_F": 0.12,
-  "Boosts.Crafted_Gift_of_the_Ancients_F.Crafted_Gift_of_the_Ancients_F": 0.063,
-  "Boosts.Crafted_Gladiators_Armor_F.Crafted_Gladiators_Armor_F": 0.884,
-  "Boosts.Crafted_Impervious_Skin_E.Crafted_Impervious_Skin_E": 0.1611,
-  "Boosts.Crafted_Impervium_Armor_F.Crafted_Impervium_Armor_F": 0.1051,
-  "Boosts.Crafted_Karma_C.Crafted_Karma_C": 0.0295,
+  "Boosts.Crafted_Aegis_F.Crafted_Aegis_F": 0.2068,
+  "Boosts.Crafted_Blessing_of_the_Zephyr_C.Crafted_Blessing_of_the_Zephyr_C": 0.0582,
+  "Boosts.Crafted_Call_to_Arms_F.Crafted_Call_to_Arms_F": 0.0312,
+  "Boosts.Crafted_Edict_of_the_Master_F.Crafted_Edict_of_the_Master_F": 0.0273,
+  "Boosts.Crafted_Expedient_Reinforcement_F.Crafted_Expedient_Reinforcement_F": 0.1183,
+  "Boosts.Crafted_Gift_of_the_Ancients_F.Crafted_Gift_of_the_Ancients_F": 0.0653,
+  "Boosts.Crafted_Gladiators_Armor_F.Crafted_Gladiators_Armor_F": 0.8843,
+  "Boosts.Crafted_Impervious_Skin_E.Crafted_Impervious_Skin_E": 0.1596,
+  "Boosts.Crafted_Impervium_Armor_F.Crafted_Impervium_Armor_F": 0.1034,
+  "Boosts.Crafted_Karma_C.Crafted_Karma_C": 0.0322,
   "Boosts.Crafted_Luck_of_the_Gambler_F.Crafted_Luck_of_the_Gambler_F": 0.9993,
-  "Boosts.Crafted_Preventive_Medicine_F.Crafted_Preventive_Medicine_F": 0.8564,
-  "Boosts.Crafted_Reactive_Defenses_F.Crafted_Reactive_Defenses_F": 0.9576,
-  "Boosts.Crafted_Rectified_Reticle_C.Crafted_Rectified_Reticle_C": 0.0368,
-  "Boosts.Crafted_Shield_Wall_F.Crafted_Shield_Wall_F": 0.8544,
-  "Boosts.Crafted_Sovereign_Right_F.Crafted_Sovereign_Right_F": 0.0531,
-  "Boosts.Crafted_Steadfast_Protection_B.Crafted_Steadfast_Protection_B": 0.8903,
-  "Boosts.Crafted_Steadfast_Protection_C.Crafted_Steadfast_Protection_C": 0.0713,
-  "Boosts.Crafted_Synapses_Shock_F.Crafted_Synapses_Shock_F": 0.4363,
-  "Boosts.Crafted_Unbreakable_Guard_F.Crafted_Unbreakable_Guard_F": 0.6744,
-  "Boosts.Crafted_Winters_Gift_C.Crafted_Winters_Gift_C": 0.6379,
-  "Boosts.Superior_Attuned_Superior_Brutes_Fury_F.Superior_Attuned_Superior_Brutes_Fury_F": 0.1084,
-  "Boosts.Superior_Attuned_Superior_Command_of_the_Mastermind_F.Superior_Attuned_Superior_Command_of_the_Mastermind_F": 0.0312,
-  "Boosts.Superior_Attuned_Superior_Kheldians_Grace_F.Superior_Attuned_Superior_Kheldians_Grace_F": 0.0027,
-  "Boosts.Superior_Attuned_Superior_Mark_of_Supremacy_F.Superior_Attuned_Superior_Mark_of_Supremacy_F": 0.0418,
-  "Boosts.Superior_Attuned_Superior_Scrappers_Strike_F.Superior_Attuned_Superior_Scrappers_Strike_F": 0.1048,
-  "Boosts.Superior_Attuned_Superior_Spiders_Bite_F.Superior_Attuned_Superior_Spiders_Bite_F": 0.0063
+  "Boosts.Crafted_Preventive_Medicine_F.Crafted_Preventive_Medicine_F": 0.8583,
+  "Boosts.Crafted_Reactive_Defenses_F.Crafted_Reactive_Defenses_F": 0.9483,
+  "Boosts.Crafted_Rectified_Reticle_C.Crafted_Rectified_Reticle_C": 0.0367,
+  "Boosts.Crafted_Shield_Wall_F.Crafted_Shield_Wall_F": 0.8475,
+  "Boosts.Crafted_Sovereign_Right_F.Crafted_Sovereign_Right_F": 0.0523,
+  "Boosts.Crafted_Steadfast_Protection_B.Crafted_Steadfast_Protection_B": 0.8914,
+  "Boosts.Crafted_Steadfast_Protection_C.Crafted_Steadfast_Protection_C": 0.0699,
+  "Boosts.Crafted_Synapses_Shock_F.Crafted_Synapses_Shock_F": 0.4301,
+  "Boosts.Crafted_Unbreakable_Guard_F.Crafted_Unbreakable_Guard_F": 0.6713,
+  "Boosts.Crafted_Winters_Gift_C.Crafted_Winters_Gift_C": 0.631,
+  "Boosts.Superior_Attuned_Superior_Brutes_Fury_F.Superior_Attuned_Superior_Brutes_Fury_F": 0.107,
+  "Boosts.Superior_Attuned_Superior_Command_of_the_Mastermind_F.Superior_Attuned_Superior_Command_of_the_Mastermind_F": 0.0309,
+  "Boosts.Superior_Attuned_Superior_Kheldians_Grace_F.Superior_Attuned_Superior_Kheldians_Grace_F": 0.0026,
+  "Boosts.Superior_Attuned_Superior_Mark_of_Supremacy_F.Superior_Attuned_Superior_Mark_of_Supremacy_F": 0.0413,
+  "Boosts.Superior_Attuned_Superior_Scrappers_Strike_F.Superior_Attuned_Superior_Scrappers_Strike_F": 0.1027,
+  "Boosts.Superior_Attuned_Superior_Spiders_Bite_F.Superior_Attuned_Superior_Spiders_Bite_F": 0.0062
  }
 }

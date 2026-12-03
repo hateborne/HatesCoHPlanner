@@ -4,14 +4,23 @@
  * the bonus the search wants.
  */
 import type { GameData } from '../../data/gamedata.ts';
+import type { RecipeData } from '../../data/recipes.ts';
 import { DEFAULT_SERVER } from '../../data/servers.ts';
 import type { BoostSet, Effect, Power } from '../../data/types.ts';
 import type { SlottedEnh } from '../build.ts';
-import { boostAttribMods, enhLevelRange, highestIoLevel, setRarity, shortName, type RarityKind } from '../enhance.ts';
+import {
+  boostAttribMods,
+  enhLevelRange,
+  highestIoLevel,
+  lowerShortName,
+  setRarity,
+  type RarityKind,
+} from '../enhance.ts';
 import { isBoostGlobal } from '../boostsetbonus.ts';
 import type { BonusVecs } from './bonusvector.ts';
 import { RARITY_COST, SET_COST } from './setcosts.ts';
 import { depthRange, type Depth, type FinderQuery, type SetTag } from './query.ts';
+import { recipeOf } from './shopping.ts';
 
 /** What kind of piece an enhancement is, for the finder. */
 export type BoostKind =
@@ -35,8 +44,19 @@ const TAG_OF: Record<RarityKind, SetTag | null> = {
   superiorArchetype: 'archetype',
 };
 
+// the salvage a budget search counts: the dearest of the three invention salvage tiers (Platinum,
+// Hamidon Goo), which the game's data calls rare
+export const DEAR_SALVAGE = 3;
+
+// the tag a budget search still takes: seasonal sets are bought whole, and anyone can earn them
+// (the owner's ruling). PvP, purple and archetype sets are left out of a budget search
+export const BUDGET_TAG: SetTag = 'seasonal';
+
 /**
  * Whether a search's tags and categories let a set in.
+ *
+ * A budget search lets in uncommon and rare sets and, when asked for, seasonal ones: its other
+ * tags count for nothing.
  *
  * @param boostSet The set.
  * @param q The search.
@@ -46,7 +66,7 @@ export function setWanted(boostSet: BoostSet, q: FinderQuery): boolean {
   if (q.groups && !q.groups.includes(boostSet.grp)) return false;
   const rarity = setRarity(boostSet);
   const tag = rarity ? TAG_OF[rarity.kind] : null;
-  return tag === null || q.tags.includes(tag);
+  return tag === null || (q.tags.includes(tag) && (!q.budget || tag === BUDGET_TAG));
 }
 
 /**
@@ -70,6 +90,30 @@ export function costOf(gd: GameData, boostSet: BoostSet, attuned: boolean): numb
         ? RARITY_COST[rarity.kind]
         : MAX_RARITY_COST;
   return figures[attuned ? 1 : 0];
+}
+
+/**
+ * How many of the dearest salvage getting a boost takes, for a budget search.
+ *
+ * A crafted boost's recipe says, at the level it is placed at. With no recipe to read (a game
+ * version without a recipe file, a failed download), a rare set's boost is taken to need one, as
+ * its recipes take about one a boost, and any other none: an uncommon set's recipes mostly take
+ * none, and a seasonal set is bought whole.
+ *
+ * @param gd Game data.
+ * @param recipes The game version's recipes, or null when there are none to read.
+ * @param boostSet The boost's set.
+ * @param enh The boost as it would be slotted.
+ * @return The count.
+ */
+export function dearSalvage(gd: GameData, recipes: RecipeData | null, boostSet: BoostSet, enh: SlottedEnh): number {
+  if (recipes) {
+    // the file has no recipe for it at that level: it is bought whole, as the shopping list lists it
+    const made = recipeOf(gd, recipes, { boost: enh.boost, level: enh.ioLevel ?? null, owned: false });
+    return made ? made.salvage.filter((i) => recipes.salvage[i]![1] >= DEAR_SALVAGE).length : 0;
+  }
+  // UNCONFIRMED default
+  return setRarity(boostSet)?.kind === 'rare' ? 1 : 0;
 }
 
 /**
@@ -136,7 +180,7 @@ function someEffect(effects: Effect[] | undefined, test: (effect: Effect) => boo
  */
 export function boostKind(gd: GameData, boost: Power): BoostKind {
   const ref = gd.boostSetOf.get(boost.id);
-  const name = shortName(boost).toLowerCase();
+  const name = lowerShortName(boost);
   if (ref?.boostSet.bon.some((b) => isBoostGlobal(b) && (b.req ?? []).some((t) => t.toLowerCase() === name)))
     return 'global';
   const enhancing = new Set(boostAttribMods(boost));
@@ -194,7 +238,7 @@ export function mainOptions(
     if (main.depth !== 'any') continue;
     const named = new Set((b.req ?? []).map((t) => t.toLowerCase()));
     boostSet.slots.forEach((versions, letter) => {
-      if (versions.some((id) => named.has(shortName(gd.power(id)).toLowerCase()))) out.push({ min: 1, letter, bonus });
+      if (versions.some((id) => named.has(lowerShortName(gd.power(id))))) out.push({ min: 1, letter, bonus });
     });
   }
   return out;

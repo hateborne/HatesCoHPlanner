@@ -12,10 +12,13 @@ import {
   type Importance,
   type SetTag,
 } from '../../../engine/finder/query.ts';
+import { BUDGET_TAG } from '../../../engine/finder/candidates.ts';
 import type { LineSection } from '../../../engine/finder/view.ts';
 import { useFinder } from '../../../state/finder.ts';
 import { startPickingPowers } from '../../../state/finderopen.ts';
 import { TitleText } from '../../components/GameText.tsx';
+import { pressText } from '../../hover.ts';
+import { longPress } from '../../press.ts';
 import type { Skin } from '../../skin/skin.ts';
 import { ATTENTION, MUTED_TEXT, PLAIN_TEXT } from '../../skin/palette.ts';
 
@@ -49,26 +52,33 @@ interface TickProps {
   testId: string; // the data-testid of the box
   title?: string; // the native tooltip text of the label and box
   phone: boolean; // the phone layout: a larger box
+  disabled?: boolean; // the box can't be changed (greyed out)
 }
 
-/** A box the player ticks: a native check box with its label, sized for a finger on phones. */
-function Tick({ label, checked, onChange, testId, title, phone }: TickProps) {
+/**
+ * A box the player ticks: a native check box with its label, sized for a finger on phones. Its
+ * hint is its hover text; on phones a long press shows it.
+ */
+function Tick({ label, checked, onChange, testId, title, phone, disabled }: TickProps) {
   return (
     <label
       title={title}
+      {...longPress(phone && title ? pressText(title) : undefined)}
       style={{
         display: 'inline-flex',
         alignItems: 'center',
         gap: 8,
         minHeight: phone ? 44 : 28,
-        cursor: 'pointer',
+        cursor: disabled ? 'default' : 'pointer',
         marginRight: 16,
+        opacity: disabled ? 0.45 : 1,
       }}
     >
       <input
         type="checkbox"
         data-testid={testId}
         checked={checked}
+        disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
         style={phone ? { width: 28, height: 28, margin: 0 } : { width: 18, height: 18, margin: 0 }}
       />
@@ -198,6 +208,7 @@ export function SearchForm({ skin, sections, groups, phone }: SearchFormProps) {
             title={t.title}
             phone={phone}
             checked={query.tags.includes(t.id)}
+            disabled={!!query.budget && t.id !== BUDGET_TAG}
             onChange={(on) => setQuery({ tags: on ? [...query.tags, t.id] : query.tags.filter((x) => x !== t.id) })}
           />
         ))}
@@ -208,7 +219,21 @@ export function SearchForm({ skin, sections, groups, phone }: SearchFormProps) {
         title="Place attuned pieces instead of crafted ones at the highest level that works"
         phone={phone}
         checked={!!query.attuned}
+        disabled={!!query.budget}
         onChange={(on) => setQuery({ attuned: on })}
+      />
+      <Tick
+        testId="finder:budget"
+        label="Budget"
+        title="Rank swaps lower for the rarest salvage their recipes need"
+        phone={phone}
+        checked={!!query.budget}
+        // (the set types a budget search can't take are let go; Seasonal, which it can, stays as ticked)
+        onChange={(on) =>
+          setQuery(
+            on ? { budget: true, tags: query.tags.filter((x) => x === BUDGET_TAG), attuned: false } : { budget: false },
+          )
+        }
       />
 
       {heading('Set bonus wanted')}

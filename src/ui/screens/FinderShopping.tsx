@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { memo, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { GameData } from '../../data/gamedata.ts';
 import type { RecipeData } from '../../data/recipes.ts';
@@ -17,7 +17,7 @@ import { SlotRing } from '../components/Chrome.tsx';
 import { TitleText } from '../components/GameText.tsx';
 import { rarityStyle } from '../components/PowerTooltip.tsx';
 import { listenCopy } from '../copyenh.ts';
-import { useHover } from '../hover.ts';
+import { pressText, useHover } from '../hover.ts';
 import { icon, type Skin } from '../skin/skin.ts';
 import { BoostIcon } from './EnhancementPicker.tsx';
 import { MUTED_TEXT, PLAIN_TEXT } from '../skin/palette.ts';
@@ -96,7 +96,9 @@ function useCopyHovered(gd: GameData, recipes: RecipeData | null, onCopied: (nam
     let name = '';
     return listenCopy(
       () => {
-        const over = useHover.getState().shop;
+        // (only while the pointer is still on one: a ring taken away under a resting pointer, by
+        // Clear list from the keyboard, leaves no mouseleave behind)
+        const over = document.querySelector('[data-shop-hover]:hover') ? useHover.getState().shop : null;
         const text = over ? itemSearch(gd, recipes, over).join('\n') : '';
         if (!over || !text) return null;
         name = gd.powerById.get(over.boost)?.dn ?? 'this enhancement';
@@ -122,9 +124,10 @@ interface SetBarProps {
 /**
  * One set on the list, drawn like a power on the build overview: a bar with the set's name, then
  * its pieces. Clicking the bar marks every piece owned (or none, when all are); clicking a piece
- * marks that one. An owned piece is greyed out.
+ * marks that one. An owned piece is greyed out. Phones have no hover text: a long press names an
+ * enhancement and says what a tap does.
  */
-function SetBar({ gd, skin, group, phone, width }: SetBarProps) {
+const SetBar = memo(function SetBar({ gd, skin, group, phone, width }: SetBarProps) {
   const setOwned = useFinder((s) => s.setOwned);
   const all = group.boosts.every((p) => p.item.owned);
   const scale = phone ? 1.3 : 1.2;
@@ -136,6 +139,11 @@ function SetBar({ gd, skin, group, phone, width }: SetBarProps) {
   const ringsX = phone ? 4 : barX + barW + 26;
   const ringsY = phone ? barH : (barH - step) / 2;
   const perRow = Math.max(1, Math.floor((width - ringsX) / step));
+  // what a hint calls a press of the bar or of an enhancement
+  const press = phone ? 'tap' : 'click';
+  const barHint = all
+    ? `You have all of these: ${press} to mark them as still needed`
+    : `${phone ? 'Tap' : 'Click'} to mark every piece as owned`;
   const rows = Math.ceil(group.boosts.length / perRow);
   const height = (phone ? barH + rows * step : Math.max(barH, ringsY + rows * step)) + 8;
   return (
@@ -150,7 +158,8 @@ function SetBar({ gd, skin, group, phone, width }: SetBarProps) {
         text={group.boostSet.dn}
         state="standard"
         down={all}
-        title={all ? 'You have all of these: click to mark them as still needed' : 'Click to mark every piece as owned'}
+        title={barHint}
+        onLongPress={phone ? pressText(barHint) : undefined}
         onClick={() =>
           setOwned(
             group.boosts.map((p) => p.index),
@@ -158,48 +167,76 @@ function SetBar({ gd, skin, group, phone, width }: SetBarProps) {
           )
         }
       />
-      {group.boosts.map((shopBoost, i) => (
-        // a box of no size around the ring, to grey out an owned piece without moving it
-        <div
-          key={shopBoost.index}
-          className="abs"
-          style={{
-            left: 0,
-            top: 0,
-            width: 0,
-            height: 0,
-            opacity: shopBoost.item.owned ? 0.35 : 1,
-            filter: shopBoost.item.owned ? 'grayscale(1)' : undefined,
-          }}
-        >
-          <SlotRing
-            testId={`shop:boost:${shopBoost.index}`}
-            skin={skin}
-            x={ringsX + (i % perRow) * step + step / 2}
-            y={ringsY + Math.floor(i / perRow) * step + step / 2}
-            size={ring}
-            enhIcon={icon('enh', shopBoost.boost.icon)}
-            frames={shopBoost.boost.bf}
-            pog={boostPog(gd, shopBoost.boost)}
-            level={enhLevelLabel(
-              gd,
-              shopBoost.boost,
-              { boost: shopBoost.boost.id, ioLevel: shopBoost.item.level ?? undefined },
-              LAST_LEVEL,
-            )}
-            title={`${shopBoost.boost.dn}${shopBoost.item.owned ? ' (owned: click to mark it as still needed)' : ' (click to mark it as owned)'}`}
-            // phones have no hover and no copy keys
-            onHover={
-              phone
-                ? undefined
-                : (on) => hoverShop(on ? { boost: shopBoost.boost.id, level: shopBoost.item.level } : null)
-            }
-            onClick={() => setOwned([shopBoost.index], /*owned=*/ !shopBoost.item.owned)}
-          />
-        </div>
-      ))}
+      {group.boosts.map((shopBoost, i) => {
+        const does = shopBoost.item.owned
+          ? `owned: ${press} to mark it as still needed`
+          : `${press} to mark it as owned`;
+        const hint = `${shopBoost.boost.dn} (${does})`;
+        return (
+          // a box of no size around the ring, to grey out an owned piece without moving it
+          <div
+            key={shopBoost.index}
+            data-shop-hover
+            className="abs"
+            style={{
+              left: 0,
+              top: 0,
+              width: 0,
+              height: 0,
+              opacity: shopBoost.item.owned ? 0.35 : 1,
+              filter: shopBoost.item.owned ? 'grayscale(1)' : undefined,
+            }}
+          >
+            <SlotRing
+              testId={`shop:boost:${shopBoost.index}`}
+              skin={skin}
+              x={ringsX + (i % perRow) * step + step / 2}
+              y={ringsY + Math.floor(i / perRow) * step + step / 2}
+              size={ring}
+              enhIcon={icon('enh', shopBoost.boost.icon)}
+              frames={shopBoost.boost.bf}
+              pog={boostPog(gd, shopBoost.boost)}
+              level={enhLevelLabel(
+                gd,
+                shopBoost.boost,
+                { boost: shopBoost.boost.id, ioLevel: shopBoost.item.level ?? undefined },
+                LAST_LEVEL,
+              )}
+              title={hint}
+              onLongPress={phone ? pressText(hint) : undefined}
+              // phones have no hover and no copy keys
+              onHover={
+                phone
+                  ? undefined
+                  : (on) => hoverShop(on ? { boost: shopBoost.boost.id, level: shopBoost.item.level } : null)
+              }
+              onClick={() => setOwned([shopBoost.index], /*owned=*/ !shopBoost.item.owned)}
+            />
+          </div>
+        );
+      })}
     </div>
   );
+}, sameBar);
+
+/**
+ * Whether a set's bar would draw the same: the list is put together anew on every change, so its
+ * groups are new objects each time, and a mark on one enhancement would otherwise draw every bar
+ * (up to 600 rings) again.
+ *
+ * @param a The bar's last props.
+ * @param b Its next props.
+ * @return True when nothing it draws from differs.
+ */
+function sameBar(a: SetBarProps, b: SetBarProps): boolean {
+  if (a.gd !== b.gd || a.skin !== b.skin || a.phone !== b.phone || a.width !== b.width) return false;
+  const x = a.group;
+  const y = b.group;
+  if (x.boostSet !== y.boostSet || x.boosts.length !== y.boosts.length) return false;
+  return x.boosts.every((p, i) => {
+    const q = y.boosts[i]!;
+    return p.index === q.index && p.boost === q.boost && p.item.owned === q.item.owned && p.item.level === q.item.level;
+  });
 }
 
 /** The props of ShopSets. */
@@ -284,6 +321,7 @@ function NeedRow({ gd, row, phone, recipe }: NeedRowProps) {
   return (
     <div
       data-testid={`shop:row:${row.key}`}
+      data-shop-hover={over ? true : undefined}
       // a recipe's or an enhancement's row is that enhancement for the copy keys (a recipe's level is shown 1-based)
       onMouseEnter={over ? () => hoverShop(over) : undefined}
       onMouseLeave={over ? () => hoverShop(null) : undefined}
@@ -412,7 +450,7 @@ export function ShopNeeds({ gd, list, phone, recipes }: ShopNeedsProps) {
       <div>
         <div style={{ ...small, margin: '6px 0 2px' }}>{title}</div>
         {items.map((l, i) => (
-          <SearchLine key={l} line={l} testId={`shop:line:${id}:${i}`} />
+          <SearchLine key={`${i}:${l}`} line={l} testId={`shop:line:${id}:${i}`} />
         ))}
       </div>
     ) : null;

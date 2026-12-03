@@ -31,7 +31,6 @@ export interface Run {
   flagged: number; // builds with at least one issue
   sparse: number; // builds too empty to count
   duplicates: number; // builds dropped as copies of another
-  farm: number; // builds tagged as farm builds, kept out of the values
   tags: Tally; // builds per file-name tag
   midsDb: Tally; // builds per Mids database year
   facts: BuildFacts[]; // the builds counted
@@ -53,7 +52,18 @@ export function warningKind(w: string): { category: string; item: string } {
   if (m) return { category: "no free power pick at the power's level", item: m[1]! };
   m = /^A power couldn't be identified(?: \((.+)\))?/.exec(w);
   if (m) return { category: 'a power in a legacy code could not be identified', item: m[1] ?? '(unnamed)' };
-  return { category: 'other', item: w.replace(/\d+/g, 'N') };
+  return { category: 'other', item: scrubbed(w) };
+}
+
+/**
+ * Text from an import for the committed report, with what came from the file left out: whatever
+ * it names in brackets (a name read from the file) and its numbers.
+ *
+ * @param text The text.
+ * @return The text with each bracketed part as "(...)" and each number as N.
+ */
+export function scrubbed(text: string): string {
+  return text.replace(/\([^)]*\)/g, '(...)').replace(/\d+/g, 'N');
 }
 
 const FAMILY: Record<string, string> = {
@@ -148,7 +158,6 @@ export function reportText(gd: GameData, run: Run): string {
         ['Imported without a picked power that could not be placed (counted without it)', run.lostPower],
         ['Too empty to count (under 12 powers or 20 enhancements)', run.sparse],
         ['Copies of another build (left out)', run.duplicates],
-        ['Farm builds (left out of the values)', run.farm],
         ['**Builds counted**', `**${run.facts.length}**`],
       ],
     ),

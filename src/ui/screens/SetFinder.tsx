@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { bonusChoices, fitQuery, pickablePowers, setGroupsOf } from '../../engine/finder/view.ts';
 import { BuildRules } from '../../engine/rules.ts';
@@ -9,6 +9,7 @@ import { useStore } from '../../state/store.ts';
 import { MenuFrame, SetTitle } from '../components/Chrome.tsx';
 import { FINDER_NAME } from '../components/FinderIcon.tsx';
 import { PHONE_TAB_ROW, PhoneTabs } from '../components/Phone.tsx';
+import { PhoneTooltipLayer } from '../components/PhoneTooltip.tsx';
 import { useStage } from '../components/Stage.tsx';
 import { useEscape } from '../escape.ts';
 import { useFreshHover } from '../hover.ts';
@@ -18,7 +19,7 @@ import { Detail } from './setfinder/Detail.tsx';
 import { ResultList } from './setfinder/ResultList.tsx';
 import { SearchButton } from './setfinder/SearchButton.tsx';
 import { SearchForm } from './setfinder/SearchForm.tsx';
-import { Shopping } from './setfinder/Shopping.tsx';
+import { DesktopShopping, PhoneShopping } from './setfinder/Shopping.tsx';
 
 /** Hear the browser's storage change (another tab wrote), for useSyncExternalStore. */
 function onStorage(listener: () => void): () => void {
@@ -28,6 +29,56 @@ function onStorage(listener: () => void): () => void {
 
 const PHONE_TABS = ['Search', 'Results', 'Kept', 'List'];
 const LIST_TAB = 3;
+
+/** The props of KeepSelectedButton. */
+interface KeepSelectedButtonProps {
+  width: number; // the button's width (stage px)
+}
+
+/** The phone's button under the results: keeps the swap whose gains and losses show, or lets it go when it is kept. */
+function KeepSelectedButton({ width }: KeepSelectedButtonProps) {
+  // the swap and whether it is kept, read here so that selecting a row draws this button again, not the whole panel
+  const { chosen, isKept, busy } = useFinder(
+    useShallow((s) => {
+      const chosen = s.selected
+        ? [...s.kept, ...(s.result?.swaps ?? [])].find((x) => swapId(x) === s.selected)
+        : undefined;
+      return { chosen, isKept: !!chosen && s.kept.some((k) => swapId(k) === s.selected), busy: s.progress !== null };
+    }),
+  );
+  return (
+    <button
+      data-testid="finder:keepselected"
+      className="info-button"
+      style={{ position: 'static', width }}
+      disabled={!chosen || (busy && !isKept)}
+      onClick={() => chosen && (isKept ? useFinder.getState().drop(chosen.key) : useFinder.getState().keep(chosen))}
+    >
+      {isKept ? 'Let it go' : 'Keep this swap'}
+    </button>
+  );
+}
+
+// whether the press under way began on the overlay itself, outside the pane
+let pressedOutside = false;
+
+/**
+ * The overlay's handlers: a click outside the pane closes it, but only one that began outside it.
+ *
+ * A press that begins in the pane and is let go outside it (dragging a scroll bar, selecting text)
+ * ends in a click on the overlay, the nearest element under both: that one leaves the pane open.
+ *
+ * @return The overlay's mouse down and click handlers.
+ */
+function closeOnOutsideClick(): { onMouseDown: (e: MouseEvent) => void; onClick: (e: MouseEvent) => void } {
+  return {
+    onMouseDown: (e) => void (pressedOutside = e.target === e.currentTarget),
+    onClick: (e) => {
+      if (pressedOutside && e.target === e.currentTarget) closeSetFinder();
+      pressedOutside = false;
+    },
+  };
+}
 
 /** The props of SetFinder. */
 interface SetFinderProps {
@@ -43,19 +94,15 @@ interface SetFinderProps {
  */
 export default function SetFinder({ skin }: SetFinderProps) {
   const { gd, build } = useStore(useShallow((s) => ({ gd: s.gd, build: s.build })));
+  // (what only one part of the panel draws from, such as the selected swap, is read by that part)
   const {
     prepare,
     search,
     stopSearch,
     buildStatistics,
-    busy,
     kept,
     shareLink,
     apply,
-    selected,
-    result,
-    keep,
-    drop,
     setQuery,
     openShopping,
     clearShopping,
@@ -67,14 +114,9 @@ export default function SetFinder({ skin }: SetFinderProps) {
       search: s.search,
       stopSearch: s.stopSearch,
       buildStatistics: s.buildStatistics,
-      busy: s.progress !== null,
       kept: s.kept,
       shareLink: s.shareLink,
       apply: s.apply,
-      selected: s.selected,
-      result: s.result,
-      keep: s.keep,
-      drop: s.drop,
       setQuery: s.setQuery,
       openShopping: s.openShopping,
       clearShopping: s.clearShopping,
@@ -104,7 +146,7 @@ export default function SetFinder({ skin }: SetFinderProps) {
   };
   // Escape closes the pane; from the desktop's shopping list it goes back to the search first, and
   // from picking powers back to the pane
-  useEscape(() => (picking ? donePicking() : shopping && !phone ? setShopping(false) : closeSetFinder()));
+  useEscape(() => (picking ? donePicking() : shopping && !phone ? showShopping(false) : closeSetFinder()));
   useFreshHover();
   // the statistics, and whether the finder can work on this build at all
   useEffect(() => prepare(), [prepare, gd, build?.dataVersion]);
@@ -133,14 +175,30 @@ export default function SetFinder({ skin }: SetFinderProps) {
     const fit = fitQuery(q, sections, groups, pickable);
     if (fit !== q) setQuery(fit);
   }, [sections, groups, pickable, setQuery]);
+  const hasSlots = useMemo(() => !!rules && rules.entries().some((e) => e.slots.length > 0), [rules]);
+  // desktop: the keyboard's place follows the switch between the search and the shopping list
+  // (the button pressed is not drawn on the other side)
+  const shoppingButton = useRef<HTMLButtonElement>(null);
+  const backButton = useRef<HTMLButtonElement>(null);
+  const switched = useRef(false);
+  useEffect(() => {
+    if (switched.current) (shopping ? backButton : shoppingButton).current?.focus({ preventScroll: true });
+  }, [shopping]);
+  // shows the desktop's shopping list, or goes back to the search from it
+  const showShopping = (on: boolean) => {
+    switched.current = true;
+    setShopping(on);
+  };
+  // desktop: the lists' scrolling panel, wound back when a new search starts
+  const listPanel = useRef<HTMLDivElement>(null);
   if (!gd || !build || !rules) return null;
   if (picking) return <ChoosePowers skin={skin} onDone={donePicking} />;
 
-  const hasSlots = rules.entries().some((e) => e.slots.length > 0);
   // starts the search; a phone then moves to the results tab
   const runSearch = () => {
     search();
     if (phone) setTab(1);
+    else if (listPanel.current) listPanel.current.scrollTop = 0;
   };
   // the Close button, of the given width
   const closeButton = (width: number | string): ReactNode => (
@@ -181,7 +239,9 @@ export default function SetFinder({ skin }: SetFinderProps) {
           href={shareLink}
           target="_blank"
           rel="noopener noreferrer"
-          // the changed build is being opened: its pieces go on the shopping list (a middle click opens it too)
+          // the changed build is being opened: its pieces go on the shopping list (a middle click
+          // opens it too). The link has no menu of its own here: the stage keeps the right click
+          // and a phone's long press for the planner (Stage.tsx)
           onClick={openedNewBuild}
           onAuxClick={(e) => (e.button === 1 ? openedNewBuild() : undefined)}
           title="Leaves this build as it is and opens the changed one in a new tab"
@@ -239,12 +299,11 @@ export default function SetFinder({ skin }: SetFinderProps) {
     const buttonY = bottom - 14 - 56;
     const room = buttonY - 10 - top;
     const listH = tab === 1 ? Math.round(room * 0.52) : room;
-    const chosen = selected ? [...kept, ...(result?.swaps ?? [])].find((s) => swapId(s) === selected) : undefined;
-    const chosenKept = !!chosen && kept.some((k) => swapId(k) === selected);
     const buttonW = Math.floor((W - 32 - 2 * 10) / 3);
     return (
-      <div className="overlay" onClick={closeSetFinder}>
-        <div onClick={(e) => e.stopPropagation()}>
+      // (no tap beside the frame closes it here: the frame fills the screen but for a strip under it)
+      <div className="overlay">
+        <div>
           <MenuFrame x={6} y={6} w={W - 12} h={bottom - 6} r25 style={{ background: skin.panel }} skin={skin} />
           <SetTitle x={18} y={18} size={24} width={W - 60} text={FINDER_NAME} skin={skin} />
           <PhoneTabs
@@ -259,13 +318,14 @@ export default function SetFinder({ skin }: SetFinderProps) {
             disabled={PHONE_TABS.map((_, i) => i === LIST_TAB && !canShop && tab !== LIST_TAB)}
             testId="finder:tabs"
           />
-          <div className="abs scroll-y" style={{ left: 16, top, width: W - 32, height: listH }}>
+          {/* each tab scrolls for itself: one's place is not the next one's */}
+          <div key={tab} className="abs scroll-y" style={{ left: 16, top, width: W - 32, height: listH }}>
             {tab === 0 ? (
               <SearchForm skin={skin} sections={sections} groups={groups} phone />
             ) : tab === 1 ? (
               <ResultList gd={gd} phone hasSlots={hasSlots} />
             ) : tab === LIST_TAB ? (
-              <Shopping gd={gd} skin={skin} phone width={W - 32} part="both" />
+              <PhoneShopping gd={gd} skin={skin} width={W - 32 - 12} />
             ) : (
               <Detail gd={gd} build={build} rules={rules} skin={skin} phone summary width={W - 32 - 12} />
             )}
@@ -292,15 +352,7 @@ export default function SetFinder({ skin }: SetFinderProps) {
               </>
             ) : tab === 1 ? (
               <>
-                <button
-                  data-testid="finder:keepselected"
-                  className="info-button"
-                  style={{ position: 'static', width: buttonW * 2 }}
-                  disabled={!chosen || (busy && !chosenKept)}
-                  onClick={() => chosen && (chosenKept ? drop(chosen.key) : keep(chosen))}
-                >
-                  {chosenKept ? 'Let it go' : 'Keep this swap'}
-                </button>
+                <KeepSelectedButton width={buttonW * 2} />
                 {closeButton(buttonW)}
               </>
             ) : tab === LIST_TAB ? (
@@ -315,6 +367,8 @@ export default function SetFinder({ skin }: SetFinderProps) {
               </>
             )}
           </div>
+          {/* the overview's own long-press tooltip is under this panel */}
+          <PhoneTooltipLayer gd={gd} skin={skin} at={gd.archetype(build.at)} level={rules.lastLevel()} rules={rules} />
         </div>
       </div>
     );
@@ -332,7 +386,7 @@ export default function SetFinder({ skin }: SetFinderProps) {
     const sets = { x: 140, w: 850 };
     const needs = { x: 1010, w: 860 };
     return (
-      <div className="overlay" onClick={closeSetFinder}>
+      <div className="overlay" {...closeOnOutsideClick()}>
         <div onClick={(e) => e.stopPropagation()}>
           <MenuFrame x={F.x} y={F.y} w={F.w} h={F.h} r25 style={{ background: skin.panel }} skin={skin} />
           <SetTitle
@@ -343,29 +397,17 @@ export default function SetFinder({ skin }: SetFinderProps) {
             text={`${FINDER_NAME}: Shopping List`}
             skin={skin}
           />
-          <MenuFrame x={sets.x} y={panelY} w={sets.w} h={panelH} skin={skin} />
-          <div
-            className="abs scroll-y"
-            style={{ left: sets.x + 14, top: panelY + 12, width: sets.w - 28, height: panelH - 24 }}
-          >
-            <Shopping gd={gd} skin={skin} phone={false} width={sets.w - 44} part="sets" />
-          </div>
-          <MenuFrame x={needs.x} y={panelY} w={needs.w} h={panelH} skin={skin} />
-          <div
-            className="abs scroll-y"
-            style={{ left: needs.x + 18, top: panelY + 14, width: needs.w - 36, height: panelH - 28 }}
-          >
-            <Shopping gd={gd} skin={skin} phone={false} width={needs.w - 36} part="needs" />
-          </div>
+          <DesktopShopping gd={gd} skin={skin} sets={sets} needs={needs} y={panelY} h={panelH} />
           <div
             className="abs"
             style={{ left: sets.x, top: buttonY, width: sets.w, display: 'flex', justifyContent: 'flex-start' }}
           >
             <button
+              ref={backButton}
               data-testid="shop:back"
               className="info-button"
               style={{ position: 'static', width: 240 }}
-              onClick={() => setShopping(false)}
+              onClick={() => showShopping(false)}
             >
               Back to the search
             </button>
@@ -389,7 +431,7 @@ export default function SetFinder({ skin }: SetFinderProps) {
     );
   }
   return (
-    <div className="overlay" onClick={closeSetFinder}>
+    <div className="overlay" {...closeOnOutsideClick()}>
       <div onClick={(e) => e.stopPropagation()}>
         <MenuFrame x={F.x} y={F.y} w={F.w} h={F.h} r25 style={{ background: skin.panel }} skin={skin} />
         <SetTitle x={F.x + 40} y={F.y + 20} size={34} width={F.w - 80} text={FINDER_NAME} skin={skin} />
@@ -398,6 +440,7 @@ export default function SetFinder({ skin }: SetFinderProps) {
         </div>
         <MenuFrame x={list.x} y={panelY} w={list.w} h={panelH} skin={skin} />
         <div
+          ref={listPanel}
           className="abs scroll-y"
           style={{ left: list.x + 14, top: panelY + 12, width: list.w - 28, height: panelH - 24 }}
         >
@@ -436,12 +479,13 @@ export default function SetFinder({ skin }: SetFinderProps) {
           }}
         >
           <button
+            ref={shoppingButton}
             data-testid="finder:shopping"
             className="info-button"
             title="What the kept and applied swaps need: recipes, salvage and enhancements"
             style={{ position: 'static', width: 190 }}
             disabled={!canShop}
-            onClick={() => setShopping(true)}
+            onClick={() => showShopping(true)}
           >
             Shopping List
           </button>

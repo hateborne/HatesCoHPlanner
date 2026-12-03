@@ -40,6 +40,12 @@ function recipesOf(gd: GameData): Promise<RecipeData | null> {
         : Promise.resolve(null)
     ).then(
       (r) => {
+        // only an approximate version has none: for any other the answer was not the site's (a
+        // network's filter), so this copy goes without and the next one asks again
+        if (!r && !gd.core.manifest.approximate) {
+          asked.delete(key);
+          return r;
+        }
         arrived.set(key, r);
         return r;
       },
@@ -69,11 +75,16 @@ export function slotSearch(gd: GameData, recipes: RecipeData | null, enh: Slotte
 /** What a screen has to copy right now: the text, or the text once something it waits for is in. */
 export type CopyAnswer = { text: string } | { later: Promise<string> };
 
+// the input types the player types text into (a check box, a radio button or a button holds none)
+const TEXT_INPUTS = new Set(['text', 'search', 'number', 'email', 'url', 'tel', 'password']);
+
 /** @return Whether the browser's own copy has something to do: selected text, or a text box in use. */
 function browsersOwn(): boolean {
   const element = document.activeElement;
   return (
-    element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || !!window.getSelection()?.toString()
+    (element instanceof HTMLInputElement && TEXT_INPUTS.has(element.type)) ||
+    element instanceof HTMLTextAreaElement ||
+    !!window.getSelection()?.toString()
   );
 }
 

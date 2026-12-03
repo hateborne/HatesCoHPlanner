@@ -3,7 +3,7 @@
  * holds: a kept swap is only a list of pieces and the slots they go in, until it is applied.
  */
 import type { Build, Slot, SlottedEnh } from '../build.ts';
-import { setEnh } from '../actions.ts';
+import { setEnhs } from '../actions.ts';
 
 /** One enhancement a swap places. */
 export interface PlacedBoost {
@@ -53,20 +53,31 @@ export function isStale(swap: Swap, slots: readonly Slot[]): boolean {
  * @return The new build.
  */
 export function applySwap(build: Build, swap: Swap): Build {
-  let out = build;
-  for (const swapBoost of swap.boosts) out = setEnh(out, swap.key, swapBoost.slot, swapBoost.enh, swap.freeLevel);
-  return out;
+  return applySwaps(build, [swap]);
 }
 
 /**
  * A build with every kept swap in place.
  *
+ * The build is copied once for all of them (setEnhs): a copy per enhancement was most of what a
+ * legality check cost.
+ *
  * @param build The build (left as it is).
  * @param kept The kept swaps (one per power: see keepSwap).
- * @return The new build.
+ * @return The new build, or `build` itself when no swap placed anything.
  */
 export function applySwaps(build: Build, kept: readonly Swap[]): Build {
-  return kept.reduce(applySwap, build);
+  return setEnhs(
+    build,
+    kept.flatMap((swap) =>
+      swap.boosts.map((swapBoost) => ({
+        key: swap.key,
+        slot: swapBoost.slot,
+        enh: swapBoost.enh,
+        freeLevel: swap.freeLevel,
+      })),
+    ),
+  );
 }
 
 /**

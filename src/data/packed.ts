@@ -106,6 +106,29 @@ async function viaCopy(url: string, watch?: Watch): Promise<Fetched> {
 }
 
 /**
+ * A body passed on as it comes in, the watch hearing of each part and of the last.
+ *
+ * @param body The answer's body.
+ * @param watch The watch.
+ * @param address The download's address, as the watch was told it began.
+ * @return The same body, read through the watch (a body cut short or given up never ends it).
+ */
+function throughWatch(body: ReadableStream<Uint8Array>, watch: Watch, address: string): ReadableStream<Uint8Array> {
+  const seen = new TransformStream<Uint8Array, Uint8Array>({
+    // passes each chunk on, telling the watch a part has arrived
+    transform(chunk, to) {
+      watch.received();
+      to.enqueue(chunk);
+    },
+    // the last of it has arrived
+    flush() {
+      watch.end(address);
+    },
+  });
+  return body.pipeThrough(seen);
+}
+
+/**
  * Have a watch hear of each part of an answer's body as it comes in, and of the download's end.
  *
  * @param r The answer.
@@ -125,18 +148,26 @@ export function heard(r: Response, watch: Watch, address: string): Fetched {
     watch.unheard(address);
     return { ok: r.ok, status: r.status, json: () => r.json().finally(() => watch.end(address)) };
   }
-  const seen = new TransformStream<Uint8Array, Uint8Array>({
-    // passes each chunk on, telling the watch a part has arrived
-    transform(chunk, to) {
-      watch.received();
-      to.enqueue(chunk);
-    },
-    // the last of it has arrived (a body cut short or given up never gets here)
-    flush() {
-      watch.end(address);
-    },
-  });
-  return { ok: r.ok, status: r.status, json: () => new Response(body.pipeThrough(seen)).json() };
+  return { ok: r.ok, status: r.status, json: () => new Response(throughWatch(body, watch, address)).json() };
+}
+
+/**
+ * Read an answer's body as text, the watch hearing of each part as it comes in (as heard does), so
+ * a body that stops arriving can be given up.
+ *
+ * @param r The answer.
+ * @param watch The watch.
+ * @param address The download's address, as the watch was told it began.
+ * @return The text. Where the body can't be read in parts (an older browser) the watch is told it
+ *   can't hear this download (Watch.unheard), and that it has ended once the text is read.
+ */
+export function heardText(r: Response, watch: Watch, address: string): Promise<string> {
+  const body = r.body;
+  if (!body || typeof TransformStream !== 'function') {
+    watch.unheard(address);
+    return r.text().finally(() => watch.end(address));
+  }
+  return new Response(throughWatch(body, watch, address)).text();
 }
 
 /**

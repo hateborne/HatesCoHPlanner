@@ -133,6 +133,8 @@ function sameSlots(a: readonly Slot[], b: readonly Slot[]): boolean {
  * @param after The build with other enhancements in its slots (same powers, same slots).
  * @param dealt The damage types the build's powers deal (damageTypesDealt), when the caller has
  *   them already: they are the same for every re-slotting of one build.
+ * @param totalsGiven The totals of the build as it is, as the search reads them, when the caller
+ *   has them already (a screen comparing one build with many: half the work of each comparison).
  * @return The gains and losses.
  */
 export function buildDiff(
@@ -140,11 +142,12 @@ export function buildDiff(
   rules: BuildRules,
   after: Build,
   dealt: ReadonlySet<number> | null = damageTypesDealt(gd, rules),
+  totalsGiven?: Totals,
 ): BuildDiff {
   const afterRules = rules.reslotted(after);
   const level = rules.lastLevel();
   // as the search reads them: in combat, travel speed and stealth counted (FinderBase)
-  const totalsBefore = computeTotals(gd, rules, rules.build, level, 'travel');
+  const totalsBefore = totalsGiven ?? computeTotals(gd, rules, rules.build, level, 'travel');
   const totalsAfter = computeTotals(gd, afterRules, after, level, 'travel');
 
   const rows: DiffRow[] = [];
@@ -222,8 +225,10 @@ export function buildDiff(
      * @param y The figure after.
      * @param lowerIsBetter Whether a lower figure is the better one.
      */
-    const row = (key: string, label: string, x: number, y: number, lowerIsBetter = false) =>
-      own.push({ key, label, before: x, after: y, lowerIsBetter });
+    const row = (key: string, label: string, x: number, y: number, lowerIsBetter = false) => {
+      // (a figure that is no number, such as a power that never recharges, is not shown)
+      if (Number.isFinite(x) && Number.isFinite(y)) own.push({ key, label, before: x, after: y, lowerIsBetter });
+    };
     if (changed) {
       if (a.damage.base) row('damage', 'Average damage', a.damage.enhanced, b.damage.enhanced);
       if (a.heal.base) row('heal', 'Heal', a.heal.enhanced, b.heal.enhanced);

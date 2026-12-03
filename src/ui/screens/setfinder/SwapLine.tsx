@@ -5,6 +5,8 @@ import type { Swap } from '../../../engine/finder/pending.ts';
 import { rarityStyle } from '../../components/PowerTooltip.tsx';
 import { icon } from '../../skin/skin.ts';
 import { BoostIcon } from '../EnhancementPicker.tsx';
+import { pressText } from '../../hover.ts';
+import { longPress } from '../../press.ts';
 import { MUTED_TEXT, PLAIN_TEXT } from '../../skin/palette.ts';
 
 /** The props of SwapLine. */
@@ -16,14 +18,16 @@ interface SwapLineProps {
 
 /**
  * What a swap places: the set's name in its rarity colour, its levels and the power it goes into on
- * one line, the pieces as small icons under it.
+ * one line, the pieces as small icons under it. An enhancement's name is its hover text; phones have
+ * no hover, so a long press lists them.
  */
 export function SwapLine({ gd, swap, phone }: SwapLineProps) {
   const boostSet = gd.boostSetById.get(swap.set);
   const [lo, hi] = boostSet ? setLevelRange(boostSet) : [0, 0];
   const power = gd.powerById.get(swap.power);
+  const names = swap.boosts.map((b) => gd.powerById.get(b.enh.boost)?.dn ?? 'An enhancement').join('\n');
   return (
-    <div style={{ minWidth: 0 }}>
+    <div {...longPress(phone ? pressText(names) : undefined)} style={{ minWidth: 0 }}>
       {/* one line where there is room: the set, its pieces, its levels, the power it goes into */}
       <div style={{ fontSize: phone ? 20 : 17, lineHeight: 1.2 }}>
         <span style={{ color: PLAIN_TEXT, ...rarityStyle(boostSet ? setRarity(boostSet) : undefined) }}>
@@ -35,7 +39,8 @@ export function SwapLine({ gd, swap, phone }: SwapLineProps) {
         </span>{' '}
         {/* the power stands out as the set does: its icon, then its name as large, in white; "into" stays small.
             The icon is the planner's own size, not a client one: as tall as the line's text (17px desktop, 20px phone) and its leading */}
-        <span style={{ whiteSpace: 'nowrap' }}>
+        {/* kept together on one line where it fits; wrapped where even a line of its own is too narrow (a long name on a phone) */}
+        <span style={{ display: 'inline-block', maxWidth: '100%' }}>
           <span style={{ color: MUTED_TEXT, fontSize: phone ? 15 : 13 }}>into</span>{' '}
           {/* an icon file that is not there leaves its room empty, never a broken picture */}
           {power ? (
@@ -62,7 +67,7 @@ export function SwapLine({ gd, swap, phone }: SwapLineProps) {
           const boost = gd.powerById.get(swapBoost.enh.boost);
           return boost ? (
             <div key={swapBoost.slot} title={boost.dn} style={{ flexShrink: 0 }}>
-              <BoostIcon gd={gd} boost={boost} size={phone ? 34 : 28} />
+              <BoostIcon gd={gd} boost={boost} size={phone ? 34 : 28} lazy />
             </div>
           ) : null;
         })}

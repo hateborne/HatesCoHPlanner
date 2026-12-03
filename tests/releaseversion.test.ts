@@ -180,6 +180,7 @@ describe('affectsSite', () => {
         'tests/fixtures/builds/x.txt',
         'e2e/boosted.spec.ts',
         'playwright.config.ts',
+        'playwright.built.config.ts',
         'tsconfig.e2e.json',
       ],
       ...[

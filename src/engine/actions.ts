@@ -449,6 +449,38 @@ export function removeSlotAtLevel(build: Build, key: string, level: number): Bui
 }
 
 /**
+ * Place (or clear) an enhancement in a slot of a build the caller owns (a copy), in place.
+ *
+ * @param updated The build to change.
+ * @param key The entry's key.
+ * @param slotIndex The slot's index in the entry.
+ * @param enh The enhancement, or undefined to empty the slot.
+ * @param freeLevel Level of the entry's free slot (needed when the slot list doesn't exist yet).
+ * @return False when the entry or the slot is not there: the build is left as it was.
+ */
+function placeEnh(
+  updated: Build,
+  key: string,
+  slotIndex: number,
+  enh: SlottedEnh | undefined,
+  freeLevel: number,
+): boolean {
+  const [kind, raw] = key.split(':');
+  // slotsFor makes a granted power's state on demand: taken out again when nothing is placed
+  const made = kind === 'grant' && !(Number(raw) in updated.granted);
+  const ref = slotsFor(updated, key);
+  const slots = ref ? (ref.slots.length ? [...ref.slots] : [{ level: freeLevel }]) : undefined;
+  const slot = slots?.[slotIndex];
+  if (!ref || !slots || !slot) {
+    if (made) delete updated.granted[Number(raw)];
+    return false;
+  }
+  slots[slotIndex] = enh ? { level: slot.level, enh } : { level: slot.level };
+  ref.set(slots);
+  return true;
+}
+
+/**
  * Place (or clear) an enhancement in a slot.
  *
  * @param freeLevel Level of the entry's free slot (needed when the slot list doesn't exist yet).
@@ -461,14 +493,34 @@ export function setEnh(
   freeLevel: number,
 ): Build {
   const updated = cloneBuild(build);
-  const ref = slotsFor(updated, key);
-  if (!ref) return build;
-  const slots = ref.slots.length ? [...ref.slots] : [{ level: freeLevel }];
-  const slot = slots[slotIndex];
-  if (!slot) return build;
-  slots[slotIndex] = enh ? { level: slot.level, enh } : { level: slot.level };
-  ref.set(slots);
-  return updated;
+  return placeEnh(updated, key, slotIndex, enh, freeLevel) ? updated : build;
+}
+
+/** One enhancement to place with setEnhs. */
+export interface EnhChange {
+  key: string; // the entry's key
+  slot: number; // the slot's index in the entry
+  enh: SlottedEnh | undefined; // the enhancement, or undefined to empty the slot
+  freeLevel: number; // level of the entry's free slot
+}
+
+/**
+ * Place several enhancements, as setEnh would one after another, with one copy of the build.
+ *
+ * @param build The build (left as it is).
+ * @param changes What goes where, in order; one whose entry or slot is not there is passed over.
+ * @return The new build, or `build` itself when nothing was placed.
+ */
+export function setEnhs(build: Build, changes: readonly EnhChange[]): Build {
+  if (!changes.length) return build;
+  const updated = cloneBuild(build);
+  let placed = false;
+  // each enhancement is copied, so the build shares nothing with the list it was made from
+  for (const change of changes) {
+    const enh = change.enh ? { ...change.enh } : undefined;
+    placed = placeEnh(updated, change.key, change.slot, enh, change.freeLevel) || placed;
+  }
+  return placed ? updated : build;
 }
 
 /** Switch a power's totals contribution on or off (undefined restores the default). */

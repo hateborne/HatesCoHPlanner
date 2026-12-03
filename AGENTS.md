@@ -122,9 +122,9 @@ the project)
   it the section doesn't show. `henchmen` is never a version id.
 - A version's recipe file sits beside its folder in the same way (`public/data/recipes/<id>.json`,
   made by `python -m pipeline.recipes` from the very client the version was made from). Only the
-  set finder's shopping list reads it, and the overview's copy of one slotted enhancement's list
-  (`src/ui/copyenh.ts`): no link, saved build or loader does. `recipes` and `finder`
-  are never version ids either.
+  set finder reads it (its shopping list, and a budget search for the salvage a piece's recipe
+  takes), and the overview's copy of one slotted enhancement's list (`src/ui/copyenh.ts`): no
+  link, saved build or loader does. `recipes` and `finder` are never version ids either.
 - Game servers (`SERVERS` in `src/data/servers.ts`) keep their `id` (stored in builds) and `path`
   (the address segment) forever. A build or link that names no server is Homecoming's, and
   Homecoming's data stays in `public/data/`; another server gets `public/data/<server>/`. The
@@ -276,6 +276,7 @@ npx vitest run --config tests/goldenwrite.config.ts   # write the golden numbers
 node tests/corpus/record.mjs v1.3.0                   # record what a release wrote into the corpus
 npx vitest run --config tests/localbuilds.config.ts   # the local build check (owner's machine; needs HCP_BUILD_CORPUS and a baseline)
 npm run e2e          # Playwright browser tests (uses the installed Google Chrome; a pull request check too)
+npm run e2e:built    # the same tests on a production build (the page's security policy, split code)
 npx playwright test --config e2e/screens.config.ts   # the screenshot check (local; on main first, with --update-snapshots)
 npm run build        # type check + production build into dist/
 npm run research     # the build research (owner's machine; needs HCP_BUILD_CORPUS, else skipped)
@@ -286,6 +287,7 @@ python -m pipeline.pets --game-version i28p3     # a published version's pseudo-
 python -m pipeline.info --game-version i28p3     # its power-info extras file (its own client, after pets)
 python -m pipeline.henchmen --game-version i28p3 # its real pets file (its own client)
 python -m pipeline.recipes                       # a published version's recipes and salvage (its own client)
+python -m pipeline.assets.export_assets          # UI textures its lists name that public/assets lacks
 python -m pipeline.mids_map --game-version i28p4 # rebuild a published version's mids-map.json (no client)
 ```
 
@@ -413,8 +415,8 @@ it, and the full list of what counts: `docs/releases.md`.
   (`docs/architecture.md`, "Golden numbers").
 - Browser tests (`e2e/`, `npm run e2e`) recreate forum builds from `tests/fixtures/builds/`
   through the screens (desktop clicks, phone taps) and compare the result with the import. Every
-  pull request runs them as a check; run them yourself first after changing the screens or the
-  level-up flow (specs: `docs/architecture.md`).
+  pull request runs them as a check; run them yourself first after changing the screens, the
+  level-up flow or the set finder (specs: `docs/architecture.md`).
 - The screenshot check (`e2e/screens/`) holds the screens, on the desktop and the phone layout, to
   pictures taken on `main` on the same machine (local only; the pictures are never committed). A
   change that should move nothing on screen (a refactor of the screens) takes the pictures on

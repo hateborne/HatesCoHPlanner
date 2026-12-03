@@ -1,5 +1,5 @@
 /** The set finder's gains and losses pane, and the phone's kept swaps with their Remove buttons. */
-import { useEffect, useMemo, useSyncExternalStore, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useSyncExternalStore, type CSSProperties } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { GameData } from '../../../data/gamedata.ts';
 import type { Build } from '../../../engine/build.ts';
@@ -10,6 +10,7 @@ import { applySwaps } from '../../../engine/finder/pending.ts';
 import type { RankedSwap } from '../../../engine/finder/search.ts';
 import { sortSwaps } from '../../../engine/finder/view.ts';
 import type { BuildRules } from '../../../engine/rules.ts';
+import { computeTotals, type Totals } from '../../../engine/totals.ts';
 import { swapId, useFinder } from '../../../state/finder.ts';
 import { TitleText } from '../../components/GameText.tsx';
 import { useHover } from '../../hover.ts';
@@ -84,19 +85,46 @@ export function Detail({ gd, build, rules, skin, phone, summary, width }: Detail
   useEffect(() => {
     if (petsReady && dealt === null) gd.requestHenchmen();
   }, [gd, petsReady, dealt]);
+  // the build with the kept swaps in: what every result pointed at is compared with. Its rules
+  // and totals are worked out once (when first asked for), not again for each row the pointer
+  // crosses: they were half of what a comparison cost
+  const keptSide = useMemo(() => {
+    let made: { rules: BuildRules; totals: Totals } | undefined;
+    return () => {
+      if (!made) {
+        const keptRules = kept.length ? rules.reslotted(applySwaps(build, kept)) : rules;
+        // as buildDiff reads them: in combat, travel speed and stealth counted
+        made = {
+          rules: keptRules,
+          totals: computeTotals(gd, keptRules, keptRules.build, keptRules.lastLevel(), 'travel'),
+        };
+      }
+      return made;
+    };
+  }, [gd, build, rules, kept]);
   const diff = useMemo(() => {
     if (!shown) return kept.length ? buildDiff(gd, rules, applySwaps(build, kept), dealt) : null;
     const others = kept.filter((k) => k.key !== shown.key);
-    const isKept = kept.some((k) => swapId(k) === swapId(shown));
+    const after = applySwaps(build, [...others, shown]);
     // a kept swap: what it adds to the others; a result: what it would change on top of the kept ones
-    const before = applySwaps(build, isKept ? others : kept);
-    return buildDiff(gd, rules.reslotted(before), applySwaps(build, [...others, shown]), dealt);
-  }, [gd, build, rules, kept, shown, dealt]);
+    if (kept.some((k) => swapId(k) === swapId(shown))) {
+      return buildDiff(gd, rules.reslotted(applySwaps(build, others)), after, dealt);
+    }
+    const side = keptSide();
+    return buildDiff(gd, side.rules, after, dealt, side.totals);
+  }, [gd, build, rules, kept, shown, dealt, keptSide]);
+  // another swap's figures start from their top, not from where the last one's were scrolled to
+  const top = useRef<HTMLDivElement>(null);
+  const shownId = shown ? swapId(shown) : null;
+  useEffect(() => {
+    const scroller = top.current?.parentElement;
+    if (scroller && scroller.scrollTop) scroller.scrollTop = 0;
+  }, [shownId]);
 
   const text: CSSProperties = { fontSize: phone ? 19 : 16, color: PLAIN_TEXT };
   if (shown) {
     return (
-      <div className="body-text" style={text}>
+      <div ref={top} className="body-text" style={text}>
         <SwapLine gd={gd} swap={shown} phone={phone} />
         {shown.displaced.length ? (
           // what it takes out, in short: a whole set as its count, part of one by its pieces

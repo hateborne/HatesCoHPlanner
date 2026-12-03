@@ -1,8 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { groupBy, needsOf, boostUsage, setUsage, spendShares, summarize } from '../research/aggregate.ts';
-import { corpusPaths, htmlToText, shareCodes, tagsOf } from '../research/corpus.ts';
+import { corpusPaths, htmlToText, readCorpus, shareCodes, tagsOf } from '../research/corpus.ts';
 import {
   bonusContext,
   bonusSpend,
@@ -59,6 +60,25 @@ describe('reading the build folder', () => {
   it('splits the setting like PATH and drops empty entries', () => {
     expect(corpusPaths(undefined)).toEqual([]);
     expect(corpusPaths(` one ${delimiter}${delimiter} two`)).toEqual(['one', 'two']);
+  });
+
+  it('reads a folder the setting names, but follows no link found inside it', () => {
+    const root = mkdtempSync(join(tmpdir(), 'hcp-corpus-'));
+    try {
+      const builds = join(root, 'builds');
+      const elsewhere = join(root, 'elsewhere');
+      mkdirSync(builds);
+      mkdirSync(elsewhere);
+      writeFileSync(join(builds, 'one.mbd'), '{}');
+      writeFileSync(join(elsewhere, 'two.mbd'), '{}');
+      // a junction needs no rights on Windows; elsewhere it is a plain link to a folder
+      symlinkSync(elsewhere, join(builds, 'link'), 'junction');
+      expect(readCorpus([builds]).items).toHaveLength(1);
+      // named by the setting itself, a link is read
+      expect(readCorpus([join(builds, 'link')]).items).toHaveLength(1);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it('tags specialised builds by file name', () => {
@@ -272,6 +292,8 @@ describe('the report', () => {
     );
     expect(warningKind("A power couldn't be identified (Fast Snipe), so it was left out").item).toBe('Fast Snipe');
     expect(warningKind('something 12 new')).toEqual({ category: 'other', item: 'something N new' });
+    // a warning of no known kind names nothing read from the file
+    expect(warningKind('something (My Build Name) 12 new').item).toBe('something (...) N new');
   });
 
   it('names stats the way the totals do', () => {

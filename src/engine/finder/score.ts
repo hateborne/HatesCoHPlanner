@@ -12,8 +12,10 @@
  * 4. Needs: stats nearly every build of the archetype or power set holds (knockback protection).
  *    Falling under the typical amount is marked down; climbing toward it is marked up.
  */
+import type { GameData } from '../../data/gamedata.ts';
 import { clamp } from '../../data/numbers.ts';
-import { powerInfo } from '../powerinfo.ts';
+import type { Archetype, Power } from '../../data/types.ts';
+import { powerInfo, type PowerNumbers } from '../powerinfo.ts';
 import type { BuildEntry } from '../rules.ts';
 import type { Vec } from './bonusvector.ts';
 import type { BonusRef, EntryState, FinderBase } from './core.ts';
@@ -34,6 +36,28 @@ export const KNOCKBACK_NEED = 8;
 // the least a power counts among the powers of its role, as a share of an even split: a power
 // whose output the planner can't put a number on still matters
 export const SHARE_FLOOR_OF_EVEN = 0.25;
+
+// each power's unenhanced numbers by archetype and level, per game data: they depend on nothing
+// else, and every search of a build (one per kept swap ticked) asks for the same ones again
+const bareNumbers = new WeakMap<GameData, Map<string, PowerNumbers>>();
+
+/**
+ * A power's numbers with nothing slotted (kept after the first look).
+ *
+ * @param gd Game data.
+ * @param at The archetype.
+ * @param power The power.
+ * @param level 0-based level.
+ * @return Its numbers, as powerInfo gives them without slots.
+ */
+function bareNumbersOf(gd: GameData, at: Archetype, power: Power, level: number): PowerNumbers {
+  let known = bareNumbers.get(gd);
+  if (!known) bareNumbers.set(gd, (known = new Map()));
+  const key = `${at.n}|${power.id}|${level}`;
+  let numbers = known.get(key);
+  if (!numbers) known.set(key, (numbers = powerInfo(gd, at, power, level, null).numbers));
+  return numbers;
+}
 
 /** An aspect of a power that a change guts. */
 export interface Crippled {
@@ -99,7 +123,7 @@ export class Scorer {
       if (!base.rules.slottable(entry.power)) continue;
       const roles = this.rolesOf(entry).roles;
       const n = roles.some((r) => r.role !== 'control' && r.role !== 'other')
-        ? powerInfo(gd, base.at, entry.power, base.level, null).numbers
+        ? bareNumbersOf(gd, base.at, entry.power, base.level)
         : undefined;
       const cycle = entry.power.type === 'Click' ? (n?.cast ?? 0) + (n?.recharge.base ?? 0) : (entry.power.ap ?? 0);
       for (const r of roles) {
@@ -185,7 +209,9 @@ export class Scorer {
         const s0 = from.strength.get(attrib) ?? 0;
         const s1 = to.strength.get(attrib) ?? 0;
         gain += s1 - s0;
-        lost = Math.max(lost, 1 - (1 + s1) / (1 + s0));
+        // (a strength of -100% or under has no multiplier left to lose a share of, and no more
+        // than all of one can go)
+        if (1 + s0 > 1e-9) lost = Math.max(lost, Math.min(1, 1 - (1 + s1) / (1 + s0)));
       }
       return { gain: gain / attribs.length, lost };
     };
@@ -197,15 +223,16 @@ export class Scorer {
      * @param aspect The aspect (output, accuracy, recharge or endurance).
      * @param attribs The attribute ids the aspect is made of.
      * @param guard Whether a crippling loss counts against the swap (not for endurance).
+     * @param part The part of the power's change this role stands for (1: all of it).
      */
-    const count = (role: Role, aspect: Aspect, attribs: number[], guard: boolean) => {
+    const count = (role: Role, aspect: Aspect, attribs: number[], guard: boolean, part = 1) => {
       const { gain, lost } = change(attribs);
       if (!gain) return;
       const channel: Channel = `${role}.${aspect}`;
       const w = (gain < 0 ? weights.channelLoss : weights.channel).get(channel) ?? 0;
-      score += (w * gain * this.shareOf(entry, role)) / weights.channelUnit[channel];
-      asked +=
-        ((weights.askedChannel.get(channel) ?? 0) * gain * this.shareOf(entry, role)) / weights.channelUnit[channel];
+      const share = this.shareOf(entry, role) * part;
+      score += (w * gain * share) / weights.channelUnit[channel];
+      asked += ((weights.askedChannel.get(channel) ?? 0) * gain * share) / weights.channelUnit[channel];
       if (guard && lost >= 1 - CRIPPLE_RATIO && !crippled.some((c) => c.aspect === aspect && aspect !== 'output')) {
         crippled.push({ role, aspect, lost, only: this.counts[role] === 1 });
         score -= CRIPPLE_PENALTY * lost;
@@ -217,7 +244,9 @@ export class Scorer {
       if (!(r.role === 'other' && running && roles.onSelf)) count(r.role, 'output', r.output, /*guard=*/ true);
       if (roles.accuracy) count(r.role, 'accuracy', [this.accuracy], /*guard=*/ true);
       if (roles.recharge) count(r.role, 'recharge', [this.recharge], /*guard=*/ true);
-      if (roles.endurance) count(r.role, 'endurance', [this.enduranceDiscount], /*guard=*/ false);
+      // (a power pays its cost once, whatever roles it plays: each role stands for an even part of it)
+      if (roles.endurance)
+        count(r.role, 'endurance', [this.enduranceDiscount], /*guard=*/ false, 1 / roles.roles.length);
     }
 
     const needs: NeedMove[] = [];

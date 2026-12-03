@@ -5,8 +5,8 @@
 import { defineConfig } from '@playwright/test';
 
 // its own port, so a dev server already running on 5173 is left alone
-const PORT = 5180;
-const URL = `http://localhost:${PORT}/HatesCoHPlanner/`;
+export const PORT = 5180;
+export const URL = `http://localhost:${PORT}/HatesCoHPlanner/`;
 // running as the pull request check (GitHub sets CI on its runners)
 const CHECK = !!process.env.CI;
 // ci.yml's word that Playwright's own Chromium could not be downloaded

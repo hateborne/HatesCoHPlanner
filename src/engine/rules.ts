@@ -7,7 +7,7 @@ import { GameData } from '../data/gamedata.ts';
 import { DEFAULT_SERVER } from '../data/servers.ts';
 import type { Archetype, Power, PowerSet } from '../data/types.ts';
 import { toAlignment, type Build, type BuildPick, type Slot, type SlottedEnh } from './build.ts';
-import { canSlot, enhLevelRange, levelsAbove, madeLevel, shortName } from './enhance.ts';
+import { canSlot, enhLevelRange, levelsAbove, lowerShortName, madeLevel } from './enhance.ts';
 import { aimedAt, nobody, withProps, withSlotted } from './context.ts';
 import { evalRequirement, type EvalContext } from './requirement.ts';
 import { countAtLevel, countForLevel } from './schedule.ts';
@@ -889,7 +889,7 @@ export class BuildRules {
       for (const slot of entry.slots) {
         const boost = slot.enh && slot.level <= last ? this.gd.powerById.get(slot.enh.boost) : undefined;
         if (!boost) continue;
-        const k = shortName(boost).toLowerCase();
+        const k = lowerShortName(boost);
         counts.set(k, (counts.get(k) ?? 0) + 1);
       }
     }
@@ -936,10 +936,8 @@ export class BuildRules {
     const last = this.lastLevel();
     const current = entry.slots[slot];
     const currentName =
-      current?.enh && current.level <= last && entry.level <= last
-        ? shortName(gd.power(current.enh.boost)).toLowerCase()
-        : '';
-    const inPower = others.map((o) => shortName(o).toLowerCase());
+      current?.enh && current.level <= last && entry.level <= last ? lowerShortName(gd.power(current.enh.boost)) : '';
+    const inPower = others.map((o) => lowerShortName(o));
     const ctx = withSlotted(base, {
       all: (n) => {
         const k = n.toLowerCase();
@@ -956,9 +954,7 @@ export class BuildRules {
       const where = this.entries().find((o) =>
         o.slots.some(
           (other, i) =>
-            (o.key !== entry.key || i !== slot) &&
-            !!other.enh &&
-            named.has(shortName(gd.power(other.enh.boost)).toLowerCase()),
+            (o.key !== entry.key || i !== slot) && !!other.enh && named.has(lowerShortName(gd.power(other.enh.boost))),
         ),
       );
       return where ? `Unique, also slotted in ${where.power.dn}` : 'Unique piece';

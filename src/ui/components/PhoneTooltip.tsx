@@ -31,9 +31,10 @@ interface PhoneTooltipLayerProps {
 }
 
 /**
- * Phones: the tooltip a long press opened on the build overview (useHover.press), in place of
- * the desktop's hover tooltips. It sits above or below the finger, whichever has more room,
- * scrolls when it is long, and closes on a tap anywhere (or Escape).
+ * Phones: the tooltip a long press opened (useHover.press), in place of the desktop's hover
+ * tooltips. It sits above or below the finger, whichever has more room, scrolls when it is long,
+ * and closes on a tap anywhere (or Escape). A screen mounts one; a panel drawn over that screen
+ * (the set finder) mounts its own, since the screen's would be under it.
  */
 export function PhoneTooltipLayer({ gd, skin, at, level, rules }: PhoneTooltipLayerProps) {
   const press = useHover((h) => h.press);

@@ -22,7 +22,8 @@ src/
     info.ts                  the shape check of a version's power-info extras file (readInfoFile)
     types.ts                 shapes of the exported JSON
     finderstatistics.ts      the set finder's build statistics (public/data/finder/): their shape,
-                             checkFinderStatistics, loadFinderStatistics
+                             checkFinderStatistics, loadFinderStatistics, askFinderStatistics
+                             (one download for the page and the finder's state)
     recipes.ts               a version's recipes (public/data/recipes/<version>.json): their shape,
                              checkRecipes, loadRecipes
   engine/                    pure TypeScript build rules (no React, no DOM)
@@ -65,7 +66,8 @@ src/
       setcosts.ts            how dear each set is, for the cost tie-break (SET_COST, RARITY_COST)
       search.ts              searchSwaps / findSwaps: the ranked swaps, legal ones only
       warnings.ts            what a swap costs that the player should see
-      pending.ts             kept swaps and the build they make (applySwaps, keepSwap)
+      pending.ts             kept swaps and the build they make (applySwaps: one copy of the
+                             build for all of them; keepSwap)
       diff.ts                buildDiff: exact gains and losses from two full totals
       dealt.ts               the damage types a build's own powers deal (damageTypesDealt)
       procs.ts               a damage proc's chance, rate and damage a minute (procChance, procFigures)
@@ -119,7 +121,7 @@ src/
                              Detail, Diff (gains and losses), SwapLine, Shopping (the shopping
                              list's host), ChoosePowers, Note
     components/              game chrome (frames, bars, rings, scrollbars, text, tooltips);
-                             FinderIcon (the set finder's button icon and working name);
+                             FinderIcon (the set finder's button icon and name);
                              PetCard (the Pets and Minions rows, the pet pane, usePetCards);
                              Backdrop (the full-stage layer behind a pop-up)
       chrome/                what Chrome.tsx exports, by job: TitleBar, Frames, NextButton,
@@ -132,7 +134,6 @@ src/
     floating.ts              where hover tooltips go (pure placement maths)
     press.ts                 press-and-hold on touch screens, Enter / Space / Delete for keyboards
     stagelayout.ts           which layout a window gets and its stage size (pure)
-    flags.ts                 SET_FINDER: whether the unfinished set finder's button shows
     escape.ts                Escape-key stack (useEscape)
     sound.ts                 game UI sounds and menu music (both off until switched on; see below)
 tests/                       vitest; tests/helpers/data.ts loads public/data like the site does
@@ -143,7 +144,8 @@ tests/                       vitest; tests/helpers/data.ts loads public/data lik
                              release wrote (see "Recorded corpus" below)
   corpus/                    what records it: record.mjs and recordrelease.ts
 e2e/                         Playwright browser tests (playwright.config.ts; a pull request check
-                             too); screens/ for the screenshot check (local only)
+                             too; playwright.built.config.ts runs them on a production build);
+                             screens/ for the screenshot check (local only)
 research/                    the build research (npm run research; owner's machine only): reads a
                              folder of community builds and writes the set finder's statistics
   builds.research.ts         the run: import every build, measure, aggregate, write
@@ -165,7 +167,8 @@ public/data/henchmen/<version>.json  each version's real pets, beside them (gene
                              Thunderspy's in public/data/thunderspy/henchmen/; the totals' Pets
                              and Minions section and the pet pane read it)
 public/data/recipes/<version>.json  each version's dropped recipes and their salvage, beside the
-                             version folders (generated; the set finder's shopping list reads it)
+                             version folders (generated; the set finder's shopping list and
+                             its budget searches read it)
 public/assets/               icons, UI textures, fonts, sounds (generated, committed)
 public/assets/thunderspy/    Thunderspy's copy of every icon it shows (generated)
 public/servers/              game server logos (placed by hand, WebP; not pipeline output)
@@ -589,12 +592,14 @@ screens are described under "Set finder (screens)" below. The parts:
   (PvP, seasonal, purple, archetype), an optional wanted bonus (a totals line key) with a depth
   (2 to 3 pieces, 4 to 6, anywhere), up to two additional bonuses, set categories or the powers
   to keep to (`powers`: entry key and power id, so another build's entry of the same key is not
-  taken for it), crafted or attuned.
+  taken for it), crafted or attuned, and whether it is a budget search.
 - **Units** (`goals.ts`): everything is counted in "typical bonuses". A stat's unit is the size of
   one typical set bonus in it, from the build statistics (`public/data/finder/stats.json`) for the
   build's archetype, or for every build when the archetype has too few. A goal is a bundle of
   stats and of *power channels* (what a power's own slotting does for its role: `singleTarget.output`,
-  `heal.recharge`). A chosen goal counts by its importance; what the search did not name counts a
+  `heal.recharge`). A power with two roles (an attack that also holds) counts its output, accuracy
+  and recharge in each, but its endurance cost once: each role stands for an even part of it. A
+  chosen goal counts by its importance; what the search did not name counts a
   little when gained (`BASELINE`) and in full when given up (`LOSS_WEIGHT`). The part of a worth
   the search itself names (its goals and bonuses, without `BASELINE`) is kept apart (`asked`):
   without a wanted bonus a swap is listed only when it is a gain by that part alone
@@ -607,6 +612,11 @@ screens are described under "Set finder (screens)" below. The parts:
   bonuses its slots earn (`earnedBonuses`, then the rule of five against the rest of the build)
   and the running toggles' cost, so `FinderBase.delta` works those out with the totals' own
   functions and reads the rest from one `computeTotals`. A test holds the two equal line by line.
+  Between candidates the search keeps what the slots can't change (`TotalsMemo`, set on the
+  search's own totals state: the mods of a power that land, a piece's own mods, each piece's
+  values in each power, the ED curves), so a candidate costs only what its slots change. The
+  totals themselves never use the memo, and a totals state is taken only for the level and the
+  combat state it was made for.
   A piece with an effect of its own counts once however many running powers hold it, as in the
   totals. Everything is worked out at the build's last level (its stop level, else 50), whatever
   exemplar level the build is set to show: sets are bought for the whole build.
@@ -635,17 +645,46 @@ screens are described under "Set finder (screens)" below. The parts:
   own in `SET_COST`, the cheapest way to get a level 50 piece, or buying it for an attuned piece;
   else, and on every other server, its rarity's in `RARITY_COST`). Six pieces of the dearest set
   lose about 0.1: enough to order two swaps worth about the same, never to hide a better one. The
-  best count per power and set is kept, the list is sorted, and what the game would refuse
-  (`enhRefusal`) on the build with every kept swap and the new one in is dropped.
-  `searchSwaps` is a generator that yields after each power, so a screen can spread the work.
+  counts of a power and set are ranked and the best one stands for the pair, the list is sorted,
+  and what the game would refuse (`enhRefusal`) on the build with every kept swap and the new one
+  in is dropped; the pair's next best count then takes its place in the ranking (`insertRanked`).
+  `searchSwaps` is a generator that yields once the build is read, after each set of each power
+  and after each swap checked at the end, so a screen can spread the work and no step between two
+  yields is long (about 10 ms for reading the build, a millisecond or two after). What it yields
+  is the share of the work done, never going back: the powers take it to `POWERS_SHARE` (0.9),
+  the last check of the ranked list the rest.
+- **Budget searches** (the owner's ruling): salvage plays no part in a search unless the player
+  ticks Budget. A budget search counts the dearest invention salvage (the top of the three tiers,
+  which the game's data calls rare) that the swap's new pieces need: `dearSalvage` reads each
+  piece's recipe at the level it is placed at, and `budgetCharge` takes `BUDGET_STEP` typical
+  bonuses off the score for each one, after letting one off for a swap that leaves its power a
+  full set (`BUDGET_FULL_SET`, 4 pieces of the set or more, the ones it held already included).
+  So no dear salvage is cheapest, one for a set of four or more is as good, and one for two or
+  three pieces (or any more) has to be earned by what the swap adds. This charge comes on top of
+  the set cost above (`costPenalty`), which every search has. A budget search leaves out PvP,
+  purple and archetype sets and attuned pieces, whatever the query holds (`setWanted`,
+  `searchSwaps`); seasonal sets stay in when asked for (`BUDGET_TAG`), as anyone can earn them,
+  and take no salvage. The form says the same: ticking Budget unticks every other set option but
+  Seasonal and turns them off. With no recipes to read (a game version without a recipe file, a
+  failed download) a rare set's piece counts one and any other none; with them, a piece they have
+  no recipe for at its level is bought whole and counts none. The pieces of a set
+  are ordered with the same charge, so a piece that needs dear salvage is placed only when it
+  adds more than the swap would pay for it (nothing for the one a full set has let off). With a
+  wanted bonus every swap that gives it is listed, as in any search, so the charge can take one
+  below zero: it stays, at the bottom.
 - **Kept swaps** (`pending.ts`): a list beside the build, one per power; the build the planner
   holds is never changed by a search. A search given kept swaps ranks against the build with them
   in; a power that has one is searched from its own slots, so a new swap replaces the kept one.
   A swap records the power's slots as it found them (`before`): one made for another build, or
-  before the player changed that power's slots, is left out and named in the result (`stale`).
+  before the player changed that power's slots, is left out and named in the result (`stale`);
+  so is one that places a piece the game data lacks, and one the game would refuse with the other
+  kept swaps (`refusedSwaps`, looked at again until it takes what is left). The store says so in
+  its note. `applySwaps` copies the build once for all
+  the swaps (`setEnhs` in `actions.ts`), not once a piece.
 - **Gains and losses** (`diff.ts`): for a hovered swap or the summary, `buildDiff` compares two
   full totals and the changed powers' own numbers (`slottedNumbers`: damage, heal, accuracy,
-  endurance cost, recharge time with the build's global recharge). A figure past its cap also
+  endurance cost, recharge time with the build's global recharge). A caller comparing one build
+  with many hands the "before" totals in, worked out once. A figure past its cap also
   carries what it holds before the cap (`rawBefore`, `rawAfter`), a row is kept when only that
   moves, and `atCap` marks a stat at its cap (defense: the 45% soft cap, which has no cap to
   show; max HP glows standing at its cap, regeneration and recovery only past theirs). A damage
@@ -666,30 +705,58 @@ screens are described under "Set finder (screens)" below. The parts:
   it (`capLost`). A gain past a cap is no warning: the list shows it as "cap (actual)".
 
 **Set finder (screens).** The pane is `src/ui/screens/SetFinder.tsx`, over the build overview
-like the enhancement picker (the whole screen on phones, with Search / Results / Kept / List tabs). It is
-still being built: its button shows only where `SET_FINDER` is true (`src/ui/flags.ts`: a dev
-server, or a build made with `HCP_SET_FINDER=1`), so a deploy does not show it.
+like the enhancement picker (the whole screen on phones, with Search / Results / Kept / List tabs).
 
-- **Opening.** An icon button right of the overview's origin and archetype label, and a row in the
-  phone menu, both for Homecoming builds only. They set `finderopen.ts`'s flag; `App.tsx`
-  (`FinderPanel`) then downloads the pane and the finder's engine as their own chunk, so neither
-  is in the page's first download. A failed download closes the pane with a notice and the next
-  opening tries again. Leaving the overview closes the pane (`App.tsx`), so it never comes back
-  on its own.
+- **Opening.** An icon button (the invention tutorial's badge, from the client's art) right of the
+  overview's origin and archetype label, and a row in the phone menu, both for Homecoming builds
+  only. They set `finderopen.ts`'s flag; `App.tsx` (`FinderPanel`) then downloads the pane and
+  the finder's engine as their own chunk, so neither is in the page's first download, and asks
+  for the build statistics alongside (`askFinderStatistics`; the finder's state joins that
+  download). While the code is on its way a line says so after a moment (`FinderWait`: a box
+  drawn over the overview and under its tooltips; the overview around it works as before) and
+  Escape gives the wait up. A phone has no Escape: there a tap on the box does, and the box says
+  so; on the desktop the box takes no clicks. A failed download closes the pane with a notice,
+  and the next opening tries again; one that fails after the player gave the wait up says
+  nothing. The notice says to check the connection and, if that is not it, to reload the page: a
+  page left open across a deploy asks for the old release's file, which is gone. Leaving the
+  overview closes the pane (`App.tsx`), so it never comes back on its own.
 - **State** (`src/state/finder.ts`, not saved, never in a link): the statistics
-  (`loadFinderStatistics`, fetched once from the data folder and shape-checked), the search as the form
-  holds it, the last result, the kept swaps, and a share link to the build with them in. A search
-  runs the engine's generator in slices of about 12 ms on timers, so the page keeps responding,
-  and a newer search makes an older one give up; so does closing the pane. Keeping or letting go
+  (`loadFinderStatistics`, fetched once from the data folder and checked down to every number a
+  search reads), the search as the form holds it, the last result, the kept swaps, and a share
+  link to the build with them in. The statistics and the recipes download under a watch like the
+  page's other files ("Loading" above: a file that gets no answer is asked for again alongside),
+  and one that has stalled is given up and asked for afresh the next time the player asks: the
+  pane opens (the statistics), or the shopping list opens, Search is pressed or Budget is ticked
+  (the recipes). While the pane or the list stays open, a download that has had nothing arrive
+  for `GIVE_UP_MS` (15 s) is given up and told like any failed one (the pane says to open it
+  again; the list names every piece as an enhancement), so "Loading" never stands for good. A
+  search runs the engine's generator in slices of about 12 ms, each on the page's next turn
+  (`afterTurn`: a message the page sends itself, since browsers hold chained timers back to 4 ms;
+  a tab that is not showing keeps to timers, which the browser slows there on purpose, and what
+  waits on one runs as soon as the tab shows again), so the page keeps responding, and a newer
+  search makes an older one give up; so does closing the pane.
+  A budget search reads the game version's recipe file (`wantRecipes`, the download the shopping
+  list uses; no other search asks for it): ticking Budget starts the download, and a search the
+  player starts waits for it, for `RECIPES_WAIT_MS` (10 s) at most; when the download fails or
+  takes longer the search still runs, the salvage guessed from each set's rarity, and a red line
+  says so. It waits for the download that settles it: one given up meanwhile for a fresh one
+  (the list opened, Budget ticked again) passes the wait on (`recipesSettled`). Only Search asks
+  again for a download that failed or stalled: a list ranked again after a kept swap goes by the
+  recipes as they stand, and waits only for what is left of the wait of a search the player
+  started that is still waiting (`recipesDeadline`). Keeping or letting go
   of a swap ranks the list again (`rerank`), for the search the list was made with, or the one
   being worked on while a search runs; with no list yet, nothing is ranked. The form may have
   changed since, even to one that can't be searched, and only Search takes the form. A list
   names the search and the kept swaps it was made with (`searched`, `searchedKept`) only once it
   is shown, so a search given up or failed leaves the old list marked out of date. While a search
   runs the list on screen is the old one, so nothing in it can be kept, and a swap is only kept
-  when the game would take every kept swap together (`swapsLegal`); a refusal, a search that
-  failed (details in the console; the pane never stays "Searching"), or a link that could not be
-  written shows as a red line in the pane (`note`). Any change to the build (an edit, another
+  when the game would take every kept swap together (`swapsLegal`). Letting a swap go lets go of
+  the kept swaps the game would refuse without it as well (one put a unique piece where the other
+  had taken it out), and the note names them: only the swaps the game refuses go
+  (`refusedSwaps`), whatever order they were kept in, and what is left is looked at again until
+  the game takes it all. A refusal, a search that failed (details in the console; the pane never stays "Searching"), or a link that could not be
+  written shows as a red line in the pane (`note`). Search clears it; a list ranked again after a
+  kept swap changed leaves it, so the line that names the swaps let go with another stays. Any change to the build (an edit, another
   build, the swaps applied) clears the results and the kept swaps: they belonged to the build as
   it was. The form is kept, less what the new build's lists can't show (`fitQuery`; a bonus the
   new list names by another key of the same kind is carried over to that key, and picked powers
@@ -726,8 +793,15 @@ server, or a build made with `HCP_SET_FINDER=1`), so a deploy does not show it.
   Pointing at a swap (tapping it, on a phone) shows its net gains and losses from `buildDiff`:
   what a result would change on top of the kept swaps, or what a kept swap is adding. A row whose
   change is too small to show in its figures as written is left out (`shownDiff`). The hovered
-  row is in `hover.ts` (`swap`, desktop only), so only the gains and losses pane redraws; ticking
-  a box clears it, as the row moves to the other list with no mouseleave. The search's progress
+  row is in `hover.ts` (`swap`, desktop only), so only the gains and losses pane redraws; it is
+  cleared when the pointer leaves the lists (not each row: between two rows the pane keeps the
+  last one), when a list is ranked again, and when a box is ticked, as the row moves to the other
+  list with no mouseleave (the keyboard's place goes with the box; a box let go is off while the
+  list is ranked again, so there the row's name takes it, or the lists when the row is gone). A
+  row is drawn again only when what it shows changes, and the pane's parts each read what they
+  draw from, so a click on one row or a change to the form does not draw the lists again. The
+  gains and losses of a result are taken against the build with the kept swaps in, whose rules
+  and totals are worked out once for every row pointed at. The search's progress
   redraws only its own label. With nothing pointed at, the pane shows the kept swaps together
   against the build as it is. Figures are written as the totals pane writes them (mph, ft, per
   second). The powers the change re-slots come first, each under its bar as the overview draws it
@@ -750,12 +824,30 @@ server, or a build made with `HCP_SET_FINDER=1`), so a deploy does not show it.
   Dmg/Rech"), everything else on one last line ("IO: Rech, Lockdown: Acc/Rech"). A proc's row has a tooltip saying which figure is
   its rate and which its damage a minute.
 - **Applying.** "Apply to this build" asks first (`askConfirm`, naming how many enhancements are
-  replaced), then `setBuild`; if the kept swaps changed while the question was up, nothing is
-  applied and the note says so. "Open as new build" is a plain link to the share link the store
+  replaced), then makes the new build, and only then puts the pieces on the shopping list and
+  calls `setBuild`; if the kept swaps changed while the question was up, or the game would not
+  take them together, or the build could not be made, nothing is applied and the note says so. "Open as new build" is a plain link to the share link the store
   wrote (`target="_blank"`, the player's own click, an address the code built), so the build in
   hand is left alone and no pop-up blocker is involved.
-- A build whose game version has no statistics, or another server's build, gets a plain sentence
-  instead of a search (`finderProblem`).
+- **Phones** have no hover text, so a long press stands in for it (`pressText`, `hover.ts`): on a
+  swap it lists the pieces by name, on a tick box it shows the hint, on a shopping ring the piece's
+  name and what a tap does, on a set's bar what a tap does. The pane draws its own
+  `PhoneTooltipLayer` for these; the overview's is under the pane and is not drawn once the pane
+  is (`panelDrawn` in `finderopen.ts`), except while powers are picked on the overview. While the
+  pane's code downloads the overview is still the screen in view, so it keeps its own (the pane
+  says it is drawn before its first frame is painted, `useLayoutEffect`). A tap beside the
+  phone's pane does not close it (the pane fills the screen but for a strip under it). On desktop
+  a click beside the pane closes it only when the press began there: one that began in the pane
+  (dragging a scroll bar, selecting text) and ends beside it does not. Which sets show their other
+  placements ("Show N other placements") is kept while the pane is open (`unfolded` in
+  `finderopen.ts`), so a phone's tabs and picking powers do not fold them again.
+- Another server's build gets a plain sentence instead of a search (`finderProblem`). Every
+  Homecoming game version is searched with the one statistics file. It is keyed by internal names,
+  and a search reads only each archetype's stat values and the needs of the archetype and its two
+  power sets from it; which sets exist and what a power takes come from the build's own game data.
+  So a build on an older patch, or on a patch newer than the last research run, is searched like
+  any other. An archetype the statistics never saw gets the all-builds values, and a power set
+  they never saw has no needs.
 - **Shopping list** (`FinderShopping.tsx`; the "Shopping List" button on desktop, the List tab on
   phones; both are off until there is something to list: a kept swap, or items the browser keeps
   from swaps applied before). It shows what the browser keeps (`src/io/shopping.ts`: localStorage `hcp.shopping`, one
@@ -766,8 +858,14 @@ server, or a build made with `HCP_SET_FINDER=1`), so a deploy does not show it.
   new tab, once (`settled`), so a swap let go leaves nothing behind. The list is never part of a
   build, a saved build or a link, and stays until "Clear list" (which asks first; the kept swaps'
   pieces then show again as not stored yet). Opening the changed build means a click or a middle
-  click on "Open as new build": a build opened from the link's right-click menu, or by a long
-  press on a phone, adds nothing to the list.
+  click on "Open as new build". The link has no menu of its own in the planner: the stage keeps
+  the right click, and a phone's long press, for itself (`Stage.tsx`). A link dragged to the
+  browser's tab bar opens the build without adding to the list: the page can't tell that from a
+  drag that is dropped nowhere.
+  - A list stored in a later form than this release writes (its "v" past 1, a newer release in
+    another tab) reads as no list and is never written over: the write is refused as one the
+    browser refused, so no server's list is lost. A release that changes the stored form raises
+    "v".
   - Tabs share the stored list. A change made in another tab is shown at once (the `storage`
     event, `shoppingChangedElsewhere`), and marking a piece reads the stored list first: what
     another tab added is kept, and when the list is no longer the one shown, nothing is marked and
@@ -779,13 +877,22 @@ server, or a build made with `HCP_SET_FINDER=1`), so a deploy does not show it.
   - On desktop, Escape in the shopping list goes back to the search; a second Escape closes the
     pane.
   - Each set is a bar with its pieces as rings, like a power on the overview. Clicking a ring marks
-    that piece owned (greyed out); clicking the bar marks them all, or none when all were.
+    that piece owned (greyed out); clicking the bar marks them all, or none when all were. A bar is
+    drawn again only when its own pieces or marks change (`sameBar`), and the desktop's two halves
+    read one list (`useShoppingList`, once).
   - What is still needed comes from the version's recipe file (`src/data/recipes.ts`, downloaded
-    when the list first shows, shape-checked, and used only with its own game version's data): a
-    crafted piece needs the dropped recipe of its level and that recipe's salvage, added up; a
-    piece no recipe makes (attuned, winter and archetype sets) is listed as an enhancement to buy.
-    A version the site has no recipe file for (an approximate one) lists every piece that way and
-    is not asked for again; after a download that failed, the next opening asks again. A recipe's
+    when the list first shows or a budget search first runs, shape-checked, and used only with its
+    own game version's data): a crafted piece needs the dropped recipe of its level and that
+    recipe's salvage, added up; a piece no recipe makes (attuned, winter and archetype sets) is
+    listed as an enhancement to buy. A version the site has no recipe file for (an approximate one)
+    lists every piece that way and is not asked for again; after a download that failed, the next
+    opening (or budget search) asks again. A web page for an answer is "no recipe file" when it is
+    the site's own (`OWN_PAGE_MARK`: a dev server or a local preview answers any address with it);
+    any other page is a failed download (a network's sign-in page), read through the watch like
+    any file (`heardText`), so one that stops arriving is given up. The site itself answers 404
+    for a file it lacks; "no recipe file" for any version but an approximate one is a failed
+    download (a network's filter answers 404 too), asked for again next time. The overview's copy
+    keys do the same: such a copy goes without recipes and the next one asks again. A recipe's
     row shows its set's round icon alone, an enhancement's row the framed piece.
   - Desktop only: the auction house lines (`auctionLines`) join names with commas into lines of at
     most 128 characters, the search box's limit; the search lists every item whose name holds one
@@ -800,7 +907,7 @@ server, or a build made with `HCP_SET_FINDER=1`), so a deploy does not show it.
     auction house line (two for a long recipe), or its own name when no recipe makes it. A line
     under the sets says what was copied.
   - The same on the build overview (`useCopyHoveredSlot`; desktop, and only where the set finder
-    shows: `SET_FINDER` and a Homecoming build): with the pointer over a filled slot (`ringTooltip`),
+    shows: a Homecoming build): with the pointer over a filled slot (`ringTooltip`),
     the copy keys copy that enhancement's search, at the level it is slotted at. The recipes are
     downloaded when a filled slot is pointed at, apart from the finder's own copy of them (the
     finder's code is not loaded for this); keys pressed before they are in copy when they arrive.
@@ -1192,9 +1299,34 @@ level-up screens): add a step there before changing that screen.
   hero and as a villain: the note says how the pools are unlocked (a hero's adds the change of
   alignment), links the wiki, comes up once each time the screen opens, and the pool's power is
   then taken as any other. The shared driver presses OK on that note wherever a walk meets it.
+  `setfinder.spec.ts` uses the set finder on an imported build: a budget search (ticking Budget
+  unticks and turns off the other set options but keeps Seasonal; the recipes must download, and
+  swaps must be listed), then a search for one priority without it, the first swap looked at and
+  kept, the shopping list (a set marked owned; auction house lines on the desktop only; the
+  recipes must have loaded), "Open as new build" in a new tab, "Apply to this build", then the
+  stored list cleared. The build must hold the pieces the row named, at the levels and in the
+  slots it named. On the phone, long presses are real touches (`hold`, through the browser's own
+  touch input): on the row it must name the pieces and select nothing, on a tick box show its
+  hint and tick nothing, on the shopping bar and a ring show theirs and mark nothing; a finger
+  that slides shows no tooltip. Anything the page's Content-Security-Policy refused, in either
+  tab, fails the test (only a built site has the policy: `npm run e2e:built`). On the desktop the
+  keyboard's place must follow a ticked box into the Kept list. A second test holds back the
+  pane's code and then refuses it: meanwhile the phone's overview still shows a long press's
+  tooltip and the line that says the finder is loading shows, then the notice shows, and the next
+  opening works. A third gives the wait up (Escape on the desktop, a tap on the box on the
+  phone): the download then fails with no notice, and the next opening works. A fourth opens a
+  Thunderspy build: no finder button and no row in the phone menu.
 
   They find elements by `data-testid` (`testId` on `CheckBar`, `SlotRing`, `PhoneTabs`); the shared
-  driver is `e2e/player.ts`. Run them after changing the screens or the level-up flow.
+  driver is `e2e/player.ts`. Run them after changing the screens, the level-up flow or the set
+  finder.
+- `npm run e2e:built` (`playwright.built.config.ts`) runs the same tests on a production build
+  served by `vite preview`. The dev server has no Content-Security-Policy, serves every module
+  as its own file and answers any address, so only this run exercises the policy, the pieces
+  downloaded on demand (the set finder's pane) and each server's own page. Run it before a
+  deploy that changes the policy, what is downloaded on demand, or where a file is fetched from.
+  (The preview server still answers a missing file with the page, where GitHub Pages answers
+  404, so that difference is not covered.)
 
 - Every pull request runs them too, as the "Browser tests" check of `ci.yml`, on a Linux runner.
   What differs from a run at home (`CHECK` in `playwright.config.ts`, set by the runner's `CI`,

@@ -11,7 +11,6 @@ import {
   type TooltipMode,
 } from '../../state/store.ts';
 import { useEscape } from '../escape.ts';
-import { SET_FINDER } from '../flags.ts';
 import { fitScale, FONTS, S, snap } from '../skin/metrics.ts';
 import { pressKeys } from '../press.ts';
 import type { Skin } from '../skin/skin.ts';
@@ -355,7 +354,7 @@ function PhoneMenu({ skin }: PhoneMenuProps) {
     );
     y += ROW_H + ROW_GAP;
   }
-  if (SET_FINDER && overview && build && gd && gd.serverId === DEFAULT_SERVER) {
+  if (overview && build && gd && gd.serverId === DEFAULT_SERVER) {
     rows.push(
       <Pill
         key="finder"

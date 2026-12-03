@@ -21,6 +21,7 @@ import {
   DEFENSE_SOFT_CAP,
   lineCap,
   runningLines,
+  totalsMemo,
   totalsState,
   workingBoosts,
   type Totals,
@@ -41,6 +42,7 @@ export interface BonusRef {
 /** One power read with one slotting. */
 export interface EntryState {
   slots: Slot[]; // the slotting it was read with
+  working: number[]; // ids of its boosts whose own effects can count (workingBoosts), for a power that runs
   strength: Map<number, number>; // enhancement strength by attribute, after ED
   lines: Vec; // what the power adds to the totals lines while it runs (empty for a power that doesn't)
   bonuses: Map<string, { ref: BonusRef; copies: number }>; // the bonuses its slots earn, by bonus power and kind
@@ -77,6 +79,7 @@ export class FinderBase {
   // enhancement id -> indexes (ascending) of the running powers holding it as a working piece
   private readonly holders = new Map<number, number[]>();
   private readonly hpRoom: number; // hit points set bonuses and powers can add before the cap
+  private readonly caps = new Map<string, number | undefined>(); // line key -> its cap, kept after the first look
 
   /**
    * Read a build: its totals, which powers run, and what each holds.
@@ -94,8 +97,10 @@ export class FinderBase {
     this.last = rules.lastLevel();
     this.level = this.last;
     // in combat, but with travel speed and stealth counted: a travel power is slotted for getting about
-    this.totals = computeTotals(gd, rules, build, this.level, 'travel');
     this.totalsState = totalsState(gd, rules, build, this.level, 'travel');
+    this.totals = computeTotals(gd, rules, build, this.level, 'travel', this.totalsState);
+    // from here on the same powers are read over and over with other slots
+    this.totalsState.memo = totalsMemo();
     this.vecs = new BonusVecs(gd, this.at, this.level, this.totalsState.ctx);
     for (const earnedBonus of this.totals.bonuses)
       this.copies.set(earnedBonus.power.id, (this.copies.get(earnedBonus.power.id) ?? 0) + 1);
@@ -115,7 +120,10 @@ export class FinderBase {
       const power = entry.power;
       if (power.type !== 'Toggle' || !power.end || !power.ap || !this.totalsState.isOn(entry)) continue;
       const usable = entry.slots.filter((s) => s.level <= this.level).map((s) => s.enh);
-      const discount = powerStrength(gd, this.at, power, usable, this.level).post.get(this.enduranceDiscount) ?? 0;
+      const discount =
+        powerStrength(gd, this.at, power, usable, this.level, this.totalsState.memo?.strength).post.get(
+          this.enduranceDiscount,
+        ) ?? 0;
       this.toggles.set(entry.key, { perSecond: power.end / power.ap, discount });
     }
     this.hpRoom = GameData.attribAt(this.at.maxMax, 'HitPoints', this.level) - this.totals.hpBase;
@@ -131,18 +139,18 @@ export class FinderBase {
   state(entry: BuildEntry, slots: Slot[]): EntryState {
     const lines: Vec = new Map();
     let strength: Map<number, number>;
+    let working: number[] = [];
     const place = this.place.get(entry.key);
     if (place !== undefined) {
+      working = workingBoosts(this.gd, this.totalsState, slots);
       // a piece an earlier running power holds gives its own effects there, not here
-      const earlier = workingBoosts(this.gd, this.totalsState, slots).filter(
-        (id) => (this.holders.get(id)?.[0] ?? place) < place,
-      );
+      const earlier = working.filter((id) => (this.holders.get(id)?.[0] ?? place) < place);
       const run = runningLines(this.gd, this.at, this.totalsState, { power: entry.power, slots }, earlier);
       addLines(lines, run.lines);
       strength = run.strength;
     } else {
       const usable = slots.filter((s) => s.level <= this.level).map((s) => s.enh);
-      strength = powerStrength(this.gd, this.at, entry.power, usable, this.level).post;
+      strength = powerStrength(this.gd, this.at, entry.power, usable, this.level, this.totalsState.memo?.strength).post;
     }
     const bonuses: EntryState['bonuses'] = new Map();
     for (const earnedBonus of earnedBonuses(this.gd, [{ ...entry, slots }], this.level)) {
@@ -155,7 +163,7 @@ export class FinderBase {
           copies: 1,
         });
     }
-    return { slots, strength, lines, bonuses, discount: strength.get(this.enduranceDiscount) ?? 0 };
+    return { slots, working, strength, lines, bonuses, discount: strength.get(this.enduranceDiscount) ?? 0 };
   }
 
   /**
@@ -183,9 +191,9 @@ export class FinderBase {
 
     const place = this.place.get(entry.key);
     if (place !== undefined) {
-      const was = new Set(workingBoosts(this.gd, this.totalsState, from.slots));
-      const now = new Set(workingBoosts(this.gd, this.totalsState, to.slots));
-      for (const id of new Set([...was, ...now])) {
+      const was = new Set(from.working);
+      const now = new Set(to.working);
+      for (const id of new Set([...from.working, ...to.working])) {
         if (was.has(id) === now.has(id)) continue;
         const held = this.holders.get(id) ?? [];
         if (held.some((i) => i < place)) continue;
@@ -203,12 +211,18 @@ export class FinderBase {
 
     const wasted: BonusRef[] = [];
     const counted = new Map<number, number>();
+    // The rule of five counts a bonus power's copies together, whichever way they are earned (as
+    // a set bonus or as a piece's own global). Each way is taken in turn, its change counted on
+    // top of the other's, and gives or takes its own lines. (No power in the data is earned both
+    // ways today.)
+    const copies = new Map<number, number>(); // bonus power id -> its copies with the changes so far
     for (const key of new Set([...from.bonuses.keys(), ...to.bonuses.keys()])) {
       const was = from.bonuses.get(key);
       const now = to.bonuses.get(key);
       const ref = (now ?? was)!.ref;
-      const total = this.copies.get(ref.power.id) ?? 0;
+      const total = copies.get(ref.power.id) ?? this.copies.get(ref.power.id) ?? 0;
       const next = total - (was?.copies ?? 0) + (now?.copies ?? 0);
+      copies.set(ref.power.id, next);
       const more = Math.min(next, RULE_OF_FIVE) - Math.min(total, RULE_OF_FIVE);
       addLines(lines, this.vecs.of(ref.power, ref.global), more);
       if (more) counted.set(ref.power.id, (counted.get(ref.power.id) ?? 0) + more);
@@ -244,9 +258,14 @@ export class FinderBase {
    * @return The cap in the line's unit, or undefined for a line without one.
    */
   cap(key: string): number | undefined {
-    if (key.startsWith('def.')) return DEFENSE_SOFT_CAP;
-    if (key === 'hp') return this.hpRoom;
-    return lineCap(this.at, key, this.level);
+    if (this.caps.has(key)) return this.caps.get(key);
+    const cap = key.startsWith('def.')
+      ? DEFENSE_SOFT_CAP
+      : key === 'hp'
+        ? this.hpRoom
+        : lineCap(this.at, key, this.level);
+    this.caps.set(key, cap);
+    return cap;
   }
 
   /**

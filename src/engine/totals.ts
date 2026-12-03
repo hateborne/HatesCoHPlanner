@@ -11,7 +11,7 @@
 import { GameData } from '../data/gamedata.ts';
 import type { Archetype, BoostSet, Effect, AttribMod, Power } from '../data/types.ts';
 import type { Build, Slot } from './build.ts';
-import { boostAttribMods, effectiveness, powerStrength } from './enhance.ts';
+import { boostAttribMods, effectiveness, powerStrength, strengthMemo, type StrengthMemo } from './enhance.ts';
 import type { CombatState } from './combat.ts';
 import { aimedAt, inCombatState, inModeOf } from './context.ts';
 import { evalRequirement, namesVillain, type EvalContext } from './requirement.ts';
@@ -540,6 +540,22 @@ function lineSum(gd: GameData): { add: (l: AttribModLine) => void; lines: () => 
   };
 }
 
+/**
+ * What a caller that reads the same running powers many times over one state (the set finder)
+ * keeps between reads: everything here depends on the state's context and level alone, never on
+ * what a power has slotted.
+ */
+export interface TotalsMemo {
+  own: Map<Effect[], AttribMod[]>; // effect groups -> their standing mods that land, in walkEffects' order
+  boosts: Map<number, AttribMod[]>; // boost id -> the mods of its own effects that count
+  strength: StrengthMemo; // powerStrength's memo, for the state's archetype and level
+}
+
+/** @return An empty TotalsMemo. */
+export function totalsMemo(): TotalsMemo {
+  return { own: new Map(), boosts: new Map(), strength: strengthMemo() };
+}
+
 /** What the totals are worked out from: the powers counted at a level and whether each runs. */
 export interface TotalsState {
   level: number; // 0-based level the totals are worked out at
@@ -547,6 +563,9 @@ export interface TotalsState {
   ctx: EvalContext; // requirement context, with the modes the running powers set
   entries: BuildEntry[]; // the powers owned at the level
   isOn: (entry: BuildEntry) => boolean; // whether a power counts as running
+  outOfCombat: CombatState; // the combat state it was made for
+  build: Build; // the build it was made for
+  memo?: TotalsMemo; // set by a caller that reads the state many times (the set finder's runningLines calls)
 }
 
 /**
@@ -599,7 +618,7 @@ export function totalsState(
 
   // a slotted piece's own effects work at the character's real level, which exemplaring leaves alone
   const xpLevel = build.exemplar !== undefined && level === build.exemplar ? (build.endLevel ?? 49) : level;
-  return { level, xpLevel, ctx, entries, isOn };
+  return { level, xpLevel, ctx, entries, isOn, outOfCombat, build };
 }
 
 /**
@@ -630,6 +649,7 @@ function walkRunning(
   visit: (l: AttribModLine, source: string) => void,
 ): Map<number, number> {
   const power = e.power;
+  const memo = state.memo;
   const slots = e.slots.filter((s) => s.level <= state.level);
   const strength = powerStrength(
     gd,
@@ -637,23 +657,49 @@ function walkRunning(
     power,
     slots.map((s) => s.enh),
     state.level,
+    memo?.strength,
   ).post;
   // visits the lines of one mod at the power's slotted strength
   const take = (attribMod: AttribMod, source: string) => {
     for (const l of attribModLines(gd, at, state.level, power, attribMod, strength)) visit(l, source);
   };
-  walkEffects(power.eff, state.ctx, (m) => take(m, power.dn));
-  walkEffects(power.act, state.ctx, (m) => take(m, power.dn));
+  /**
+   * Visit the mods of a power's own effects that land.
+   *
+   * They are the same on every read of a state: with a memo they are listed once.
+   *
+   * @param effects The effects, if any.
+   */
+  const own = (effects: Effect[] | undefined): void => {
+    if (!effects) return;
+    if (!memo) return walkEffects(effects, state.ctx, (m) => take(m, power.dn));
+    let attribMods = memo.own.get(effects);
+    if (!attribMods) {
+      const list: AttribMod[] = [];
+      walkEffects(effects, state.ctx, (m) => list.push(m));
+      memo.own.set(effects, (attribMods = list));
+    }
+    for (const m of attribMods) take(m, power.dn);
+  };
+  own(power.eff);
+  own(power.act);
   for (const id of workingBoosts(gd, state, e.slots)) {
     if (boostApplied.has(id)) continue;
     boostApplied.add(id);
     const boost = gd.power(id);
-    const enhancing = new Set(boostAttribMods(boost));
-    walkEffects(
-      boost.eff,
-      state.ctx,
-      (m) => m.tg === 'Caster' && !enhancing.has(m) && !isNullAttribMod(gd, m) && take(m, boost.dn),
-    );
+    let attribMods = memo?.boosts.get(id);
+    if (!attribMods) {
+      const list: AttribMod[] = [];
+      const enhancing = new Set(boostAttribMods(boost));
+      walkEffects(
+        boost.eff,
+        state.ctx,
+        (m) => m.tg === 'Caster' && !enhancing.has(m) && !isNullAttribMod(gd, m) && list.push(m),
+      );
+      memo?.boosts.set(id, list);
+      attribMods = list;
+    }
+    for (const m of attribMods) take(m, boost.dn);
   }
   return strength;
 }
@@ -815,6 +861,8 @@ export interface ToggleCost {
  * @param level 0-based level to compute at (default 49, or the exemplar level).
  * @param outOfCombat The combat state (totalsState): in combat by default, out of it for the
  *   Out of Combat switch, or travelling for the set finder.
+ * @param given The totals state of that build at that level and combat state, when the caller has
+ *   it already (totalsState); one made for another build, level or combat state is passed over.
  * @return The totals.
  */
 export function computeTotals(
@@ -823,6 +871,7 @@ export function computeTotals(
   build: Build,
   level = build.exemplar ?? build.endLevel ?? 49,
   outOfCombat: CombatState = false,
+  given?: TotalsState,
 ): Totals {
   const at: Archetype = rules.at;
   const { lines, lineOf, add } = lineBook();
@@ -832,7 +881,10 @@ export function computeTotals(
   // a defense type's display name
   const defenseName = (i: number) => defenseNameOf(gd, i);
 
-  const state = totalsState(gd, rules, build, level, outOfCombat);
+  const state =
+    given && given.level === level && given.outOfCombat === outOfCombat && given.build === build
+      ? given
+      : totalsState(gd, rules, build, level, outOfCombat);
   const { ctx, entries, isOn } = state;
 
   /**

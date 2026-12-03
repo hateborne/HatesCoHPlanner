@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { defaultServer, serverById } from './data/servers.ts';
+import { askFinderStatistics } from './data/finderstatistics.ts';
+import { dataRoot, DEFAULT_SERVER, defaultServer, serverById } from './data/servers.ts';
 import { skinOf } from './engine/build.ts';
-import { closeSetFinder, useFinderOpen } from './state/finderopen.ts';
+import { closeSetFinder, setPanelDrawn, useFinderOpen } from './state/finderopen.ts';
 import { useStore } from './state/store.ts';
 import { SideTotals } from './ui/components/SideTotals.tsx';
 import { StopButtons } from './ui/components/StopButtons.tsx';
@@ -18,39 +19,117 @@ import { ChooseNewPower } from './ui/screens/ChooseNewPower.tsx';
 import { ChoosePoolSet } from './ui/screens/ChoosePoolSet.tsx';
 import { Overview } from './ui/screens/Overview.tsx';
 import { Setup } from './ui/screens/Setup.tsx';
+import { useEscape } from './ui/escape.ts';
 import { SKINS, type Skin } from './ui/skin/skin.ts';
 import { setMusicSkin } from './ui/sound.ts';
 import { TitleText } from './ui/components/GameText.tsx';
 import { versionLabel } from './version.ts';
-import { BAD, ISSUE } from './ui/skin/palette.ts';
+import { BAD, ISSUE, MUTED_TEXT, PLAIN_TEXT } from './ui/skin/palette.ts';
 import type { Size } from './ui/stagelayout.ts';
 
 // the set finder's pane, once downloaded (see FinderPanel)
 let finderPanel: ComponentType<{ skin: Skin }> | null = null;
 
-/** The props of FinderPanel. */
-interface FinderPanelProps {
-  skin: Skin; // the skin passed on to the set finder's pane
+// how long the panel's code may take before the wait is said on screen: a download that is quick
+// shows nothing in between
+const FINDER_WAIT_MS = 400;
+
+// where the wait's box is drawn: over the overview, under its tooltips (a phone's long-press
+// tooltip is at 66, PhoneTooltip.tsx) and under every pop-up
+const FINDER_WAIT_Z = 60;
+
+/** The props of FinderWait. */
+interface FinderWaitProps {
+  skin: Skin; // the skin of the box's frame
 }
 
 /**
- * The set finder's pane. Its screen and engine are downloaded when the pane is first opened, not
- * with the page. A download that fails closes the pane with a notice, and the next opening tries
- * again. A page opened before the site was updated asks for a file the update replaced: the notice
- * says so, as the Mids code reader's does (io/mids/chunks.ts), since only a reload fixes that.
+ * What stands in for the set finder's panel while its code downloads: after a moment, a box that
+ * says so. The overview around it works as before. Escape gives the wait up; a phone has no
+ * Escape, so there a tap on the box does, and the box says so. On the desktop it takes no clicks.
+ */
+function FinderWait({ skin }: FinderWaitProps) {
+  const stage = useStage();
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setLate(true), FINDER_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  useEscape(closeSetFinder);
+  const { phone } = stage;
+  const w = Math.min(460, stage.w - 24);
+  const h = phone ? 104 : 76;
+  const x = Math.round((stage.w - w) / 2);
+  const y = Math.round((stage.h - h) / 2);
+  return (
+    // the status box is on the page from the start, empty, so that its words are announced when they arrive
+    <div
+      className="abs"
+      role="status"
+      style={{ left: 0, top: 0, width: 0, height: 0, pointerEvents: 'none', zIndex: FINDER_WAIT_Z }}
+    >
+      {late ? (
+        <>
+          <MenuFrame x={x} y={y} w={w} h={h} r25 style={{ background: skin.panel }} skin={skin} />
+          <div
+            className="abs body-text"
+            data-testid="finder:wait"
+            onClick={phone ? closeSetFinder : undefined}
+            style={{
+              left: x,
+              top: y,
+              width: w,
+              height: h,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: PLAIN_TEXT,
+              fontSize: 20,
+              pointerEvents: phone ? 'auto' : 'none',
+            }}
+          >
+            <div>Loading the Set Finder...</div>
+            {phone ? <div style={{ fontSize: 16, color: MUTED_TEXT }}>Tap here to stop waiting.</div> : null}
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+/** The props of FinderPanel. */
+interface FinderPanelProps {
+  skin: Skin; // the skin passed on to the set finder's panel
+}
+
+/**
+ * The set finder's panel. Its screen and engine are downloaded when the panel is first opened, not
+ * with the page, and the build statistics are asked for alongside (the panel's state joins that
+ * download). While the code is on its way a line says so (FinderWait). A download that fails
+ * closes the panel with a notice, and the next opening tries again; one that fails after the
+ * player gave the wait up says nothing. A page opened before the site was updated asks for a file
+ * the update replaced: the notice says so, as the Mids code reader's does (io/mids/chunks.ts),
+ * since only a reload fixes that.
  */
 function FinderPanel({ skin }: FinderPanelProps) {
   const [Panel, setPanel] = useState<ComponentType<{ skin: Skin }> | null>(() => finderPanel);
   useEffect(() => {
     if (Panel) return;
     let live = true;
+    // the statistics download with the code, not after it (Homecoming builds: the finder covers no other)
+    const { gd, serverId } = useStore.getState();
+    const server = serverById(serverId);
+    if (gd && server && gd.serverId === DEFAULT_SERVER) askFinderStatistics(dataRoot(server, import.meta.env.BASE_URL));
     import('./ui/screens/SetFinder.tsx')
       .then((m) => {
         finderPanel = m.default;
         if (live) setPanel(() => m.default);
       })
       .catch((e: unknown) => {
-        console.warn('set finder: the pane did not load', e);
+        console.warn('set finder: the panel did not load', e);
+        // the player closed it or went elsewhere meanwhile: nothing is waiting for it
+        if (!live) return;
         closeSetFinder();
         useStore
           .getState()
@@ -62,7 +141,14 @@ function FinderPanel({ skin }: FinderPanelProps) {
       live = false;
     };
   }, [Panel]);
-  return Panel ? <Panel skin={skin} /> : null;
+  // the overview keeps its own long-press tooltip until this panel covers it (said before the
+  // panel's first frame is painted: the two never show at once)
+  useLayoutEffect(() => {
+    if (!Panel) return;
+    setPanelDrawn(/*panelDrawn=*/ true);
+    return () => setPanelDrawn(/*panelDrawn=*/ false);
+  }, [Panel]);
+  return Panel ? <Panel skin={skin} /> : <FinderWait skin={skin} />;
 }
 
 /** The props of Notice. */

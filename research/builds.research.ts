@@ -15,7 +15,7 @@ import { loadData, loadMidsMapFile } from '../tests/helpers/data.ts';
 import { groupBy, MIN_GROUP, needsOf, boostUsage, setUsage, summarize } from './aggregate.ts';
 import { corpusPaths, readCorpus } from './corpus.ts';
 import { measure, offerFor, type BuildFacts, type Offer } from './measure.ts';
-import { reportText, warningKind, type Run, type Tally } from './report.ts';
+import { reportText, scrubbed, warningKind, type Run, type Tally } from './report.ts';
 
 const setting = process.env.HCP_BUILD_CORPUS;
 
@@ -32,10 +32,19 @@ const MIN_ENHANCEMENTS = 20;
  */
 const bump = (t: Tally, key: string, by = 1) => t.set(key, (t.get(key) ?? 0) + by);
 
-/** @return Why an import stopped, for the report: the importer's own reason, or a planner fault. */
+/**
+ * Why an import stopped, for the committed report: the importer's own reason, or a planner fault.
+ *
+ * Neither repeats what came from the file: a reason's bracketed names go (scrubbed), and a fault
+ * is named by its kind only; its message is for the console of the run.
+ *
+ * @param e What the import threw.
+ * @return The reason.
+ */
 function failureReason(e: unknown): string {
-  if (e instanceof ImportProblem) return e.reason;
-  return `planner fault: ${e instanceof Error ? e.message : String(e)}`.replace(/\d+/g, 'N');
+  if (e instanceof ImportProblem) return scrubbed(e.reason);
+  console.warn('build research: a planner fault', e);
+  return `planner fault (${e instanceof Error ? e.name : typeof e})`;
 }
 
 describe('build research', () => {
@@ -70,7 +79,6 @@ describe('build research', () => {
       flagged: 0,
       sparse: 0,
       duplicates: 0,
-      farm: 0,
       tags: new Map(),
       midsDb: new Map(),
     };
@@ -89,7 +97,7 @@ describe('build research', () => {
         const result = await importParsed(gd, map, parsed);
         const checked = checkBuild(gd, result.build);
         if (!checked.build) {
-          bump(run.failures, `checkBuild refused it: ${checked.fixes.join('; ').replace(/\d+/g, 'N')}`);
+          bump(run.failures, `checkBuild refused it: ${scrubbed(checked.fixes.join('; '))}`);
           continue;
         }
         run.imported++;
@@ -104,7 +112,7 @@ describe('build research', () => {
           if (!run.warnings.has(category)) run.warnings.set(category, new Map());
           bump(run.warnings.get(category)!, about);
         }
-        for (const fix of checked.fixes) bump(run.fixes, fix.replace(/\d+/g, 'N'));
+        for (const fix of checked.fixes) bump(run.fixes, scrubbed(fix));
         // a power that did not import leaves a gap in the picks, which checkBuild reads as a build
         // stopped mid-leveling. Here it is a finished build minus one power: measured at its full level
         let build = checked.build;
@@ -128,13 +136,8 @@ describe('build research', () => {
         continue;
       }
       seen.add(f.signature);
+      // every tag counts, farm builds too: the owner's ruling (they are builds people play)
       for (const tag of item.tags) bump(run.tags, tag);
-      // UNCONFIRMED default (owner has not ruled): farm builds chase fire resistance and damage in
-      // a way normal play does not, so they are kept out of the general values
-      if (item.tags.includes('farm')) {
-        run.farm++;
-        continue;
-      }
       facts.push(f);
     }
     if (!facts.length) throw new Error('no builds could be counted: check what HCP_BUILD_CORPUS names');

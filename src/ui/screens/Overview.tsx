@@ -11,7 +11,6 @@ import { openSetFinder, toggleChosenPower, useFinderOpen } from '../../state/fin
 import { respecUnfinished, useStore } from '../../state/store.ts';
 import { CheckBar, OnSwitch } from '../components/CheckBar.tsx';
 import { FINDER_NAME, FinderIcon } from '../components/FinderIcon.tsx';
-import { SET_FINDER } from '../flags.ts';
 import {
   InfoButton,
   MenuFrame,
@@ -136,12 +135,12 @@ export function Overview({ skin }: OverviewProps) {
   // the set finder is out of the way while its powers to consider are picked here: a bar's click
   // picks it, and nothing here changes the build meanwhile (a changed build would drop the finder's
   // kept swaps and results)
-  const { picking, chosenPowers } = useFinderOpen(
-    useShallow((s) => ({ picking: s.picking, chosenPowers: s.chosenPowers })),
+  const { picking, chosenPowers, panelDrawn } = useFinderOpen(
+    useShallow((s) => ({ picking: s.picking, chosenPowers: s.chosenPowers, panelDrawn: s.panelDrawn })),
   );
   // the copy keys over a slotted enhancement copy its recipe and salvage (where the set finder shows:
   // this is a piece of its shopping list; not under the enhancement picker, nor while the finder's powers are picked)
-  useCopyHoveredSlot(gd ?? null, SET_FINDER && gd?.serverId === DEFAULT_SERVER && !opened && !picking);
+  useCopyHoveredSlot(gd ?? null, gd?.serverId === DEFAULT_SERVER && !opened && !picking);
   const stage = useStage();
   const { phone } = stage;
   const rules = useMemo(() => (gd && build ? new BuildRules(gd, build) : null), [gd, build]);
@@ -911,7 +910,10 @@ export function Overview({ skin }: OverviewProps) {
         <NextButton skin={skin} direction="right" text="Save / Share" onClick={() => setMenu(true)} />
         {picker_}
         <PetPanelLayer gd={gd} skin={skin} entries={pets} build={build} onSwitch={switchPet} />
-        <PhoneTooltipLayer gd={gd} skin={skin} at={gd.archetype(build.at)} level={end} rules={rules} />
+        {/* once drawn, the set finder's panel covers this screen and shows long-press tooltips of its own */}
+        {panelDrawn && !picking ? null : (
+          <PhoneTooltipLayer gd={gd} skin={skin} at={gd.archetype(build.at)} level={end} rules={rules} />
+        )}
       </PickGuard>
     );
   }
@@ -932,8 +934,8 @@ export function Overview({ skin }: OverviewProps) {
         colors={skin.heading}
         text={who}
       />
-      {/* the set finder's button, right of the origin and archetype (Homecoming builds; see flags.ts) */}
-      {SET_FINDER && gd.serverId === DEFAULT_SERVER ? (
+      {/* the set finder's button, right of the origin and archetype (Homecoming builds) */}
+      {gd.serverId === DEFAULT_SERVER ? (
         <button
           data-testid="finder:open"
           className="info-button"
@@ -952,7 +954,7 @@ export function Overview({ skin }: OverviewProps) {
             justifyContent: 'center',
           }}
         >
-          <FinderIcon size={20} />
+          <FinderIcon size={30} />
         </button>
       ) : null}
       {topButtons(stage.w / 2, vy(22), OA_W, vy(26))}

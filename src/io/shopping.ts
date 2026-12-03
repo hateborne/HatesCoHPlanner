@@ -54,6 +54,9 @@ function itemsOf(list: unknown): ShopItem[] {
   return out.reverse();
 }
 
+// the stored text last read, and the lists read from it
+let lastRead: { raw: string | null; lists: Map<string, ShopItem[]> } = { raw: null, lists: new Map() };
+
 /**
  * Read what the browser holds, keeping only what has the stored form.
  *
@@ -70,6 +73,8 @@ function readAll(): Map<string, ShopItem[]> {
     (held) => {
       const raw = held.getItem(SHOPPING_KEY);
       if (!raw || raw.length > MAX_TEXT) return out;
+      // the same text as last time: read once (the pane asks on every draw), handed out as copies
+      if (raw === lastRead.raw) return new Map([...lastRead.lists].map(([id, items]) => [id, items.slice()]));
       const d = JSON.parse(raw) as { v?: unknown; lists?: unknown } | null;
       if (!d || d.v !== 1 || !d.lists || typeof d.lists !== 'object' || Array.isArray(d.lists)) return out;
       const lists = new Map(Object.entries(d.lists as Record<string, unknown>));
@@ -79,6 +84,7 @@ function readAll(): Map<string, ShopItem[]> {
         const items = itemsOf(lists.get(serverId));
         if (items.length) out.set(serverId, items);
       }
+      lastRead = { raw, lists: new Map([...out].map(([id, items]) => [id, items.slice()])) };
       return out;
     },
     // no storage (private browsing) or text that is not JSON: no list
@@ -97,19 +103,39 @@ export function readShopping(serverId: string): ShopItem[] {
 }
 
 /**
+ * Whether the stored text is a list in a later form than this release writes ("v" past 1).
+ *
+ * @param raw The stored text.
+ * @return True only for a later form; anything else (garbage included) is not.
+ */
+function laterForm(raw: string): boolean {
+  try {
+    const d = JSON.parse(raw) as { v?: unknown } | null;
+    return !!d && typeof d === 'object' && typeof d.v === 'number' && d.v > 1;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Keep a server's shopping list in the browser (an empty one removes it).
  *
  * The other servers' lists are written back as they were read, checked, so what is stored is
- * always text this app could have written.
+ * always text this app could have written. A list stored in a later form (a newer release, open
+ * in another tab or used before this page was loaded from the browser's cache) is never written
+ * over: this release can't read it, and writing would lose every server's list. A later release
+ * that changes the stored form raises "v".
  *
  * @param serverId The server's id.
  * @param items The items; only the newest MAX_SHOP_ITEMS are kept.
- * @return False when the browser would not store it.
+ * @return False when the browser would not store it, or a later form is stored.
  */
 export function writeShopping(serverId: string, items: readonly ShopItem[]): boolean {
   return tryStorage(
     LOCAL_STORAGE,
     (held) => {
+      const raw = held.getItem(SHOPPING_KEY);
+      if (raw && raw.length <= MAX_TEXT && laterForm(raw)) return false;
       const all = readAll();
       if (items.length) all.set(serverId, items.slice(-MAX_SHOP_ITEMS));
       else all.delete(serverId);
