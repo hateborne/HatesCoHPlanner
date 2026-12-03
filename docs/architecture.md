@@ -597,7 +597,9 @@ screens are described under "Set finder (screens)" below. The parts:
   one typical set bonus in it, from the build statistics (`public/data/finder/stats.json`) for the
   build's archetype, or for every build when the archetype has too few. A goal is a bundle of
   stats and of *power channels* (what a power's own slotting does for its role: `singleTarget.output`,
-  `heal.recharge`). A chosen goal counts by its importance; what the search did not name counts a
+  `heal.recharge`). A power with two roles (an attack that also holds) counts its output, accuracy
+  and recharge in each, but its endurance cost once: each role stands for an even part of it. A
+  chosen goal counts by its importance; what the search did not name counts a
   little when gained (`BASELINE`) and in full when given up (`LOSS_WEIGHT`). The part of a worth
   the search itself names (its goals and bonuses, without `BASELINE`) is kept apart (`asked`):
   without a wanted bonus a swap is listed only when it is a gain by that part alone

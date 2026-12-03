@@ -223,15 +223,16 @@ export class Scorer {
      * @param aspect The aspect (output, accuracy, recharge or endurance).
      * @param attribs The attribute ids the aspect is made of.
      * @param guard Whether a crippling loss counts against the swap (not for endurance).
+     * @param part The part of the power's change this role stands for (1: all of it).
      */
-    const count = (role: Role, aspect: Aspect, attribs: number[], guard: boolean) => {
+    const count = (role: Role, aspect: Aspect, attribs: number[], guard: boolean, part = 1) => {
       const { gain, lost } = change(attribs);
       if (!gain) return;
       const channel: Channel = `${role}.${aspect}`;
       const w = (gain < 0 ? weights.channelLoss : weights.channel).get(channel) ?? 0;
-      score += (w * gain * this.shareOf(entry, role)) / weights.channelUnit[channel];
-      asked +=
-        ((weights.askedChannel.get(channel) ?? 0) * gain * this.shareOf(entry, role)) / weights.channelUnit[channel];
+      const share = this.shareOf(entry, role) * part;
+      score += (w * gain * share) / weights.channelUnit[channel];
+      asked += ((weights.askedChannel.get(channel) ?? 0) * gain * share) / weights.channelUnit[channel];
       if (guard && lost >= 1 - CRIPPLE_RATIO && !crippled.some((c) => c.aspect === aspect && aspect !== 'output')) {
         crippled.push({ role, aspect, lost, only: this.counts[role] === 1 });
         score -= CRIPPLE_PENALTY * lost;
@@ -243,7 +244,9 @@ export class Scorer {
       if (!(r.role === 'other' && running && roles.onSelf)) count(r.role, 'output', r.output, /*guard=*/ true);
       if (roles.accuracy) count(r.role, 'accuracy', [this.accuracy], /*guard=*/ true);
       if (roles.recharge) count(r.role, 'recharge', [this.recharge], /*guard=*/ true);
-      if (roles.endurance) count(r.role, 'endurance', [this.enduranceDiscount], /*guard=*/ false);
+      // (a power pays its cost once, whatever roles it plays: each role stands for an even part of it)
+      if (roles.endurance)
+        count(r.role, 'endurance', [this.enduranceDiscount], /*guard=*/ false, 1 / roles.roles.length);
     }
 
     const needs: NeedMove[] = [];

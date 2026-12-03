@@ -10,7 +10,7 @@ import { setRarity } from '../src/engine/enhance.ts';
 import { boostFor, boostKind, DEAR_SALVAGE, dearSalvage, enhFor } from '../src/engine/finder/candidates.ts';
 import { DEFENSE_SOFT_CAP, FinderBase } from '../src/engine/finder/core.ts';
 import { buildDiff } from '../src/engine/finder/diff.ts';
-import { BASELINE, groupFor, LOSS_WEIGHT, MAIN_WEIGHT, weightsFor } from '../src/engine/finder/goals.ts';
+import { BASELINE, CHANNELS, groupFor, LOSS_WEIGHT, MAIN_WEIGHT, weightsFor } from '../src/engine/finder/goals.ts';
 import {
   applySwap,
   applySwaps,
@@ -630,6 +630,49 @@ describe('finder: review fixes', () => {
     );
     expect(bare.crippled.some((c) => c.aspect === 'output')).toBe(false);
     expect([...bare.lines.keys()].some((k) => k.startsWith('def.'))).toBe(true);
+  });
+
+  it("counts a power's endurance cost once, whatever roles it plays", async () => {
+    const build = await dominator();
+    const rules = new BuildRules(gd, build);
+    const base = new FinderBase(gd, rules, build);
+    const real = weightsFor(
+      gd,
+      buildStatistics,
+      base.at.n,
+      query({ goals: [{ goal: 'endurance', importance: 'high' }] }),
+    );
+    // only the endurance channels are worth anything, so the score is theirs alone
+    const endurance = new Map(CHANNELS.filter((c) => c.endsWith('.endurance')).map((c) => [c, 1]));
+    const weights = {
+      ...real,
+      lineWorth: new Map(),
+      lineLossWorth: new Map(),
+      channel: endurance,
+      channelLoss: endurance,
+    };
+    const scorer = new Scorer(base, weights, new Map());
+    const hymn = rules.entries().find((x) => x.power.n === 'Dominator_Control.Symphony_Control.Hymn_of_Dissonance')!;
+    const roles = scorer.rolesOf(hymn);
+    expect(roles.roles.map((r) => r.role)).toEqual(['singleTarget', 'control']);
+    expect(roles.endurance).toBe(true);
+    // from no enhancements to endurance reduction in every slot
+    const bare = hymn.slots.map((x) => ({ level: x.level }));
+    const reduced = hymn.slots.map((x) => ({
+      level: x.level,
+      enh: { boost: boost('Crafted_Endurance_Discount'), ioLevel: 49 },
+    }));
+    const from = base.state(hymn, bare);
+    const to = base.state(hymn, reduced);
+    const discount = gd.attribByName.get('EnduranceDiscount')!;
+    const gain = (to.strength.get(discount) ?? 0) - (from.strength.get(discount) ?? 0);
+    expect(gain).toBeGreaterThan(0);
+    // each role stands for half of the one cost
+    const half = roles.roles.reduce(
+      (sum, r) => sum + (gain * scorer.shareOf(hymn, r.role)) / real.channelUnit[`${r.role}.endurance`] / 2,
+      0,
+    );
+    expect(scorer.score(hymn, from, to).score).toBeCloseTo(half, 9);
   });
 
   it('leaves a set piece in a slot the build does not have yet out of the count', () => {
