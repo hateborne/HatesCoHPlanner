@@ -7,15 +7,27 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { checkRecipes, loadRecipes, OWN_PAGE_MARK, RECIPES_FOLDER, type RecipeData } from '../src/data/recipes.ts';
-import { ioLevelRange } from '../src/engine/enhance.ts';
+import { enhLevelRange } from '../src/engine/enhance.ts';
 import type { Swap } from '../src/engine/finder/pending.ts';
-import { AUCTION_SEARCH_MAX, auctionLines, recipeOf, searchWord, shoppingList, swapItems, type ShopItem } from '../src/engine/finder/shopping.ts';
+import {
+  AUCTION_SEARCH_MAX,
+  auctionLines,
+  itemSearch,
+  recipeOf,
+  searchWord,
+  shoppingList,
+  swapItems,
+  type ShopItem,
+} from '../src/engine/finder/shopping.ts';
 import { MAX_SHOP_ITEMS, readShopping, SHOPPING_KEY, writeShopping } from '../src/io/shopping.ts';
-import { dataDir, loadData, pid } from './helpers/data.ts';
+import { slotSearch } from '../src/ui/copyenh.ts';
+import { dataDirectory, loadData, pid } from './helpers/data.ts';
 
 const gd = loadData();
-const version = gd.core.manifest.dataVersion;
-const raw = (): unknown => JSON.parse(readFileSync(join(dataDir(), RECIPES_FOLDER, `${version}.json`), 'utf-8'));
+const versionId = gd.core.manifest.dataVersion;
+// the parsed recipe file of the default game version, as read from disk
+const raw = (): unknown =>
+  JSON.parse(readFileSync(join(dataDirectory(), RECIPES_FOLDER, `${versionId}.json`), 'utf-8'));
 const recipes = checkRecipes(raw())!;
 
 const LOTG = pid(gd, 'Boosts.Crafted_Luck_of_the_Gambler_F.Crafted_Luck_of_the_Gambler_F');
@@ -29,30 +41,30 @@ const item = (boost: number, level: number | null, owned = false): ShopItem => (
 describe('recipe file', () => {
   it('is one the app reads, for the default game version', () => {
     expect(recipes).not.toBeNull();
-    expect(recipes.dataVersion).toBe(version);
+    expect(recipes.dataVersion).toBe(versionId);
     // the 108 pieces of invention salvage the game has
     expect(recipes.salvage).toHaveLength(108);
   });
 
   it('names only set pieces its game version has, and every crafted one at every level it is made at', () => {
     // every version that has a recipe file, against that version's own data
-    const files = readdirSync(join(dataDir(), RECIPES_FOLDER)).filter((f) => f.endsWith('.json'));
-    expect(files).toContain(`${version}.json`);
+    const files = readdirSync(join(dataDirectory(), RECIPES_FOLDER)).filter((f) => f.endsWith('.json'));
+    expect(files).toContain(`${versionId}.json`);
     for (const file of files) {
       const id = file.slice(0, -'.json'.length);
       const data = loadData(id);
-      const file_ = checkRecipes(JSON.parse(readFileSync(join(dataDir(), RECIPES_FOLDER, file), 'utf-8')))!;
+      const file_ = checkRecipes(JSON.parse(readFileSync(join(dataDirectory(), RECIPES_FOLDER, file), 'utf-8')))!;
       expect(file_, id).not.toBeNull();
       expect(file_.dataVersion).toBe(id);
-      const strangers = Object.keys(file_.recipes).filter((n) => {
-        const boost = data.powerByName.get(n.toLowerCase());
+      const strangers = Object.keys(file_.recipes).filter((recipeName) => {
+        const boost = data.powerByName.get(recipeName.toLowerCase());
         return !boost || !data.boostSetOf.get(boost.id);
       });
       expect(strangers, id).toEqual([]);
       const missing: string[] = [];
-      for (const set of data.boostSetById.values()) {
-        for (const boost of set.slots.flat()) {
-          const range = ioLevelRange(data, data.power(boost));
+      for (const boostSet of data.boostSetById.values()) {
+        for (const boost of boostSet.slots.flat()) {
+          const range = enhLevelRange(data, data.power(boost));
           if (!range) continue;
           for (let level = range[0]; level <= range[1]; level++) {
             if (!recipeOf(data, file_, item(boost, level))) missing.push(`${data.power(boost).n} at ${level + 1}`);
@@ -81,9 +93,13 @@ describe('recipe file', () => {
     expect(checkRecipes({ ...good, recipes: [] })).toBeNull();
     expect(checkRecipes({ ...good, salvage: [['Brass', 1]] })).toBeNull();
     // a salvage index past the salvage list would be read as nothing
-    expect(checkRecipes({ ...good, recipes: { x: { dn: 'X', r: 1, t: [[10, 20, [good.salvage.length]]] } } })).toBeNull();
+    expect(
+      checkRecipes({ ...good, recipes: { x: { dn: 'X', r: 1, t: [[10, 20, [good.salvage.length]]] } } }),
+    ).toBeNull();
     expect(checkRecipes({ ...good, recipes: { x: { dn: 'X', r: 1, t: [[10, 20, [0]]], lv: ['10'] } } })).toBeNull();
-    expect(checkRecipes({ ...good, recipes: { x: { dn: 'X', r: 1, t: [[10, 20, [0]]], lv: [10, 20] } } })).not.toBeNull();
+    expect(
+      checkRecipes({ ...good, recipes: { x: { dn: 'X', r: 1, t: [[10, 20, [0]]], lv: [10, 20] } } }),
+    ).not.toBeNull();
     // a rarity the list has no colour for, and an icon name that is more than a name
     expect(checkRecipes({ ...good, recipes: { x: { dn: 'X', r: 5, t: [[10, 20, [0]]] } } })).toBeNull();
     expect(checkRecipes({ ...good, recipes: { x: { dn: 'X', r: 0, t: [[10, 20, [0]]] } } })).toBeNull();
@@ -124,7 +140,8 @@ describe('recipe file', () => {
       await expect(loadRecipes('/x/data/', 'i28p4')).rejects.toThrow(/did not load/);
       vi.stubGlobal('fetch', async (url: string) => {
         asked.push(url);
-        if (url.includes('other')) return { ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => raw() };
+        if (url.includes('other'))
+          return { ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => raw() };
         return { ok: false, status: 503, json: async () => null };
       });
       await expect(loadRecipes('/x/data/', 'down')).rejects.toThrow(/did not load/);
@@ -144,7 +161,7 @@ describe('shopping list', () => {
       freeLevel: 0,
       set: 1,
       count: 3,
-      pieces: [
+      boosts: [
         { slot: 0, enh: { boost: LOTG, ioLevel: 49 } },
         { slot: 1, enh: { boost: LOTG_A, ioLevel: 49 } },
         { slot: 2, enh: { boost: WINTER } },
@@ -159,8 +176,8 @@ describe('shopping list', () => {
     const high = recipeOf(gd, recipes, item(LOTG, 49))!;
     expect(low.level).toBe(25);
     expect(high.level).toBe(50);
-    expect(high.def.dn).toBe('Luck of the Gambler: +7.5% Recharge Speed (Recipe)');
-    expect(high.def.r).toBe(3);
+    expect(high.definition.dn).toBe('Luck of the Gambler: +7.5% Recharge Speed (Recipe)');
+    expect(high.definition.r).toBe(3);
     expect(high.salvage).toHaveLength(5);
     expect(low.salvage).not.toEqual(high.salvage);
     // below the set's first level, with no level, and a level a common IO does not come at
@@ -169,15 +186,27 @@ describe('shopping list', () => {
     // a common IO is no set piece: the file has no recipe for it
     expect(recipeOf(gd, recipes, item(COMMON, 29))).toBeNull();
     // a recipe that does not come at every level between its first and last
-    const gapped: RecipeData = { v: 1, dataVersion: version, salvage: [['Brass', 1, 'salvage_brass']], recipes: { [gd.power(LOTG).n]: { dn: 'X (Recipe)', r: 1, t: [[25, 35, [0]]], lv: [25, 30, 35] } } };
+    const gapped: RecipeData = {
+      v: 1,
+      dataVersion: versionId,
+      salvage: [['Brass', 1, 'salvage_brass']],
+      recipes: { [gd.power(LOTG).n]: { dn: 'X (Recipe)', r: 1, t: [[25, 35, [0]]], lv: [25, 30, 35] } },
+    };
     expect(recipeOf(gd, gapped, item(LOTG, 29))?.level).toBe(30);
     expect(recipeOf(gd, gapped, item(LOTG, 30))).toBeNull();
   });
 
   it('adds up recipes, salvage and enhancements to buy, leaving out what is owned', () => {
-    const list = shoppingList(gd, recipes, [item(LOTG, 49), item(LOTG, 49), item(LOTG, 24), item(LOTG_A, 49, /*owned=*/ true), item(WINTER, null), item(999_999_999, 49)]);
+    const list = shoppingList(gd, recipes, [
+      item(LOTG, 49),
+      item(LOTG, 49),
+      item(LOTG, 24),
+      item(LOTG_A, 49, /*owned=*/ true),
+      item(WINTER, null),
+      item(999_999_999, 49),
+    ]);
     // one bar per set, owned pieces included; an enhancement the data lacks is counted, not shown
-    expect(list.sets.map((s) => [s.set.n, s.pieces.map((p) => p.index)])).toEqual([
+    expect(list.sets.map((s) => [s.boostSet.n, s.boosts.map((p) => p.index)])).toEqual([
       ['Luck_of_the_Gambler', [0, 1, 2, 3]],
       ['Winters_Bite', [4]],
     ]);
@@ -189,7 +218,8 @@ describe('shopping list', () => {
     // five salvage per recipe: 2 x the level 50 list and 1 x the level 25 list
     expect(list.salvage.reduce((n, r) => n + r.count, 0)).toBe(15);
     const high = recipeOf(gd, recipes, item(LOTG, 49))!.salvage;
-    for (const i of high) expect(list.salvage.find((r) => r.name === recipes.salvage[i]![0])!.count).toBeGreaterThanOrEqual(2);
+    for (const i of high)
+      expect(list.salvage.find((r) => r.name === recipes.salvage[i]![0])!.count).toBeGreaterThanOrEqual(2);
     expect(list.salvage.every((r) => !!r.icon && r.rarity >= 1 && r.rarity <= 3)).toBe(true);
     expect(list.buy.map((r) => [r.name, r.count])).toEqual([["Winter's Bite: Accuracy/Damage", 1]]);
     expect(list.lines.recipes).toEqual(['Luck of the Gambler: +7.5% Recharge Speed']);
@@ -210,14 +240,17 @@ describe('shopping list', () => {
 
   it("writes search lines the auction house's search box takes", () => {
     expect(AUCTION_SEARCH_MAX).toBe(128);
-    expect(auctionLines(['Sapphire', 'Clockwork Gear', 'Destiny', 'Hamidon Goo'])).toEqual(['Sapphire, Clockwork Gear, Destiny, Hamidon Goo']);
+    expect(auctionLines(['Sapphire', 'Clockwork Gear', 'Destiny', 'Hamidon Goo'])).toEqual([
+      'Sapphire, Clockwork Gear, Destiny, Hamidon Goo',
+    ]);
     // as many names as fit, none split, none twice
     const names = Array.from({ length: 30 }, (_, i) => `Salvage Number ${i}`);
     const lines = auctionLines([...names, 'salvage number 3']);
     expect(lines.every((l) => l.length <= AUCTION_SEARCH_MAX)).toBe(true);
     expect(lines.join(', ').split(', ')).toEqual(names);
     // no line could have taken the next line's first name
-    for (let i = 0; i + 1 < lines.length; i++) expect(lines[i]!.length + 2 + lines[i + 1]!.split(', ')[0]!.length).toBeGreaterThan(AUCTION_SEARCH_MAX);
+    for (let i = 0; i + 1 < lines.length; i++)
+      expect(lines[i]!.length + 2 + lines[i + 1]!.split(', ')[0]!.length).toBeGreaterThan(AUCTION_SEARCH_MAX);
     expect(auctionLines(['ab', 'cd', 'ef'], 6)).toEqual(['ab, cd', 'ef']);
     expect(auctionLines(['abcdefgh'], 6)).toEqual(['abcdef']);
     expect(auctionLines([])).toEqual([]);
@@ -225,7 +258,54 @@ describe('shopping list', () => {
     expect(searchWord('Some Set: Damage (Recipe)')).toBe('Some Set: Damage');
     expect(searchWord('Aura, for Pets (Recipe)')).toBe('for Pets');
     // every real name fits the box on its own
-    for (const r of Object.values(recipes.recipes)) expect(searchWord(r.dn).length).toBeLessThanOrEqual(AUCTION_SEARCH_MAX);
+    for (const r of Object.values(recipes.recipes))
+      expect(searchWord(r.dn).length).toBeLessThanOrEqual(AUCTION_SEARCH_MAX);
+  });
+
+  it("gives the search for one enhancement alone: its recipe and that recipe's salvage", () => {
+    // a crafted piece: the recipe's name first (without "(Recipe)"), then its five salvage at that level
+    const made = recipeOf(gd, recipes, item(LOTG, 49))!;
+    const lines = itemSearch(gd, recipes, { boost: LOTG, level: 49 });
+    expect(lines).toHaveLength(1);
+    const words = lines[0]!.split(', ');
+    expect(words[0]).toBe('Luck of the Gambler: +7.5% Recharge Speed');
+    expect(words.slice(1).sort()).toEqual(
+      [...new Set(made.salvage.map((i) => searchWord(recipes.salvage[i]![0])))].sort(),
+    );
+    expect(lines[0]!.length).toBeLessThanOrEqual(AUCTION_SEARCH_MAX);
+    // another level of the same piece takes other salvage
+    expect(itemSearch(gd, recipes, { boost: LOTG, level: 24 })).not.toEqual(lines);
+    // nothing else on the list comes along, and a piece marked owned still has its search
+    const whole = shoppingList(gd, recipes, [item(LOTG, 49, /*owned=*/ true), item(LOTG_A, 49), item(WINTER, null)]);
+    expect(whole.lines.recipes.join(', ')).not.toContain('Recharge Speed');
+    expect(itemSearch(gd, recipes, whole.sets[0]!.boosts[0]!.item)).toEqual(lines);
+    // a piece no recipe makes, or with no recipes at hand, is itself
+    expect(itemSearch(gd, recipes, { boost: WINTER, level: null })).toEqual(["Winter's Bite: Accuracy/Damage"]);
+    expect(itemSearch(gd, null, { boost: LOTG, level: 49 })).toEqual([gd.power(LOTG).dn]);
+    // a slot on the overview copies the same, read from the enhancement as it is slotted
+    expect(slotSearch(gd, recipes, { boost: LOTG, ioLevel: 49 })).toBe(lines[0]);
+    expect(slotSearch(gd, recipes, { boost: WINTER })).toBe("Winter's Bite: Accuracy/Damage");
+    expect(slotSearch(gd, recipes, { boost: COMMON, ioLevel: 49 })).toBe('');
+    // a bought row carries the level its piece is slotted at, for the row's own copy
+    expect(whole.buy.map((r) => r.slottedLevel)).toEqual([null]);
+    // an enhancement the data lacks, or one in no set, has none
+    expect(itemSearch(gd, recipes, { boost: 999_999_999, level: 49 })).toEqual([]);
+    expect(itemSearch(gd, recipes, { boost: COMMON, level: 49 })).toEqual([]);
+    // every crafted piece has a search at every level it is made at: lines the box takes, two at
+    // most (a long recipe name with long salvage names runs over one)
+    for (const [name, definition] of Object.entries(recipes.recipes)) {
+      const boost = gd.powerByName.get(name.toLowerCase());
+      if (!boost) continue;
+      for (const [lo, hi] of definition.t) {
+        for (const level of [lo, hi]) {
+          const found = itemSearch(gd, recipes, { boost: boost.id, level: level - 1 });
+          if (definition.lv && !definition.lv.includes(level)) continue;
+          expect(found.length, `${name} ${level}`).toBeGreaterThanOrEqual(1);
+          expect(found.length, `${name} ${level}`).toBeLessThanOrEqual(2);
+          for (const l of found) expect(l.length, `${name} ${level}`).toBeLessThanOrEqual(AUCTION_SEARCH_MAX);
+        }
+      }
+    }
   });
 });
 
@@ -241,9 +321,9 @@ describe('shopping list in the browser', () => {
         if (broken) throw new Error('no storage');
         return store.get(k) ?? null;
       },
-      setItem: (k: string, v: string) => {
+      setItem: (k: string, value: string) => {
         if (broken) throw new Error('no storage');
-        store.set(k, v);
+        store.set(k, value);
       },
       removeItem: (k: string) => void store.delete(k),
     });
@@ -280,9 +360,15 @@ describe('shopping list in the browser', () => {
   });
 
   it("writes the other servers' lists back checked, and finds no list under an object's own names", () => {
-    store.set(SHOPPING_KEY, JSON.stringify({ v: 1, lists: { thunderspy: [[5, 20, 0], 'junk', [6, 999, 0]], rebirth: 'junk' } }));
+    store.set(
+      SHOPPING_KEY,
+      JSON.stringify({ v: 1, lists: { thunderspy: [[5, 20, 0], 'junk', [6, 999, 0]], rebirth: 'junk' } }),
+    );
     writeShopping('homecoming', [item(LOTG, 49)]);
-    expect(JSON.parse(store.get(SHOPPING_KEY)!)).toEqual({ v: 1, lists: { thunderspy: [[5, 20, 0]], homecoming: [[LOTG, 49, 0]] } });
+    expect(JSON.parse(store.get(SHOPPING_KEY)!)).toEqual({
+      v: 1,
+      lists: { thunderspy: [[5, 20, 0]], homecoming: [[LOTG, 49, 0]] },
+    });
     expect(readShopping('constructor')).toEqual([]);
     expect(readShopping('toString')).toEqual([]);
   });
@@ -290,7 +376,10 @@ describe('shopping list in the browser', () => {
   it("keeps the planner's own servers when stored text names many others", () => {
     // sixteen names nobody knows ahead of the real list, and one that would be an object's prototype
     const junk = Object.fromEntries(Array.from({ length: 16 }, (_, i) => [`junk${i}`, [[i, 1, 0]]]));
-    store.set(SHOPPING_KEY, `{"v":1,"lists":{"__proto__":[[9,1,0]],${JSON.stringify(junk).slice(1, -1)},"homecoming":[[${LOTG},49,1]]}}`);
+    store.set(
+      SHOPPING_KEY,
+      `{"v":1,"lists":{"__proto__":[[9,1,0]],${JSON.stringify(junk).slice(1, -1)},"homecoming":[[${LOTG},49,1]]}}`,
+    );
     expect(readShopping('homecoming')).toEqual([item(LOTG, 49, /*owned=*/ true)]);
     expect(readShopping('__proto__')).toEqual([item(9, 1)]);
     expect(readShopping('junk0')).toEqual([item(0, 1)]);
@@ -304,11 +393,37 @@ describe('shopping list in the browser', () => {
   });
 
   it('trusts nothing it reads', () => {
-    for (const text of ['', 'not json', '[]', '{"v":2,"lists":{"homecoming":[[1,2,0]]}}', '{"v":1,"lists":[]}', '{"v":1,"lists":{"homecoming":"x"}}']) {
+    for (const text of [
+      '',
+      'not json',
+      '[]',
+      '{"v":2,"lists":{"homecoming":[[1,2,0]]}}',
+      '{"v":1,"lists":[]}',
+      '{"v":1,"lists":{"homecoming":"x"}}',
+    ]) {
       store.set(SHOPPING_KEY, text);
       expect(readShopping('homecoming'), text).toEqual([]);
     }
-    store.set(SHOPPING_KEY, JSON.stringify({ v: 1, lists: { homecoming: [[1, 49, 0], [2, -1, 1], [3.5, 1, 0], [-1, 1, 0], [4, 99, 0], [5, 1, 2], ['6', 1, 0], [7, 1], null, [8, 0, 0, 0]] } }));
+    store.set(
+      SHOPPING_KEY,
+      JSON.stringify({
+        v: 1,
+        lists: {
+          homecoming: [
+            [1, 49, 0],
+            [2, -1, 1],
+            [3.5, 1, 0],
+            [-1, 1, 0],
+            [4, 99, 0],
+            [5, 1, 2],
+            ['6', 1, 0],
+            [7, 1],
+            null,
+            [8, 0, 0, 0],
+          ],
+        },
+      }),
+    );
     expect(readShopping('homecoming')).toEqual([item(1, 49), item(2, null, /*owned=*/ true)]);
   });
 

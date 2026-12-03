@@ -4,7 +4,7 @@
  */
 
 /** One AttribMod: an attribute change applied by an effect. */
-export interface Mod {
+export interface AttribMod {
   a: number[]; // attribute byte offsets (see Core.attribs)
   asp: string; // Current | Maximum | Strength | Resistance | Absolute
   t: string; // Magnitude | Duration | Constant | Expression | SkillMagnitude
@@ -39,7 +39,7 @@ export interface Effect {
   tag?: string[];
   fl?: string[]; // PVEOnly | PVPOnly | ...
   ef?: number;
-  m?: Mod[];
+  m?: AttribMod[];
   sub?: Effect[];
 }
 
@@ -88,7 +88,9 @@ export interface Power {
   slot?: [number, number]; // min/max character level (0-based) this enhancement may be slotted
   maxBL?: number;
   redir?: { p: number; req: string[] }[];
-  life?: number; // a pet's power (real pets file): it lasts this long once the pet has it (Materialization's spawn shield)
+  // a pet's power (real pets file): it lasts this long once the pet has it (Materialization's spawn
+  // shield)
+  life?: number;
   eff?: Effect[];
   act?: Effect[];
   // enhancement-only
@@ -107,7 +109,8 @@ export interface Power {
   cat?: string; // the enhancement's category line (its Boosts.* set's short help: "Invention", ...)
 }
 
-export interface Powerset {
+/** A power set (primary, secondary, pool, epic and so on): its powers in display order and when each opens. */
+export interface PowerSet {
   id: number;
   n: string;
   dn: string;
@@ -124,6 +127,7 @@ export interface Powerset {
   sm?: number;
 }
 
+/** An archetype: its power categories and its attribute tables (base values, minimums, caps, mod table index). */
 export interface Archetype {
   id: number;
   n: string; // Class_Blaster
@@ -143,6 +147,7 @@ export interface Archetype {
   mod: Record<string, number>; // lower-cased table name -> index into Core.modTables
 }
 
+/** A character origin, with the names and icon the screens show. */
 export interface Origin {
   id: number;
   n: string;
@@ -152,18 +157,28 @@ export interface Origin {
   icon: string;
 }
 
+/** One name in one of the core's name lists (Core.attribNames): its full name, display name and icon. */
 export interface NamedEntry {
   n: string;
   dn: string;
   icon: string;
 }
 
+/**
+ * One set of diminishing-returns (ED) curves: the enhancement types it applies to (`boost`) and,
+ * per group of attributes (`a`), the curve's start and slope steps. The `default` one is the fallback.
+ */
 export interface DimReturnSet {
   default: number;
   boost: number[];
   sets: { default: number; a: number[]; ret: { start: number; h: number }[] }[];
 }
 
+/**
+ * A game version's core file (core.json): what is shared by every power set and power of the
+ * version, such as the archetypes, origins, attribute names, level schedules, diminishing-returns
+ * curves and the version's manifest.
+ */
 export interface Core {
   archetypes: Archetype[];
   modTables: number[][];
@@ -207,7 +222,9 @@ export interface PetCreation {
   mods?: number; // 1: CopyCreatorMods (its mod's or its villain def's), the pet takes the caster's strength buffs
   pseudo?: number; // 1: PseudoPet, the pet runs with its caster's class
   cls?: string; // otherwise the class it runs with (the mod's Class, else its villain def's)
-  hid?: number; // 1: the client lists none of its effects (Homecoming's, for a mod under a HideFromInfo group); its damage counts
+  // 1: the client lists none of its effects (Homecoming's, for a mod under a HideFromInfo group);
+  // its damage counts
+  hid?: number;
 }
 
 /** A pet's power: what its damage total needs. */
@@ -314,6 +331,10 @@ export interface InfoFile {
   groups?: Record<string, { eff?: Effect[]; act?: Effect[] }>;
 }
 
+/**
+ * One bonus of an enhancement set: active when the number of different pieces slotted in a power
+ * is from `min` to `max`, and when its requirement (`req`) holds. Grants the powers in `auto`.
+ */
 export interface BoostSetBonus {
   min: number;
   max: number;
@@ -323,6 +344,7 @@ export interface BoostSetBonus {
   txt?: string;
 }
 
+/** An enhancement set: its pieces (per piece letter), the powers that accept it and its bonuses. */
 export interface BoostSet {
   id: number;
   n: string;
@@ -336,6 +358,7 @@ export interface BoostSet {
   bon: BoostSetBonus[];
 }
 
+/** A game version's enhancement file (boosts.json): the enhancements, the bonus powers and the enhancement sets. */
 export interface BoostsFile {
   boosts: Power[];
   bonusPowers: Power[];

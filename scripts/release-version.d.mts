@@ -3,7 +3,10 @@
 /** The bumps a deploy can pick (AGENTS.md, "Versions and releases", says which fits a change). */
 export declare const BUMPS: readonly string[];
 
-/** A release's version, "1.2.0" (SemVer's numbers, no leading zeros, no "v"); vite.config.ts checks HCP_VERSION against it. */
+/**
+ * A release's version, "1.2.0" (SemVer's numbers, no leading zeros, no "v"); vite.config.ts checks
+ * HCP_VERSION against it.
+ */
 export declare const VERSION: RegExp;
 
 /** The version a deploy publishes. */
@@ -47,7 +50,12 @@ export declare function affectsSite(path: string): boolean;
  * @throws When no version tag exists yet (v1.0.0 is tagged by hand), or a new version is needed and
  *   the commit isn't main's tip or the bump is none of the three.
  */
-export declare function nextRelease(lsRemote: string, head: string, bump: string, changedSince?: (release: { name: string; commit: string }) => string[]): Release;
+export declare function nextRelease(
+  lsRemote: string,
+  head: string,
+  bump: string,
+  changedSince?: (release: { name: string; commit: string }) => string[],
+): Release;
 
 /**
  * Make a release's tag readable in this checkout, fetching it from origin when it is missing (the

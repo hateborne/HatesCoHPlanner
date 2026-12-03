@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { brotliDecompressSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { BuildRules } from '../src/engine/rules.ts';
 import { importMbd, importMidsText, parseMidsText, type Mbd, type MidsMap } from '../src/io/mids.ts';
 import { loadData, pid } from './helpers/data.ts';
+import { fixtureText as fixture, mbdFromChunk } from './helpers/fixtures.ts';
 
 /**
  * The forum builds the browser recreation tests (e2e/) rebuild, all legal on the current patch: each
@@ -12,20 +12,9 @@ import { loadData, pid } from './helpers/data.ts';
  * the browser run. The Sentinel is here for its save format alone; no browser test rebuilds it.
  */
 const gd = loadData();
-const map = JSON.parse(readFileSync(join(process.cwd(), 'public', 'data', gd.core.manifest.dataVersion, 'mids-map.json'), 'utf-8')) as MidsMap;
-const fixture = (name: string) => readFileSync(join(process.cwd(), 'tests', 'fixtures', 'builds', name), 'utf-8');
-
-/** @return The .mbd JSON inside a |MBD; chunk (Brotli + Base64), decoded with Node's own Brotli. */
-function mbdFromChunk(text: string): Mbd {
-  const lines = text.split('\n').map((l) => l.trim());
-  const head = lines.findIndex((l) => l.startsWith('|MBD;'));
-  const b64 = lines
-    .slice(head + 1)
-    .filter((l) => /^\|[A-Za-z0-9+/=]+\|$/.test(l))
-    .map((l) => l.slice(1, -1))
-    .join('');
-  return JSON.parse(brotliDecompressSync(Buffer.from(b64, 'base64')).toString('utf-8')) as Mbd;
-}
+const map = JSON.parse(
+  readFileSync(join(process.cwd(), 'public', 'data', gd.core.manifest.dataVersion, 'mids-map.json'), 'utf-8'),
+) as MidsMap;
 
 describe('forum build fixtures import', () => {
   it('Symphony / Dark Dominator (legacy |MxDz; chunk)', async () => {
@@ -72,12 +61,71 @@ describe('forum build fixtures import', () => {
     expect(new BuildRules(gd, build).issues()).toEqual([]);
   });
 
+  /** The Hero Plan lines of a retail post: level and display name (the plan lists powers by display name). */
+  const planOf = (text: string) =>
+    [...text.matchAll(/^Level (\d+): ([^\n]*?)(?: --.*)?\s*$/gm)]
+      .map((m) => ({ level: Number(m[1]), name: m[2]!.trim() }))
+      .filter((e) => e.name);
+
+  /** Every imported pick's display name is the plan's name at that level (a shared level: each name used once). */
+  const expectPicksMatchPlan = (text: string, build: ReturnType<typeof importMbd>['build']) => {
+    const plan = planOf(text);
+    for (const pick of build.picks) {
+      if (!pick) continue;
+      const power = gd.power(pick.power);
+      // a power the game renamed since (Afterburner is Evasive Maneuvers now) still has its old
+      // name in its internal name; every other pick matches by display name
+      const old = (power.n.split('.').pop() ?? '').replace(/_/g, ' ');
+      const index = plan.findIndex((e) => e.level === pick.level + 1 && (e.name === power.dn || e.name === old));
+      expect(index, `${power.dn} at level ${pick.level + 1}`).toBeGreaterThanOrEqual(0);
+      plan.splice(index, 1);
+    }
+  };
+
+  // retail-era Mids (1.95x) posts: the Hero Plan text, then a legacy |MxDz; chunk whose power indexes
+  // the shipped map lacks for two powers; the posted plan names them
+  it('retail Fire/Kin Controller: Afterburner comes from the Hero Plan text', async () => {
+    const text = fixture('retail-fire-kin-controller.txt');
+    const { build, warnings } = await importMidsText(gd, map, text);
+    expect(gd.archetype(build.at).n).toBe('Class_Controller');
+    expect(gd.powerset(build.primary).n).toBe('Controller_Control.Fire_Control');
+    expect(gd.powerset(build.secondary).n).toBe('Controller_Buff.Kinetics');
+    expect(build.picks.filter(Boolean)).toHaveLength(24);
+    expect(warnings).toEqual([]);
+    const afterburner = build.picks.find((p) => p?.power === pid(gd, 'Pool.Flight.Afterburner'));
+    expect(afterburner?.level).toBe(29); // level 30
+    expectPicksMatchPlan(text, build);
+    expect(new BuildRules(gd, build).issues().map((i) => i.message)).toEqual([]);
+  });
+
+  it('retail Inv/SS Tanker: Unyielding comes from the Hero Plan text', async () => {
+    const text = fixture('retail-inv-ss-tanker.txt');
+    const { build, warnings } = await importMidsText(gd, map, text);
+    expect(gd.archetype(build.at).n).toBe('Class_Tanker');
+    expect(gd.powerset(build.primary).n).toBe('Tanker_Defense.Invulnerability');
+    expect(gd.powerset(build.secondary).n).toBe('Tanker_Melee.Super_Strength');
+    expect(build.picks.filter(Boolean)).toHaveLength(24);
+    expect(warnings).toEqual([]);
+    const unyielding = build.picks.find(
+      (p) => p?.power === pid(gd, 'Tanker_Defense.Invulnerability.Unyeilding_Stance'),
+    );
+    expect(unyielding?.level).toBe(7); // level 8
+    expectPicksMatchPlan(text, build);
+    // Knockout Blow at level 20 is flagged: Homecoming moved it to level 24 (the build is legal on retail)
+    const issues = new BuildRules(gd, build).issues();
+    expect(issues.map((i) => i.message)).toEqual(['Available at level 24']);
+    expect(gd.power(build.picks.find((p) => p?.level === 19)!.power).dn).toBe('Knockout Blow');
+  });
+
   it('Archery / Bio Armor Sentinel (legacy |MxDz; chunk saved at version 3.10)', async () => {
     const text = fixture('archery-bio-sentinel.txt');
     // Mids save version 3.10: a power has ProcInclude but not the inherent-slot fields of 3.20
     const parsed = await parseMidsText(text);
     if (parsed.kind !== 'mxdz') throw new Error('not a legacy chunk');
-    expect(new DataView(parsed.raw.buffer, parsed.raw.byteOffset).getFloat32(4, /*littleEndian=*/ true)).toBeCloseTo(3.1, 5);
+    expect(new DataView(parsed.raw.buffer, parsed.raw.byteOffset).getFloat32(4, /*littleEndian=*/ true)).toBeCloseTo(
+      3.1,
+      5,
+    );
     const { build, warnings } = await importMidsText(gd, map, text);
     expect(gd.archetype(build.at).n).toBe('Class_Sentinel');
     expect(gd.powerset(build.primary).n).toBe('Sentinel_Ranged.Archery');
@@ -87,9 +135,14 @@ describe('forum build fixtures import', () => {
     // the last powers of the code still read true: a reader a field out of step is lost long before them
     const dominate = build.picks.find((p) => p?.power === pid(gd, 'Epic.Sentinel_Psionic_Mastery.Dominate'));
     expect(dominate?.slots.map((s) => (s.enh ? gd.power(s.enh.boost).n : null))).toEqual(
-      ['Gladiators_Net', 'Unbreakable_Constraint', 'Neuronic_Shutdown', 'Ghost_Widows_Embrace', 'Gladiators_Javelin', 'Decimation'].map(
-        (set) => `Boosts.Crafted_${set}_F.Crafted_${set}_F`,
-      ),
+      [
+        'Gladiators_Net',
+        'Unbreakable_Constraint',
+        'Neuronic_Shutdown',
+        'Ghost_Widows_Embrace',
+        'Gladiators_Javelin',
+        'Decimation',
+      ].map((set) => `Boosts.Crafted_${set}_F.Crafted_${set}_F`),
     );
     expect(build.picks[23]?.power).toBe(pid(gd, 'Pool.Flight.Fly'));
     expect(warnings).toEqual([]);

@@ -32,33 +32,48 @@ class CSReader:
         self.i = pos
 
     def i32(self):
-        v = struct.unpack_from("<i", self.d, self.i)[0]; self.i += 4; return v
+        v = struct.unpack_from("<i", self.d, self.i)[0]
+        self.i += 4
+        return v
 
     def i16(self):
-        v = struct.unpack_from("<h", self.d, self.i)[0]; self.i += 2; return v
+        v = struct.unpack_from("<h", self.d, self.i)[0]
+        self.i += 2
+        return v
 
     def u8(self):
-        v = self.d[self.i]; self.i += 1; return v
+        v = self.d[self.i]
+        self.i += 1
+        return v
 
     def f32(self):
-        v = struct.unpack_from("<f", self.d, self.i)[0]; self.i += 4; return v
+        v = struct.unpack_from("<f", self.d, self.i)[0]
+        self.i += 4
+        return v
 
     def f64(self):
-        v = struct.unpack_from("<d", self.d, self.i)[0]; self.i += 8; return v
+        v = struct.unpack_from("<d", self.d, self.i)[0]
+        self.i += 8
+        return v
 
     def boolean(self):
-        v = self.d[self.i]; self.i += 1; return v != 0
+        v = self.d[self.i]
+        self.i += 1
+        return v != 0
 
     def string(self):
         # 7-bit-encoded length prefix, then UTF-8 bytes
-        n = 0; shift = 0
+        n = 0
+        shift = 0
         while True:
-            b = self.d[self.i]; self.i += 1
+            b = self.d[self.i]
+            self.i += 1
             n |= (b & 0x7F) << shift
             if not (b & 0x80):
                 break
             shift += 7
-        s = self.d[self.i:self.i + n].decode("utf-8", "replace"); self.i += n
+        s = self.d[self.i : self.i + n].decode("utf-8", "replace")
+        self.i += n
         return s
 
 
@@ -134,8 +149,14 @@ def read_effect(r):
     e["AtrOrigEnduranceCost"] = r.f32()
     e["AtrOrigInterruptTime"] = r.f32()
     e["AtrOrigMaxTargets"] = r.i32()
-    for k in ("AtrOrigRadius", "AtrOrigRange", "AtrOrigRechargeTime",
-              "AtrOrigSecondaryRange", "AtrModAccuracy", "AtrModActivatePeriod"):
+    for k in (
+        "AtrOrigRadius",
+        "AtrOrigRange",
+        "AtrOrigRechargeTime",
+        "AtrOrigSecondaryRange",
+        "AtrModAccuracy",
+        "AtrModActivatePeriod",
+    ):
         e[k] = r.f32()
     e["AtrModArc"] = r.i32()
     e["AtrModCastTime"] = r.f32()
@@ -143,8 +164,7 @@ def read_effect(r):
     e["AtrModEnduranceCost"] = r.f32()
     e["AtrModInterruptTime"] = r.f32()
     e["AtrModMaxTargets"] = r.i32()
-    for k in ("AtrModRadius", "AtrModRange", "AtrModRechargeTime",
-              "AtrModSecondaryRange"):
+    for k in ("AtrModRadius", "AtrModRange", "AtrModRechargeTime", "AtrModSecondaryRange"):
         e[k] = r.f32()
     # Conditionals loops 0..count-1 (plain count, NOT the length-1 convention)
     ncond = r.i32()
@@ -269,19 +289,20 @@ def main():
         if not ok:
             bad += 1
             if bad <= 3:
-                print(f"  ALIGN WARN @power {idx} off {before}: "
-                      f"FullName={fn!r} Group={p['GroupName']!r} "
-                      f"nEffects={len(p['Effects'])}", file=sys.stderr)
+                print(
+                    f"  ALIGN WARN @power {idx} off {before}: "
+                    f"FullName={fn!r} Group={p['GroupName']!r} "
+                    f"nEffects={len(p['Effects'])}",
+                    file=sys.stderr,
+                )
             if bad > 20:
-                print(f"  too many misaligned powers; stopping at {idx}",
-                      file=sys.stderr)
+                print(f"  too many misaligned powers; stopping at {idx}", file=sys.stderr)
                 break
         powers.append(p)
         if args.limit and len(powers) >= args.limit:
             break
 
-    print(f"decoded {len(powers)} powers, {bad} alignment warnings; "
-          f"cursor {r.i}/{len(data)}", file=sys.stderr)
+    print(f"decoded {len(powers)} powers, {bad} alignment warnings; cursor {r.i}/{len(data)}", file=sys.stderr)
     out = {"count": len(powers), "powers": powers}
     text = json.dumps(out, indent=1, ensure_ascii=False)
     if args.out:

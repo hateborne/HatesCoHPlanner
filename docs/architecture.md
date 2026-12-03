@@ -21,24 +21,41 @@ src/
     henchmen.ts              the shape check of a version's real pets file (readHenchmenFile)
     info.ts                  the shape check of a version's power-info extras file (readInfoFile)
     types.ts                 shapes of the exported JSON
-    finderStats.ts           the set finder's build statistics (public/data/finder/): their shape,
-                             checkFinderStats, loadFinderStats, askFinderStats (one download for
-                             the page and the finder's state)
+    finderstatistics.ts      the set finder's build statistics (public/data/finder/): their shape,
+                             checkFinderStatistics, loadFinderStatistics, askFinderStatistics
+                             (one download for the page and the finder's state)
     recipes.ts               a version's recipes (public/data/recipes/<version>.json): their shape,
                              checkRecipes, loadRecipes
   engine/                    pure TypeScript build rules (no React, no DOM)
-    build.ts                 Build / Pick / Slot model, newBuild()
+    build.ts                 Build / BuildPick / Slot model, newBuild()
     rules.ts                 BuildRules: availability, picks, auto-granted powers, slots, issues
-    requires.ts              the game's RPN requirement evaluator
+    requirement.ts           the game's RPN requirement evaluator
     context.ts               the contexts it evaluates with, built from parts (aimedAt: the target, whole)
+    effects.ts               plain questions about a power's effects: who it affects (affectedBy),
+                             whether a mod lands on its caster (affectsSelf), every mod (eachAttribMod)
+    combat.ts                in combat or out of it: each version's power events, a fight's events,
+                             the suppressions it starts (combatHooks; the Out of Combat switch)
     schedule.ts              pick / slot / pool / epic level schedules
     enhance.ts               enhancement values, ED, origin and set validity, set rarity, help text
-    setbonus.ts, totals.ts   set bonuses (rule of 5) and the totals panel
-    powerinfo.ts             detailed power numbers (base vs enhanced)
+    boostsetbonus.ts, totals.ts  set bonuses (rule of 5) and the totals panel
+    powerinfo.ts             detailed power numbers (base vs enhanced): powerInfo, which runs the parts
+    powerinfo/               its parts, one job each (the client's uiPowerInfo.c)
+      types.ts               the result types (Seg, InfoRow, InfoEffect, PowerNumbers, PowerInfo, RunAs)
+      markup.ts              the client's markup (parseMarkup), number and duration formats, strings
+      tagmodes.ts            an effect group's tag mode (tagMode)
+      attribs.ts             attribute offsets and aspects; power, target and attribute names
+      templates.ts           templates (one mod on one attribute) and their helpers: ticks,
+                             markAllTypes, requirementNotes, attribValueMarkup
+      run.ts                 InfoRun: what one call works out first and every part reads (makeInfoRun)
+      damage.ts              the template walk and the damage totals, with pets and executed powers
+      figures.ts             the figures and the numbers behind them (powerFigures)
+      rows.ts                a row, and a value with and without its enhancements
+      targetinfo.ts          the target table (targetRows)
+      effectlines.ts         the effect sentences, the pseudo-pets' first (effectLines, petLines)
     boost.ts                 the build's damage boosts, for the damage a power info shows
     placing.ts               where the enhancement picker's Place puts the pieces chosen
     petcards.ts              the totals' Pets and Minions rows and cards (petEntries, makesPets)
-    petstats.ts              a pet's stats for its pane: what lands on it (petStats, petPowerOn)
+    pettotals.ts             a pet's totals for its pane: what lands on it (petTotals, petPowerOn)
     finder/                  the set finder's engine (see "Set finder (engine)" below)
       query.ts               a search: goals and importance, set tags, wanted bonus and depth
       goals.ts               what each stat and power channel is worth to a search (weightsFor)
@@ -46,13 +63,16 @@ src/
       core.ts                FinderBase: the build read once, and the quick totals change of a re-slot
       score.ts               Scorer: a re-slot's worth, gutted powers, needs
       candidates.ts          which sets and pieces may be offered; piece kinds; wanted-bonus options
+      setcosts.ts            how dear each set is, for the cost tie-break (SET_COST, RARITY_COST)
       search.ts              searchSwaps / findSwaps: the ranked swaps, legal ones only
       warnings.ts            what a swap costs that the player should see
       pending.ts             kept swaps and the build they make (applySwaps: one copy of the
                              build for all of them; keepSwap)
       diff.ts                buildDiff: exact gains and losses from two full totals
-      powerNumbers.ts        a power's own numbers with a slotting (slottedNumbers)
-      bonusVec.ts, eligible.ts   bonus lines kept per search; the sets each power takes
+      dealt.ts               the damage types a build's own powers deal (damageTypesDealt)
+      procs.ts               a damage proc's chance, rate and damage a minute (procChance, procFigures)
+      powernumbers.ts        a power's own numbers with a slotting (slottedNumbers)
+      bonusvector.ts, eligible.ts  bonus lines kept per search; the sets each power takes
       labels.ts, view.ts     words (stat names, amounts, warnings) and lists for the screens (the
                              bonuses to ask for, set types, results grouped by set)
       shopping.ts            the shopping list: recipes, salvage and enhancements to get, and the
@@ -62,41 +82,70 @@ src/
     migrate.ts               fitToPatch(): swaps that fit an import moved to another patch
   io/
     share.ts                 #b= share links (bit-packed, deflated, base64url)
-    mids.ts                  Mids .mbd and share codes (|MBD; and legacy |MxDz;)
-    midsPatches.ts           which patch a Mids build was made on (Mids database version table)
+    mids.ts                  Mids .mbd and share codes (|MBD; and legacy |MxDz;): the entry, with
+                             every name other code imports
+      mids/                  its parts: types, map (the Mids map's loading), names, translator,
+                             comment (the link kept in an export), importmbd, exportmbd, chunks
+                             (the share codes), checks, text (pasted text and files)
+    midspatches.ts           which patch a Mids build was made on (Mids database version table)
     buildtxt.ts              Homecoming's /build_save file (build.txt) import
-    importProblem.ts         import failures in plain words (ImportProblem), file reading
+    importproblem.ts         import failures in plain words (ImportProblem), file reading
     library.ts               builds saved in the browser (IndexedDB)
     binary.ts                byte reader / writer helpers, size-capped decompression
     limits.ts                IMPORT_LIMITS: every limit an import keeps to, by format
-    fileName.ts              safe names for downloaded files
+    filename.ts              safe names for downloaded files
     shopping.ts              the set finder's shopping list as the browser keeps it (localStorage)
-  state/store.ts             zustand store: data, current build, level-up flow, dialogs
+    storage.ts               tryStorage: a use of localStorage or sessionStorage that survives it
+                             being blocked or unreadable
+  state/store.ts             zustand store: data, current build, level-up flow, dialogs; the load
+                             flow and everything that runs when the page starts
+    store/                   its parts that need no store: types, switches (the browser
+                             settings), remembered (the build the browser keeps), downloads (the
+                             version lists and game data, once per page), buildserver (the server
+                             a build or share code opens on), levelflow (the level-up steps)
   state/finder.ts            the set finder's store: statistics, search, results, kept swaps,
                              the shopping list
-  state/finderOpen.ts        whether its pane is open (apart, so the engine loads on demand)
-  state/lastServer.ts        the server last shown in this browser (the server list starts on it)
-  state/lastUsed.ts          when this browser last used the planner (the 4-hour return)
-  state/tabTitle.ts          the browser tab's title, which follows the build's name
+  state/finderopen.ts        whether its pane is open (apart, so the engine loads on demand)
+  state/combat.ts            the totals' Out of Combat switch (in memory only: off on every visit)
+  state/lastserver.ts        the server last shown in this browser (the server list starts on it)
+  state/lastused.ts          when this browser last used the planner (the 4-hour return)
+  state/tabtitle.ts          the browser tab's title, which follows the build's name
   ui/
     screens/                 Setup (New Build), ChooseNewPower, ChoosePoolSet,
                              AddEnhancementSlot, Overview, EnhancementPicker, BuildMenu,
                              SetFinder (the set finder's pane, loaded on demand) and
                              FinderShopping (its shopping list)
+      overview/              the overview's parts: geometry.ts (its columns, rows and sizes),
+                             PickGuard, LevelLog, LevelOrb, OverviewTooltips
+      setfinder/             the set finder's parts: SearchForm, SearchButton, ResultList,
+                             Detail, Diff (gains and losses), SwapLine, Shopping (the shopping
+                             list's host), ChoosePowers, Note
     components/              game chrome (frames, bars, rings, scrollbars, text, tooltips);
                              FinderIcon (the set finder's button icon and name);
-                             PetCard (the Pets and Minions rows, the pet pane, usePetCards)
-    skin/                    metrics.ts (virtual-screen maths), skin.ts (hero/villain/praetorian)
+                             PetCard (the Pets and Minions rows, the pet pane, usePetCards);
+                             Backdrop (the full-stage layer behind a pop-up)
+      chrome/                what Chrome.tsx exports, by job: TitleBar, Frames, NextButton,
+                             Buttons (MenuBar, InfoButton), Texts, Counters, SlotRing
+    skin/                    metrics.ts (virtual-screen maths), skin.ts (hero/villain/praetorian),
+                             palette.ts (the planner's own colours that several screens share)
     hover.ts                 hover / tooltip state (kept out of the screens on purpose)
+    format.ts                percentText: a value as a percent with two decimals
+    powersetgroup.ts         PowerSetGroup: one power set's entries under one heading in a panel
     floating.ts              where hover tooltips go (pure placement maths)
     press.ts                 press-and-hold on touch screens, Enter / Space / Delete for keyboards
-    stageLayout.ts           which layout a window gets and its stage size (pure)
+    stagelayout.ts           which layout a window gets and its stage size (pure)
     escape.ts                Escape-key stack (useEscape)
     sound.ts                 game UI sounds and menu music (both off until switched on; see below)
 tests/                       vitest; tests/helpers/data.ts loads public/data like the site does
   fixtures/builds/           forum builds (Mids data chunks, .mbd files) the browser tests recreate
-e2e/                         Playwright browser tests (playwright.config.ts; local only;
-                             playwright.built.config.ts runs them on a production build)
+  fixtures/golden/           the golden numbers: recorded builds and the engine's figures for them,
+                             per server and game version (see "Golden numbers" below)
+  fixtures/corpus/           the recorded corpus: the links, stored builds and Mids exports each
+                             release wrote (see "Recorded corpus" below)
+  corpus/                    what records it: record.mjs and recordrelease.ts
+e2e/                         Playwright browser tests (playwright.config.ts; a pull request check
+                             too; playwright.built.config.ts runs them on a production build);
+                             screens/ for the screenshot check (local only)
 research/                    the build research (npm run research; owner's machine only): reads a
                              folder of community builds and writes the set finder's statistics
   builds.research.ts         the run: import every build, measure, aggregate, write
@@ -198,8 +247,9 @@ docs/patch-history.md        the patch timeline, to tell which patch an old clie
   `version_prefix` in `pipeline/config.py`, kept in step (Thunderspy's start with `ts`, release 9.6
   is `ts9-6`; Homecoming has none, and its ids are those no other prefix starts). The pipeline
   refuses an id with the wrong prefix, or one another server's `versions.json` lists. A share code
-  names its version, so `shareServer` (`src/state/store.ts`, through `versionServer`) opens a bare
-  code on the server its version belongs to and refuses a code whose version is another server's
+  names its version, so `shareServer` (`src/state/store/buildserver.ts`, through `versionServer`)
+  opens a bare code on the server its version belongs to and refuses a code whose version is
+  another server's
   than the address names (`wrongServer`): a Thunderspy code is never read with Homecoming's ids.
   It downloads nothing to decide, so a link never fails because another server's files won't load.
   A new server gets a prefix no other starts with or is started by (`tests/shareserver.test.ts`).
@@ -261,7 +311,7 @@ link made on GitHub Pages still opens: its 404 page sends `/HatesCoHPlanner/<pat
 what they did (`docs/hosting.md`). On load, a share link opens on the server its address names (none:
 Homecoming; one the site doesn't carry: refused, `NamedServer.unknown`); a remembered build opens
 unless the address names another server. After a long break (`RETURN_AFTER`, 4 hours without a
-click, tap, key or wheel in any tab: `hcp.lastUsed`, `src/state/lastUsed.ts`; only a recorded time
+click, tap, key or wheel in any tab: `hcp.lastUsed`, `src/state/lastused.ts`; only a recorded time
 counts, so none on record, a damaged one or blocked storage opens the build as before) the player's
 own build doesn't reopen unannounced: the remembered build, or a link holding
 its share code (a reloaded tab's address), opens the server list with a Continue button for it
@@ -277,7 +327,7 @@ refused for what it holds (damaged, a build `checkBuild` refuses) opens New Buil
 (the default for a damaged code, as every link at the site root did before servers) and says why;
 failing that, once `SERVERS` holds more than one, a visit asks in the server list dialog
 (`askServer`). The server this browser last showed
-(`hcp.server`, `src/state/lastServer.ts`), else the default, starts highlighted, so Enter, Space or OK
+(`hcp.server`, `src/state/lastserver.ts`), else the default, starts highlighted, so Enter, Space or OK
 takes it, and its data starts loading while the list is open; hovering a tile doesn't move the
 highlight. Otherwise New Build opens on the only server. The address is then rewritten in place to the build's
 server (with no build, the server shown). The server logo (`ServerLogo`, in the desktop bottom bar
@@ -323,8 +373,9 @@ Two rules keep a slow connection from being punished for being slow:
   `src/App.tsx`); `retryLoad` gives up the downloads that have stalled, keeps those still coming
   in (the new load waits for them too), fetches everything else afresh and starts the load again.
   New Build has no Try again: there, picking the server or version again does the same for its
-  download (`kept` in the store, asked with `retry`). When one of a version's four files fails,
-  the load has failed, and the other three are given up with it (`loadGameData`).
+  download (`kept` in `src/state/store/downloads.ts`, asked with `retry`). When one of a version's
+  four files fails, the load has failed, and the other three are given up with it
+  (`loadGameData`).
 
 Giving a download up (`Watch.cancel`) cancels its requests and marks the files still under way, so
 that each is next asked for past the browser's cache (`asAgain`, `cache: 'reload'`). Both matter:
@@ -353,14 +404,19 @@ data doesn't decide them; its staff-only sets (Organic Armor) stay off New Build
 passes their powers' BuyRequires (`startingSets`).
 
 **Imports and patches.** A Mids build records only its Mids database version, so
-`midsMadeOn()` (`src/io/midsPatches.ts`) looks it up in the owner-confirmed table. An unlisted
+`midsMadeOn()` (`src/io/midspatches.ts`) looks it up in the owner-confirmed table. An unlisted
 version is placed by number: between two listed versions it belongs to the nearest one below it,
 one older than every listed version was made before the oldest listed patch, and one newer than
 every listed version is unknown and opens on the default version (it may be any later patch, so
 today's Mids builds never land on older data). The planner's own exports
 name their game version (`BuiltWith.GameVersion`, which Mids ignores). Old `|MxDz;` codes record
 nothing and open on the default version; their layout follows the save version they carry (a
-power's ProcInclude from 3.10, the inherent-slot fields only from 3.20: `mxdzToMbd`). `importTarget()` (`src/data/versions.ts`) then opens the
+power's ProcInclude from 3.10, the inherent-slot fields only from 3.20: `mxdzToMbd`). A code
+posted from the original game's Mids (1.9x) may hold a power index today's map lacks; when the
+"Hero Plan" text above it is pasted too, `parseHeroPlan` reads its `Level N: name` lines (within
+`IMPORT_LIMITS.mids.plan`, hidden characters stripped) and `planNames` names such a power from the
+line at its level, by display name, else by the last part of its internal name (Afterburner), only
+when exactly one pickable power of the build's sets matches; a name is never shown. `importTarget()` (`src/data/versions.ts`) then opens the
 build on its own patch when the site carries it, exact data before approximate. Otherwise it
 offers the nearest newer patch, or the newest. A move first lists the swaps `fitToPatch()` makes
 in the confirm dialog: picks trade places, slots trade the levels they were gained at, nothing is
@@ -377,8 +433,48 @@ its power's level (`lowestFreeLevels()`, the respec screen's rule).
 
 MidsReborn names 9 epic pools its own way (`Epic.Ice_Mastery_DefCorr` is the game's
 `Epic.Defender_Ice_Mastery`), and its CrypticPowerNames.mhd doesn't list them, so
-`MIDS_EPIC_POOLS` (`src/io/mids.ts`) maps them both ways; `tests/importproblems.test.ts` checks
+`MIDS_EPIC_POOLS` (`src/io/mids/names.ts`) maps them both ways; `tests/importproblems.test.ts` checks
 every target exists and that the archetypes each name is for can take it.
+
+**Names between Mids and the game.** Mids names some powers its own way, and Homecoming has moved
+names around inside a set (its Stalker Shield Defense power named Deflection is the one players see
+as Battle Agility). `mids-map.json` matches each Mids power by the name players see within its set,
+else by its own name (`pipeline/mids_map.py`, `match_powers`): `names` reads a Mids name ("" for a
+Mids power the game lacks), `exportNames` gives the Mids name an export writes ("" where Mids has
+none), and `powers` gives the legacy `|MxDz;` indexes, each power's export name first. `renames`
+stays the CrypticPowerNames table it always was.
+
+**The planner's own exports.** Mids export is best effort, and the menu says so with every
+export. The `.mbd` and `|MBD;` exports put the build's share link in the build comment, which Mids
+shows and keeps when it saves the file, and the game version alone on the comment's last line
+(`i28p4`), which `midsMadeOn` reads to open a file Mids saved again (Mids writes its own
+`BuiltWith`) on the version it was made on. On import (`importParsed`), `linkedBuild` decodes the
+first link after the planner's label that is for the file's game version and passes `checkBuild`
+(a link a player pasted in is not read), and `importMbd` compares the file with what the planner
+would export for that build, matching picks by their Mids name and level, so an entry Mids leaves
+out moves nothing. Every power entry and slot the file still holds as exported comes back exactly
+from the link: attuned pieces, base slot levels, powers without slots of their own and the
+powers' on/off switches (MidsReborn 3.8 turns every StatInclude on when it saves, and writes an
+SO's unused IoLevel as 1, so neither counts as a change). The comment's lines end in CR LF, which
+Mids' comment box shows as line breaks. Picks Mids
+has no record of come back where their place is still free. The respec and level settings come
+from the link only while every pick is the link's. Whatever was changed in Mids is read from the
+file. A link is never followed. A file whose link is missing, damaged, for another game version or
+for other power sets is read from its Mids fields alone. Exports made before the link
+(they name the planner in `BuiltWith.App` and have no link) wrote the game's power names, and are
+read through `renames` alone, as they always were. A `|MxDz;` code has no comment and is read as
+Mids means it.
+
+**Pieces and powers Mids lacks.** Mids has no attuned version of ordinary sets, no superior
+purples, Synthetic Hamidon enhancements or Yin's talismans: the export writes the nearest piece (the
+crafted piece at the top of the set's range, the Hamidon enhancement, the Single Origin piece of the
+type) and one warning per set or kind; a piece with nothing near it (the pre-order pieces) leaves
+the Mids slot empty. Two-origin pieces go as DOs, and a Mids DO comes back as the first two-origin
+piece of its type the build's origin can use. A power or power set Mids has no record of is named
+in a warning. Set pieces Mids keeps under another internal name (its Shrapnel is the game's
+Artillery) are matched by their full name both ways (`Translator.boostByLongName`).
+`tests/midsmap.test.ts` sends every power and enhancement a player can pick through the map and
+lists what Mids lacks; `pipeline/report-mids-<version>.md` says where Mids reads otherwise.
 
 **Text from outside** (a link's build name or game version, a file's names) is never repeated as
 it came: build names go through `cleanName` (plain text, at most 40 characters), names from imported
@@ -389,7 +485,7 @@ page opened in a new tab (the Support dialog's charities, the wiki page a dialog
 None takes its target from a link, a build or a file.
 
 **Import failures** are told to the user in the dialog (`tell`), never as raw error text
-(`src/io/importProblem.ts`). Something wrong with what they gave the planner (a code cut short, a
+(`src/io/importproblem.ts`). Something wrong with what they gave the planner (a code cut short, a
 damaged file, a build for another server) is thrown as an `ImportProblem`: what is wrong and what
 they can do about it, in plain words. Anything else (game data that won't load, a bug) gets one
 calm generic message, with the details in the browser console. What an import couldn't bring over
@@ -402,14 +498,15 @@ Decompression stops at a ceiling (`inflated` for share links and `|MxDz;` codes,
 build-file size, `text`, for `|MBD;` Brotli data), counts past any real
 build's are refused (picks, slots, granted powers, Mids power entries and sets; a `/build_save`
 file's powers, slots and the lines its reader can't place), pasted text and files over 2 MB are
-refused, and a `.mbd` whose fields have the wrong types is reported as damaged (`isMbd`). Downloaded file names are cleaned (`src/io/fileName.ts`). `tests/importlimits.test.ts`
+refused, and a `.mbd` whose fields have the wrong types is reported as damaged (`isMbd`). Downloaded file names are cleaned (`src/io/filename.ts`). `tests/importlimits.test.ts`
 covers these; new import code keeps to them. The published page also carries a
 Content-Security-Policy (`vite.config.ts`, built pages only): everything is loaded from the site
 itself, so a new outside resource needs the policy changed with it.
 
-**Sound and music.** Both switches start off and stay off until switched on (`startsMuted` in the
-store; Music reads as any switch does), so a first visit downloads no sound at all: the menu music
-is the largest file the site has (2 to 5 MB a track) and used to start on the first click. While
+**Sound and music.** Both switches start off and stay off until switched on (`startsMuted` in
+`src/state/store/switches.ts`; Music reads as any switch does), so a first visit downloads no sound
+at all: the menu music is the largest file the site has (2 to 5 MB a track) and used to start on
+the first click. While
 Sound is on, the 59 interface sounds (1.5 MB together) are fetched ahead of their first play, a few
 at a time, so none lags (`loadSounds` in `src/ui/sound.ts`): at once when Sound is switched on, and
 once the page is up for a visitor who left it on. Switched off part way, no further download
@@ -439,14 +536,14 @@ build's powers make at the totals' level and how many, with its card worked out 
 shown (`PetEntry.card`): its stats and its attacks and other powers through the power info, run as
 the pet (`powerInfo`'s `runAs`), with the build's upgrades applied (`docs/game-rules.md`, "Real
 pets"). Pets of one name, class and powers other than attacks share a row (Gang War's posse).
-`petstats.ts` works a pet's stats out as the totals work a character's (`attribLines`, `lineBook`
+`pettotals.ts` works a pet's stats out as the totals work a character's (`attribLines`, `lineBook`
 and `finishTotals` in `totals.ts`, against the pet class's base values and caps): its own powers,
 the other pets' and the creator's that reach it, and the build's pet aura IOs, each source named
 with its owner ("Maneuvers (yours)", "Maneuvers (Enforcers x2)"). A pet power counts when its
 switch says so (`petPowerOn`: `Build.petOn`, else `petPowerDefault`: autos, toggles and a click
 buff that lasts at least its recharge on).
 The totals list the pets (`PetRow`, `src/ui/components/PetCard.tsx`); a click opens the pet pane
-(`usePetPane`, `PetPaneLayer`, drawn by the overview and the side totals; on the desktop it pops out
+(`usePetPanel`, `PetPanelLayer`, drawn by the overview and the side totals; on the desktop it pops out
 of the row, to its left, `placePopOut`): the stats in the totals' own panel (`TotalsPanel` with
 `nonZero`, only the rows that aren't zero, and a Powers section first, under a line per making
 power: "Battle Drones: x3 (Level 19)"), and a switch on each power that can move a stat
@@ -454,7 +551,7 @@ power: "Battle Drones: x3 (Level 19)"), and a switch on each power that can move
 that does nothing, drawn like the rest so the names line up and greyed out under the pointer.
 Attacks and other powers read alike: the name, then the power info's effect lines. A power's name
 shows its power info on hover or keyboard focus (`useHover.petPower`), a long press on a phone
-(`PhoneTipLayer`); a card cut short takes every wheel turn while it shows, at its end too
+(`PhoneTooltipLayer`); a card cut short takes every wheel turn while it shows, at its end too
 (`Floating`'s `lock`, `lockedTurn`), so the pane under it never scrolls away, and one that fits lets
 the pane scroll. The pane closes on Escape or a click outside it, its pet's row included; the dimmed
 backdrop takes the click, and the wheel, hovers and touches, so a click outside only closes it (the
@@ -464,6 +561,12 @@ when the window crosses between the phone and desktop layouts. A pet's name in
 the totals glows under the pointer. A heading's lettering (`TitleText`) lets clicks through to the
 line under it, which its fill reaches over.
 The engine is pure and synchronous; keep React and the DOM out of it.
+
+The totals show the character in combat: what a fight stops (Hide's and pool Stealth's extra
+defense, a travel power's speed) is left out until the Out of Combat switch at the totals' top is
+turned on (`src/state/combat.ts`, in memory only: off on every visit, never in a build or a link).
+The set finder reads its own state, in combat with travel and stealth counted. The rules:
+`docs/game-rules.md`, "Combat state".
 
 What the totals count by default (`defaultsOf` in `totals.ts`; every power can be switched per
 build): autos and toggles on, clicks off, except
@@ -481,17 +584,25 @@ build): autos and toggles on, clicks off, except
 enhancement set into slots one power already has. It never moves a slot or changes a power. Its
 screens are described under "Set finder (screens)" below. The parts:
 
-- **A search** (`FinderQuery`, `query.ts`): one to three goals with an importance each (Low 0.5,
-  Medium 1, High 2, Critical 8), the kinds of sets to add to uncommon and rare ones (PvP,
-  seasonal, purple, archetype), an optional wanted bonus (a totals line key) with a depth (2 to 3
-  pieces, 4 to 6, anywhere), up to two additional bonuses, set categories, crafted or attuned,
-  and whether it is a budget search.
+- **A search** (`FinderQuery`, `query.ts`): three priority rows, each a goal with an importance
+  (Low 0.5, Medium 1, High 2, Critical 8). A row may hold an importance and no goal: it is not
+  searched for (`chosenGoals`, which everything that reads the goals goes through), so one to
+  three goals count. Picking a goal another row holds moves it there and empties that row, which
+  keeps its importance (`setGoalAt`). Then the kinds of sets to add to uncommon and rare ones
+  (PvP, seasonal, purple, archetype), an optional wanted bonus (a totals line key) with a depth
+  (2 to 3 pieces, 4 to 6, anywhere), up to two additional bonuses, set categories or the powers
+  to keep to (`powers`: entry key and power id, so another build's entry of the same key is not
+  taken for it), crafted or attuned, and whether it is a budget search.
 - **Units** (`goals.ts`): everything is counted in "typical bonuses". A stat's unit is the size of
   one typical set bonus in it, from the build statistics (`public/data/finder/stats.json`) for the
   build's archetype, or for every build when the archetype has too few. A goal is a bundle of
-  stats and of *power channels* (what a power's own slotting does for its role: `st.out`,
-  `heal.rech`). A chosen goal counts by its importance; what the search did not name counts a
-  little when gained (`BASELINE`) and in full when given up (`LOSS_WEIGHT`). The statistics only
+  stats and of *power channels* (what a power's own slotting does for its role: `singleTarget.output`,
+  `heal.recharge`). A chosen goal counts by its importance; what the search did not name counts a
+  little when gained (`BASELINE`) and in full when given up (`LOSS_WEIGHT`). The part of a worth
+  the search itself names (its goals and bonuses, without `BASELINE`) is kept apart (`asked`):
+  without a wanted bonus a swap is listed only when it is a gain by that part alone
+  (`Scored.asked`), so a Damage Resistance search never lists a swap that gives resistance up
+  for regeneration or status resistance; what was not named only orders the list. The statistics only
   set units, the weight of each defense and resistance type within its goal, and the needs: they
   never decide which goal matters.
 - **Quick figures** (`core.ts`): the full totals take milliseconds, too slow for every candidate.
@@ -502,7 +613,8 @@ screens are described under "Set finder (screens)" below. The parts:
   Between candidates the search keeps what the slots can't change (`TotalsMemo`, set on the
   search's own totals state: the mods of a power that land, a piece's own mods, each piece's
   values in each power, the ED curves), so a candidate costs only what its slots change. The
-  totals themselves never use the memo.
+  totals themselves never use the memo, and a totals state is taken only for the level and the
+  combat state it was made for.
   A piece with an effect of its own counts once however many running powers hold it, as in the
   totals. Everything is worked out at the build's last level (its stop level, else 50), whatever
   exemplar level the build is set to show: sets are bought for the whole build.
@@ -519,38 +631,44 @@ screens are described under "Set finder (screens)" below. The parts:
 - **Needs** (`needsFor`): stats nearly every build of the archetype or power set holds (knockback
   protection). Falling under the typical amount is marked down and warned about.
 - **The search** (`search.ts`): per power, its slots are ordered by what the build loses when
-  each is emptied (empty slots first; a proc is given a set worth, as the planner has no proc
-  numbers), a set's legal pieces by what each does for the power (procs last), and every piece
+  each is emptied (empty slots first; a proc is given a set worth in the ranking, `PROC_VALUE`),
+  a set's legal pieces by what each does for the power (procs last), and every piece
   count the search allows is tried. Pieces go in crafted at the highest level that works at the
   build's last level (set top, or build level plus the levels an IO works above the character),
   or attuned. A single piece is offered only for a unique piece's global. At 50 a Superior set
   stands in for its plain version. With a wanted bonus, a swap counts only when the stat rises
   under its cap through a bonus of the asked depth that the swap newly earns and the rule of five
-  still counts. The counts of a power and set are ranked and the best one stands for the pair,
-  the list is sorted, and what the game would refuse (`enhRefusal`) on the build with every kept
-  swap and the new one in is dropped; the pair's next best count then takes its place in the
-  ranking (`insertRanked`). `searchSwaps` is a generator that yields once the build is read,
-  after each set of each power and after each swap checked at the end, so a screen can spread the
-  work and no step between two yields is long (about 10 ms for reading the build, a millisecond
-  or two after). What it yields is the share of the work done, never going back: the powers take
-  it to `POWERS_SHARE` (0.9), the last check of the ranked list the rest.
-- **Budget searches** (the owner's ruling): what a set costs plays no part in a search unless the
-  player ticks Budget; a search for raw power takes materials as no object. A budget search
-  counts the dearest invention salvage (the top of the three tiers, which the game's data calls
-  rare) that the swap's new pieces need: `dearSalvage` reads each piece's recipe at the level it
-  is placed at, and `budgetCharge` takes `BUDGET_STEP` typical bonuses off the score for each
-  one, after letting one off for a swap that leaves its power a full set (`BUDGET_FULL_SET`, 4
-  pieces of the set or more, the ones it held already included). So no dear salvage is cheapest,
-  one for a set of four or more is as good, and one for two or three pieces (or any more) has to
-  be earned by what the swap adds. A budget search leaves out PvP, purple and archetype sets and
-  attuned pieces, whatever the query holds (`setWanted`, `searchSwaps`); seasonal sets stay in
-  when asked for, as anyone can earn them, and take no salvage. The form says the same: ticking
-  Budget unticks every other set option and turns all of them off but Seasonal. With no recipe
-  to read (a game version without a recipe file, a failed download) a rare set's piece counts
-  one and any other none. The pieces of a set are ordered with the same charge, so a piece that
-  needs dear salvage is placed only when it adds more than the swap would pay for it (nothing
-  for the one a full set has let off). With a wanted bonus every swap that gives it is listed, as
-  in any search, so the charge can take one below zero: it stays, at the bottom.
+  still counts. A swap's score loses a little for what its new pieces cost (`costPenalty`): per
+  piece, `COST_STEP` times the log of `costOf`, a relative figure per set (on Homecoming the set's
+  own in `SET_COST`, the cheapest way to get a level 50 piece, or buying it for an attuned piece;
+  else, and on every other server, its rarity's in `RARITY_COST`). Six pieces of the dearest set
+  lose about 0.1: enough to order two swaps worth about the same, never to hide a better one. The
+  counts of a power and set are ranked and the best one stands for the pair, the list is sorted,
+  and what the game would refuse (`enhRefusal`) on the build with every kept swap and the new one
+  in is dropped; the pair's next best count then takes its place in the ranking (`insertRanked`).
+  `searchSwaps` is a generator that yields once the build is read, after each set of each power
+  and after each swap checked at the end, so a screen can spread the work and no step between two
+  yields is long (about 10 ms for reading the build, a millisecond or two after). What it yields
+  is the share of the work done, never going back: the powers take it to `POWERS_SHARE` (0.9),
+  the last check of the ranked list the rest.
+- **Budget searches** (the owner's ruling): salvage plays no part in a search unless the player
+  ticks Budget. A budget search counts the dearest invention salvage (the top of the three tiers,
+  which the game's data calls rare) that the swap's new pieces need: `dearSalvage` reads each
+  piece's recipe at the level it is placed at, and `budgetCharge` takes `BUDGET_STEP` typical
+  bonuses off the score for each one, after letting one off for a swap that leaves its power a
+  full set (`BUDGET_FULL_SET`, 4 pieces of the set or more, the ones it held already included).
+  So no dear salvage is cheapest, one for a set of four or more is as good, and one for two or
+  three pieces (or any more) has to be earned by what the swap adds. This charge comes on top of
+  the set cost above (`costPenalty`), which every search has. A budget search leaves out PvP,
+  purple and archetype sets and attuned pieces, whatever the query holds (`setWanted`,
+  `searchSwaps`); seasonal sets stay in when asked for (`BUDGET_TAG`), as anyone can earn them,
+  and take no salvage. The form says the same: ticking Budget unticks every other set option and
+  turns all of them off but Seasonal. With no recipe to read (a game version without a recipe
+  file, a failed download) a rare set's piece counts one and any other none. The pieces of a set
+  are ordered with the same charge, so a piece that needs dear salvage is placed only when it
+  adds more than the swap would pay for it (nothing for the one a full set has let off). With a
+  wanted bonus every swap that gives it is listed, as in any search, so the charge can take one
+  below zero: it stays, at the bottom.
 - **Kept swaps** (`pending.ts`): a list beside the build, one per power; the build the planner
   holds is never changed by a search. A search given kept swaps ranks against the build with them
   in; a power that has one is searched from its own slots, so a new swap replaces the kept one.
@@ -561,44 +679,59 @@ screens are described under "Set finder (screens)" below. The parts:
 - **Gains and losses** (`diff.ts`): for a hovered swap or the summary, `buildDiff` compares two
   full totals and the changed powers' own numbers (`slottedNumbers`: damage, heal, accuracy,
   endurance cost, recharge time with the build's global recharge). A caller comparing one build
-  with many hands the "before" totals in, worked out once.
+  with many hands the "before" totals in, worked out once. A figure past its cap also
+  carries what it holds before the cap (`rawBefore`, `rawAfter`), a row is kept when only that
+  moves, and `atCap` marks a stat at its cap (defense: the 45% soft cap, which has no cap to
+  show; max HP glows standing at its cap, regeneration and recovery only past theirs). A damage
+  bonus of a type none of the build's own powers deal is marked `unused` (`dealt.ts`: the powers'
+  effects, the powers they execute or redirect to and their pets, pseudo-pets and real ones; not
+  Brawl, not slotted procs). A pet's damage is in files the app never waits for: with a power
+  that makes a pet whose powers are not at hand nothing is marked. Each damage proc a changed
+  power holds on either side is a row of its own: its damage a minute, named with its rate
+  (`procs.ts`, `docs/game-rules.md`; two of one proc and type in a power are one row). A click
+  power whose slots stay is listed too when the build's recharge moves and it holds a damage
+  proc.
+- **Warnings** (`warnings.ts`): a need dropped ("below the N suggested for this build": the
+  amount is the research statistics' median, or 8 for knockback protection, `KNOCKBACK_NEED`;
+  the sentence does not speak of other players' builds), a gutted power (its output or accuracy; a power slotted for less recharge is marked
+  down in the ranking but is the player's choice, so it is no warning, and its recharge time is
+  in the gains and losses), a unique piece's global taken out, a proc without numbers taken out (a damage proc shows in the gains and losses), a bonus
+  past the rule of five, and a stat that was at its cap (defense: the soft cap) and falls under
+  it (`capLost`). A gain past a cap is no warning: the list shows it as "cap (actual)".
 
 **Set finder (screens).** The pane is `src/ui/screens/SetFinder.tsx`, over the build overview
 like the enhancement picker (the whole screen on phones, with Search / Results / Kept / List tabs).
 
 - **Opening.** An icon button (the invention tutorial's badge, from the client's art) right of the
   overview's origin and archetype label, and a row in the phone menu, both for Homecoming builds
-  only. They set `finderOpen.ts`'s flag; `App.tsx`
-  (`FinderPane`) then downloads the pane and the finder's engine as their own chunk, so neither
-  is in the page's first download, and asks for the build statistics alongside (`askFinderStats`;
-  the finder's state joins that download). While the code is on its way a line says so after a
-  moment (`FinderWait`: a box drawn over the overview and under its tooltips; the overview around
-  it works as before) and Escape gives the wait up. A phone has no Escape: there a tap on the box
-  does, and the box says so; on the desktop the box takes no clicks. A failed download closes the
-  pane with a notice, and the next
-  opening tries again; one that fails after the player gave the wait up says nothing. The notice
-  says to check the connection and, if that is not it, to reload
-  the page: a page left open across a deploy asks for the old release's file, which is gone.
-  Leaving the overview closes the pane (`App.tsx`), so it never comes back on its own.
+  only. They set `finderopen.ts`'s flag; `App.tsx` (`FinderPanel`) then downloads the pane and
+  the finder's engine as their own chunk, so neither is in the page's first download, and asks
+  for the build statistics alongside (`askFinderStatistics`; the finder's state joins that
+  download). While the code is on its way a line says so after a moment (`FinderWait`: a box
+  drawn over the overview and under its tooltips; the overview around it works as before) and
+  Escape gives the wait up. A phone has no Escape: there a tap on the box does, and the box says
+  so; on the desktop the box takes no clicks. A failed download closes the pane with a notice,
+  and the next opening tries again; one that fails after the player gave the wait up says
+  nothing. The notice says to check the connection and, if that is not it, to reload the page: a
+  page left open across a deploy asks for the old release's file, which is gone. Leaving the
+  overview closes the pane (`App.tsx`), so it never comes back on its own.
 - **State** (`src/state/finder.ts`, not saved, never in a link): the statistics
-  (`loadFinderStats`, fetched once from the data folder and checked down to every number a search
-  reads), the search as the form
-  holds it, the last result, the kept swaps, and a share link to the build with them in. The
-  statistics and the recipes download under a watch like the page's other files ("Loading" above:
-  a file that gets no answer is asked for again alongside), and one that has stalled is given up
-  and asked for afresh the next time the player asks: the pane opens (the statistics), or the
-  shopping list opens, Search is pressed or Budget is ticked (the recipes). While the pane or the
-  list stays open, a download that has had nothing arrive for `GIVE_UP_MS` (15 s) is given up and
-  told like any failed one (the pane says to open it again; the list names every piece as an
-  enhancement), so "Loading" never stands for good. A search
-  runs the engine's generator in slices of about 12 ms, each on the page's next turn (`afterTurn`:
-  a message the page sends itself, since browsers hold chained timers back to 4 ms; a tab that is
-  not showing keeps to timers, which the browser slows there on purpose), so the page keeps
-  responding,
-  and a newer search makes an older one give up; so does closing the pane. A budget search reads
-  the game version's recipe file (`wantRecipes`, the download the shopping list uses; no other
-  search asks for it): ticking Budget starts the download, and a search the player starts waits
-  for it, for `RECIPES_WAIT_MS` (10 s) at most; when the download fails or
+  (`loadFinderStatistics`, fetched once from the data folder and checked down to every number a
+  search reads), the search as the form holds it, the last result, the kept swaps, and a share
+  link to the build with them in. The statistics and the recipes download under a watch like the
+  page's other files ("Loading" above: a file that gets no answer is asked for again alongside),
+  and one that has stalled is given up and asked for afresh the next time the player asks: the
+  pane opens (the statistics), or the shopping list opens, Search is pressed or Budget is ticked
+  (the recipes). While the pane or the list stays open, a download that has had nothing arrive
+  for `GIVE_UP_MS` (15 s) is given up and told like any failed one (the pane says to open it
+  again; the list names every piece as an enhancement), so "Loading" never stands for good. A
+  search runs the engine's generator in slices of about 12 ms, each on the page's next turn
+  (`afterTurn`: a message the page sends itself, since browsers hold chained timers back to 4 ms;
+  a tab that is not showing keeps to timers, which the browser slows there on purpose), so the
+  page keeps responding, and a newer search makes an older one give up; so does closing the pane.
+  A budget search reads the game version's recipe file (`wantRecipes`, the download the shopping
+  list uses; no other search asks for it): ticking Budget starts the download, and a search the
+  player starts waits for it, for `RECIPES_WAIT_MS` (10 s) at most; when the download fails or
   takes longer the search still runs, the salvage guessed from each set's rarity, and a red line
   says so. Only Search asks again for a download that failed or stalled: a list ranked again
   after a kept swap never waits, and goes by the recipes as they stand. Keeping or letting go
@@ -612,40 +745,86 @@ like the enhancement picker (the whole screen on phones, with Search / Results /
   the kept swaps the game would refuse without it as well (one put a unique piece where the other
   had taken it out), and the note names them: only the swaps the game refuses go
   (`refusedSwaps`), whatever order they were kept in, and what is left is looked at again until
-  the game takes it all. A refusal, a search that
-  failed (details in the console; the pane never stays "Searching"), or a link that could not be
+  the game takes it all. A refusal, a search that failed (details in the console; the pane never stays "Searching"), or a link that could not be
   written shows as a red line in the pane (`note`). Any change to the build (an edit, another
   build, the swaps applied) clears the results and the kept swaps: they belonged to the build as
   it was. The form is kept, less what the new build's lists can't show (`fitQuery`; a bonus the
-  new list names by another key of the same kind is carried over to that key).
+  new list names by another key of the same kind is carried over to that key, and picked powers
+  the build no longer has in the same place are dropped). The lists' order (`sort`) is kept too.
+- **Priorities.** Three rows of native selects. A goal another row holds is still offered, tinted
+  and named with its row ("Defense (priority 2)"): picking it moves it.
+- **Powers to consider.** "Select powers..." at the top of the Set type box puts the pane out of
+  the way (`finderopen.ts`: `picking`, `chosenPowers`; the pane stays mounted, so a search is not
+  lost) and shows "Select Powers to Consider" in a box drawn like the slot screen's Slots
+  Available (red until a power is picked, then green) with Done beside it: over the Origin /
+  Alignment and Continue Leveling buttons on desktop, in the place of New Build and Save / Share
+  on phones. On the overview a click on the bar of a power a set can go into picks it or lets it
+  go (a gold ring marks it); any other bar is refused (`flashLocked`, "Takes No Sets", with that
+  refusal's sound alone). Nothing else on the overview answers meanwhile (`PickGuard` in
+  `src/ui/screens/overview/PickGuard.tsx`: a click, a right click, Enter or Space reaches only
+  the power bars and the phone's row of tabs), since a changed build drops the finder's kept swaps and results and
+  another screen would leave the picking behind: the level orbs, the title's rename, New Build,
+  Save / Share, Origin / Alignment, the slot rings, the on/off switches, the exclusive toggles'
+  boxes and the pet pane's switches do nothing, and the phone's menu stays shut and says why
+  (`Settings.tsx`). Done takes the keyboard's focus as the pane goes, the box is read out with
+  the count of picked powers, and each bar's text says what a press does. Scrolling, hover texts and long presses stay.
+  The build's name stops short of the box (`chooseBox`, `finderchoose.ts`). Done or Escape brings the pane back with the picked
+  powers as the search's `powers` (none picked: every power again); the box then reads "N powers
+  selected" with a line under it saying only those are searched, and picking a set type or every
+  set type clears them. Closing the pane ends the picking, and so does any change to the build.
 - **Lists.** The kept swaps come first, each with its box ticked (untick to let it go), then the
-  results: each set shows its best placement, the others folded under it. A line says so when the
+  results: each set shows its best placement, the others folded under it. A row is the set, its
+  piece count, its levels and "into <power>" on one line, with the pieces' icons under it. The label at the top
+  right steps the order (`nextSort`, `sortSwaps`): Default (a dash), by the power's name A to Z
+  and Z to A, by the fewest and the most pieces (the list's "x4"), with the scroll bars' arrow
+  for the direction; in any order but the default every placement is a row of its own, and the
+  kept swaps are ordered the same way (the phone's Kept tab too). A line says so when the
   form, or the kept swaps (a ranking given up or failed), have changed since the list was made.
   Pointing at a swap (tapping it, on a phone) shows its net gains and losses from `buildDiff`:
-  what a result would change on top of the kept swaps, or what a kept swap is adding. The hovered
+  what a result would change on top of the kept swaps, or what a kept swap is adding. A row whose
+  change is too small to show in its figures as written is left out (`shownDiff`). The hovered
   row is in `hover.ts` (`swap`, desktop only), so only the gains and losses pane redraws; it is
   cleared when the pointer leaves the lists (not each row: between two rows the pane keeps the
   last one), when a list is ranked again, and when a box is ticked, as the row moves to the other
   list with no mouseleave (the keyboard's place goes with the box; a box let go is off while the
   list is ranked again, so there the row's name takes it, or the lists when the row is gone). A
-  row is drawn again only
-  when what it shows changes, and the pane's parts each read what they draw from, so a click on
-  one row or a change to the form does not draw the lists again. The search's progress
+  row is drawn again only when what it shows changes, and the pane's parts each read what they
+  draw from, so a click on one row or a change to the form does not draw the lists again. The
+  gains and losses of a result are taken against the build with the kept swaps in, whose rules
+  and totals are worked out once for every row pointed at. The search's progress
   redraws only its own label. With nothing pointed at, the pane shows the kept swaps together
   against the build as it is. Figures are written as the totals pane writes them (mph, ft, per
-  second).
+  second). The powers the change re-slots come first, each under its bar as the overview draws it
+  (`PowerHeading`: a `CheckBar` with the power's icon, a picture only), with its own
+  figures (the better ones, then the worse); the totals' Net Gains and Net Losses follow, and a
+  power the change only reaches through the build's recharge (`PowerDiff.slotted` false: its
+  procs fire more or less often) is listed inside them under its name. A figure standing
+  at its cap glows amber (`atCap`, `wasAtCap`), or purple at defense's soft cap (`softCap`), and a stat past its cap is written as the
+  character sheet writes it, "cap (actual)": into the cap `old -> cap (new)`, staying past it
+  `cap (old -> new)`, out of it `cap (old) -> new`. Damage bonuses marked unused fold into one
+  greyed "Unused Damage" row that opens on a click (closed again for the next swap shown). A
+  damage type is used when one of the build's powers deals it (`damageTypesDealt`, `dealt.ts`):
+  its own effects, the powers it executes or redirects to (a Titan Weapons attack, a snipe's
+  quick form), and its pets, pseudo-pets and real ones; inherent powers and procs don't count.
+  A pet's powers are in the pets files, which the app never waits for: until they are at hand
+  nothing is called unused, the pane asks for the real pets file when a build needs it
+  (`requestHenchmen`) and reads again when a file arrives. What a swap takes out is said in short
+  (`replacedLines`, `labels.ts`): a whole set as its count ("Crushing Impact: 6/6"), two or more
+  pieces of a set by their short names on a line of their own ("Power Transfer: EndMod,
+  Dmg/Rech"), everything else on one last line ("IO: Rech, Lockdown: Acc/Rech"). A proc's row has a tooltip saying which figure is
+  its rate and which its damage a minute.
 - **Applying.** "Apply to this build" asks first (`askConfirm`, naming how many enhancements are
   replaced), then `setBuild`; if the kept swaps changed while the question was up, or the game
-  would not take them together, nothing is
-  applied and the note says so. "Open as new build" is a plain link to the share link the store
+  would not take them together, nothing is applied and the note says so. "Open as new build" is a plain link to the share link the store
   wrote (`target="_blank"`, the player's own click, an address the code built), so the build in
   hand is left alone and no pop-up blocker is involved.
 - **Phones** have no hover text, so a long press stands in for it (`pressText`, `hover.ts`): on a
   swap it lists the pieces by name, on a tick box it shows the hint, on a shopping ring the piece's
-  name and what a tap does, on a set's bar what a tap does. The pane draws its own `PhoneTipLayer`
-  for these; the overview's is under the pane and is not drawn once the pane is (`up` in
-  `finderOpen.ts`). While the pane's code downloads the overview is still the screen in view, so
-  it keeps its own.
+  name and what a tap does, on a set's bar what a tap does. The pane draws its own
+  `PhoneTooltipLayer` for these; the overview's is under the pane and is not drawn once the pane
+  is (`panelDrawn` in `finderopen.ts`), except while powers are picked on the overview. While the
+  pane's code downloads the overview is still the screen in view, so it keeps its own. A tap
+  beside the phone's pane does not close it (the pane fills the screen but for a strip under it).
 - Another server's build gets a plain sentence instead of a search (`finderProblem`). Every
   Homecoming game version is searched with the one statistics file. It is keyed by internal names,
   and a search reads only each archetype's stat values and the needs of the archetype and its two
@@ -654,7 +833,8 @@ like the enhancement picker (the whole screen on phones, with Search / Results /
   any other. An archetype the statistics never saw gets the all-builds values, and a power set
   they never saw has no needs.
 - **Shopping list** (`FinderShopping.tsx`; the "Shopping List" button on desktop, the List tab on
-  phones). It shows what the browser keeps (`src/io/shopping.ts`: localStorage `hcp.shopping`, one
+  phones; both are off until there is something to list: a kept swap, or items the browser keeps
+  from swaps applied before). It shows what the browser keeps (`src/io/shopping.ts`: localStorage `hcp.shopping`, one
   list per server, enhancement ids with a level and an owned mark, at most 600 items, every entry
   checked when read) and, after it, the pieces the kept swaps would bring in (`swapItems`: a piece
   going into a slot that already holds that enhancement is not one). A kept swap's pieces are only
@@ -677,18 +857,19 @@ like the enhancement picker (the whole screen on phones, with Search / Results /
   - On desktop, Escape in the shopping list goes back to the search; a second Escape closes the
     pane.
   - Each set is a bar with its pieces as rings, like a power on the overview. Clicking a ring marks
-    that piece owned (greyed out); clicking the bar marks them all, or none when all were.
+    that piece owned (greyed out); clicking the bar marks them all, or none when all were. A bar is
+    drawn again only when its own pieces or marks change (`sameBar`), and the desktop's two halves
+    read one list (`useShoppingList`, once).
   - What is still needed comes from the version's recipe file (`src/data/recipes.ts`, downloaded
-    when the list first shows or a budget search first runs, shape-checked, and used only with
-    its own game version's data): a
-    crafted piece needs the dropped recipe of its level and that recipe's salvage, added up; a
-    piece no recipe makes (attuned, winter and archetype sets) is listed as an enhancement to buy.
-    A version the site has no recipe file for (an approximate one) lists every piece that way and
-    is not asked for again; after a download that failed, the next opening (or budget search)
-    asks again. A web page
-    for an answer is "no recipe file" when it is the site's own (`OWN_PAGE_MARK`: a dev server or a
-    local preview answers any address with it); any other page is a failed download (a network's
-    sign-in page). The site itself answers 404 for a file it lacks. A recipe's
+    when the list first shows or a budget search first runs, shape-checked, and used only with its
+    own game version's data): a crafted piece needs the dropped recipe of its level and that
+    recipe's salvage, added up; a piece no recipe makes (attuned, winter and archetype sets) is
+    listed as an enhancement to buy. A version the site has no recipe file for (an approximate one)
+    lists every piece that way and is not asked for again; after a download that failed, the next
+    opening (or budget search) asks again. A web page for an answer is "no recipe file" when it is
+    the site's own (`OWN_PAGE_MARK`: a dev server or a local preview answers any address with it);
+    any other page is a failed download (a network's sign-in page). The site itself answers 404
+    for a file it lacks. A recipe's
     row shows its set's round icon alone, an enhancement's row the framed piece.
   - Desktop only: the auction house lines (`auctionLines`) join names with commas into lines of at
     most 128 characters, the search box's limit; the search lists every item whose name holds one
@@ -697,6 +878,24 @@ like the enhancement picker (the whole screen on phones, with Search / Results /
     can't be pasted from a phone into the game. The limit is from the game's source; on
     Homecoming the owner got 8 names (123 characters) into the box and no further one
     (checked in game, November 17, 2026).
+  - Desktop only: with the pointer over an enhancement of the list (a piece's ring, or a row
+    under Recipes or Enhancements; `hover.ts`: `shop`), the copy keys (Ctrl+C, Cmd+C) copy the
+    search for that enhancement alone (`itemSearch`): its recipe and that recipe's salvage as one
+    auction house line (two for a long recipe), or its own name when no recipe makes it. A line
+    under the sets says what was copied.
+  - The same on the build overview (`useCopyHoveredSlot`; desktop, and only where the set finder
+    shows: a Homecoming build): with the pointer over a filled slot (`ringTooltip`),
+    the copy keys copy that enhancement's search, at the level it is slotted at. The recipes are
+    downloaded when a filled slot is pointed at, apart from the finder's own copy of them (the
+    finder's code is not loaded for this); keys pressed before they are in copy when they arrive.
+    A copy that fails (the download, or the browser refusing the clipboard) is said in the red
+    notice, and the download is tried again at the next slot. An enhancement in no set (a common
+    IO, an SO) has no list and keeps the browser's own copy. Nothing is heard under the
+    enhancement picker or while the finder's powers are picked.
+  - Both hear the keys through `listenCopy` (`src/ui/copyenh.ts`): the page's `copy` event is
+    answered with the text itself, which asks no clipboard permission; a browser that sends no
+    `copy` event with nothing selected still sends the key press, and the text is then written
+    to the clipboard directly. Selected text, and a text box in use, are the browser's to copy.
 
 The numbers marked `UNCONFIRMED` in the finder's source are defaults waiting for the owner's
 ruling.
@@ -712,10 +911,14 @@ ruling.
   any, so every other build's code is what it was; `checkBuild` keeps the well-formed ones (a dotted
   name, a boolean, at most 64).
 
-It is persisted per browser tab (sessionStorage, with a localStorage fallback for new tabs). It
+It is persisted per browser tab (sessionStorage, with a localStorage fallback for new tabs:
+`src/state/store/remembered.ts`). A use of localStorage or sessionStorage goes through `tryStorage`
+(`src/io/storage.ts`), which comes back with a fallback when the storage is blocked or what it
+holds cannot be read. Two things keep their own code: the crash screen, which imports nothing of
+the planner's, and the saved builds in IndexedDB (`src/io/library.ts`). It
 is mirrored into the address bar as `#b=<share code>` with `history.replaceState`, so a reload or
 a copied address brings back exactly that build. The tab title names a named build
-("HCP: <name>", `src/state/tabTitle.ts`), so a bookmark carries the name too.
+("HCP: <name>", `src/state/tabtitle.ts`), so a bookmark carries the name too.
 
 **Store and screens.** `src/state/store.ts` (zustand) holds the game data, the build and the
 level-up flow. The flow is a wizard from level 1 to 50, or one level reopened from the overview
@@ -730,14 +933,14 @@ selectors (`useShallow`) and call its actions.
 **Swapping a power.** Any pick can be reopened from the overview, enhancements or not, from its
 power bar (one flagged in red too, so the rule it breaks can be fixed: `CheckBar`'s `fixable`) or
 its level orb, which reopens every pick of the level in turn (level 1: its primary power, then its
-secondary, or the other way round on a Respec build, as its respec asks them; `LevelCtx.then`, carried through a swap's question and freed-slot screen; Cancel stops
+secondary, or the other way round on a Respec build, as its respec asks them; `LevelContext.then`, carried through a swap's question and freed-slot screen; Cancel stops
 there, keeping the picks already finished). Finish swaps it (`swapPick` in `src/engine/actions.ts`,
 called by the store's `finishSwap`): the pick keeps its slots and the enhancements the new power
 takes; the rest are dropped, slots past the new power's maximum (all of them for a power that takes
 none) are freed, and powers the old one granted go with their slots. When that drops or frees
 anything the store asks first (`askConfirm` with `sections` listing what is dropped and kept, and
 the power names in the game's yellow through `highlight`); Cancel stays on the power screen. Freed
-slots are placed on one slot screen holding just them (`LevelCtx.freed`, a one-step `flow`), each
+slots are placed on one slot screen holding just them (`LevelContext.freed`, a one-step `flow`), each
 keeping its level: a slot can only go on a power owned by its level (outside a respec), and Cancel
 there undoes the whole swap.
 
@@ -752,7 +955,7 @@ offered on a reopened earlier one when it could be taken there with that later p
   ones are freed. When it can't be taken there, the swap is refused with the reason (`tell`).
 - **Within the respec (or an earlier pick that held nothing):** the later pick is emptied
   (`takeEarlier`), the old power's enhancements are dropped, and the player chooses that pick again
-  (the old power offered first, `LevelCtx.chain`), then places its freed slots. Advanced Respec
+  (the old power offered first, `LevelContext.chain`), then places its freed slots. Advanced Respec
   skips the question and says how many enhancements were dropped (`notify`). The pick chosen again
   may itself take a power the build has later still: the move starts from the swap so far, the
   chain goes on to that pick, and the freed slots gather until they are placed.
@@ -786,10 +989,10 @@ ever lowered). Its frames, tabs and level box follow the build's skin. Ctrl+Clic
 plus the power's empty slots; Place fills those slots left to right in the list's order, so no
 piece already slotted elsewhere in the power is replaced. On a phone a long press on a piece ticks
 Select several with that piece in (with a single slot to fill it just chooses the piece). A set's name shows the set's bonuses (`SetDetails`): beside the
-pointer on the desktop (`useHover.setTip`, `SetTipLayer`; not while tooltips are Disabled), in a
-long-press box on a phone (`PressTip` kind `set`, `PhoneSetTipLayer`, drawn inside the picker
-because the picker covers the overview's own layer). The bonuses light up as the totals would count them (`setBonusLines` in
-`engine/setbonus.ts`: distinct pieces that work at the level, the rule of five) for the power as it
+pointer on the desktop (`useHover.boostSetTooltip`, `BoostSetTooltipLayer`; not while tooltips are Disabled), in a
+long-press box on a phone (`PressTooltip` kind `set`, `PhoneBoostSetTooltipLayer`, drawn inside the picker
+because the picker covers the overview's own layer). The bonuses light up as the totals would count them (`boostSetBonusLines` in
+`engine/boostsetbonus.ts`: distinct pieces that work at the level, the rule of five) for the power as it
 is and as it would be once the chosen pieces are placed where Place puts them (`placements` in
 `engine/placing.ts`, which Place itself uses): one it already earns glows green, one the chosen
 pieces would newly earn is lighter and glows stronger, and one it would lose reads as not earned
@@ -809,10 +1012,13 @@ has no such column, nor one whose enhancements change no number.
 
 - Desktop is 2000x1125, for landscape windows at least 768px wide.
 - Narrower or portrait windows (phones, upright tablets) get a one-panel-at-a-time phone layout.
-  Its stage is 667 wide and shaped like the window, at least 1067 tall (`src/ui/stageLayout.ts`):
+  Its stage is 667 wide and shaped like the window, at least 1067 tall (`src/ui/stagelayout.ts`):
   1.5x the size of the original 1000-wide phone canvas, so the game's bars are about 33px on a
   phone. Phone screens lay out from
-  `src/ui/components/Phone.tsx` (`phoneGeom`, `phonePanel`, `phoneDesc`, `PhoneTabs`).
+  `src/ui/components/Phone.tsx` (`phoneGeometry`, `phonePanel`, `phoneDescription`, `PhoneTabs`). Tabs are
+  always one row: up to three share it, more (the overview's four, the set finder's, New Build's)
+  slide sideways as the enhancement picker's categories do (`PhoneTabStrip`), each tab as wide as
+  three and a third fit, so the cut-off one shows there is more.
 - A touch screen held sideways and shorter than 500px shows a "turn your phone upright" message.
 - Phones have no hover: a long press (`longPress` in `src/ui/press.ts`) shows the tooltip
   instead. Clickable chrome takes `pressKeys` for keyboard access.
@@ -828,7 +1034,7 @@ has no such column, nor one whose enhancements change no number.
 - Questions use `askConfirm` (or `askChoices` for rows of options, `askThreeWay` for two ways
   forward and Cancel; Cancel has the keyboard focus, so Escape and Enter stay); messages with one OK button
   use `tell` (its optional `link` makes one phrase open a fixed https page in a new tab, as the
-  hero Patron note links the wiki; its optional `wait` greys OK for that many seconds, counted down
+  Patron note links the wiki; its optional `wait` greys OK for that many seconds, counted down
   on the button); refusals use `notify` or `flashLocked`. The server list is `askServer`.
 - Hover state (tooltips, glows) lives in `src/ui/hover.ts`, so a hover redraws only the piece it
   affects, never a whole screen. Keep it that way.
@@ -840,8 +1046,206 @@ has no such column, nor one whose enhancements change no number.
   tooltips up, the newest cut short takes the wheel; with a pop-up open, none does. Its scrollbar
   only shows there is more (a hover box can't be dragged); the box widens for it (and pads its
   right side for a scrollbar that floats over the text) so its text doesn't rewrap (`Floating` and `useTallWheel` in
-  `src/ui/components/PowerTip.tsx`; `floatingRoom`, `routeWheel` and `scrollRoom` in
+  `src/ui/components/PowerTooltip.tsx`; `floatingRoom`, `routeWheel` and `scrollRoom` in
   `src/ui/floating.ts`). The phone's long-press tooltip scrolls by touch.
+
+## Golden numbers
+
+`tests/goldennumbers.test.ts` holds the engine to the figures on record: a change to any number
+the screens show (a total, a set bonus, an enhancement's strength, a line of power info, a pet's
+card) fails in `npm test`, whichever engine file it came from. Each server's default game version
+has a folder, `tests/fixtures/golden/<server>/<version>/`:
+
+- `builds.json`: the builds, made once and kept as share links. A run opens each as a link opens
+  (`decodeShare`, `checkBuild`); none is leveled again. They are:
+  - the forum builds (`tests/fixtures/builds/`), on the default version of a server Mids has a
+    database for (the others have no Mids map to import them with);
+  - the links on record (`tests/helpers/links.ts`, which `tests/invariants.test.ts` also opens: a
+    build stopped at 30, a Respec build, a Praetorian, a Kheldian, an Arachnos branch), in the
+    folder of the version they were made on;
+  - the sweep (`sweepBuilds` in `tests/helpers/goldenbuilds.ts`). For every archetype: a build of
+    each starting power set, paired in turn (a pair the server forbids takes the next secondary
+    that fits), and further builds that take two pool sets, an epic pool and the archetype's
+    branch sets before anything else, until each such set has come first once. Each is leveled to
+    50 by the first choice on every screen (`walkTo50`) and slotted by a fixed rule
+    (`slotEverything`: six pieces of a set or three each of two, crafted and attuned, with
+    boosters; one power in five on common IOs and origin enhancements at relative levels; one
+    click in three switched on).
+- `full/`: for the forum builds, the links on record and each archetype's first build, every
+  figure, a line each (`buildRecord`: the rule issues; the totals in combat, and what differs out
+  of combat, at the build's last level and again as a level 30 exemplar; the damage boosts; each
+  power's slots, enhancement strength and power info; the pets' cards). A change reads as a diff:
+  each line is a path and the value there.
+- `digests.json`: a digest of the same record, less the rule issues, for every other build. The
+  rule issues take most of a record's time and are rules, not figures: `tests/invariants.test.ts`
+  holds those.
+- `powerinfo.json`: a digest of every power's unenhanced power info at levels 50 and 10, for every
+  archetype that can own it.
+- `unslotted.json`: the enhancement sets no recorded build holds a piece of, so that gap is in
+  sight and a change to it shows.
+
+Figures are kept to 9 significant digits, game objects are written by their internal names, and
+power info text keeps its colors (`tests/helpers/golden.ts`). The order of a list is part of what
+is recorded, as it is part of what a screen shows.
+
+The test also fails when a build that is called for is not on record (a new forum fixture, a
+sweep build), when a forum build on record has no fixture left, and when a folder under
+`tests/fixtures/golden/` is no server or no listed game version.
+
+- **A change that is meant** (a rule ported, a figure corrected) writes the numbers again in the
+  same pull request, where the diff shows what moved:
+  `npx vitest run --config tests/goldenwrite.config.ts`. A change that should move no figure (a
+  refactor) leaves the folder as it is. The files are never edited by hand.
+- **A new game version** needs its folder once it is the default: the same run makes its builds
+  and writes its numbers, and `npm test` fails until it has (`docs/pipeline.md`). The run never
+  replaces a recorded build, works everything out before it touches a file, and writes every
+  folder there is. An older version's folder stays and goes on being checked.
+- **A version's optional files.** The numbers are worked out with a version's pets, info and real
+  pets files as the site has them. Adding one of those files to a published version (which
+  `AGENTS.md` allows) moves the figures they feed, so the numbers are written again with it.
+- **A forum fixture renamed or removed** leaves its build on record: take it out of `builds.json`
+  and delete its file in `full/` by hand, then write the numbers again.
+- **Behind a digest.** A failed digest names the build or power, not the figure. Set
+  `HCP_GOLDEN_DUMP` to a folder outside the repository (one inside it is refused) and run the test
+  on two checkouts (main and the branch): every record is written there in full, to compare.
+
+What they do not hold: the set finder's ranking (its own tests; it reads the build research's
+statistics, which change with every research run), the level-up rules (`tests/invariants.test.ts`
+walks every power set), the colors and sizes the screens add themselves, and versions that were
+never a default while the golden numbers existed.
+
+## Recorded corpus
+
+`tests/recordedcorpus.test.ts` holds the planner to what its releases wrote: a link, a build kept
+in the browser or a Mids export made by any release must open today as the build it was then
+(`AGENTS.md`, "links never break"). `tests/fixtures/corpus/` keeps, per game version and build,
+with the release tags that wrote each:
+
+- `links.json`: the share link, and a digest of the build that release itself opened it as (a
+  link cannot hold everything a build can, so the release's own reading is the measure);
+- `stored.json`: the build as the release held it, which is what it kept in the browser (the
+  tab's build and the saved builds are that JSON), for the builds recorded in full;
+- `mids.json`: its Mids exports, the legacy code and for some builds the `.mbd` file, with a
+  digest of the build each opened as on main when it was recorded. Mids export is best effort and
+  its reader has been corrected since those releases, so main is the measure there.
+
+The builds are the golden numbers' builds of each server's default version (every one for the
+links; the forum builds, the links on record and each archetype's first build in full), a build
+per archetype on an older version, leveled by each release's own walk, and special cases: a pet
+switched in the pet pane, and an origin enhancement at a relative level a link cannot hold.
+
+The test opens every link and checks the build against the digest; opens every stored build and
+checks that it comes out as it went in; has today's writer write the link of each stored build,
+and of the build each newest link opens, and checks it against what the newest release wrote (the
+format only grows by optional fields at its end); and opens every Mids export.
+
+Each entry was written by that release's own code. `node tests/corpus/record.mjs <tag>...` checks
+each tag out into a folder of its own under `.claude/worktrees/` (taken away again afterwards),
+runs `tests/corpus/recordrelease.ts` there as a test file of that checkout, and has this checkout
+take the records in (`tests/corpuswrite.config.ts`). A release whose dependencies differ from this
+checkout's is refused, and a release that had to repair one of the builds fails the run. A
+release that wrote what an earlier one wrote only joins its tag list, so the files grow by what
+changed. Nothing in them is edited or taken out: a link that stops opening as recorded is the bug.
+What the first four releases showed: every one wrote the same link for the same build, except
+that v1.0.0 wrote a relative level below -8 another way than later ones did, and the planner
+still opens each as its own release did.
+
+## Local build check
+
+`tests/localbuilds.check.ts` runs a thousand real builds through the planner, to see whether a
+change alters what it makes of any of them. The builds come from the folder of community builds
+the build research reads (`HCP_BUILD_CORPUS`, `docs/pipeline.md`), which only the owner's machine
+has, so `npm test` and CI never run it. It takes the first thousand in the order of their texts'
+digests (`CHECKED_BUILDS`; builds for another server's database are passed over), so main and a
+branch look at the same builds, and a run takes a third of the time every build took:
+
+- on `main`: `npx vitest run --config tests/localbuildsbaseline.config.ts` writes the baseline;
+- on the branch: `npx vitest run --config tests/localbuilds.config.ts` compares with it and fails
+  on any difference.
+
+For each build it records, as digests: the build as imported and checked on the default server's
+default version, the share link written for it, the build that link opens as, every figure the
+screens show of it (the golden numbers' record), and what the import and the check had to say. A
+build that does not open is recorded as that, with the kind of failure. A build is known by the
+digest of its own text, and the baseline (`.localbuilds/`, ignored by git) holds digests only: no
+file name, no build name, no path.
+
+A difference names the part that differs (the build, its link, its figures) and the builds, by
+digest. To see the figures behind one, set `HCP_LOCALBUILDS_DUMP` to a folder outside the
+repository on both checkouts (`HCP_LOCALBUILDS_IDS` picks the builds; none: those that differ) and
+compare the files. What counts as a difference is tested in `tests/localbuilds.test.ts`
+(`localChanges`).
+
+## Screenshot check
+
+`e2e/screens/screens.spec.ts` takes pictures of the planner's screens on the desktop and the phone
+layout and compares them, pixel for pixel, with pictures taken before a change. It is the net
+under a change that must move nothing on screen (a refactor of the screens); the other tests look
+at builds and numbers.
+
+- on `main`: `npx playwright test --config e2e/screens.config.ts --update-snapshots` throws the
+  old pictures away and takes them all again;
+- on the branch: `npx playwright test --config e2e/screens.config.ts` compares, and a picture that
+  differs fails with the two pictures and their difference in `test-results/`.
+
+Leave the checkout's files alone while either runs: the dev server reloads the page when one
+changes, and a walk whose page loads a second time stops with that message.
+
+Only the first command writes a picture. The comparison never does (a picture it has none of
+fails, and stays missing), so the pictures are taken whole, never one walk at a time: a comparison
+that wrote what it missed would pass the next time against the branch's own picture.
+
+Beside the pictures, `.screens/taken.json` notes what they are of (`e2e/screens/taken.ts`): main's
+commit, whether the planner pictured was main's (its `src/`, `public/` and `index.html` matched
+main's), and the browser's version. The comparison says what its pictures are of before its walks,
+says when main has moved since, and refuses to run without the note or with another Chrome version
+than the one that drew the pictures, which draws a little differently. Take the pictures again
+after Chrome has updated itself, and after a change to Windows' display scale or font smoothing
+(nothing here can see those).
+
+The pictures are kept in `.screens/`, which git ignores: they only mean something beside pictures
+taken on the same machine (fonts and the browser draw a little differently on another), so
+`npm run e2e` and CI never run this spec. It has a config of its own (`e2e/screens.config.ts`: the
+page's animations held still, one worker, drawn without the graphics card and in the device's own
+pixels).
+
+The comparison has no tolerance: a picture passes when no pixel differs. That takes two things
+the walks do before every picture. The browser does not draw a screen the same to the last pixel
+every time it loads (the round edges of frames and scaled pictures come out a few steps of a colour
+different, in a few dozen pixels), so the page is made to draw itself again, its window a little
+larger and then put back: drawn that way a screen is the same to the last bit every time. And a
+picture waits until nothing scrolls any more (a phone's row of tabs glides to the tab just
+pressed). Three full runs against pictures taken just before had not one pixel off.
+
+A picture that differs is looked at once more a second later, and only that look counts: once in
+some hundreds of pictures the browser was caught before a screen was fully drawn, where a change
+to the screens differs both times. A walk goes on after a picture that differs and fails at its
+end, so one run names every picture that does.
+
+What that lets through: only the pixels the comparison itself takes for a smoothed edge and leaves
+out (nothing here can change that). A button one pixel wider, a frame one pixel off, or a text or
+a fill one step off its colour fails the walks that show it.
+
+What it walks, with builds opened from the golden numbers' links:
+
+- the server list;
+- with a villain, a hero and a Praetorian build (each skin): the overview (every tab on a phone), a
+  power's tooltip (desktop), the enhancement picker, the phone's menu and level log, the set
+  finder, a power reopened from the overview, and a level's slot screen reopened from the overview,
+  with the totals pane at its side and its info box (desktop);
+- with the villain build: New Build (every tab on a phone), its "start a new build?" question, the
+  saved builds and import menu, the Support box, the Origin / Alignment pop-out (desktop; a phone has
+  the same panel in its menu), the set finder with a swap kept and its shopping list, the first
+  power and slot screens of a leveling build, and the first power and the slot screens of a
+  respec;
+- in a respec of the villain build: Choose a Pool Power Set and Choose an Epic Power Set (with the
+  patron pools), at the first pick that offers each, before and after a set is chosen;
+- with a Mastermind: the totals' Pets and Minions and a pet's pane;
+- with a Thunderspy build: the overview, the enhancement picker and a power reopened.
+
+A screen that scrolls is pictured a screenful at a time, to its end. A screen it does not walk is
+not covered (the patch notes, an import's messages, the turn-your-phone prompt, Thunderspy's
+level-up screens): add a step there before changing that screen.
 
 ## Browser tests
 
@@ -859,27 +1263,36 @@ has no such column, nor one whose enhancements change no number.
   `tooltipwheel.spec.ts` (desktop only) hovers a tall Advanced tooltip (Hail of Bullets) and turns
   the wheel: the gesture stays on it to its end, a turn after a rest goes to the screen, and Page
   Up / Page Down scroll it.
-  `setfinder.spec.ts` uses the set finder on an imported build: a budget search (ticking Budget
-  unticks the other set options and turns all but Seasonal off; the recipes must download, and
-  swaps must be listed), then a search for one priority without it, the
-  first swap looked at and kept, the shopping list (a set marked owned; auction house lines on the
-  desktop only; the recipes must have loaded), "Open as new build" in a new tab, "Apply to this
-  build", then the stored list cleared. The build must hold the pieces the row named, at the
-  levels and in the slots it named. On the phone, long presses are real touches (`hold`, through
-  the browser's own touch input): on the row it must name the pieces and select nothing, on a tick
-  box show its hint and tick nothing, on the shopping bar and a ring show theirs and mark nothing;
-  a finger that slides shows no tooltip. Anything the page's Content-Security-Policy refused, in
-  either tab, fails the test (only a built site has the policy: `npm run e2e:built`). On the
-  desktop the keyboard's place must follow a ticked box into the Kept list. A second
-  test holds back the pane's code and then refuses it: meanwhile the phone's overview still shows
-  a long press's tooltip and the line that says the finder is loading shows, then the notice
-  shows, and the next opening works. A third gives the wait up (Escape on the desktop, a tap on
-  the box on the phone): the download then fails with no notice, and the next opening works. A
-  fourth opens a
-  Thunderspy build: no finder button and no row in the phone menu.
   `phonepicker.spec.ts` (phone only) long presses a slotted power (its info shows the slotted
   bonuses), then in the enhancement picker reaches the last category in the scrolling row, long presses a
   set's name (its bonuses close without closing the picker) and a piece (ticks Select several).
+  `finder.spec.ts` opens the set finder on an imported build: "Select powers..." leaves an
+  overview where only the power bars (and the phone's tabs) answer, a bar picks its power and
+  Done brings the pane back kept to it; on the desktop, Ctrl+C over a slot puts that
+  enhancement's recipe and salvage on the clipboard.
+  `combat.spec.ts` opens a link and turns on the totals' Out of Combat switch: the totals change,
+  the link and the saved build don't, and a reload opens with it off.
+  `patron.spec.ts` respecs a build to its first epic pick and chooses a Patron Power Pool, as a
+  hero and as a villain: the note says how the pools are unlocked (a hero's adds the change of
+  alignment), links the wiki, comes up once each time the screen opens, and the pool's power is
+  then taken as any other. The shared driver presses OK on that note wherever a walk meets it.
+  `setfinder.spec.ts` uses the set finder on an imported build: a budget search (ticking Budget
+  unticks the other set options and turns all but Seasonal off; the recipes must download, and
+  swaps must be listed), then a search for one priority without it, the first swap looked at and
+  kept, the shopping list (a set marked owned; auction house lines on the desktop only; the
+  recipes must have loaded), "Open as new build" in a new tab, "Apply to this build", then the
+  stored list cleared. The build must hold the pieces the row named, at the levels and in the
+  slots it named. On the phone, long presses are real touches (`hold`, through the browser's own
+  touch input): on the row it must name the pieces and select nothing, on a tick box show its
+  hint and tick nothing, on the shopping bar and a ring show theirs and mark nothing; a finger
+  that slides shows no tooltip. Anything the page's Content-Security-Policy refused, in either
+  tab, fails the test (only a built site has the policy: `npm run e2e:built`). On the desktop the
+  keyboard's place must follow a ticked box into the Kept list. A second test holds back the
+  pane's code and then refuses it: meanwhile the phone's overview still shows a long press's
+  tooltip and the line that says the finder is loading shows, then the notice shows, and the next
+  opening works. A third gives the wait up (Escape on the desktop, a tap on the box on the
+  phone): the download then fails with no notice, and the next opening works. A fourth opens a
+  Thunderspy build: no finder button and no row in the phone menu.
 
   They find elements by `data-testid` (`testId` on `CheckBar`, `SlotRing`, `PhoneTabs`); the shared
   driver is `e2e/player.ts`. Run them after changing the screens, the level-up flow or the set
@@ -891,3 +1304,25 @@ has no such column, nor one whose enhancements change no number.
   deploy that changes the policy, what is downloaded on demand, or where a file is fetched from.
   (The preview server still answers a missing file with the page, where GitHub Pages answers
   404, so that difference is not covered.)
+
+- Every pull request runs them too, as the "Browser tests" check of `ci.yml`, on a Linux runner.
+  What differs from a run at home (`CHECK` in `playwright.config.ts`, set by the runner's `CI`,
+  and the seed in `ci.yml`):
+  - The browser is Playwright's own Chromium, downloaded each run: the build the Playwright
+    version in `package-lock.json` names, so it changes only when a pull request changes that
+    version. The runner's own Chrome moves with GitHub's image, and could fail a pull request that
+    changed nothing. It is an older build than the installed Chrome, so a run at home is still
+    what says how the newest Chrome takes a change. The download is tried three times; if it still
+    fails (its site is down), the tests run in the runner's own Chrome instead and the run carries
+    a warning that names it, so an outage elsewhere never fails a pull request.
+  - Four workers, for the runner's four cores; a run at home has four too.
+  - `boosted.spec.ts` gets one fixed seed (`HCP_E2E_SEED`), so a pull request never fails on a deal
+    that is not its own doing. A local run stays random.
+  - A `test.only` left in a spec fails the run (`forbidOnly`), where at home it runs that test alone.
+  - No trace is recorded (a whole walk's is some 400 MB). What a failed test left in
+    `test-results/` (a picture of the screen and its error note) is kept on the run for 7 days. For
+    more, run the test at home, with the seed if it is the random one: a failure there leaves a
+    trace (`npx playwright show-trace <trace.zip>`).
+
+  Nothing is tried again: a test that fails now and then shows as one. The check is not among the
+  ruleset's required checks until the owner adds it there (`docs/releases.md`).

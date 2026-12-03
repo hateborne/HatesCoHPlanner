@@ -1,10 +1,21 @@
 import { readFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { groupBy, needsOf, pieceUsage, setUsage, spendShares, summarize } from '../research/aggregate.ts';
+import { groupBy, needsOf, boostUsage, setUsage, spendShares, summarize } from '../research/aggregate.ts';
 import { corpusPaths, htmlToText, shareCodes, tagsOf } from '../research/corpus.ts';
-import { bonusContext, bonusSpend, family, measure, median, offerFor, setsFor, signature, type BuildFacts, type Offer } from '../research/measure.ts';
-import { statLabel, warningKind } from '../research/report.ts';
+import {
+  bonusContext,
+  bonusSpend,
+  family,
+  measure,
+  median,
+  offerFor,
+  setsFor,
+  signature,
+  type BuildFacts,
+  type Offer,
+} from '../research/measure.ts';
+import { lineLabel, warningKind } from '../research/report.ts';
 import { BuildRules } from '../src/engine/rules.ts';
 import { bonusLines, computeTotals } from '../src/engine/totals.ts';
 import { importMidsText } from '../src/io/mids.ts';
@@ -12,22 +23,23 @@ import { loadData, loadMidsMapFile } from './helpers/data.ts';
 
 const gd = loadData();
 const map = loadMidsMapFile(gd.core.manifest.dataVersion);
+// Reads a forum-post build file from tests/fixtures/builds.
 const fixture = (name: string) => readFileSync(join(process.cwd(), 'tests', 'fixtures', 'builds', name), 'utf-8');
 
 /** A build's facts with everything empty but what a test sets. */
 function facts(over: Partial<BuildFacts>): BuildFacts {
   return {
-    at: 1,
+    atId: 1,
     primary: 1,
     secondary: 2,
-    picks: 24,
+    pickCount: 24,
     slots: 90,
     filled: 90,
     totals: {},
     fromBonus: {},
     spend: {},
     fromGlobal: {},
-    fromIo: {},
+    fromInventions: {},
     sets: [],
     globals: [],
     procs: [],
@@ -36,7 +48,7 @@ function facts(over: Partial<BuildFacts>): BuildFacts {
     attuned: 0,
     crafted: 0,
     boosted: 0,
-    ioLevels: {},
+    enhLevelCounts: {},
     issues: [],
     signature: '',
     ...over,
@@ -59,7 +71,8 @@ describe('reading the build folder', () => {
   });
 
   it('finds every share code in a saved forum page', () => {
-    const page = '<p>| Copy &amp; Paste |<br>\n|MxDz;10;8;16;HEX;|<br>\n|78DA0102|<br>\n|-----|<br></p><p>second<br>|MBD;5;4;8;BASE64;|<br>|QUJD|</p>';
+    const page =
+      '<p>| Copy &amp; Paste |<br>\n|MxDz;10;8;16;HEX;|<br>\n|78DA0102|<br>\n|-----|<br></p><p>second<br>|MBD;5;4;8;BASE64;|<br>|QUJD|</p>';
     const codes = shareCodes(htmlToText(page));
     expect(codes).toHaveLength(2);
     expect(codes[0]!.startsWith('|MxDz;10;8;16;HEX;|')).toBe(true);
@@ -74,40 +87,44 @@ describe('what set bonuses add', () => {
   it('a bonus adds what computeTotals files under its set, line by line', async () => {
     const { build } = await importMidsText(gd, map, fixture('symphony-dark-dominator.txt'));
     const rules = new BuildRules(gd, build);
-    const t = computeTotals(gd, rules, build);
-    const ctx = bonusContext(rules, t.level);
+    const totals = computeTotals(gd, rules, build);
+    const ctx = bonusContext(rules, totals.level);
     const want = new Map<string, number>();
     const labels = new Set<string>();
-    for (const bn of t.bonuses) {
-      if (bn.suppressed || bn.global) continue;
-      labels.add(`${bn.set.dn} (${bn.slotted})`);
-      for (const l of bonusLines(gd, rules.at, bn, t.level, ctx)) want.set(l.key, (want.get(l.key) ?? 0) + l.value);
+    for (const earnedBonus of totals.bonuses) {
+      if (earnedBonus.suppressed || earnedBonus.global) continue;
+      labels.add(`${earnedBonus.boostSet.dn} (${earnedBonus.slotted})`);
+      for (const l of bonusLines(gd, rules.at, earnedBonus, totals.level, ctx))
+        want.set(l.key, (want.get(l.key) ?? 0) + l.value);
     }
     expect(labels.size).toBeGreaterThan(5);
     const got = new Map<string, number>();
-    for (const l of t.lines.values()) {
-      if (l.key === 'def.base') continue;
-      const v = l.sources.filter((s) => labels.has(s.name)).reduce((a, s) => a + s.value, 0);
-      if (v) got.set(l.key, v);
+    for (const line of totals.lines.values()) {
+      if (line.key === 'def.base') continue;
+      const value = line.sources.filter((s) => labels.has(s.name)).reduce((a, s) => a + s.value, 0);
+      if (value) got.set(line.key, value);
     }
     expect([...want.keys()].sort()).toEqual([...got.keys()].sort());
-    for (const [key, v] of want) expect(got.get(key)).toBeCloseTo(v, 9);
+    for (const [key, value] of want) expect(got.get(key)).toBeCloseTo(value, 9);
   });
 
   it('measures a build: bonuses are part of what its enhancements add, and the same build signs the same', async () => {
     const { build } = await importMidsText(gd, map, fixture('symphony-dark-dominator.txt'));
     const f = measure(gd, build, offerFor(gd, gd.archetype(build.at)));
-    expect(f.picks).toBe(24);
+    expect(f.pickCount).toBe(24);
     expect(f.filled).toBeGreaterThan(60);
     expect(Object.keys(f.fromBonus).length).toBeGreaterThan(3);
-    for (const [key, v] of Object.entries(f.fromBonus)) expect(f.fromIo[key] ?? 0).toBeGreaterThanOrEqual(v + (f.fromGlobal[key] ?? 0) - 1e-9);
-    expect(f.sets.some((s) => s.pieces >= 2)).toBe(true);
+    for (const [key, value] of Object.entries(f.fromBonus))
+      expect(f.fromInventions[key] ?? 0).toBeGreaterThanOrEqual(value + (f.fromGlobal[key] ?? 0) - 1e-9);
+    expect(f.sets.some((s) => s.boostCount >= 2)).toBe(true);
     expect(f.signature).toBe(signature({ ...build, name: 'another name' }));
-    expect(signature({ ...build, picks: [...build.picks.slice(0, 5), null, ...build.picks.slice(6)] })).not.toBe(f.signature);
+    expect(signature({ ...build, picks: [...build.picks.slice(0, 5), null, ...build.picks.slice(6)] })).not.toBe(
+      f.signature,
+    );
   });
 });
 
-describe('the game\'s offer', () => {
+describe("the game's offer", () => {
   const at = gd.archetypeByName.get('class_blaster')!;
   const offer = offerFor(gd, at);
 
@@ -120,9 +137,18 @@ describe('the game\'s offer', () => {
   });
 
   it("offers an archetype every open set and its own archetype sets, not another archetype's", () => {
-    const names = (n: string) => setsFor(gd, gd.archetypeByName.get(n)!).map((s) => s.n);
+    // The internal names of the sets offered to an archetype.
+    const names = (classKey: string) => setsFor(gd, gd.archetypeByName.get(classKey)!).map((s) => s.n);
     const blaster = names('class_blaster');
-    expect(blaster).toEqual(expect.arrayContaining(['Luck_of_the_Gambler', 'Hecatomb', 'Blasters_Wrath', 'Superior_Blasters_Wrath', 'Shield_Wall']));
+    expect(blaster).toEqual(
+      expect.arrayContaining([
+        'Luck_of_the_Gambler',
+        'Hecatomb',
+        'Blasters_Wrath',
+        'Superior_Blasters_Wrath',
+        'Shield_Wall',
+      ]),
+    );
     expect(blaster).not.toContain('Brutes_Fury');
     expect(blaster).not.toContain('Superior_Kheldians_Grace');
     // a set shared by two archetypes is open to both
@@ -171,6 +197,7 @@ describe('the game\'s offer', () => {
 
 describe('aggregating builds', () => {
   const offer: Offer = { unit: { rech: 0.05, acc: 0.09 }, share: { rech: 0.25, acc: 0.75 } };
+  // Gives every group the same offer.
   const offerOf = () => offer;
 
   it('turns spend into shares and lift', () => {
@@ -190,21 +217,39 @@ describe('aggregating builds', () => {
   });
 
   it('lists what a group raises with enhancements, at a quarter of its builds and up', () => {
-    const list = [facts({ fromIo: { 'mezprot.Knock': 4, rech: 0.1 } }), facts({ fromIo: { 'mezprot.Knock': 8 } }), facts({}), facts({ fromIo: { 'mezprot.Held': 1 } }), facts({})];
+    const list = [
+      facts({ fromInventions: { 'mezprot.Knock': 4, rech: 0.1 } }),
+      facts({ fromInventions: { 'mezprot.Knock': 8 } }),
+      facts({}),
+      facts({ fromInventions: { 'mezprot.Held': 1 } }),
+      facts({}),
+    ];
     expect(needsOf(list, (k) => k.startsWith('mezprot.'))).toEqual({ 'mezprot.Knock': { share: 0.4, typical: 6 } });
   });
 
   it('counts sets slotted for a bonus and unique pieces, as shares of builds', () => {
     const list = [
-      facts({ at: 1, sets: [{ set: 7, pieces: 6 }, { set: 7, pieces: 2 }, { set: 9, pieces: 1 }], globals: [100] }),
-      facts({ at: 2, sets: [{ set: 7, pieces: 2 }], globals: [100, 200] }),
-      facts({ at: 2 }),
-      facts({ at: 2 }),
+      facts({
+        atId: 1,
+        sets: [
+          { set: 7, boostCount: 6 },
+          { set: 7, boostCount: 2 },
+          { set: 9, boostCount: 1 },
+        ],
+        globals: [100],
+      }),
+      facts({ atId: 2, sets: [{ set: 7, boostCount: 2 }], globals: [100, 200] }),
+      facts({ atId: 2 }),
+      facts({ atId: 2 }),
     ];
-    const sets = setUsage(list, (id) => `Set_${id}`, (id) => `Class_${id}`);
+    const sets = setUsage(
+      list,
+      (id) => `Set_${id}`,
+      (id) => `Class_${id}`,
+    );
     expect(sets).toEqual({ Set_7: { builds: 0.5, pieces: [2, 0, 0, 0, 1], at: { Class_1: 1, Class_2: 0.3333 } } });
-    expect(pieceUsage(list, (id) => `Boost_${id}`)).toEqual({ Boost_100: 0.5, Boost_200: 0.25 });
-    expect([...groupBy(list, (f) => [`at${f.at}`])].map(([k, v]) => [k, v.length])).toEqual([
+    expect(boostUsage(list, (id) => `Boost_${id}`)).toEqual({ Boost_100: 0.5, Boost_200: 0.25 });
+    expect([...groupBy(list, (f) => [`at${f.atId}`])].map(([k, v]) => [k, v.length])).toEqual([
       ['at1', 1],
       ['at2', 3],
     ]);
@@ -213,19 +258,25 @@ describe('aggregating builds', () => {
 
 describe('the report', () => {
   it('sorts import warnings by what they are about', () => {
-    expect(warningKind("Hasten: an enhancement (Crafted_Foo_A) isn't in the planner's game data, so its slot is empty")).toEqual({
+    expect(
+      warningKind("Hasten: an enhancement (Crafted_Foo_A) isn't in the planner's game data, so its slot is empty"),
+    ).toEqual({
       category: 'an enhancement is not in the game data',
       item: 'Crafted_Foo_A',
     });
-    expect(warningKind("Pool.Flight.Afterburner isn't in the planner's game data, so it was left out").item).toBe('Pool.Flight.Afterburner');
-    expect(warningKind('Hasten was taken at level 51, which has no free power pick, so it was left out').item).toBe('Hasten');
+    expect(warningKind("Pool.Flight.Afterburner isn't in the planner's game data, so it was left out").item).toBe(
+      'Pool.Flight.Afterburner',
+    );
+    expect(warningKind('Hasten was taken at level 51, which has no free power pick, so it was left out').item).toBe(
+      'Hasten',
+    );
     expect(warningKind("A power couldn't be identified (Fast Snipe), so it was left out").item).toBe('Fast Snipe');
     expect(warningKind('something 12 new')).toEqual({ category: 'other', item: 'something N new' });
   });
 
   it('names stats the way the totals do', () => {
-    expect(statLabel(gd, 'res.00')).toBe('Smashing (Res)');
-    expect(statLabel(gd, 'mezprot.Knock')).toBe('Knockback (Prot)');
-    expect(statLabel(gd, 'rech')).toBe('Recharge');
+    expect(lineLabel(gd, 'res.00')).toBe('Smashing (Dmg Res)');
+    expect(lineLabel(gd, 'mezprot.Knock')).toBe('Knockback (Status Prot)');
+    expect(lineLabel(gd, 'rech')).toBe('Recharge');
   });
 });

@@ -8,29 +8,68 @@ import { describe, expect, it } from 'vitest';
 import { releaseDate, stampChangelog } from '../scripts/changelog-stamp.mjs';
 import { releaseNotes } from '../scripts/release-notes.mjs';
 
-const HEAD = ['# Changelog', '', 'Intro text.', ''];
+const HEADER_LINES = ['# Changelog', '', 'Intro text.', ''];
 const OLD = ['## v1.0.0 - November 13, 2026', '', '- First public release.', ''];
 
 /** @return A changelog with these lines as its upcoming section, above one released section. */
-const log = (...upcoming: string[]) => [...HEAD, '## Unreleased', '', ...upcoming, ...(upcoming.length ? [''] : []), ...OLD].join('\n');
+const log = (...upcoming: string[]) =>
+  [...HEADER_LINES, '## Unreleased', '', ...upcoming, ...(upcoming.length ? [''] : []), ...OLD].join('\n');
 
 describe('stampChangelog', () => {
   it("puts the shipped lines under the version's heading below a fresh Unreleased", () => {
-    const now = log('### New', '', '- A second server.', '- A version number.', '', '### Fixed', '', '- Old codes import.');
+    const now = log(
+      '### New',
+      '',
+      '- A second server.',
+      '- A version number.',
+      '',
+      '### Fixed',
+      '',
+      '- Old codes import.',
+    );
     const r = stampChangelog(now, now, '1.1.0', 'November 17, 2026');
     expect(r.outcome).toBe('stamped');
     expect(r.text).toBe(
-      [...HEAD, '## Unreleased', '', '## v1.1.0 - November 17, 2026', '', '### New', '', '- A second server.', '- A version number.', '', '### Fixed', '', '- Old codes import.', '', ...OLD].join('\n'),
+      [
+        ...HEADER_LINES,
+        '## Unreleased',
+        '',
+        '## v1.1.0 - November 17, 2026',
+        '',
+        '### New',
+        '',
+        '- A second server.',
+        '- A version number.',
+        '',
+        '### Fixed',
+        '',
+        '- Old codes import.',
+        '',
+        ...OLD,
+      ].join('\n'),
     );
   });
 
   it('leaves lines merged after the release under Unreleased, in their groups', () => {
     const released = log('### New', '', '- A second server.', '', '### Fixed', '', '- Old codes import.');
-    const now = log('### New', '', '- A third server.', '- A second server.', '', '### Fixed', '', '- Old codes import.', '', '### Improved', '', '- Faster.');
+    const now = log(
+      '### New',
+      '',
+      '- A third server.',
+      '- A second server.',
+      '',
+      '### Fixed',
+      '',
+      '- Old codes import.',
+      '',
+      '### Improved',
+      '',
+      '- Faster.',
+    );
     const r = stampChangelog(now, released, '1.1.0', 'November 17, 2026');
     expect(r.text).toBe(
       [
-        ...HEAD,
+        ...HEADER_LINES,
         '## Unreleased',
         '',
         '### New',
@@ -62,13 +101,35 @@ describe('stampChangelog', () => {
     const released = log('### Fixed', '', '- Small fixes.', '- A long line', '  that wraps.');
     const now = log('### Fixed', '', '- Small fixes.', '- Small fixes.', '- A long line', '  that wraps.');
     const r = stampChangelog(now, released, '1.1.0', 'November 17, 2026');
-    expect(r.text).toBe([...HEAD, '## Unreleased', '', '### Fixed', '', '- Small fixes.', '', '## v1.1.0 - November 17, 2026', '', '### Fixed', '', '- Small fixes.', '- A long line', '  that wraps.', '', ...OLD].join('\n'));
+    expect(r.text).toBe(
+      [
+        ...HEADER_LINES,
+        '## Unreleased',
+        '',
+        '### Fixed',
+        '',
+        '- Small fixes.',
+        '',
+        '## v1.1.0 - November 17, 2026',
+        '',
+        '### Fixed',
+        '',
+        '- Small fixes.',
+        '- A long line',
+        '  that wraps.',
+        '',
+        ...OLD,
+      ].join('\n'),
+    );
   });
 
   it('never stamps a version twice, and does nothing when the release shipped no lines', () => {
     const now = log('### New', '', '- A second server.');
     const once = stampChangelog(now, now, '1.1.0', 'November 17, 2026');
-    expect(stampChangelog(once.text, now, '1.1.0', 'November 18, 2026')).toEqual({ outcome: 'already', text: once.text });
+    expect(stampChangelog(once.text, now, '1.1.0', 'November 18, 2026')).toEqual({
+      outcome: 'already',
+      text: once.text,
+    });
     expect(stampChangelog(log(), log(), '1.1.0', 'November 17, 2026')).toEqual({ outcome: 'empty', text: log() });
     // lines taken out of the file since the release: nothing left to move
     expect(stampChangelog(log(), now, '1.1.0', 'November 17, 2026').outcome).toBe('empty');
@@ -77,9 +138,24 @@ describe('stampChangelog', () => {
   });
 
   it('keeps a file with no released sections, CRLF line ends and other text', () => {
-    const now = ['# Changelog', '', '## Unreleased', '', 'A note for players.', '', '- Untitled line.', ''].join('\r\n');
+    const now = ['# Changelog', '', '## Unreleased', '', 'A note for players.', '', '- Untitled line.', ''].join(
+      '\r\n',
+    );
     const r = stampChangelog(now, now, '1.1.0', 'November 17, 2026');
-    expect(r.text).toBe(['# Changelog', '', '## Unreleased', '', 'A note for players.', '', '## v1.1.0 - November 17, 2026', '', '- Untitled line.', ''].join('\n'));
+    expect(r.text).toBe(
+      [
+        '# Changelog',
+        '',
+        '## Unreleased',
+        '',
+        'A note for players.',
+        '',
+        '## v1.1.0 - November 17, 2026',
+        '',
+        '- Untitled line.',
+        '',
+      ].join('\n'),
+    );
   });
 
   it('refuses a malformed version and a file without Unreleased', () => {
@@ -91,7 +167,9 @@ describe('stampChangelog', () => {
     const file = readFileSync('CHANGELOG.md', 'utf8');
     const withLine = file.replace('## Unreleased\n', '## Unreleased\n\n### Fixed\n\n- A fix.\n');
     const r = stampChangelog(withLine, withLine, '9.9.9', 'January 1, 2027');
-    expect(r.text).toBe(file.replace('## Unreleased\n', '## Unreleased\n\n## v9.9.9 - January 1, 2027\n\n### Fixed\n\n- A fix.\n'));
+    expect(r.text).toBe(
+      file.replace('## Unreleased\n', '## Unreleased\n\n## v9.9.9 - January 1, 2027\n\n### Fixed\n\n- A fix.\n'),
+    );
   });
 });
 

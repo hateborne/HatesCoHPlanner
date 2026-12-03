@@ -10,6 +10,30 @@ in plain words. The full notes of every release are on the repository's GitHub R
 - Set Finder, for Homecoming builds: choose what matters to you and it ranks the enhancement sets your build could slot, shows what each swap gains and loses, and makes a shopping list of the recipes and salvage.
 - Set Finder has a Budget option: tick it and swaps that need the rarest salvage rank lower, and PvP, purple and archetype sets and attuned pieces are left out, so cheaper sets come first.
 
+### Changed
+
+- In the totals, a defense that has reached 45% is now marked "(soft cap)", and a power's advanced tooltip says when part of its own recharge enhancement does nothing because the build is at the recharge cap.
+- When two set swaps in the set finder are about as good, the one whose set is cheaper to buy or craft now comes first; before, only the set's rarity decided.
+
+### Fixed
+
+- The advanced tooltip now lists the effects of powers that change with the situation, such as Adrenaline Boost, the snipes, the Assassin's strikes and Titan Weapons' attacks, which showed none before; the set finder now counts those powers' damage too, so its suggestions for them may change.
+
+## v1.4.0 - December 1, 2026
+
+### Changed
+
+- Patron Power Pools now have their own red section on the epic power set screen, and picking one explains that they are unlocked by villain story arcs (and, for heroes and Praetorians, that the character must change alignment to get them).
+- The totals now show your character in combat, where powers such as Hide, Stealth, Evasive Maneuvers and the travel powers lose the bonuses a fight stops (stealth that only a mission object's click breaks, like Cloak of Darkness, still counts); turn on the new Out of Combat switch at the top of the totals to see the full bonuses.
+
+### Fixed
+
+- On the desktop build overview, the red note that says why a power is not allowed (for example, a link with two primary powers at level 1) now shows under the power; it was hidden behind the next power.
+- Mids exports and imports no longer drop or mix up about 50 powers Mids names differently, epic powers in old Mids codes, Artillery, DOs, or attuned and other pieces Mids lacks (Mids gets the nearest piece it has). Mids files and share codes carry the build's share link in their comment, so the planner reopens them as they were, with your changes made in Mids. Mids export is best effort, and the planner says so.
+- Builds posted from the original game's Mids (a Hero Plan with an old Mids code) now import complete when you paste the whole post, including powers the old code alone can't name, such as Unyielding and Afterburner.
+- Max Slot/Build Level and the level box now put common invention enhancements (Accuracy, Damage and the like) in at multiples of 5 only (10, 15, 20 and so on), the only levels the game makes them at, and one at any other level is shown in red; set pieces still take any level of their set.
+- On villain and Praetorian builds, the power info box on the Add an Enhancement Slot screen and the Sound, Music, Tooltips, Respec and Support buttons now use that side's colours where they were always blue.
+
 ## v1.3.0 - November 21, 2026
 
 ### New

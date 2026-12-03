@@ -27,7 +27,7 @@
   --menu-border: #4f94ff;
   --button-top: #1f6dff;
   --button-bottom: #0a3fb5;
-  --desc: #48ff48;
+  --description: #48ff48;
   font-family: 'Montreal', Verdana, sans-serif;
   background: #000;
   color: #fff;
@@ -96,9 +96,14 @@ button {
   /* ttFontBitmapAddOutline: the glyph dilated by one screen pixel in all 8 directions, opaque */
   --o: var(--dev-px, 1px);
   text-shadow:
-    calc(-1 * var(--o)) 0 #000, var(--o) 0 #000, 0 calc(-1 * var(--o)) #000, 0 var(--o) #000,
-    calc(-1 * var(--o)) calc(-1 * var(--o)) #000, var(--o) calc(-1 * var(--o)) #000,
-    calc(-1 * var(--o)) var(--o) #000, var(--o) var(--o) #000;
+    calc(-1 * var(--o)) 0 #000,
+    var(--o) 0 #000,
+    0 calc(-1 * var(--o)) #000,
+    0 var(--o) #000,
+    calc(-1 * var(--o)) calc(-1 * var(--o)) #000,
+    var(--o) calc(-1 * var(--o)) #000,
+    calc(-1 * var(--o)) var(--o) #000,
+    var(--o) var(--o) #000;
   pointer-events: none;
 }
 .title-text .title-t {
@@ -128,7 +133,10 @@ button {
 /* the totals' pet rows: the name glows under the pointer (a click opens the pet's pane) */
 .pet-row:hover .pet-name {
   color: #ffffff;
-  text-shadow: 0 0 8px #8fd6ff, 0 0 4px #8fd6ff, 0 0 2px #ffffff;
+  text-shadow:
+    0 0 8px #8fd6ff,
+    0 0 4px #8fd6ff,
+    0 0 2px #ffffff;
 }
 
 .bar-text {
@@ -205,8 +213,8 @@ button {
 
 /* ---- info / description boxes ------------------------------------------------------------- */
 
-.desc-text {
-  color: var(--desc);
+.description-text {
+  color: var(--description);
   font-family: 'Montreal', Verdana, sans-serif;
   font-size: 17px;
   line-height: 1.35;
@@ -231,7 +239,6 @@ button {
   opacity: 0.45;
   cursor: default;
 }
-
 
 .noscrollbar {
   scrollbar-width: none;
@@ -331,7 +338,10 @@ button {
   25%,
   75% {
     color: #ffffff;
-    text-shadow: 0 0 4px #ffffff, 0 0 10px #7fd3ff, 0 0 18px #4f94ff;
+    text-shadow:
+      0 0 4px #ffffff,
+      0 0 10px #7fd3ff,
+      0 0 18px #4f94ff;
   }
 }
 .cap-glow {
@@ -418,8 +428,8 @@ button {
   pointer-events: none;
 }
 
-/* phones: a refused change drops in as a toast under the title bar, stays, then fades */
-@keyframes toastdrop {
+/* phones: a refused change drops in as a notice under the title bar, stays, then fades */
+@keyframes noticedrop {
   0% {
     opacity: 0;
     transform: translateY(-40px);
@@ -434,8 +444,8 @@ button {
     transform: translateY(0);
   }
 }
-.phone-toast {
-  animation: toastdrop 3.2s ease-out forwards;
+.phone-notice {
+  animation: noticedrop 3.2s ease-out forwards;
 }
 
 /* a power bar refusing a change while it holds enhancements: three quick red flashes */
@@ -454,7 +464,6 @@ button {
   box-shadow: 0 0 10px 3px rgba(255, 60, 60, 0.75);
   pointer-events: none;
 }
-
 
 /* links in the Support box: the tooltip's list blue, brighter on hover */
 .support-link {
@@ -564,7 +573,9 @@ button {
   border: 2px solid rgba(79, 148, 255, 0.3);
   background: rgba(0, 0, 0, 0.35);
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
 }
 .server-tile:hover {
   border-color: rgba(79, 148, 255, 0.65);
@@ -608,6 +619,14 @@ button {
 .switch-box:hover,
 .switch-hover:hover {
   filter: brightness(1.35);
+}
+/* ...but not while the set finder's powers are picked on the overview (PickGuard): no switch works
+   then, though its hover text and long press stay */
+.pick-guard .switch-hover {
+  cursor: default !important;
+}
+.pick-guard .switch-hover:hover {
+  filter: none;
 }
 
 .switch-box:has(> input:focus-visible) {

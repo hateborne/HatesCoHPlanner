@@ -19,12 +19,12 @@ export const ALIGNMENTS: Alignment[] = ['Hero', 'Villain', 'Praetorian'];
  * Fold any alignment name (ours, a Mids one, or one saved before the alignments were condensed)
  * into the three the planner uses.
  *
- * @param a Alignment name, any case; unknown or missing names, and anything that isn't text (a
+ * @param given Alignment name, any case; unknown or missing names, and anything that isn't text (a
  *   stored build's field may hold anything), count as Hero.
  * @return Hero, Villain or Praetorian.
  */
-export function toAlignment(a: unknown): Alignment {
-  switch (typeof a === 'string' ? a.toLowerCase() : '') {
+export function toAlignment(given: unknown): Alignment {
+  switch (typeof given === 'string' ? given.toLowerCase() : '') {
     case 'villain':
     case 'rogue':
       return 'Villain';
@@ -56,15 +56,19 @@ interface OriginRef {
  * The origin New Build keeps when it switches to other game data: the same origin by internal name
  * (each server numbers its origins on its own), or none when the new data lacks it.
  *
- * @param origin The chosen origin's id in the old data, if any.
+ * @param originId The chosen origin's id in the old data, if any.
  * @param from The old data's origins (undefined: no old data, so the id is only checked).
  * @param to The new data's origins.
  * @return The origin's id in the new data, or undefined.
  */
-export function carryOrigin(origin: number | undefined, from: readonly OriginRef[] | undefined, to: readonly OriginRef[]): number | undefined {
-  if (origin === undefined) return undefined;
-  if (!from) return to.some((o) => o.id === origin) ? origin : undefined;
-  const name = from.find((o) => o.id === origin)?.n.toLowerCase();
+export function carryOrigin(
+  originId: number | undefined,
+  from: readonly OriginRef[] | undefined,
+  to: readonly OriginRef[],
+): number | undefined {
+  if (originId === undefined) return undefined;
+  if (!from) return to.some((o) => o.id === originId) ? originId : undefined;
+  const name = from.find((o) => o.id === originId)?.n.toLowerCase();
   return name ? to.find((o) => o.n.toLowerCase() === name)?.id : undefined;
 }
 
@@ -84,8 +88,8 @@ export function cleanName(name: unknown): string {
 }
 
 /** UI skin implied by an alignment (game: blue hero, red villain, Praetorian). */
-export function skinOf(a: string): 'hero' | 'villain' | 'praetorian' {
-  const n = toAlignment(a);
+export function skinOf(alignment: string): 'hero' | 'villain' | 'praetorian' {
+  const n = toAlignment(alignment);
   return n === 'Villain' ? 'villain' : n === 'Praetorian' ? 'praetorian' : 'hero';
 }
 
@@ -113,7 +117,7 @@ export interface Slot {
 }
 
 /** A chosen power with its slots. */
-export interface Pick {
+export interface BuildPick {
   power: number;
   level: number;
   slots: Slot[];
@@ -126,6 +130,10 @@ export interface GrantedState {
   on?: boolean;
 }
 
+/**
+ * One planned character: archetype, power sets, picks, slotted enhancements and the game version
+ * whose data it was made with. It is what share links, saved builds and imports all become.
+ */
 export interface Build {
   v: 1;
   server?: string; // the game server it is for (servers.ts); absent: Homecoming (every build before servers)
@@ -136,7 +144,7 @@ export interface Build {
   alignment: Alignment;
   primary: number; // powerset id
   secondary: number; // powerset id
-  picks: (Pick | null)[]; // one entry per schedule.power level, in order
+  picks: (BuildPick | null)[]; // one entry per schedule.power level, in order
   granted: Record<number, GrantedState>; // keyed by power id
   exemplar?: number; // 0-based exemplar level (undefined = full level)
   endLevel?: number; // 0-based level a build planned short of 50 stops at (View Build / Save mid-leveling)
@@ -190,12 +198,12 @@ export function newBuild(args: {
  * Safe on a remembered build read back from storage before checkBuild: a missing or malformed
  * field counts as no work there.
  *
- * @param b The build.
+ * @param build The build.
  * @return True when it holds work.
  */
-export function hasWork(b: Build): boolean {
-  if (Array.isArray(b.picks) && b.picks.some((p) => p)) return true;
-  const granted: unknown = b.granted;
+export function hasWork(build: Build): boolean {
+  if (Array.isArray(build.picks) && build.picks.some((p) => p)) return true;
+  const granted: unknown = build.granted;
   if (!granted || typeof granted !== 'object') return false;
   return Object.values(granted as Record<string, unknown>).some((g) => {
     const slots = (g as { slots?: unknown } | null)?.slots;
@@ -204,6 +212,6 @@ export function hasWork(b: Build): boolean {
 }
 
 /** Deep copy (builds are small plain objects). */
-export function cloneBuild(b: Build): Build {
-  return JSON.parse(JSON.stringify(b)) as Build;
+export function cloneBuild(build: Build): Build {
+  return JSON.parse(JSON.stringify(build)) as Build;
 }

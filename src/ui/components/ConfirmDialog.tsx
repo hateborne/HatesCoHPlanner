@@ -8,9 +8,10 @@ import { CheckBar } from './CheckBar.tsx';
 import { MenuFrame, SetTitle } from './Chrome.tsx';
 import { TitleText } from './GameText.tsx';
 import { GameScroll } from './GameScroll.tsx';
-import { SELECT } from './OriginAlign.tsx';
+import { SELECT } from './OriginAlignment.tsx';
 import { useStage } from './Stage.tsx';
 import { POPUP_LAYER } from '../floating.ts';
+import { BACKDROP_DIM, MUTED_TEXT, PLAIN_TEXT } from '../skin/palette.ts';
 
 /**
  * The planner's confirmation dialog (replacing a build, an origin change that removes
@@ -24,8 +25,8 @@ import { POPUP_LAYER } from '../floating.ts';
  * forward (askThreeWay: start a new build or open the remembered one) has a third button between
  * them and Cancel.
  * Escape cancels (a countdown message: once OK unlocks), and Cancel starts with the keyboard focus;
- * clicking outside does nothing, so a stray click can't decide for you. It sits above the Build menu's overlay (100), which asks some of these
- * questions.
+ * clicking outside does nothing, so a stray click can't decide for you. It sits above the Build
+ * menu's overlay (100), which asks some of these questions.
  */
 /**
  * The dialog's text with its link's phrase (the first time it appears) as a link opening in a new
@@ -36,15 +37,15 @@ import { POPUP_LAYER } from '../floating.ts';
  * @return The text, with the link in place.
  */
 function linked(text: string, link: DialogLink | undefined): ReactNode {
-  const at = link && /^https:\/\//.test(link.href) ? text.indexOf(link.phrase) : -1;
-  if (!link || at < 0) return text;
+  const phraseStart = link && /^https:\/\//.test(link.href) ? text.indexOf(link.phrase) : -1;
+  if (!link || phraseStart < 0) return text;
   return (
     <>
-      {text.slice(0, at)}
+      {text.slice(0, phraseStart)}
       <a className="support-link" href={link.href} target="_blank" rel="noopener noreferrer">
         {link.phrase}
       </a>
-      {text.slice(at + link.phrase.length)}
+      {text.slice(phraseStart + link.phrase.length)}
     </>
   );
 }
@@ -61,23 +62,53 @@ function highlighted(text: string, phrases: string[] | undefined): ReactNode {
   if (!want.length) return text;
   const esc = want.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).sort((a, b) => b.length - a.length);
   const parts = text.split(new RegExp(`(${esc.join('|')})`));
-  return parts.map((part, i) => (i % 2 === 1 ? <span key={i} style={HIGHLIGHT}>{part}</span> : part));
+  return parts.map((part, i) =>
+    i % 2 === 1 ? (
+      <span key={i} style={HIGHLIGHT}>
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
 }
 
 // the game's set-heading colours (skin heading: yellow to orange), on body text
-const HIGHLIGHT = { background: 'linear-gradient(#ffff00, #ffa500)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', fontWeight: 'bold' } as const;
+const HIGHLIGHT = {
+  background: 'linear-gradient(#ffff00, #ffa500)',
+  WebkitBackgroundClip: 'text',
+  backgroundClip: 'text',
+  color: 'transparent',
+  fontWeight: 'bold',
+} as const;
 
 /** @return The dialog's top edge: centred on a stage of height `stageH`. */
 function y0(stageH: number, h: number): number {
   return (stageH - h) / 2;
 }
 
+/**
+ * The in-app question and message dialog (askConfirm, askChoices, askThreeWay, tell), drawn from the
+ * store's `confirmDialog`.
+ *
+ * It closes with Escape, and a message with a countdown keeps OK locked (showing the seconds left)
+ * until the wait is over.
+ *
+ * @return The dialog, or null when none is open.
+ */
 export function ConfirmDialog() {
-  const { confirm, closeConfirm, setConfirmChoice, build } = useStore(useShallow((s) => ({ confirm: s.confirm, closeConfirm: s.closeConfirm, setConfirmChoice: s.setConfirmChoice, build: s.build })));
+  const { confirmDialog, closeConfirm, setConfirmChoice, build } = useStore(
+    useShallow((s) => ({
+      confirmDialog: s.confirmDialog,
+      closeConfirm: s.closeConfirm,
+      setConfirmChoice: s.setConfirmChoice,
+      build: s.build,
+    })),
+  );
   const stage = useStage();
-  useEscape(() => closeConfirm(false), !!confirm); // closeConfirm waits out a countdown
+  useEscape(() => closeConfirm(false), !!confirmDialog); // closeConfirm waits out a countdown
   // a countdown message: redrawn while OK is locked, its seconds left on the button
-  const until = confirm?.waitUntil;
+  const until = confirmDialog?.waitUntil;
   const [, tick] = useState(0);
   useEffect(() => {
     if (until === undefined) return;
@@ -94,25 +125,38 @@ export function ConfirmDialog() {
   useEffect(() => {
     if (until !== undefined && left === 0) okRef.current?.focus();
   }, [until, left]);
-  if (!confirm) return null;
+  if (!confirmDialog) return null;
   const { phone } = stage;
   const skin = SKINS[build ? skinOf(build.alignment) : 'hero'];
-  const sections = confirm.sections?.length ? confirm.sections : undefined;
-  const list = confirm.lines?.length ? confirm.lines : undefined;
-  const choices = confirm.choices?.length ? confirm.choices : undefined;
+  const sections = confirmDialog.sections?.length ? confirmDialog.sections : undefined;
+  const list = confirmDialog.lines?.length ? confirmDialog.lines : undefined;
+  const choices = confirmDialog.choices?.length ? confirmDialog.choices : undefined;
   // a choice row: its heading, the bars, then (when an option is blocked) the reason
-  const rowH = (c: NonNullable<typeof choices>[number]) => (phone ? 112 : 104) + (c.options.some((o) => o.block) ? (phone ? 84 : 52) : 0);
+  const rowH = (c: NonNullable<typeof choices>[number]) =>
+    (phone ? 112 : 104) + (c.options.some((o) => o.block) ? (phone ? 84 : 52) : 0);
   const choicesTop = phone ? 76 + 170 : 90 + 110; // under the text (estimated at ~3 lines)
   const choicesH = choices ? choices.reduce((n, c) => n + rowH(c), 0) : 0;
   const w = phone ? stage.w - 24 : list || sections || choices ? 900 : 760;
-  const h = list || sections ? (phone ? Math.min(stage.h - 60, 760) : 620) : choices ? choicesTop + choicesH + (phone ? 100 : 90) : phone ? 400 : 330;
+  const h =
+    list || sections
+      ? phone
+        ? Math.min(stage.h - 60, 760)
+        : 620
+      : choices
+        ? choicesTop + choicesH + (phone ? 100 : 90)
+        : phone
+          ? 400
+          : 330;
   // the list box: under the text (estimated at ~3 lines), above the buttons
   const listTop = y0(stage.h, h) + (phone ? 76 : 90) + (phone ? 150 : 104);
   const listBottom = y0(stage.h, h) + h - (phone ? 100 : 90);
   const x = (stage.w - w) / 2;
   const y = (stage.h - h) / 2;
   // askThreeWay's three buttons share the row
-  const btnW = Math.min(170, confirm.altLabel !== undefined && !confirm.alert ? (w - 96) / 3 : (w - 72) / 2);
+  const buttonW = Math.min(
+    170,
+    confirmDialog.altLabel !== undefined && !confirmDialog.alert ? (w - 96) / 3 : (w - 72) / 2,
+  );
   const pad = phone ? 24 : 40;
   const rows: ReactElement[] = [];
   let top = y + choicesTop;
@@ -132,7 +176,7 @@ export function ConfirmDialog() {
           skin={skin}
           x={x + pad + i * cell + 22}
           y={barY}
-          wd={cell - 34}
+          w={cell - 34}
           text={o.label}
           state={o.block !== undefined ? 'unselectable' : o.id === c.value ? 'selected' : 'standard'}
           down={o.id === c.value}
@@ -146,7 +190,19 @@ export function ConfirmDialog() {
     const blocked = c.options.filter((o) => o.block);
     if (blocked.length) {
       rows.push(
-        <div key={`b${r}`} className="abs body-text" style={{ left: x + pad, top: barY + (phone ? 34 : 28), width: w - 2 * pad, fontSize: 17, lineHeight: 1.3, color: '#8fa1b8', whiteSpace: 'pre-line' }}>
+        <div
+          key={`b${r}`}
+          className="abs body-text"
+          style={{
+            left: x + pad,
+            top: barY + (phone ? 34 : 28),
+            width: w - 2 * pad,
+            fontSize: 17,
+            lineHeight: 1.3,
+            color: MUTED_TEXT,
+            whiteSpace: 'pre-line',
+          }}
+        >
           {blocked.map((o) => `${o.label}: ${o.block}`).join('\n')}
         </div>,
       );
@@ -154,14 +210,38 @@ export function ConfirmDialog() {
     top += rowH(c);
   });
   return (
-    <div {...POPUP_LAYER} className="abs" style={{ left: 0, top: 0, width: stage.w, height: stage.h, zIndex: 105, background: 'rgba(0,0,0,0.55)' }}>
+    <div
+      {...POPUP_LAYER}
+      className="abs"
+      style={{ left: 0, top: 0, width: stage.w, height: stage.h, zIndex: 105, background: BACKDROP_DIM }}
+    >
       <MenuFrame x={x} y={y} w={w} h={h} r25 skin={skin} style={{ background: skin.panel }} />
-      <SetTitle skin={skin} x={x + (phone ? 22 : 36)} y={y + 26} size={phone ? 26 : 28} text={confirm.title} />
-      <div className="abs body-text" style={{ left: x + (phone ? 24 : 40), top: y + (phone ? 76 : 90), width: w - (phone ? 48 : 80), fontSize: 19, lineHeight: 1.35, color: '#cfe8ff', whiteSpace: 'pre-line' }}>
-        {confirm.link ? linked(confirm.text, confirm.link) : highlighted(confirm.text, confirm.highlight)}
+      <SetTitle skin={skin} x={x + (phone ? 22 : 36)} y={y + 26} size={phone ? 26 : 28} text={confirmDialog.title} />
+      <div
+        className="abs body-text"
+        style={{
+          left: x + (phone ? 24 : 40),
+          top: y + (phone ? 76 : 90),
+          width: w - (phone ? 48 : 80),
+          fontSize: 19,
+          lineHeight: 1.35,
+          color: PLAIN_TEXT,
+          whiteSpace: 'pre-line',
+        }}
+      >
+        {confirmDialog.link
+          ? linked(confirmDialog.text, confirmDialog.link)
+          : highlighted(confirmDialog.text, confirmDialog.highlight)}
       </div>
       {list ? (
-        <GameScroll skin={skin} left={x + pad} top={listTop} width={w - 2 * pad - 14} height={listBottom - listTop} barX={x + w - pad / 2}>
+        <GameScroll
+          skin={skin}
+          left={x + pad}
+          top={listTop}
+          width={w - 2 * pad - 14}
+          height={listBottom - listTop}
+          barX={x + w - pad / 2}
+        >
           <div className="body-text" style={{ fontSize: 18, lineHeight: 1.4, color: '#e8f4ff' }}>
             {list.map((l, i) => (
               <div key={i}>{l}</div>
@@ -170,12 +250,19 @@ export function ConfirmDialog() {
         </GameScroll>
       ) : null}
       {sections ? (
-        <GameScroll skin={skin} left={x + pad} top={listTop} width={w - 2 * pad - 14} height={listBottom - listTop} barX={x + w - pad / 2}>
+        <GameScroll
+          skin={skin}
+          left={x + pad}
+          top={listTop}
+          width={w - 2 * pad - 14}
+          height={listBottom - listTop}
+          barX={x + w - pad / 2}
+        >
           <div className="body-text" style={{ fontSize: 18, lineHeight: 1.4, color: '#e8f4ff' }}>
-            {sections.map((sec, i) => (
+            {sections.map((section, i) => (
               <div key={i} style={{ marginTop: i ? 14 : 0 }}>
-                {sec.heading ? <div style={{ color: '#cfe8ff', fontSize: 19 }}>{sec.heading}</div> : null}
-                {sec.lines.map((l, k) => (
+                {section.heading ? <div style={{ color: PLAIN_TEXT, fontSize: 19 }}>{section.heading}</div> : null}
+                {section.lines.map((l, k) => (
                   <div key={k} style={{ paddingLeft: 18, textIndent: -14 }}>
                     {`* ${l}`}
                   </div>
@@ -186,18 +273,44 @@ export function ConfirmDialog() {
         </GameScroll>
       ) : null}
       {rows}
-      <div className="abs" style={{ left: x, top: y + h - (phone ? 84 : 72), width: w, display: 'flex', justifyContent: 'center', gap: 24 }}>
-        <button ref={okRef} className="info-button" style={{ position: 'static', width: btnW, padding: 0 }} onClick={() => closeConfirm(true)} aria-disabled={left > 0 || undefined} autoFocus={confirm.alert}>
-          {left > 0 ? String(left) : (confirm.okLabel ?? 'Proceed')}
+      <div
+        className="abs"
+        style={{
+          left: x,
+          top: y + h - (phone ? 84 : 72),
+          width: w,
+          display: 'flex',
+          justifyContent: 'center',
+          gap: 24,
+        }}
+      >
+        <button
+          ref={okRef}
+          className="info-button"
+          style={{ position: 'static', width: buttonW, padding: 0 }}
+          onClick={() => closeConfirm(true)}
+          aria-disabled={left > 0 || undefined}
+          autoFocus={confirmDialog.alert}
+        >
+          {left > 0 ? String(left) : (confirmDialog.okLabel ?? 'Proceed')}
         </button>
-        {confirm.alert || confirm.altLabel === undefined ? null : (
-          <button className="info-button" style={{ position: 'static', width: btnW, padding: 0 }} onClick={() => closeConfirm('alt')}>
-            {confirm.altLabel}
+        {confirmDialog.alert || confirmDialog.altLabel === undefined ? null : (
+          <button
+            className="info-button"
+            style={{ position: 'static', width: buttonW, padding: 0 }}
+            onClick={() => closeConfirm('alt')}
+          >
+            {confirmDialog.altLabel}
           </button>
         )}
-        {confirm.alert ? null : (
-          <button className="info-button" style={{ position: 'static', width: btnW, padding: 0 }} onClick={() => closeConfirm(false)} autoFocus>
-            {confirm.cancelLabel ?? 'Cancel'}
+        {confirmDialog.alert ? null : (
+          <button
+            className="info-button"
+            style={{ position: 'static', width: buttonW, padding: 0 }}
+            onClick={() => closeConfirm(false)}
+            autoFocus
+          >
+            {confirmDialog.cancelLabel ?? 'Cancel'}
           </button>
         )}
       </div>

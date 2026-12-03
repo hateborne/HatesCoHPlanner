@@ -1,5 +1,5 @@
 import { serverById } from '../../data/servers.ts';
-import { SKIN_VARIANTS } from './skinVariants.ts';
+import { SKIN_VARIANTS } from './skinvariants.ts';
 
 /**
  * In-game UI skins. Colors are the client's own (Game/src/UI/uiUtil.h + setupUIColors in
@@ -10,7 +10,7 @@ import { SKIN_VARIANTS } from './skinVariants.ts';
 export type SkinName = 'hero' | 'villain' | 'praetorian';
 
 /** One element state's colors (setElemColors: base, frame, fill, text, text2, highlight). */
-export interface ElemColors {
+export interface ElementColors {
   base: string;
   frame: string;
   fill: string;
@@ -19,20 +19,21 @@ export interface ElemColors {
   highlight: string;
 }
 
+/** One UI skin (hero, villain or Praetorian): the colours the screens use and the texture prefix. */
 export interface Skin {
   name: SkinName;
   prefix: '' | 'v_' | 'p_';
-  standard: ElemColors;
-  selected: ElemColors;
-  unselectable: ElemColors;
+  standard: ElementColors;
+  selected: ElementColors;
+  unselectable: ElementColors;
   title: [string, string]; // heading gradient (top, bottom)
   heading: [string, string]; // set headings: setHeadingFontFromSkin(1) (uiUtilMenu.c)
-  desc: string; // level-up description text (uiLevelPower.c gTextAttr)
-  poolDesc: string; // pool picker description text (uiPowers.c gSmallTextAttr)
-  poolHeader: string; // drawMenuHeader bottom color ("POOL POWERS")
+  description: string; // level-up description text (uiLevelPower.c gTextAttr)
+  poolDescription: string; // pool picker description text (uiPowers.c gSmallTextAttr)
+  poolHeading: string; // drawMenuHeader bottom color ("POOL POWERS")
   menuBorder: string;
   button: [string, string]; // the planner's own buttons (.info-button): gradient top, bottom (also the glow)
-  setFill: string; // SetFrame's PSET_FRAME_CLR fill (uiPowers.c: 0000ff44 / ff000044 / 00000066)
+  setFill: string; // PowerSetFrame's PSET_FRAME_CLR fill (uiPowers.c: 0000ff44 / ff000044 / 00000066)
   // planner: hover boxes and the enhancement picker in the set frames' colour as seen on screen (the
   // skin's background_skyline_normal averaged over the overview's panels, x 0.467 for the panels'
   // 0x00000088, then setFill over it; the hero and villain skies are even, the Praetorian one a
@@ -65,7 +66,7 @@ const CLR_HIGH_N = 0xffffff88;
 const CLR_GREY = 0xa0a0a0ff;
 const DARK_GREY = 0x444444ff;
 
-const grey: ElemColors = {
+const grey: ElementColors = {
   base: rgba(0x1e1e1eff),
   frame: rgba(0x444444ff),
   fill: rgba(0x6e6e6e68),
@@ -97,9 +98,9 @@ export const SKINS: Record<SkinName, Skin> = {
     unselectable: grey,
     title: ['#ffff00', '#ffa500'],
     heading: ['#ffff00', '#ffa500'],
-    desc: '#48ff48',
-    poolDesc: '#00ff00',
-    poolHeader: '#88b6ff',
+    description: '#48ff48',
+    poolDescription: '#00ff00',
+    poolHeading: '#88b6ff',
     menuBorder: rgba(0x4f94ffff),
     button: ['#1f6dff', '#0a3fb5'],
     setFill: 'rgba(0,0,255,0.153)',
@@ -130,9 +131,9 @@ export const SKINS: Record<SkinName, Skin> = {
     unselectable: grey,
     title: ['#ffff00', '#ffa500'],
     heading: ['#ffff00', '#ffa500'],
-    desc: '#48ff48',
-    poolDesc: '#ff8800',
-    poolHeader: '#aaaaaa',
+    description: '#48ff48',
+    poolDescription: '#ff8800',
+    poolHeading: '#aaaaaa',
     menuBorder: rgba(0xff944fff),
     // the skin's own bar colours: selected meat over standard meat
     button: [rgba(0xa00008ff), rgba(0x580008ff)],
@@ -164,9 +165,9 @@ export const SKINS: Record<SkinName, Skin> = {
     unselectable: { ...grey, text2: rgba(0x8fa1b8ff) },
     title: ['#ffffff', '#c8c8c8'],
     heading: ['#ffffff', '#ffffff'],
-    desc: '#e8cc4c',
-    poolDesc: '#e8cc4c',
-    poolHeader: '#ffffff',
+    description: '#e8cc4c',
+    poolDescription: '#e8cc4c',
+    poolHeading: '#ffffff',
     menuBorder: rgba(CLR_GREY),
     // the skin's own bar colours: selected meat over standard meat
     button: [rgba(0x989898ff), rgba(0x424242ff)],
@@ -182,7 +183,7 @@ export const CLR_SHADOW = rgba(0x0000007a);
 export const CLR_HIGH = rgba(0xffffff88); // CLR_HIGH: the meat highlight strips
 export const CLR_CBLOW = rgba(0x00000093);
 export const CLR_CRDS = rgba(0x000000bf);
-export const CLR_DESC = rgba(0x48ff48ff);
+export const CLR_DESCRIPTION = rgba(0x48ff48ff);
 
 /**
  * URL of an exported UI texture, e.g. ui('creation/common/checkbar/checkbar_meat_base_mid', skin).
@@ -218,8 +219,8 @@ export function ui(path: string, skin?: Skin): string {
  */
 export function icon(kind: 'powers' | 'enh' | 'at' | 'origin' | 'salvage', name: string): string {
   const base = import.meta.env.BASE_URL;
-  const at = name.indexOf(':');
-  const own = at > 0 ? serverById(name.slice(0, at)) : undefined;
-  if (own) return `${base}assets/${own.id}/icons/${kind}/${name.slice(at + 1).toLowerCase()}.png`;
+  const colon = name.indexOf(':');
+  const own = colon > 0 ? serverById(name.slice(0, colon)) : undefined;
+  if (own) return `${base}assets/${own.id}/icons/${kind}/${name.slice(colon + 1).toLowerCase()}.png`;
   return `${base}assets/icons/${kind}/${name.toLowerCase()}.png`;
 }

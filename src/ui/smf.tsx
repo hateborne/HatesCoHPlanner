@@ -161,20 +161,26 @@ const NAMED: Record<string, string> = {
 };
 
 /** sm_GetColor for one value. */
-export function smfColor(v: string): string {
-  const s = v.trim().replace(/^['"]|['"]$/g, '');
+export function smfColor(value: string): string {
+  const s = value.trim().replace(/^['"]|['"]$/g, '');
   if (s.startsWith('#')) {
     const hex = s.slice(1);
     if (!/^[0-9a-fA-F]+$/.test(hex)) return '#000000';
     if (hex.length <= 6) return `#${hex.padStart(6, '0')}`;
-    const n = parseInt(hex.slice(0, 8), 16) >>> 0;
-    return `rgba(${(n >>> 24) & 255},${(n >>> 16) & 255},${(n >>> 8) & 255},${((n & 255) / 255).toFixed(3)})`;
+    const rgba = parseInt(hex.slice(0, 8), 16) >>> 0;
+    return `rgba(${(rgba >>> 24) & 255},${(rgba >>> 16) & 255},${(rgba >>> 8) & 255},${((rgba & 255) / 255).toFixed(3)})`;
   }
   return NAMED[s.toLowerCase()] ?? '#000000';
 }
 
+// decodes the few HTML entities SMF text uses (&nbsp;, &lt;, &gt;, &quot;, &amp;)
 function entities(s: string): string {
-  return s.replace(/&nbsp;/g, '\u00a0').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+  return s
+    .replace(/&nbsp;/g, '\u00a0')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&');
 }
 
 /**
@@ -190,11 +196,24 @@ export function smf(text: string | undefined): ReactNode {
   const re = /<\s*(\/?)\s*([a-zA-Z0-9]+)([^>]*)>/g;
   let last = 0;
   let k = 0;
+  /**
+   * Adds a run of text to the output, in the innermost open colour (plain when none is open).
+   *
+   * @param s The raw text between two tags (entities are decoded here).
+   */
   const push = (s: string) => {
     if (!s) return;
     const t = entities(s);
     const c = colors[colors.length - 1];
-    out.push(c ? <span key={k++} style={{ color: c }}>{t}</span> : <Fragment key={k++}>{t}</Fragment>);
+    out.push(
+      c ? (
+        <span key={k++} style={{ color: c }}>
+          {t}
+        </span>
+      ) : (
+        <Fragment key={k++}>{t}</Fragment>
+      ),
+    );
   };
   for (let m = re.exec(text); m; m = re.exec(text)) {
     push(text.slice(last, m.index));
@@ -205,8 +224,8 @@ export function smf(text: string | undefined): ReactNode {
     else if (tag === 'color') {
       if (end) colors.pop();
       else {
-        const attr = m[3]!.trim().replace(/^color\s*=\s*/i, '');
-        colors.push(smfColor(attr));
+        const tagAttribute = m[3]!.trim().replace(/^color\s*=\s*/i, '');
+        colors.push(smfColor(tagAttribute));
       }
     }
   }

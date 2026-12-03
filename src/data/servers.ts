@@ -18,12 +18,28 @@ export interface GameServer {
   logo: string; // its logo under the site base (public/servers/)
   midsDb?: string; // the name Mids gives its database (BuiltWith.Database); none: Mids has no database for it
   buildSave: boolean; // its game client writes /build_save files (build.txt) the planner can import
-  versionPrefix?: string; // every game version id of its starts with this (the pipeline enforces it); the default server has none
-  ioLevelsAbove?: number; // how far an IO or set piece's level may be above the character's and still work; omitted: the boost effect table's length - 1 (3, Homecoming's client)
-  infoPvp?: 'listed'; // its client's power info lists PvP-only effect groups too (it tests no group flags: Thunderspy.exe power_AddEffects 0x1404da680); the version's info file carries those groups
-  infoRequires?: 'ownGroup'; // its client's power info reads an effect's requirements (infoRequires and the requirement notes) on the effect's own group only (Thunderspy.exe 0x1404d4cc0, from power_AddEffects and getTotalDamage 0x1404d6070); omitted: Homecoming's client, which reads every group above it too
-  infoFriendNotes?: true; // its client's power info notes on a line whose group's requirement names the target whom it applies to, "Applies to enemies" / "Applies to allies" (Thunderspy.exe's requirement notes 0x1404d2f00, from power_AddEffects; not for the damage total); omitted: Homecoming's client, which has no such note
-  tagModes?: 'ownTag'; // its client's power info reads a group's tag mode (getChanceModString, getChanceModValue) from the group's own first tag only and knows no ASTeamCrit (Thunderspy.exe); omitted: Homecoming's client, which also reads its parent groups' first tags
+  // every game version id of its starts with this (the pipeline enforces it); the default server
+  // has none
+  versionPrefix?: string;
+  // how far an IO or set piece's level may be above the character's and still work; omitted: the
+  // boost effect table's length - 1 (3, Homecoming's client)
+  enhLevelsAbove?: number;
+  // its client's power info lists PvP-only effect groups too (it tests no group flags:
+  // Thunderspy.exe power_AddEffects 0x1404da680); the version's info file carries those groups
+  infoPvp?: 'listed';
+  // its client's power info reads an effect's requirements (infoRequirement and the requirement notes)
+  // on the effect's own group only (Thunderspy.exe 0x1404d4cc0, from power_AddEffects and
+  // getTotalDamage 0x1404d6070); omitted: Homecoming's client, which reads every group above it too
+  infoRequirement?: 'ownGroup';
+  // its client's power info notes on a line whose group's requirement names the target whom it
+  // applies to, "Applies to enemies" / "Applies to allies" (Thunderspy.exe's requirement notes
+  // 0x1404d2f00, from power_AddEffects; not for the damage total); omitted: Homecoming's client,
+  // which has no such note
+  infoFriendNotes?: true;
+  // its client's power info reads a group's tag mode (getChanceModString, getChanceModValue) from
+  // the group's own first tag only and knows no ASTeamCrit (Thunderspy.exe); omitted: Homecoming's
+  // client, which also reads its parent groups' first tags
+  tagModes?: 'ownTag';
 }
 
 /** The server new visitors start on (the most played), and the one builds without a server belong to. */
@@ -42,14 +58,35 @@ export const PAGES_BASE = '/HatesCoHPlanner/';
  * (public/servers/rebirth.webp); it gets an entry here once its data is exported (to data/rebirth/).
  */
 export const SERVERS: readonly GameServer[] = [
-  { id: 'homecoming', label: 'Homecoming', path: 'Homecoming', data: 'data/', logo: 'servers/homecoming.webp', midsDb: 'Homecoming', buildSave: true },
+  {
+    id: 'homecoming',
+    label: 'Homecoming',
+    path: 'Homecoming',
+    data: 'data/',
+    logo: 'servers/homecoming.webp',
+    midsDb: 'Homecoming',
+    buildSave: true,
+  },
   // Thunderspy's client has no /build_save, and MidsReborn has no Thunderspy database. Its
   // power_MinBoostUseLevel gives an IO or set piece (BoostIgnoreEffectiveness) no levels below its
   // own: MAX(MinSlotLevel, level), where Homecoming's takes level - 3 (seen in Thunderspy.exe). Its
   // power info reads tag modes from a group's own first tag (tagModes, Thunderspy.exe 0x1404d1f90)
-  // and checks requirements on an effect's own group only (infoRequires, 0x1404d4cc0), and notes whom
+  // and checks requirements on an effect's own group only (infoRequirement, 0x1404d4cc0), and notes whom
   // a line applies to (infoFriendNotes, 0x1404d2f00)
-  { id: 'thunderspy', label: 'Thunderspy', path: 'Thunderspy', data: 'data/thunderspy/', logo: 'servers/thunderspy.webp', buildSave: false, versionPrefix: 'ts', ioLevelsAbove: 0, tagModes: 'ownTag', infoRequires: 'ownGroup', infoPvp: 'listed', infoFriendNotes: true },
+  {
+    id: 'thunderspy',
+    label: 'Thunderspy',
+    path: 'Thunderspy',
+    data: 'data/thunderspy/',
+    logo: 'servers/thunderspy.webp',
+    buildSave: false,
+    versionPrefix: 'ts',
+    enhLevelsAbove: 0,
+    tagModes: 'ownTag',
+    infoRequirement: 'ownGroup',
+    infoPvp: 'listed',
+    infoFriendNotes: true,
+  },
 ];
 
 /**
@@ -61,11 +98,11 @@ export const SERVERS: readonly GameServer[] = [
  * refuses a Homecoming id that starts with another's, so the id alone tells the server: no server's
  * version list has to be downloaded, and a link never fails because another server's files won't load.
  *
- * @param version The version id ("i28p4", "ts9-6").
+ * @param versionId The version id ("i28p4", "ts9-6").
  * @return Its server.
  */
-export function versionServer(version: string): GameServer {
-  return SERVERS.find((s) => s.versionPrefix && version.startsWith(s.versionPrefix)) ?? defaultServer();
+export function versionServer(versionId: string): GameServer {
+  return SERVERS.find((s) => s.versionPrefix && versionId.startsWith(s.versionPrefix)) ?? defaultServer();
 }
 
 /** @return The server with this id, or undefined when the site doesn't carry it. */
@@ -85,8 +122,8 @@ export function serverByMidsDb(db: string | undefined): GameServer | undefined {
 }
 
 /** @return The server id a build belongs to (one that names none is Homecoming's). */
-export function serverOf(b: { server?: string }): string {
-  return typeof b.server === 'string' && b.server ? b.server : DEFAULT_SERVER;
+export function serverOf(build: { server?: string }): string {
+  return typeof build.server === 'string' && build.server ? build.server : DEFAULT_SERVER;
 }
 
 /** @return The server whose address segment this is (any case), or undefined. */
@@ -161,13 +198,13 @@ export function onThisSite(pathname: string, base: string): string {
  * @return As serverFromPath; neither for a bare code or a link on another site.
  */
 export function serverInLink(text: string, base: string, host?: string): NamedServer {
-  const at = text.indexOf('#b=');
-  if (at < 0) return {};
+  const codeStart = text.indexOf('#b=');
+  if (codeStart < 0) return {};
   // the link runs back from its code to the whitespace before it; a plain scan, since a regex
   // like /(\S*)#b=/ backtracks over long pasted text (2 MB of it froze the tab for minutes)
-  let start = at;
+  let start = codeStart;
   while (start > 0 && !/\s/.test(text.charAt(start - 1))) start--;
-  const before = text.slice(start, at).replace(/^[<("'[]+/, '');
+  const before = text.slice(start, codeStart).replace(/^[<("'[]+/, '');
   let path = '';
   let own = true; // on this site's own host (a path alone is)
   try {
@@ -204,7 +241,12 @@ export function serverInLink(text: string, base: string, host?: string): NamedSe
  * @return The path to go to, or null (no server named, or already that server's own page, which
  *   must not redirect to itself).
  */
-export function notFoundRedirect(pathname: string, base: string, paths: readonly string[], was?: string): string | null {
+export function notFoundRedirect(
+  pathname: string,
+  base: string,
+  paths: readonly string[],
+  was?: string,
+): string | null {
   let path = pathname;
   let moved = false;
   if (was && was !== base) {
@@ -230,22 +272,22 @@ export function notFoundRedirect(pathname: string, base: string, paths: readonly
 }
 
 /** @return The page address for a server ("/HatesCoHPlanner/Homecoming/"). */
-export function serverHref(s: GameServer, base: string): string {
-  return `${base}${s.path}/`;
+export function serverHref(server: GameServer, base: string): string {
+  return `${base}${server.path}/`;
 }
 
 /** @return The URL of a server's data folder ("/HatesCoHPlanner/data/"). */
-export function dataRoot(s: GameServer, base: string): string {
-  return `${base}${s.data}`;
+export function dataRoot(server: GameServer, base: string): string {
+  return `${base}${server.data}`;
 }
 
 /**
  * A build marked with its server (left unmarked for Homecoming, as builds for it always were).
  *
- * @param b The build (a decoded share code carries no server: its link's address does).
+ * @param build The build (a decoded share code carries no server: its link's address does).
  * @param id The server's id, or undefined for Homecoming.
  * @return The build, with `server` set only for another server.
  */
-export function withServer<T extends { server?: string }>(b: T, id: string | undefined): T {
-  return id && id !== DEFAULT_SERVER ? { ...b, server: id } : b;
+export function withServer<T extends { server?: string }>(build: T, id: string | undefined): T {
+  return id && id !== DEFAULT_SERVER ? { ...build, server: id } : build;
 }

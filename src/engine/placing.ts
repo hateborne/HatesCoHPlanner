@@ -16,7 +16,8 @@ export interface PlacingRules {
   targets: number[]; // the slots several pieces may fill, in order: the clicked one and the power's empty ones
   current: SlottedEnh | undefined; // the piece already in the clicked slot
   order: (boost: number) => number; // a piece's place in the picker's lists (the order several fill the slots in)
-  row: (boost: number) => string | number; // the list row a piece stands for (its crafted and attuned versions share one)
+  // the list row a piece stands for (its crafted and attuned versions share one)
+  row: (boost: number) => string | number;
 }
 
 /**
@@ -26,16 +27,16 @@ export interface PlacingRules {
  * the clicked slot's own piece, when still chosen, stays where it is, so no piece already slotted
  * is moved or replaced.
  *
- * @param picks The pieces chosen (no more than there are targets).
+ * @param chosenEnhs The pieces chosen (no more than there are targets).
  * @param r The clicked slot, the targets and the lists' order.
  * @return Each piece with its slot; none while nothing is chosen.
  */
-export function placements(picks: readonly SlottedEnh[], r: PlacingRules): Placement[] {
-  if (!picks.length) return [];
-  if (picks.length === 1) return [{ slot: r.slot, enh: picks[0] }];
-  const ordered = [...picks].sort((a, b) => r.order(a.boost) - r.order(b.boost));
-  const cur = r.current;
-  const own = cur ? ordered.find((p) => r.row(p.boost) === r.row(cur.boost)) : undefined;
+export function placements(chosenEnhs: readonly SlottedEnh[], r: PlacingRules): Placement[] {
+  if (!chosenEnhs.length) return [];
+  if (chosenEnhs.length === 1) return [{ slot: r.slot, enh: chosenEnhs[0] }];
+  const ordered = [...chosenEnhs].sort((a, b) => r.order(a.boost) - r.order(b.boost));
+  const current = r.current;
+  const own = current ? ordered.find((p) => r.row(p.boost) === r.row(current.boost)) : undefined;
   const rest = ordered.filter((p) => p !== own);
   const free = own ? r.targets.filter((t) => t !== r.slot) : r.targets;
   return [...(own ? [{ slot: r.slot, enh: own }] : []), ...rest.map((enh, i) => ({ slot: free[i]!, enh }))];

@@ -6,8 +6,8 @@
  * the mean of its builds' spending shares. Dividing by the stat's share of what the game offers
  * gives the lift: a stat builds chase harder than the game hands it out scores over 1.
  */
-import type { FinderGroup, FinderNeed, FinderSetUse, FinderStat } from '../src/data/finderStats.ts';
-import { median, type BuildFacts, type Offer, type StatMap } from './measure.ts';
+import type { FinderGroup, FinderNeed, FinderSetUse, FinderStatistic } from '../src/data/finderstatistics.ts';
+import { median, type BuildFacts, type Offer, type LineValues } from './measure.ts';
 
 // a group with fewer builds is reported but too thin to use on its own
 export const MIN_GROUP = 25;
@@ -16,8 +16,8 @@ export const MIN_GROUP = 25;
 export const NEED_SHARE = 0.25;
 
 /** @return A number cut to 4 decimals, so a re-run writes the same file. */
-export function round(v: number): number {
-  return Math.round(v * 1e4) / 1e4;
+export function round(value: number): number {
+  return Math.round(value * 1e4) / 1e4;
 }
 
 /** @return The mean of a list (0 for an empty one). */
@@ -31,11 +31,11 @@ function mean(values: number[]): number {
  * @param spend The build's spend by stat, in typical bonuses (BuildFacts.spend).
  * @return Each stat's share of the build's spend (sums to 1), or null for a build with no bonuses.
  */
-export function spendShares(spend: StatMap): StatMap | null {
+export function spendShares(spend: LineValues): LineValues | null {
   const all = Object.values(spend).reduce((a, v) => a + v, 0);
   if (!all) return null;
-  const out: StatMap = {};
-  for (const [key, v] of Object.entries(spend)) out[key] = v / all;
+  const out: LineValues = {};
+  for (const [key, value] of Object.entries(spend)) out[key] = value / all;
   return out;
 }
 
@@ -46,26 +46,26 @@ export function spendShares(spend: StatMap): StatMap | null {
  * @param offerOf The game's offer for an archetype id (measure.offerFor, cached by the caller).
  * @return The group's stat rows, for every stat a build totals or the game offers.
  */
-export function summarize(facts: BuildFacts[], offerOf: (at: number) => Offer): FinderGroup {
+export function summarize(facts: BuildFacts[], offerOf: (atId: number) => Offer): FinderGroup {
   const keys = new Set<string>();
   for (const f of facts) {
     for (const k of Object.keys(f.totals)) keys.add(k);
-    for (const k of Object.keys(offerOf(f.at).unit)) keys.add(k);
+    for (const k of Object.keys(offerOf(f.atId).unit)) keys.add(k);
   }
-  const shares = facts.map((f) => spendShares(f.spend)).filter((s): s is StatMap => s !== null);
-  const stats: Record<string, FinderStat> = {};
+  const shares = facts.map((f) => spendShares(f.spend)).filter((s): s is LineValues => s !== null);
+  const lineStatistics: Record<string, FinderStatistic> = {};
   for (const key of [...keys].sort()) {
     const share = mean(shares.map((s) => s[key] ?? 0));
-    const offered = mean(facts.map((f) => offerOf(f.at).share[key] ?? 0));
-    stats[key] = {
+    const offered = mean(facts.map((f) => offerOf(f.atId).share[key] ?? 0));
+    lineStatistics[key] = {
       share: round(share),
       lift: round(offered ? share / offered : 0),
-      unit: round(mean(facts.map((f) => offerOf(f.at).unit[key] ?? 0))),
+      unit: round(mean(facts.map((f) => offerOf(f.atId).unit[key] ?? 0))),
       total: round(median(facts.map((f) => f.totals[key] ?? 0))),
       bonus: round(median(facts.map((f) => f.fromBonus[key] ?? 0))),
     };
   }
-  return { n: facts.length, stats };
+  return { n: facts.length, stats: lineStatistics };
 }
 
 /**
@@ -80,8 +80,8 @@ export function summarize(facts: BuildFacts[], offerOf: (at: number) => Offer): 
 export function needsOf(facts: BuildFacts[], keep: (key: string) => boolean): Record<string, FinderNeed> {
   const added = new Map<string, number[]>();
   for (const f of facts) {
-    for (const [key, v] of Object.entries(f.fromIo)) {
-      if (v > 0 && keep(key)) added.set(key, [...(added.get(key) ?? []), v]);
+    for (const [key, value] of Object.entries(f.fromInventions)) {
+      if (value > 0 && keep(key)) added.set(key, [...(added.get(key) ?? []), value]);
     }
   }
   const out: Record<string, FinderNeed> = {};
@@ -98,33 +98,38 @@ export function needsOf(facts: BuildFacts[], keep: (key: string) => boolean): Re
  *
  * @param facts Every counted build.
  * @param setName A set's internal name by its id.
- * @param atName An archetype's internal name by its id.
+ * @param classKeyOf An archetype's internal name by its id.
  * @return By set name: the share of builds holding 2 or more pieces in one power, how often it is
  *   slotted at each piece count, and the share within each archetype. Sets no build uses that way
  *   are left out.
  */
-export function setUsage(facts: BuildFacts[], setName: (id: number) => string, atName: (id: number) => string): Record<string, FinderSetUse> {
+export function setUsage(
+  facts: BuildFacts[],
+  setName: (id: number) => string,
+  classKeyOf: (id: number) => string,
+): Record<string, FinderSetUse> {
   const perAt = new Map<number, number>();
-  for (const f of facts) perAt.set(f.at, (perAt.get(f.at) ?? 0) + 1);
-  const acc = new Map<number, { builds: number; pieces: number[]; at: Map<number, number> }>();
+  for (const f of facts) perAt.set(f.atId, (perAt.get(f.atId) ?? 0) + 1);
+  const sums = new Map<number, { builds: number; byBoostCount: number[]; byAt: Map<number, number> }>();
   for (const f of facts) {
     const seen = new Set<number>();
     for (const u of f.sets) {
-      if (u.pieces < 2) continue;
-      let a = acc.get(u.set);
-      if (!a) acc.set(u.set, (a = { builds: 0, pieces: [0, 0, 0, 0, 0], at: new Map() }));
-      a.pieces[Math.min(u.pieces, 6) - 2]!++;
+      if (u.boostCount < 2) continue;
+      let a = sums.get(u.set);
+      if (!a) sums.set(u.set, (a = { builds: 0, byBoostCount: [0, 0, 0, 0, 0], byAt: new Map() }));
+      a.byBoostCount[Math.min(u.boostCount, 6) - 2]!++;
       if (seen.has(u.set)) continue;
       seen.add(u.set);
       a.builds++;
-      a.at.set(f.at, (a.at.get(f.at) ?? 0) + 1);
+      a.byAt.set(f.atId, (a.byAt.get(f.atId) ?? 0) + 1);
     }
   }
   const out: Record<string, FinderSetUse> = {};
-  for (const [id, a] of [...acc].sort((x, y) => setName(x[0]).localeCompare(setName(y[0]), 'en'))) {
-    const at: Record<string, number> = {};
-    for (const [atId, n] of [...a.at].sort((x, y) => atName(x[0]).localeCompare(atName(y[0]), 'en'))) at[atName(atId)] = round(n / perAt.get(atId)!);
-    out[setName(id)] = { builds: round(a.builds / facts.length), pieces: a.pieces, at };
+  for (const [id, a] of [...sums].sort((x, y) => setName(x[0]).localeCompare(setName(y[0]), 'en'))) {
+    const shareByClassKey: Record<string, number> = {};
+    for (const [atId, count] of [...a.byAt].sort((x, y) => classKeyOf(x[0]).localeCompare(classKeyOf(y[0]), 'en')))
+      shareByClassKey[classKeyOf(atId)] = round(count / perAt.get(atId)!);
+    out[setName(id)] = { builds: round(a.builds / facts.length), pieces: a.byBoostCount, at: shareByClassKey };
   }
   return out;
 }
@@ -136,11 +141,12 @@ export function setUsage(facts: BuildFacts[], setName: (id: number) => string, a
  * @param boostName A boost's internal name by its id.
  * @return By boost name: the share of builds earning the piece's global.
  */
-export function pieceUsage(facts: BuildFacts[], boostName: (id: number) => string): Record<string, number> {
-  const n = new Map<number, number>();
-  for (const f of facts) for (const id of f.globals) n.set(id, (n.get(id) ?? 0) + 1);
+export function boostUsage(facts: BuildFacts[], boostName: (id: number) => string): Record<string, number> {
+  const counts = new Map<number, number>();
+  for (const f of facts) for (const id of f.globals) counts.set(id, (counts.get(id) ?? 0) + 1);
   const out: Record<string, number> = {};
-  for (const [id, c] of [...n].sort((x, y) => boostName(x[0]).localeCompare(boostName(y[0]), 'en'))) out[boostName(id)] = round(c / facts.length);
+  for (const [id, c] of [...counts].sort((x, y) => boostName(x[0]).localeCompare(boostName(y[0]), 'en')))
+    out[boostName(id)] = round(c / facts.length);
   return out;
 }
 

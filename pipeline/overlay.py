@@ -17,6 +17,7 @@ default. Pool sets keep the base's levels: Mids writes their first powers at lev
 planner gates pools by the pool schedule instead. Published versions never change, so an existing
 folder with different content is refused (pass a new --id).
 """
+
 from __future__ import annotations
 
 import argparse
@@ -46,10 +47,10 @@ def mids_header() -> dict:
         raise SystemExit("error: I12.mhd is not a Mids powers database")
     version = r.string()
     year = r.i32()
-    if year > 0:   # an old header stores year, month, day
+    if year > 0:  # an old header stores year, month, day
         r.i32()
         r.i32()
-    else:          # newer headers store DateTime.ToBinary()
+    else:  # newer headers store DateTime.ToBinary()
         r.i += 8
     issue, page = r.i32(), r.i32()
     if not (0 < issue < 1000 and 0 <= page < 100):
@@ -97,7 +98,7 @@ def overlay_sets(powersets: list, powers: list, mids: list, renames: dict) -> tu
             if av[i] < 0 or m < 0 or m == av[i]:
                 continue
             short = names[pid]["n"].rsplit(".", 1)[-1]
-            rows.append((s["n"], f'{names[pid].get("dn") or short} ({short})', av[i] + 1, m + 1))
+            rows.append((s["n"], f"{names[pid].get('dn') or short} ({short})", av[i] + 1, m + 1))
             av[i] = m
             changed = True
         if changed:
@@ -139,18 +140,28 @@ def main() -> int:
         return 2
 
     src = config.DATA_OUT / base
-    text = {f: (src / f).read_text(encoding="utf-8") for f in
-            ("core.json", "powersets.json", "powers.json", "boosts.json", "mids-map.json")}
+    text = {
+        f: (src / f).read_text(encoding="utf-8")
+        for f in ("core.json", "powersets.json", "powers.json", "boosts.json", "mids-map.json")
+    }
     mids_map = json.loads(text["mids-map.json"])
-    sets, rows, unmatched = overlay_sets(json.loads(text["powersets.json"]), json.loads(text["powers.json"]),
-                                         mids_ref.powers(), mids_map.get("renames", {}))
+    sets, rows, unmatched = overlay_sets(
+        json.loads(text["powersets.json"]),
+        json.loads(text["powers.json"]),
+        mids_ref.powers(),
+        mids_map.get("renames", {}),
+    )
     sets_text = export._dump(sets)
     core = json.loads(text["core.json"])
     m = dict(core["manifest"])
     m.pop("hash", None)
     m["dataVersion"] = vid
-    m["approximate"] = {"base": base, "patch": patch, "midsDb": head["version"],
-                        "from": "power levels from Mids' database; everything else from the base"}
+    m["approximate"] = {
+        "base": base,
+        "patch": patch,
+        "midsDb": head["version"],
+        "from": "power levels from Mids' database; everything else from the base",
+    }
     core["manifest"] = m
     others = [sets_text, text["powers.json"], text["boosts.json"]]
     m["hash"] = export.content_hash(core, others)
@@ -159,14 +170,20 @@ def main() -> int:
     if (dst / "core.json").exists():
         old = json.loads((dst / "core.json").read_text(encoding="utf-8"))["manifest"]
         if old.get("hash") != m["hash"]:
-            print(f"error: public/data/{vid} already exists with different data; published versions "
-                  "never change, so pass a new --id")
+            print(
+                f"error: public/data/{vid} already exists with different data; published versions "
+                "never change, so pass a new --id"
+            )
             return 2
         m["generated"] = old.get("generated", m.get("generated"))
     label = f"Issue {head['issue']}, Page {head['page']} (approximate)"
-    for name, body in (("core.json", export._dump(core)), ("powersets.json", sets_text),
-                       ("powers.json", text["powers.json"]), ("boosts.json", text["boosts.json"]),
-                       ("mids-map.json", text["mids-map.json"])):
+    for name, body in (
+        ("core.json", export._dump(core)),
+        ("powersets.json", sets_text),
+        ("powers.json", text["powers.json"]),
+        ("boosts.json", text["boosts.json"]),
+        ("mids-map.json", text["mids-map.json"]),
+    ):
         config.atomic_write(dst / name, body)
     pets = config.DATA_OUT / config.PETS_FOLDER / f"{base}.json"
     if pets.is_file():  # the base's pseudo-pets: only power levels differ
@@ -181,11 +198,15 @@ def main() -> int:
         config.atomic_write(config.DATA_OUT / config.INFO_FOLDER / f"{vid}.json", export._dump(extras))
     export.write_indexes(vid, label, m["hash"], False, {"patch": patch, "approx": True})
 
-    L = [f"# Approximate version {vid} -- {label}\n",
-         f"Base data: {base}. Mids database {head['version']} (Issue {head['issue']}, Page {head['page']}).",
-         "Only the level each power becomes available comes from Mids; pool sets keep the base's levels.\n",
-         f"Powers with no single Mids level (kept as in {base}): {unmatched}.\n",
-         f"## Levels changed ({len(rows)})\n", f"| Set | Power | {base} | Mids |", "|---|---|---|---|"]
+    L = [
+        f"# Approximate version {vid} -- {label}\n",
+        f"Base data: {base}. Mids database {head['version']} (Issue {head['issue']}, Page {head['page']}).",
+        "Only the level each power becomes available comes from Mids; pool sets keep the base's levels.\n",
+        f"Powers with no single Mids level (kept as in {base}): {unmatched}.\n",
+        f"## Levels changed ({len(rows)})\n",
+        f"| Set | Power | {base} | Mids |",
+        "|---|---|---|---|",
+    ]
     L += [f"| {s} | {p} | {a} | {b} |" for s, p, a, b in rows]
     report = config.REPO / "pipeline" / f"report-{vid}.md"
     config.atomic_write(report, config.scrub("\n".join(L) + "\n"))  # committed: no machine paths

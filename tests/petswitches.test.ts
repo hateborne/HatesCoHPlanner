@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { setPetOn } from '../src/engine/actions.ts';
 import { newBuild, type Build } from '../src/engine/build.ts';
-import { petPowerDefault, petPowerOn } from '../src/engine/petstats.ts';
+import { petPowerDefault, petPowerOn } from '../src/engine/pettotals.ts';
 import { BuildRules } from '../src/engine/rules.ts';
 import { defaultsOf, isPetUpgrade } from '../src/engine/totals.ts';
 import { checkBuild } from '../src/engine/validate.ts';
@@ -21,7 +21,7 @@ const FORCE_SHIELD = 'Mastermind_Pets.Protector.Force_Shield';
 
 /** A Robotics / Force Field Mastermind with Battle Drones and Force Bolt (the link below was made from it). */
 function bots(): Build {
-  const b = newBuild({
+  const build = newBuild({
     dataVersion: gd.core.manifest.dataVersion,
     name: 'Bots',
     at: gd.archetypeByName.get('class_mastermind')!.id,
@@ -31,9 +31,9 @@ function bots(): Build {
     secondary: sid(gd, 'Mastermind_Buff.Force_Field'),
     pickCount: P.length,
   });
-  b.picks[0] = { power: pid(gd, 'Mastermind_Summon.Robotics.Battle_Drones'), level: 0, slots: [{ level: 0 }] };
-  b.picks[1] = { power: pid(gd, 'Mastermind_Buff.Force_Field.Force_Bolt'), level: 0, slots: [{ level: 0 }] };
-  return b;
+  build.picks[0] = { power: pid(gd, 'Mastermind_Summon.Robotics.Battle_Drones'), level: 0, slots: [{ level: 0 }] };
+  build.picks[1] = { power: pid(gd, 'Mastermind_Buff.Force_Field.Force_Bolt'), level: 0, slots: [{ level: 0 }] };
+  return build;
 }
 
 describe('pet switches in share links', () => {
@@ -48,15 +48,15 @@ describe('pet switches in share links', () => {
   });
 
   it('round-trips them, on and off', async () => {
-    const b = setPetOn(setPetOn(bots(), FORCE_SHIELD, true), 'Mastermind_Pets.Thug_Lt.Maneuvers', false);
-    const back = await decodeShare(await encodeShare(b));
+    const build = setPetOn(setPetOn(bots(), FORCE_SHIELD, true), 'Mastermind_Pets.Thug_Lt.Maneuvers', false);
+    const back = await decodeShare(await encodeShare(build));
     expect({ ...back.petOn }).toEqual({ [FORCE_SHIELD]: true, 'Mastermind_Pets.Thug_Lt.Maneuvers': false });
-    expect({ ...back, petOn: undefined }).toEqual({ ...b, petOn: undefined });
+    expect({ ...back, petOn: undefined }).toEqual({ ...build, petOn: undefined });
   });
 
   it('refuses a link with a pet power name past the limit as damaged', async () => {
-    const b = setPetOn(bots(), `${'A'.repeat(100)}.${'B'.repeat(100)}`, true);
-    await expect(decodeShare(await encodeShare(b))).rejects.toThrow(/damaged/);
+    const build = setPetOn(bots(), `${'A'.repeat(100)}.${'B'.repeat(100)}`, true);
+    await expect(decodeShare(await encodeShare(build))).rejects.toThrow(/damaged/);
   });
 });
 
@@ -86,8 +86,12 @@ describe('a pet power switch', () => {
   const maneuvers = gd.henchmen!.powers['Mastermind_Pets.Thug_Lt.Maneuvers']!;
 
   it('starts on for autos, toggles and click buffs a pet can keep up, and stores only a change', () => {
-    const howl = gd.henchmen!.powers['Mastermind_Pets.Howler_Wolf_2.Howl'] ?? gd.power(pid(gd, 'Mastermind_Pets.Howler_Wolf_2.Howl'));
-    const stimulant = gd.henchmen!.powers['Mastermind_Pets.Medic_3.Stimulant'] ?? gd.power(pid(gd, 'Mastermind_Pets.Medic_3.Stimulant'));
+    const howl =
+      gd.henchmen!.powers['Mastermind_Pets.Howler_Wolf_2.Howl'] ??
+      gd.power(pid(gd, 'Mastermind_Pets.Howler_Wolf_2.Howl'));
+    const stimulant =
+      gd.henchmen!.powers['Mastermind_Pets.Medic_3.Stimulant'] ??
+      gd.power(pid(gd, 'Mastermind_Pets.Medic_3.Stimulant'));
     expect(petPowerDefault(gd, maneuvers)).toBe(true); // an auto
     expect(petPowerDefault(gd, shield)).toBe(true); // 240 s, recharging in 8 s
     expect(petPowerDefault(gd, stimulant)).toBe(true); // 90 s, recharging in 30 s
@@ -99,20 +103,23 @@ describe('a pet power switch', () => {
   });
 });
 
-describe('a pet upgrade\'s switch', () => {
-  const map = JSON.parse(readFileSync(join(process.cwd(), 'public', 'data', gd.core.manifest.dataVersion, 'mids-map.json'), 'utf-8')) as MidsMap;
+describe("a pet upgrade's switch", () => {
+  const map = JSON.parse(
+    readFileSync(join(process.cwd(), 'public', 'data', gd.core.manifest.dataVersion, 'mids-map.json'), 'utf-8'),
+  ) as MidsMap;
   const equip = pid(gd, 'Mastermind_Summon.Robotics.Equip_Robot');
 
   it('is on by default, and a Mids import keeps it so', () => {
     expect(isPetUpgrade(gd, gd.power(equip))).toBe(true);
     expect(isPetUpgrade(gd, gd.power(pid(gd, 'Mastermind_Summon.Robotics.Battle_Drones')))).toBe(false);
-    const b = bots();
-    b.picks[2] = { power: equip, level: P[2]!, slots: [{ level: P[2]! }] };
-    const key = new BuildRules(gd, b).entries().find((e) => e.power.id === equip)!.key;
-    expect(defaultsOf(gd, new BuildRules(gd, b).entries()).get(key)).toBe(true);
+    const build = bots();
+    build.picks[2] = { power: equip, level: P[2]!, slots: [{ level: P[2]! }] };
+    const key = new BuildRules(gd, build).entries().find((e) => e.power.id === equip)!.key;
+    expect(defaultsOf(gd, new BuildRules(gd, build).entries()).get(key)).toBe(true);
     // Mids leaves clicks out of its stats: the import keeps the upgrade at its default
-    const mbd = exportMbd(gd, map, b).mbd;
-    for (const e of mbd.PowerEntries) if (e.PowerName.endsWith('Equip_Robot')) e.StatInclude = false;
+    const mbd = exportMbd(gd, map, build).mbd;
+    for (const midsPower of mbd.PowerEntries)
+      if (midsPower.PowerName.endsWith('Equip_Robot')) midsPower.StatInclude = false;
     const back = importMbd(gd, map, JSON.parse(JSON.stringify(mbd)) as Mbd).build;
     expect(back.picks.find((p) => p?.power === equip)?.on).toBeUndefined();
   });

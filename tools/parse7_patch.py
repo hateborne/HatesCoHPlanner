@@ -11,6 +11,7 @@ that matter for reading the live .bin files:
 
 Import this module after parse_bin to patch BinReader in place. Idempotent.
 """
+
 import struct
 import parse_bin as PB
 from parse_bin import tok_type
@@ -33,6 +34,7 @@ if not getattr(PB.BinReader, "_parse7_patched", False):
         if tok_type(col.type) == PB.TOK_STASHTABLE_X:
             return _read_stash(self)
         return _orig_scalar(self, col)
+
     PB.BinReader._read_scalar = _read_scalar
 
     _orig_rc = PB.BinReader._read_column
@@ -42,6 +44,7 @@ if not getattr(PB.BinReader, "_parse7_patched", False):
             if up("<I", self.data, self.pos)[0] > 100000:
                 raise ValueError("insane earray count")
         return _orig_rc(self, col)
+
     PB.BinReader._read_column = _read_column
 
     def _read_table(self, table):
@@ -54,7 +57,7 @@ if not getattr(PB.BinReader, "_parse7_patched", False):
                 continue
             if col.minversion > self.version:
                 continue
-            if tok_type(col.type) in _SKIP:          # STASHTABLE no longer skipped
+            if tok_type(col.type) in _SKIP:  # STASHTABLE no longer skipped
                 continue
             if self.lenient and self.pos >= start + want:
                 break
@@ -68,8 +71,8 @@ if not getattr(PB.BinReader, "_parse7_patched", False):
             if self.lenient and got < want:
                 self.pos = start + want
             else:
-                raise ValueError(f"datasum mismatch in table: read {got}, "
-                                 f"expected {want} (at {start})")
+                raise ValueError(f"datasum mismatch in table: read {got}, expected {want} (at {start})")
         return out
+
     PB.BinReader.read_table = _read_table
     PB.BinReader._parse7_patched = True

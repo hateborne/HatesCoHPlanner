@@ -12,19 +12,28 @@ import { GameData, INFO_FOLDER, loadGameData } from '../src/data/gamedata.ts';
 import { serverById } from '../src/data/servers.ts';
 import type { GameVersion } from '../src/data/versions.ts';
 import { powerInfo, segText } from '../src/engine/powerinfo.ts';
-import { dataDir, loadData, loadVersionIndex } from './helpers/data.ts';
+import { dataDirectory, loadData, loadVersionIndex } from './helpers/data.ts';
 
+/** A parsed JSON object whose fields the tests read or change without a fixed shape. */
 type Rec = Record<string, unknown>;
 
-const raw = (server = 'homecoming', id = 'i28p4'): Rec => JSON.parse(readFileSync(join(dataDir(server), INFO_FOLDER, `${id}.json`), 'utf-8')) as Rec;
+// Reads a version's power-info extras file as plain JSON.
+const raw = (serverId = 'homecoming', id = 'i28p4'): Rec =>
+  JSON.parse(readFileSync(join(dataDirectory(serverId), INFO_FOLDER, `${id}.json`), 'utf-8')) as Rec;
+// Builds a GameData from i28p4's parts, so it holds no info file of its own.
 const fresh = () => {
   const gd = loadData('i28p4');
-  return new GameData({ core: gd.core, powersets: [...gd.setById.values()], powers: [...gd.powerById.values()], boosts: { boosts: gd.boosts, bonusPowers: gd.bonusPowers, sets: gd.boostSets } });
+  return new GameData({
+    core: gd.core,
+    powerSets: [...gd.setById.values()],
+    powers: [...gd.powerById.values()],
+    boosts: { boosts: gd.boosts, bonusPowers: gd.bonusPowers, sets: gd.boostSets },
+  });
 };
 
 /** @return A power's lines (with notes) and its target rows, at level 50 unenhanced. */
-function show(gd: GameData, cls: string, name: string, level = 49) {
-  const pi = powerInfo(gd, gd.archetypeByName.get(cls)!, gd.powerByName.get(name)!, level, null);
+function show(gd: GameData, classKey: string, name: string, level = 49) {
+  const pi = powerInfo(gd, gd.archetypeByName.get(classKey)!, gd.powerByName.get(name)!, level, null);
   return {
     lines: pi.effects.map((e) => [segText(e.line), ...e.notes.map(segText)].join(' / ')),
     rows: Object.fromEntries(pi.target.map((r) => [r.label, segText(r.value)])),
@@ -46,7 +55,9 @@ describe('the info file is taken only whole and well formed', () => {
   it("takes every published version's file", () => {
     expect(fresh().setInfo(raw(), 'i28p4')).toBe(true);
     expect(fresh().setInfo(raw('homecoming', 'i28p3'), 'i28p3')).toBe(true);
-    expect(loadData('ts9-6', 'thunderspy').info?.groups?.['Warshade_Defensive.Umbral_Aura.Twilight_Shield']).toBeDefined();
+    expect(
+      loadData('ts9-6', 'thunderspy').info?.groups?.['Warshade_Defensive.Umbral_Aura.Twilight_Shield'],
+    ).toBeDefined();
   });
 
   it('refuses a file with any part malformed', () => {
@@ -78,14 +89,14 @@ describe('the info file is taken only whole and well formed', () => {
   it('finds nothing under a name objects carry anyway, and tells those waiting', () => {
     const gd = fresh();
     let heard = 0;
-    const stop = gd.subscribeInfo(() => heard++);
+    const unsubscribe = gd.subscribeInfo(() => heard++);
     gd.setInfo({ nope: true }, 'i28p4');
     expect(heard).toBe(0);
     gd.setInfo(raw(), 'i28p4');
     expect(heard).toBe(1);
     expect(gd.info!.notes['constructor']).toBeUndefined();
     expect(gd.info!.aggro['toString']).toBeUndefined();
-    stop();
+    unsubscribe();
     gd.setInfo(raw(), 'i28p4');
     expect(heard).toBe(1);
   });
@@ -101,8 +112,10 @@ describe('loading the info file', () => {
     vi.stubGlobal('fetch', async (url: string) => {
       asked.push(String(url));
       if (String(url).includes(`/${INFO_FOLDER}/`)) return new Response('nope', { status: 404 });
-      const path = String(url).split('?')[0]!.replace(/^.*?\/data\//, '');
-      return new Response(readFileSync(join(dataDir(), path)));
+      const path = String(url)
+        .split('?')[0]!
+        .replace(/^.*?\/data\//, '');
+      return new Response(readFileSync(join(dataDirectory(), path)));
     });
     const gd = await loadGameData(server, '/x/', version);
     expect(asked).toContain(`/x/data/${INFO_FOLDER}/i28p4.json?v=${version.hash}`);
@@ -115,9 +128,10 @@ describe('loading the info file', () => {
 
 describe('what the info file changes in the power info', () => {
   const hc = loadData('i28p4');
-  const ts = loadData('ts9-6', 'thunderspy');
+  const thunderspyGd = loadData('ts9-6', 'thunderspy');
 
   it("lists no grant of a power the client keeps out of the inventory (Crushing Uppercut's Assassin's Focus)", () => {
+    // The lines of Crushing Uppercut's power info in `gd`.
     const cu = (gd: GameData) => show(gd, 'class_stalker', 'stalker_melee.brawling.crushing_uppercut').lines;
     expect(cu(hc).some((l) => l.includes("Assassin's Focus"))).toBe(false);
     expect(without(hc, () => cu(hc))).toContain("Grants power Assassin's Focus");
@@ -126,13 +140,20 @@ describe('what the info file changes in the power info', () => {
   it('adds the "Aggro Type" row (Vulnerability, Homecoming, in game)', () => {
     const v = show(hc, 'class_sentinel', 'inherent.inherent.vulnerability', 1).rows;
     expect(v['Aggro Type:']).toBe('Enemies will not notice this attack');
-    expect(without(hc, () => show(hc, 'class_sentinel', 'inherent.inherent.vulnerability', 1).rows['Aggro Type:'])).toBeUndefined();
+    expect(
+      without(hc, () => show(hc, 'class_sentinel', 'inherent.inherent.vulnerability', 1).rows['Aggro Type:']),
+    ).toBeUndefined();
   });
 
   it("writes the client's names and note texts, else the planner's", () => {
+    // The lines of Hail of Bullets' power info in `gd`.
     const hob = (gd: GameData) => show(gd, 'class_sentinel', 'sentinel_ranged.dual_pistols.hail_of_bullets').lines;
-    expect(hob(hc)).toContain('10.00% chance for 0.40 magnitude knock for 2.30s on target / Only using Standard Ammo / Within 20ft radius');
-    expect(without(hc, () => hob(hc))).toContain('10.00% chance for 0.40 magnitude knockback for 2.30s on target / Only using Standard Ammo');
+    expect(hob(hc)).toContain(
+      '10.00% chance for 0.40 magnitude knock for 2.30s on target / Only using Standard Ammo / Within 20ft radius',
+    );
+    expect(without(hc, () => hob(hc))).toContain(
+      '10.00% chance for 0.40 magnitude knockback for 2.30s on target / Only using Standard Ammo',
+    );
   });
 
   it("says Overpower through the effect's own note (Shadow Field's pet, as in game), once", () => {
@@ -154,7 +175,7 @@ describe('what the info file changes in the power info', () => {
   });
 
   it("lists Thunderspy's PvP-only groups as its client does (Twilight Shield, in game: 14 lines)", () => {
-    const tw = show(ts, 'class_warshade', 'warshade_defensive.umbral_aura.twilight_shield').lines;
+    const tw = show(thunderspyGd, 'class_warshade', 'warshade_defensive.umbral_aura.twilight_shield').lines;
     expect(tw).toHaveLength(14);
     expect(tw.slice(7, 10)).toEqual([
       '10.00 knockback protection on self / Ignores buffs and enhancements / unresistable',
@@ -162,6 +183,11 @@ describe('what the info file changes in the power info', () => {
       '10.00 repel protection on self / Ignores buffs and enhancements / unresistable',
     ]);
     expect(tw.at(-1)).toBe('93.42% resistance to immobilize on self / Ignores buffs and enhancements');
-    expect(without(ts, () => show(ts, 'class_warshade', 'warshade_defensive.umbral_aura.twilight_shield').lines)).toHaveLength(7);
+    expect(
+      without(
+        thunderspyGd,
+        () => show(thunderspyGd, 'class_warshade', 'warshade_defensive.umbral_aura.twilight_shield').lines,
+      ),
+    ).toHaveLength(7);
   });
 });

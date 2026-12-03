@@ -42,12 +42,18 @@ def read_enhancement(r):
     e["Unique"] = r.boolean()
     e["MutExID"] = r.i32()
     e["BuffMode"] = r.i32()
-    n = r.i32()                                    # Effect array (length-1)
+    n = r.i32()  # Effect array (length-1)
     effs = []
     for _ in range(n + 1):
-        ef = {"Mode": r.i32(), "BuffMode": r.i32(), "EnhanceID": r.i32(),
-              "EnhanceSubID": r.i32(), "Schedule": r.i32(), "Multiplier": r.f32()}
-        if r.boolean():                            # FX present -> nested Effect
+        ef = {
+            "Mode": r.i32(),
+            "BuffMode": r.i32(),
+            "EnhanceID": r.i32(),
+            "EnhanceSubID": r.i32(),
+            "Schedule": r.i32(),
+            "Multiplier": r.f32(),
+        }
+        if r.boolean():  # FX present -> nested Effect
             ef["FX"] = read_effect(r)
         effs.append(ef)
     e["Effects"] = effs
@@ -60,8 +66,7 @@ def read_enhancement(r):
 
 
 def read_bonus(r):
-    b = {"Special": r.i32(), "AltString": r.string(), "PvMode": r.i32(),
-         "Slotted": r.i32()}
+    b = {"Special": r.i32(), "AltString": r.string(), "PvMode": r.i32(), "Slotted": r.i32()}
     n = r.i32()
     b["Names"] = [r.string() for _ in range(n + 1)]
     # Index list is interleaved with names in the source; re-read correctly:
@@ -70,8 +75,7 @@ def read_bonus(r):
 
 def read_bonus_correct(r):
     """Bonus: Special, AltString, PvMode, Slotted, then Name[]/Index[] pairs."""
-    b = {"Special": r.i32(), "AltString": r.string(), "PvMode": r.i32(),
-         "Slotted": r.i32()}
+    b = {"Special": r.i32(), "AltString": r.string(), "PvMode": r.i32(), "Slotted": r.i32()}
     n = r.i32()
     names = []
     for _ in range(n + 1):
@@ -137,8 +141,7 @@ def main():
         if not s["DisplayName"]:
             bad += 1
         sets.append(s)
-    print(f"decoded {len(sets)} sets, {bad} blank; cursor {r.i}/{len(data)}",
-          file=sys.stderr)
+    print(f"decoded {len(sets)} sets, {bad} blank; cursor {r.i}/{len(data)}", file=sys.stderr)
     out = {"count": len(sets), "sets": sets}
     text = json.dumps(out, indent=1, ensure_ascii=False)
     if args.out:

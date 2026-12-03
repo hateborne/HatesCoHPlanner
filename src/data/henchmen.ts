@@ -4,61 +4,76 @@
  * files, so the planner takes it only when every part the Pets and Minions cards read has the right
  * type: anything else leaves the cards out rather than breaking the totals.
  */
+import { isFiniteNumber, isFiniteNumbers, isRec, isString, isStrings, optional, type Rec } from './guards.ts';
 import { isEffects } from './pets.ts';
 import type { HenchmenFile, PetClass, PetCreation, PetKind, PetMake, Power } from './types.ts';
 
-type Rec = Record<string, unknown>;
-
-const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
-const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-const isStr = (v: unknown): v is string => typeof v === 'string';
-const isList = <T,>(v: unknown, item: (x: unknown) => x is T): v is T[] => Array.isArray(v) && v.every(item);
-const opt = (v: unknown, test: (x: unknown) => boolean) => v === undefined || test(v);
-const isStrs = (v: unknown): v is string[] => isList(v, isStr);
-const isNums = (v: unknown): v is number[] => isList(v, isNum);
-const isNumOrNums = (v: unknown) => isNum(v) || isNums(v);
+// one finite number or an array of them
+const isFiniteNumberOrNumbers = (value: unknown) => isFiniteNumber(value) || isFiniteNumbers(value);
 
 // the numeric fields of a pet's power the power info reads
-const POWER_NUMS = ['acc', 'rech', 'end', 'rng', 'cast', 'ap', 'rad', 'arc', 'maxT', 'intr', 'ign', 'si', 'life'] as const;
+const POWER_NUMBERS = [
+  'acc',
+  'rech',
+  'end',
+  'rng',
+  'cast',
+  'ap',
+  'rad',
+  'arc',
+  'maxT',
+  'intr',
+  'ign',
+  'si',
+  'life',
+] as const;
 
 /** @return Whether a pet's power has every field the power info and the cards read, with the right types. */
-function isPetPower(v: unknown): boolean {
+function isPetPower(value: unknown): boolean {
   return (
-    isRec(v) &&
-    isStr(v.dn) &&
-    isStr(v.type) &&
-    isStr(v.tgt) &&
-    POWER_NUMS.every((k) => opt(v[k], isNum)) &&
-    opt(v.area, isStr) &&
-    opt(v.ea, isStrs) &&
-    opt(v.atk, isNums) &&
-    isEffects(v.eff) &&
-    isEffects(v.act)
+    isRec(value) &&
+    isString(value.dn) &&
+    isString(value.type) &&
+    isString(value.tgt) &&
+    POWER_NUMBERS.every((k) => optional(value[k], isFiniteNumber)) &&
+    optional(value.area, isString) &&
+    optional(value.ea, isStrings) &&
+    optional(value.atk, isFiniteNumbers) &&
+    isEffects(value.eff) &&
+    isEffects(value.act)
   );
 }
 
 /** @return Whether an EntCreate mod's entry is well formed. */
-function isMake(v: unknown): v is PetMake {
+function isMake(value: unknown): value is PetMake {
   return (
-    isRec(v) &&
-    isStr(v.pet) &&
-    opt(v.req, (r) => Array.isArray(r) && r.every(isStrs)) &&
-    ['ch', 'dur', 'pseudo', 'del'].every((k) => opt(v[k], isNum))
+    isRec(value) &&
+    isString(value.pet) &&
+    optional(value.req, (r) => Array.isArray(r) && r.every(isStrings)) &&
+    ['ch', 'dur', 'pseudo', 'del'].every((k) => optional(value[k], isFiniteNumber))
   );
 }
 
 /** @return Whether a kind of pet is well formed. */
-function isKind(v: unknown): v is PetKind {
-  return isRec(v) && isStr(v.dn) && opt(v.vd, isStr) && opt(v.grp, isStr) && opt(v.cls, isStr) && isStrs(v.p) && opt(v.def, isNum);
+function isKind(value: unknown): value is PetKind {
+  return (
+    isRec(value) &&
+    isString(value.dn) &&
+    optional(value.vd, isString) &&
+    optional(value.grp, isString) &&
+    optional(value.cls, isString) &&
+    isStrings(value.p) &&
+    optional(value.def, isFiniteNumber)
+  );
 }
 
 /** @return Whether a pseudo-pet creation (the pets file's shape) is well formed. */
-function isCreation(v: unknown): v is PetCreation {
+function isCreation(value: unknown): value is PetCreation {
   return (
-    isRec(v) &&
-    isStrs(v.p) &&
-    ['dur', 'def', 'boosts', 'pseudo', 'hid'].every((k) => opt(v[k], isNum)) &&
-    opt(v.cls, isStr)
+    isRec(value) &&
+    isStrings(value.p) &&
+    ['dur', 'def', 'boosts', 'pseudo', 'hid'].every((k) => optional(value[k], isFiniteNumber)) &&
+    optional(value.cls, isString)
   );
 }
 
@@ -87,25 +102,40 @@ function bareClass(c: PetClass): PetClass {
  *   a pet or a power names something the file lacks.
  */
 export function readHenchmenFile(raw: unknown): HenchmenFile | null {
-  if (!isRec(raw) || !opt(raw.plus, isNum)) return null;
+  if (!isRec(raw) || !optional(raw.plus, isFiniteNumber)) return null;
   const { makes, pets, powers, classes, tables, pseudo, collective } = raw;
   if (!isRec(makes) || !Object.values(makes).every((ms) => Array.isArray(ms) && ms.every(isMake))) return null;
   if (!isRec(pets) || !Object.values(pets).every(isKind)) return null;
   if (!isRec(powers) || !Object.values(powers).every(isPetPower)) return null;
-  if (!opt(pseudo, (p) => isRec(p) && Object.values(p).every((cs) => Array.isArray(cs) && cs.every(isCreation)))) return null;
-  if (!Array.isArray(tables) || !tables.every(isNums)) return null;
-  if (!opt(collective, (c) => isRec(c) && Object.values(c).every(isNums))) return null;
+  if (!optional(pseudo, (p) => isRec(p) && Object.values(p).every((cs) => Array.isArray(cs) && cs.every(isCreation))))
+    return null;
+  if (!Array.isArray(tables) || !tables.every(isFiniteNumbers)) return null;
+  if (!optional(collective, (c) => isRec(c) && Object.values(c).every(isFiniteNumbers))) return null;
+  // an integer that points into the file's shared tables list
   const isIndex = (i: unknown) => Number.isInteger(i) && (i as number) >= 0 && (i as number) < tables.length;
-  const isAttrTable = (r: unknown) => isRec(r) && Object.values(r).every(isNumOrNums);
+  // an attribute table: a record of numbers or number lists
+  const isAttribTable = (r: unknown) => isRec(r) && Object.values(r).every(isFiniteNumberOrNumbers);
+  // a pet class: optional attribute tables plus a mod record of table indexes
   const isClass = (c: unknown): c is PetClass =>
-    isRec(c) && CLASS_TABLES.every((k) => opt(c[k], isAttrTable)) && isRec(c.mod) && Object.values(c.mod).every(isIndex);
+    isRec(c) &&
+    CLASS_TABLES.every((k) => optional(c[k], isAttribTable)) &&
+    isRec(c.mod) &&
+    Object.values(c.mod).every(isIndex);
   if (!isRec(classes) || !Object.values(classes).every(isClass)) return null;
   // every name the cards follow must be in the file
   const has = (r: Rec, k: string) => Object.prototype.hasOwnProperty.call(r, k);
   if (!Object.values(makes).every((ms) => (ms as PetMake[]).every((m) => has(pets, m.pet)))) return null;
   if (!Object.values(pets).every((k) => (k as PetKind).p.every((p) => has(powers, p)))) return null;
   const named: Record<string, Power> = Object.create(null) as Record<string, Power>;
-  for (const [n, p] of Object.entries(powers)) named[n] = { ...(p as Omit<Power, 'id' | 'n' | 'sh' | 'lh' | 'icon'>), id: -1, n, sh: '', lh: '', icon: '' };
+  for (const [fullName, p] of Object.entries(powers))
+    named[fullName] = {
+      ...(p as Omit<Power, 'id' | 'n' | 'sh' | 'lh' | 'icon'>),
+      id: -1,
+      n: fullName,
+      sh: '',
+      lh: '',
+      icon: '',
+    };
   const file: HenchmenFile = {
     makes: bare(makes),
     pets: bare(pets),

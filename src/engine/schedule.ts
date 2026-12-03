@@ -2,16 +2,16 @@ import type { Core } from '../data/types.ts';
 
 /** Number of schedule entries at or below a 0-based level (engine CountForLevel). */
 export function countForLevel(level: number, schedule: readonly number[]): number {
-  let n = 0;
-  for (const s of schedule) if (s <= level) n++;
-  return n;
+  let count = 0;
+  for (const s of schedule) if (s <= level) count++;
+  return count;
 }
 
 /** Number of schedule entries exactly at a 0-based level. */
 export function countAtLevel(level: number, schedule: readonly number[]): number {
-  let n = 0;
-  for (const s of schedule) if (s === level) n++;
-  return n;
+  let count = 0;
+  for (const s of schedule) if (s === level) count++;
+  return count;
 }
 
 /** One level-up step of the wizard: what the game hands out at this level. */
@@ -31,6 +31,7 @@ export interface LevelStep {
  */
 export function levelSteps(core: Core): LevelStep[] {
   const byLevel = new Map<number, LevelStep>();
+  // the step of a level, made on first use
   const get = (l: number): LevelStep => {
     let s = byLevel.get(l);
     if (!s) {
@@ -64,7 +65,9 @@ export function respecSteps(steps: LevelStep[], end: number): LevelStep[] {
   // pick 0 is level 1's primary and pick 1 its secondary (BuildRules.powerOption); the respec asks
   // the secondary first, as the I24 code already did for VEATs (uiReSpec.c pickingPrimary)
   const order = (p: number[]) => (p.includes(0) && p.includes(1) ? [1, 0, ...p.filter((k) => k > 1)] : p);
-  const powers: LevelStep[] = upTo.filter((s) => s.picks.length).map((s) => ({ level: s.level, picks: order(s.picks), slots: 0 }));
+  const powers: LevelStep[] = upTo
+    .filter((s) => s.picks.length)
+    .map((s) => ({ level: s.level, picks: order(s.picks), slots: 0 }));
   const slotLevels = upTo.flatMap((s) => Array.from({ length: s.slots }, () => s.level));
   return slotLevels.length ? [...powers, { level: end, picks: [], slots: slotLevels.length, slotLevels }] : powers;
 }

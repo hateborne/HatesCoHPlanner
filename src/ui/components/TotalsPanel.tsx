@@ -1,27 +1,43 @@
 import { memo, useState, type ReactElement, type ReactNode } from 'react';
 import type { GameData } from '../../data/gamedata.ts';
+import { isRec } from '../../data/guards.ts';
 import type { PetEntry } from '../../engine/petcards.ts';
-import { MEZ, type ChanceSource, type SetBonusStat, type StatLine, type Totals } from '../../engine/totals.ts';
+import {
+  atDefenseSoftCap,
+  MEZ,
+  type ChanceSource,
+  type BoostSetBonusFigure,
+  type TotalsLine,
+  type Totals,
+} from '../../engine/totals.ts';
+import { LOCAL_STORAGE, tryStorage } from '../../io/storage.ts';
+import { useCombat, toggleOutOfCombat } from '../../state/combat.ts';
+import type { Skin } from '../skin/skin.ts';
+import { SwitchBox } from './CheckBar.tsx';
 import { TitleText } from './GameText.tsx';
 import { PetRow } from './PetCard.tsx';
+import { percentText } from '../format.ts';
+import { ATTENTION, BAD, PLAIN_TEXT } from '../skin/palette.ts';
 
-const pct = (v: number) => `${(v * 100).toFixed(2)}%`;
-const DEF_ORDER = [3, 4, 5, 6, 7, 8, 9, 10, 1, 0, 2]; // Smash, Lethal, Fire, Cold, Energy, Neg, Psi, Toxic, Melee, Ranged, AoE
-const RES_ORDER = [0, 1, 2, 3, 4, 5, 6, 9]; // Smash, Lethal, Fire, Cold, Energy, Neg, Psi, Toxic
+// Smash, Lethal, Fire, Cold, Energy, Neg, Psi, Toxic, Melee, Ranged, AoE
+const DEFENSE_ORDER = [3, 4, 5, 6, 7, 8, 9, 10, 1, 0, 2];
+const RESISTANCE_ORDER = [0, 1, 2, 3, 4, 5, 6, 9]; // Smash, Lethal, Fire, Cold, Energy, Neg, Psi, Toxic
 export const MPH = 21 * 0.681818; // a speed of 1.0 (21 ft/s) in mph
 
-// bonus / penalty colors: more of every colored stat helps, so above its neutral value is good
+// bonus / penalty colors (the penalty's is the palette's BAD, a capped total's ATTENTION): more of
+// every colored stat helps, so above its neutral value is good
 const GOOD = '#5cff5c';
-const BAD = '#ff5a5a';
-const PLAIN = '#cfe8ff';
-const CAPPED = '#ffd24a';
 const SOURCE = '#8fb8e8';
 const EPS = 1e-6;
 
 /** @return A #rrggbb color darkened to `k` of its brightness. */
 function darken(hex: string, k = 0.8): string {
-  const n = parseInt(hex.slice(1), 16);
-  const c = (sh: number) => Math.round(((n >> sh) & 255) * k).toString(16).padStart(2, '0');
+  const rgb = parseInt(hex.slice(1), 16);
+  // the colour channel at bit offset `sh`, darkened, as two hex digits
+  const c = (sh: number) =>
+    Math.round(((rgb >> sh) & 255) * k)
+      .toString(16)
+      .padStart(2, '0');
   return `#${c(16)}${c(8)}${c(0)}`;
 }
 
@@ -31,12 +47,13 @@ function toneColor(tone: number | undefined, plain: string): string {
   return tone > 0 ? GOOD : BAD;
 }
 
+// a data key as words: underscores become spaces
 function nice(s: string): string {
   return s.replace(/_/g, ' ');
 }
 
 /** Source values: absolute numbers (HP) as such, fractions as percentages. */
-const srcDefault = (v: number) => (Math.abs(v) >= 5 ? v.toFixed(1) : pct(v));
+const sourceDefault = (value: number) => (Math.abs(value) >= 5 ? value.toFixed(1) : percentText(value));
 
 /** A number with at most two decimals and no trailing zeros: 100, 10.25, 0.5. */
 const trim = (x: number) => String(Number(x.toFixed(2)));
@@ -54,17 +71,21 @@ function chanceText(c: ChanceSource, percent: boolean): string {
 }
 const MARK_W = 20; // the +/- column (a little wider than the + so it never touches the label)
 
+/** The props of a totals row: its label, its collapsed and expanded values, and where its sources come from. */
 interface RowProps {
   label: string;
-  value: string; // collapsed value
-  openValue?: string; // header value while expanded (default: value)
+  value: ReactNode; // collapsed value (the set finder marks a figure at its cap inside it)
+  openValue?: ReactNode; // header value while expanded (default: value)
   tone?: number; // signed distance from the neutral value; undefined = never colored
-  over?: string; // the uncapped value when it is past the cap: shown as "cap (actual)"
-  line?: StatLine;
-  fmt?: (v: number) => string; // source value format (default srcDefault)
+  over?: string; // the uncapped value when it is past the cap: shown as "cap (actual)"; a defense at its soft cap: "soft cap"
+  line?: TotalsLine;
+  formatValue?: (value: number) => string; // source value format (default sourceDefault)
   detail?: ReactNode; // expanded content in place of the source list
   cap?: boolean;
   noMark?: boolean; // no +/- column: a list where nothing expands (the enhancement picker)
+  // a value too long for its line wraps against the right edge (the set finder's "cap (actual)"
+  // figures)
+  wrapRight?: boolean;
 }
 
 /**
@@ -75,37 +96,65 @@ export function TotalsRow(props: RowProps) {
   return <Row {...props} />;
 }
 
-function Row({ label, value, openValue, tone, over, line, fmt = srcDefault, detail, cap, noMark }: RowProps) {
-  const [open, setOpen] = useState(false);
+/**
+ * One totals row: a +/- marker, the label, and the value, coloured by its tone and shown as
+ * "cap (actual)" when past its cap. A click expands the row into the sources of its line.
+ *
+ * @param props See RowProps.
+ */
+function Row({
+  label,
+  value,
+  openValue,
+  tone,
+  over,
+  line,
+  formatValue = sourceDefault,
+  detail,
+  cap,
+  noMark,
+  wrapRight,
+}: RowProps) {
+  const [rowOpen, setRowOpen] = useState(false);
   const chances = line?.chances ?? [];
   const has = !!detail || (!!line && (line.sources.length > 0 || chances.length > 0));
-  const plain = cap ? CAPPED : PLAIN;
+  const plain = cap ? ATTENTION : PLAIN_TEXT;
   return (
     <div>
       <div
-        onClick={() => has && setOpen(!open)}
-        style={{ display: 'flex', justifyContent: 'space-between', cursor: has ? 'pointer' : 'default', color: plain, padding: '1px 0' }}
+        onClick={() => has && setRowOpen(!rowOpen)}
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          cursor: has ? 'pointer' : 'default',
+          color: plain,
+          padding: '1px 0',
+        }}
         title={has ? 'Click to see where this comes from' : undefined}
       >
         {/* the marker sits in its own fixed column so every label starts at the same x */}
         <span style={{ display: 'flex' }}>
-          {noMark ? null : <span style={{ width: MARK_W, flex: 'none', textAlign: 'center' }}>{has ? (open ? '-' : '+') : ''}</span>}
+          {noMark ? null : (
+            <span style={{ width: MARK_W, flex: 'none', textAlign: 'center' }}>{has ? (rowOpen ? '-' : '+') : ''}</span>
+          )}
           <span>{label}</span>
         </span>
-        <span style={{ color: toneColor(tone, plain) }}>
-          {open ? (openValue ?? value) : value}
+        <span style={{ color: toneColor(tone, plain), textAlign: wrapRight ? 'right' : undefined }}>
+          {rowOpen ? (openValue ?? value) : value}
           {/* chance sources aren't in the value: they're listed under Chance */}
           {chances.length ? ' (*)' : null}
           {over ? <span style={{ color: darken(toneColor(tone, plain)) }}> ({over})</span> : null}
         </span>
       </div>
-      {open && detail ? <div style={{ paddingLeft: MARK_W + 10, fontSize: 15, color: SOURCE }}>{detail}</div> : null}
-      {open && !detail && line ? (
+      {rowOpen && detail ? <div style={{ paddingLeft: MARK_W + 10, fontSize: 15, color: SOURCE }}>{detail}</div> : null}
+      {rowOpen && !detail && line ? (
         <div style={{ paddingLeft: MARK_W + 10, fontSize: 15, color: SOURCE }}>
           {line.sources.map((s, i) => (
             <div key={i} style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>{s.name}</span>
-              <span style={{ color: tone === undefined ? SOURCE : toneColor(s.value, SOURCE) }}>{fmt(s.value)}</span>
+              <span style={{ color: tone === undefined ? SOURCE : toneColor(s.value, SOURCE) }}>
+                {formatValue(s.value)}
+              </span>
             </div>
           ))}
           {/* always last, whatever the alphabet says: the sources that only sometimes apply */}
@@ -136,18 +185,26 @@ const OPEN_DEFAULT: Record<string, boolean> = { base: true };
  * Read a panel's remembered section state.
  *
  * @param key Its localStorage key.
- * @param dflt The state when none is remembered (or the remembered value is damaged).
+ * @param fallback The state when none is remembered (or the remembered value is damaged).
  * @return Section id -> open.
  */
-function readOpen(key: string, dflt: Record<string, boolean>): Record<string, boolean> {
-  try {
-    const raw = localStorage.getItem(key);
-    const v: unknown = raw ? JSON.parse(raw) : null;
-    // anything but a plain object (a corrupted value) falls back to the default
-    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, boolean>) : dflt;
-  } catch {
-    return dflt;
-  }
+function readOpen(key: string, fallback: Record<string, boolean>): Record<string, boolean> {
+  return tryStorage(
+    LOCAL_STORAGE,
+    (held) => {
+      const raw = held.getItem(key);
+      const value: unknown = raw ? JSON.parse(raw) : null;
+      // anything but a plain object (a corrupted value) falls back to the default
+      return isRec(value) ? (value as Record<string, boolean>) : fallback;
+    },
+    fallback,
+  );
+}
+
+/** The props of HeadingMark. */
+interface HeadingMarkProps {
+  sectionOpen: boolean; // whether the section is open (a minus) or closed (a plus)
+  size?: number; // the heading's font size (px), default 20
 }
 
 /**
@@ -155,19 +212,25 @@ function readOpen(key: string, dflt: Record<string, boolean>): Record<string, bo
  * centred on the title caps (0..0.8em above the baseline). Neither title font's hyphen works:
  * RedCircle's is a square block and Montreal's sits at x-height, half the plus's width. The
  * enhancement picker's collapsible groups use it too.
- *
- * @param props.open Whether the section is open (a minus) or closed (a plus).
- * @param props.size The heading's font size (px).
  */
-export function HeadMark({ open, size = 20 }: { open: boolean; size?: number }) {
+export function HeadingMark({ sectionOpen, size = 20 }: HeadingMarkProps) {
   const box = { position: 'absolute' as const };
   const fill = 'linear-gradient(var(--title-top), var(--title-bottom))';
   const ring = 'var(--dev-px, 1px)';
   const h = { left: '0.04em', top: '0.34em', width: '0.52em', height: '0.12em' };
   const v = { left: '0.24em', top: '0.14em', width: '0.12em', height: '0.52em' };
-  const bars = open ? [h] : [h, v];
+  const bars = sectionOpen ? [h] : [h, v];
   return (
-    <span style={{ display: 'inline-block', position: 'relative', width: '0.9em', height: '0.8em', fontSize: size, flex: 'none' }}>
+    <span
+      style={{
+        display: 'inline-block',
+        position: 'relative',
+        width: '0.9em',
+        height: '0.8em',
+        fontSize: size,
+        flex: 'none',
+      }}
+    >
       {/* outlines first, then fills, so the plus has no black seam where its bars cross */}
       {bars.map((b, i) => (
         <span key={`o${i}`} style={{ ...box, ...b, background: '#000', boxShadow: `0 0 0 ${ring} #000` }} />
@@ -180,7 +243,57 @@ export function HeadMark({ open, size = 20 }: { open: boolean; size?: number }) 
 }
 
 /** A set bonus stat's value in its unit. */
-const statText = (s: SetBonusStat) => (s.unit === '%' ? pct(s.value) : s.unit === 'ft' ? `${s.value.toFixed(1)} ft` : s.value.toFixed(2));
+const figureText = (s: BoostSetBonusFigure) =>
+  s.unit === '%' ? percentText(s.value) : s.unit === 'ft' ? `${s.value.toFixed(1)} ft` : s.value.toFixed(2);
+
+// The totals panel is the planner's own (the client has none), so its sizes follow its own text:
+const HEADING_PX = 20; // a section heading's title text
+const LINE = 1.3; // the panel's line height
+const HEADING_LINE = HEADING_PX * LINE; // a section heading's line
+const COMBAT_SW = HEADING_PX + 2; // the Out of Combat switch: the heading's text plus the switch's outline
+export const COMBAT_ROW = HEADING_LINE; // the Out of Combat switch's line, above the scrolling totals
+
+/** The props of CombatSwitch. */
+interface CombatSwitchProps {
+  skin: Skin; // the current skin
+  left: number; // the stage x of its line's left end
+  top: number; // the stage y of its line's top
+  width: number; // its line's width; the switch sits at the right end
+  scale?: number; // the totals' text zoom (the phone's larger text), 1 by default
+}
+
+/**
+ * The Out of Combat switch: off (in combat), the totals leave out what a fight stops (Hide's and
+ * Stealth's extra defense, a travel power's speed); on, they count it. Drawn on the stage at the
+ * top right of the totals' box, above their scrolling area (which starts `COMBAT_ROW * scale`
+ * lower), so it never scrolls and no row passes under it.
+ */
+export function CombatSwitch({ skin, left, top, width, scale = 1 }: CombatSwitchProps) {
+  const on = useCombat((s) => s.outOfCombat);
+  return (
+    <div
+      className="abs"
+      style={{ left, top, width, height: COMBAT_ROW * scale, display: 'flex', justifyContent: 'flex-end', zIndex: 2 }}
+    >
+      <label
+        className="body-text"
+        style={{
+          zoom: scale,
+          height: COMBAT_ROW,
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 8,
+          fontSize: 16,
+          cursor: 'pointer',
+          color: PLAIN_TEXT,
+        }}
+      >
+        {'Out of Combat '}
+        <SwitchBox skin={skin} on={on} size={COMBAT_SW} onChange={toggleOutOfCombat} testId="totals:outofcombat" />
+      </label>
+    </div>
+  );
+}
 
 /** A section put ahead of the totals' own (the pet pane's Powers). */
 export interface LeadSection {
@@ -192,14 +305,25 @@ export interface LeadSection {
 /** How a panel remembers its sections: its storage key and the state it starts with. */
 export interface SectionMemory {
   key: string;
-  dflt: Record<string, boolean>;
+  fallback: Record<string, boolean>;
+}
+
+/** The props of TotalsPanel. */
+interface TotalsPanelProps {
+  gd: GameData; // the game data (the attribute names)
+  totals: Totals; // the build's totals to show
+  width: number; // the panel's width in px
+  pets?: readonly PetEntry[]; // the pets the build makes (the Pets and Minions section; none: no section)
+  lead?: LeadSection; // a section ahead of the rest (the pet pane's Powers)
+  nonZero?: boolean; // show only the rows whose value isn't zero, and no section left empty (a pet's stats)
+  memory?: SectionMemory; // where the section state is remembered (default: the build's totals')
 }
 
 /**
  * Totals in collapsible sections (Base, Movement, Damage Resistance, Defense, Debuff Resistance,
  * Status Protection, Status Resistance, Pets and Minions, Set Bonuses), every line expandable into
  * its sources. Pets and Minions lists each kind of pet the build makes; a click opens its pane
- * (PetPaneLayer). A build that makes none has no such section.
+ * (PetPanelLayer). A build that makes none has no such section.
  * A value above its stat's neutral value is green, below it red; positive numbers carry no sign;
  * a value past its archetype cap reads "cap (actual)", the actual 20% darker. Set Bonuses lists
  * each set with the piece counts of every power where it earns a bonus (two or more pieces) and its
@@ -208,174 +332,312 @@ export interface SectionMemory {
  * (Shield Wall's 20% chance of teleport resistance) adds nothing to its line's value, which reads
  * "0.00% (*)"; it is listed under "Chance", after the line's other sources. Section state is
  * remembered per browser.
- *
- * @param props.lead A section ahead of the rest (the pet pane's Powers).
- * @param props.nonZero Show only the rows whose value isn't zero, and no section left empty (a
- *   pet's stats).
- * @param props.memory Where the section state is remembered (default: the build's totals').
  */
 export const TotalsPanel = memo(function TotalsPanel({
   gd,
-  t,
+  totals,
   width,
   pets,
   lead,
   nonZero,
   memory,
-}: {
-  gd: GameData;
-  t: Totals;
-  width: number;
-  pets?: readonly PetEntry[];
-  lead?: LeadSection;
-  nonZero?: boolean;
-  memory?: SectionMemory;
-}) {
-  const mem = memory ?? { key: OPEN_KEY, dflt: OPEN_DEFAULT };
-  const [openSec, setOpenSec] = useState(() => readOpen(mem.key, mem.dflt));
+}: TotalsPanelProps) {
+  const mem = memory ?? { key: OPEN_KEY, fallback: OPEN_DEFAULT };
+  const [openSections, setOpenSections] = useState(() => readOpen(mem.key, mem.fallback));
+  // opens or closes a section and remembers that in localStorage
   const toggle = (id: string) => {
-    const next = { ...openSec, [id]: !openSec[id] };
-    setOpenSec(next);
-    try {
-      localStorage.setItem(mem.key, JSON.stringify(next));
-    } catch {
-      /* storage unavailable: the state just isn't remembered */
-    }
+    const next = { ...openSections, [id]: !openSections[id] };
+    setOpenSections(next);
+    tryStorage(
+      LOCAL_STORAGE,
+      (held) => held.setItem(mem.key, JSON.stringify(next)),
+      /* storage unavailable: the state just isn't remembered */ undefined,
+    );
   };
-  const L = (k: string) => t.lines.get(k);
-  const v = (k: string) => L(k)?.capped ?? 0;
+  // the totals line for a key, if the build has one
+  const lineOf = (k: string) => totals.lines.get(k);
+  // a line's value after its cap (0 when it has none)
+  const v = (k: string) => lineOf(k)?.capped ?? 0;
+  // whether a line's value is past its cap
   const capped = (k: string) => {
-    const l = L(k);
-    return !!l && l.cap !== undefined && l.value > l.cap;
+    const line = lineOf(k);
+    return !!line && line.cap !== undefined && line.value > line.cap;
   };
   /** @return The uncapped percentage of a line past its cap, else undefined. */
-  const overPct = (k: string, add = 0) => (capped(k) ? pct(add + L(k)!.value) : undefined);
-  const dn = gd.core.attribNames;
+  const overPct = (k: string, add = 0) => (capped(k) ? percentText(add + lineOf(k)!.value) : undefined);
+  // a defense line has no hard cap: one at the soft cap is marked (the cap's colour and a
+  // "(soft cap)" note) and its value is never cut, as defense past it still counts against a foe
+  // with more to-hit
+  const atSoftCap = (k: string) => k.startsWith('def.') && atDefenseSoftCap(v(k));
+  const attribNames = gd.core.attribNames;
   /** @return A row, or null when it reads zero and only nonzero rows show. */
   const row = (zero: number, props: RowProps & { key?: string }): ReactElement | null => {
     if (nonZero && Math.abs(zero) < EPS) return null;
     const { key, ...rest } = props;
     return <Row key={key ?? props.label} {...rest} />;
   };
+  /**
+   * A collapsible section: a clickable heading and, when open, its rows.
+   *
+   * @param id The section's key in the remembered open state.
+   * @param title The heading text.
+   * @param rows Builds the rows; called only when the section is open (or for a pet's stats).
+   * @return The section, or null when only nonzero rows show and none is left.
+   */
   const section = (id: string, title: string, rows: () => ReactNode) => {
     // a closed section's rows are not built; a pet's stats build them all the same, as they show
     // no section with nothing in it
-    const body = openSec[id] || nonZero ? rows() : null;
+    const body = openSections[id] || nonZero ? rows() : null;
     if (nonZero && Array.isArray(body) && !body.some(Boolean)) return null;
     return (
       <div key={id}>
-        <div onClick={() => toggle(id)} style={{ cursor: 'pointer', display: 'flex', alignItems: 'baseline', marginTop: 8 }} title={openSec[id] ? 'Click to collapse' : 'Click to expand'}>
-          <HeadMark open={!!openSec[id]} />
-          <TitleText style={{ fontSize: 20 }}>{title}</TitleText>
+        <div
+          onClick={() => toggle(id)}
+          style={{ cursor: 'pointer', display: 'flex', alignItems: 'baseline', marginTop: 8 }}
+          title={openSections[id] ? 'Click to collapse' : 'Click to expand'}
+        >
+          <HeadingMark sectionOpen={!!openSections[id]} />
+          <TitleText style={{ fontSize: HEADING_PX }}>{title}</TitleText>
         </div>
-        {openSec[id] ? body : null}
+        {openSections[id] ? body : null}
       </div>
     );
   };
 
-  const hp = t.hpMax.toFixed(1);
-  const regen = `${t.regenPerSec.toFixed(2)}/s`;
-  const recov = `${t.recovPerSec.toFixed(2)}/s`;
-  const bal = t.recovPerSec - t.endUsePerSec;
+  const hp = totals.hpMax.toFixed(1);
+  const regeneration = `${totals.regenerationPerSecond.toFixed(2)}/s`;
+  const recovery = `${totals.recoveryPerSecond.toFixed(2)}/s`;
+  const bal = totals.recoveryPerSecond - totals.enduranceUsePerSecond;
+  /**
+   * The uncapped figure to show beside a capped value.
+   *
+   * @param raw The value before its cap.
+   * @param shown The value after its cap.
+   * @param text The raw value as text.
+   * @return `text` when the raw value is past the shown one, else undefined.
+   */
   const past = (raw: number, shown: number, text: string) => (raw > shown + 1e-6 ? text : undefined);
-  const hpOver = past(t.hpRaw, t.hpMax, t.hpRaw.toFixed(1));
-  const regenOver = past(t.regenPerSecRaw, t.regenPerSec, `${t.regenPerSecRaw.toFixed(2)}/s`);
-  const recovOver = past(t.recovPerSecRaw, t.recovPerSec, `${t.recovPerSecRaw.toFixed(2)}/s`);
+  const hpOver = past(totals.hpRaw, totals.hpMax, totals.hpRaw.toFixed(1));
+  const regenerationOver = past(
+    totals.regenerationPerSecondRaw,
+    totals.regenerationPerSecond,
+    `${totals.regenerationPerSecondRaw.toFixed(2)}/s`,
+  );
+  const recoveryOver = past(
+    totals.recoveryPerSecondRaw,
+    totals.recoveryPerSecond,
+    `${totals.recoveryPerSecondRaw.toFixed(2)}/s`,
+  );
+  // a distance in feet with one decimal
   const ft = (x: number) => `${x.toFixed(1)} ft`;
+  /**
+   * A speed row, shown in mph and (expanded) as a percentage of base speed.
+   *
+   * @param label The row's label.
+   * @param key The totals line's key.
+   * @param mult The speed as a multiple of the base speed (1.0 = 21 ft/s).
+   * @return The row, or null when it reads zero and only nonzero rows show.
+   */
   const speed = (label: string, key: string, mult: number) =>
-    row(mult, { label, value: `${(mult * MPH).toFixed(2)} mph`, openValue: `${(mult * MPH).toFixed(2)} mph (${pct(mult)})`, tone: v(key), line: L(key) });
+    row(mult, {
+      label,
+      value: `${(mult * MPH).toFixed(2)} mph`,
+      openValue: `${(mult * MPH).toFixed(2)} mph (${percentText(mult)})`,
+      tone: v(key),
+      line: lineOf(key),
+    });
   // the strongest of several lines (defense debuff resistance is given per defense type)
-  const strongest = (prefix: RegExp): StatLine | undefined => {
-    let best: StatLine | undefined;
-    for (const l of t.lines.values()) if (prefix.test(l.key) && (!best || l.value > best.value)) best = l;
+  const strongest = (prefix: RegExp): TotalsLine | undefined => {
+    let best: TotalsLine | undefined;
+    for (const line of totals.lines.values())
+      if (prefix.test(line.key) && (!best || line.value > best.value)) best = line;
     return best;
   };
-  const resRow = (label: string, l: StatLine | undefined) => row(l?.value || (l?.chances?.length ?? 0), { label, value: pct(l?.value ?? 0), tone: l?.value ?? 0, line: l });
+  // a percentage row for a resistance line; it shows when the line has a value or a chance source
+  const resistanceRow = (label: string, line: TotalsLine | undefined) =>
+    row(line?.value || (line?.chances?.length ?? 0), {
+      label,
+      value: percentText(line?.value ?? 0),
+      tone: line?.value ?? 0,
+      line,
+    });
   const mezKeys = Object.keys(MEZ);
-  const hasSets = t.setGroups.length > 0 || t.bonusesOver5 > 0;
+  const hasSets = totals.setGroups.length > 0 || totals.bonusesOver5 > 0;
 
   return (
-    <div className="body-text" style={{ width, fontSize: 16, lineHeight: 1.3 }}>
+    <div className="body-text" style={{ width, fontSize: 16, lineHeight: LINE, position: 'relative' }}>
       {lead ? section(lead.id, lead.title, lead.body) : null}
       {section('base', 'Base', () => [
-        row(t.hpMax, { label: 'Max HP', value: hp, openValue: `${hp} (${pct(t.hpMax / t.hpBase)})`, tone: t.hpMax - t.hpBase, over: hpOver, line: L('hp'), cap: !!hpOver }),
-        row(t.endMax, { label: 'Max End', value: t.endMax.toFixed(1), tone: v('endmax'), line: L('endmax') }),
-        row(t.regenPerSec, { label: 'Regeneration', value: regen, openValue: `${regen} (${pct(1 + v('regen'))})`, tone: v('regen'), over: regenOver, line: L('regen'), cap: !!regenOver }),
-        row(t.recovPerSec, { label: 'Recovery', value: recov, openValue: `${recov} (${pct(1 + v('recov'))})`, tone: v('recov'), over: recovOver, line: L('recov'), cap: !!recovOver }),
+        row(totals.hpMax, {
+          label: 'Max HP',
+          value: hp,
+          openValue: `${hp} (${percentText(totals.hpMax / totals.hpBase)})`,
+          tone: totals.hpMax - totals.hpBase,
+          over: hpOver,
+          line: lineOf('hp'),
+          cap: !!hpOver,
+        }),
+        row(totals.enduranceMax, {
+          label: 'Max End',
+          value: totals.enduranceMax.toFixed(1),
+          tone: v('endmax'),
+          line: lineOf('endmax'),
+        }),
+        row(totals.regenerationPerSecond, {
+          label: 'Regeneration',
+          value: regeneration,
+          openValue: `${regeneration} (${percentText(1 + v('regen'))})`,
+          tone: v('regen'),
+          over: regenerationOver,
+          line: lineOf('regen'),
+          cap: !!regenerationOver,
+        }),
+        row(totals.recoveryPerSecond, {
+          label: 'Recovery',
+          value: recovery,
+          openValue: `${recovery} (${percentText(1 + v('recov'))})`,
+          tone: v('recov'),
+          over: recoveryOver,
+          line: lineOf('recov'),
+          cap: !!recoveryOver,
+        }),
         // recovery minus what the running toggles drain; expands into each toggle's cost
         row(bal, {
           label: 'End Balance',
           value: `${bal.toFixed(2)}/s`,
-          openValue: `${bal.toFixed(2)}/s (${t.recovPerSec.toFixed(2)} - ${t.endUsePerSec.toFixed(2)})`,
+          openValue: `${bal.toFixed(2)}/s (${totals.recoveryPerSecond.toFixed(2)} - ${totals.enduranceUsePerSecond.toFixed(2)})`,
           tone: bal,
-          line: L('enduse'),
-          fmt: (x) => `${x.toFixed(2)}/s`,
+          line: lineOf('enduse'),
+          formatValue: (x) => `${x.toFixed(2)}/s`,
         }),
-        row(v('rech'), { label: 'Recharge', value: pct(v('rech')), tone: v('rech'), over: overPct('rech'), line: L('rech'), cap: capped('rech') }),
-        row(v('dmg.00'), { label: 'Damage', value: pct(v('dmg.00')), tone: v('dmg.00'), over: overPct('dmg.00'), line: L('dmg.00'), cap: capped('dmg.00') }),
-        row(v('acc'), { label: 'Accuracy', value: pct(v('acc')), tone: v('acc'), line: L('acc') }),
-        row(v('tohit'), { label: 'ToHit', value: pct(v('tohit')), tone: v('tohit'), line: L('tohit') }),
-        row(v('endrdx'), { label: 'End Discount', value: pct(v('endrdx')), tone: v('endrdx'), line: L('endrdx') }),
-        row(v('heal'), { label: 'Healing', value: pct(v('heal')), tone: v('heal'), line: L('heal') }),
-        row(v('range'), { label: 'Range', value: pct(v('range')), tone: v('range'), line: L('range') }),
-        row(t.perception, { label: 'Perception', value: `${t.perception.toFixed(0)} ft`, tone: v('perc'), line: L('perc') }),
-        row(v('stealth'), { label: 'Stealth (PvE)', value: `${v('stealth').toFixed(0)} ft`, tone: v('stealth'), line: L('stealth'), fmt: ft }),
+        row(v('rech'), {
+          label: 'Recharge',
+          value: percentText(v('rech')),
+          tone: v('rech'),
+          over: overPct('rech'),
+          line: lineOf('rech'),
+          cap: capped('rech'),
+        }),
+        row(v('dmg.00'), {
+          label: 'Damage',
+          value: percentText(v('dmg.00')),
+          tone: v('dmg.00'),
+          over: overPct('dmg.00'),
+          line: lineOf('dmg.00'),
+          cap: capped('dmg.00'),
+        }),
+        row(v('acc'), { label: 'Accuracy', value: percentText(v('acc')), tone: v('acc'), line: lineOf('acc') }),
+        row(v('tohit'), { label: 'ToHit', value: percentText(v('tohit')), tone: v('tohit'), line: lineOf('tohit') }),
+        row(v('endrdx'), {
+          label: 'End Discount',
+          value: percentText(v('endrdx')),
+          tone: v('endrdx'),
+          line: lineOf('endrdx'),
+        }),
+        row(v('heal'), { label: 'Healing', value: percentText(v('heal')), tone: v('heal'), line: lineOf('heal') }),
+        row(v('range'), { label: 'Range', value: percentText(v('range')), tone: v('range'), line: lineOf('range') }),
+        row(totals.perception, {
+          label: 'Perception',
+          value: `${totals.perception.toFixed(0)} ft`,
+          tone: v('perc'),
+          line: lineOf('perc'),
+        }),
+        row(v('stealth'), {
+          label: 'Stealth (PvE)',
+          value: `${v('stealth').toFixed(0)} ft`,
+          tone: v('stealth'),
+          line: lineOf('stealth'),
+          formatValue: ft,
+        }),
       ])}
       {section('movement', 'Movement', () => [
-        speed('Running Speed', 'run', t.speeds.run),
-        speed('Flying Speed', 'fly', t.speeds.fly),
-        speed('Jumping Speed', 'jumpspd', t.speeds.jump),
-        row(t.speeds.jumpHeight, { label: 'Max Jump Height', value: `${(t.speeds.jumpHeight * 4).toFixed(2)} ft`, openValue: `${(t.speeds.jumpHeight * 4).toFixed(2)} ft (${pct(t.speeds.jumpHeight)})`, tone: v('jumph'), line: L('jumph') }),
+        speed('Running Speed', 'run', totals.speeds.run),
+        speed('Flying Speed', 'fly', totals.speeds.fly),
+        speed('Jumping Speed', 'jumpspd', totals.speeds.jump),
+        row(totals.speeds.jumpHeight, {
+          label: 'Max Jump Height',
+          value: `${(totals.speeds.jumpHeight * 4).toFixed(2)} ft`,
+          openValue: `${(totals.speeds.jumpHeight * 4).toFixed(2)} ft (${percentText(totals.speeds.jumpHeight)})`,
+          tone: v('jumph'),
+          line: lineOf('jumph'),
+        }),
       ])}
       {section('resistance', 'Damage Resistance', () =>
-        RES_ORDER.map((i) => {
+        RESISTANCE_ORDER.map((i) => {
           const k = `res.${String(i).padStart(2, '0')}`;
-          return row(v(k), { key: k, label: nice(dn.Damage[i]?.dn ?? ''), value: pct(v(k)), tone: v(k), over: overPct(k), line: L(k), cap: capped(k) });
+          return row(v(k), {
+            key: k,
+            label: nice(attribNames.Damage[i]?.dn ?? ''),
+            value: percentText(v(k)),
+            tone: v(k),
+            over: overPct(k),
+            line: lineOf(k),
+            cap: capped(k),
+          });
         }),
       )}
       {section('defense', 'Defense', () =>
-        DEF_ORDER.map((i) => {
+        DEFENSE_ORDER.map((i) => {
           const k = `def.${String(i).padStart(2, '0')}`;
-          return row(v(k), { key: k, label: nice(dn.Defense[i]?.dn ?? ''), value: pct(v(k)), tone: v(k), over: overPct(k), line: L(k), cap: capped(k) });
+          return row(v(k), {
+            key: k,
+            label: nice(attribNames.Defense[i]?.dn ?? ''),
+            value: percentText(v(k)),
+            tone: v(k),
+            over: overPct(k) ?? (atSoftCap(k) ? 'soft cap' : undefined),
+            line: lineOf(k),
+            cap: capped(k) || atSoftCap(k),
+          });
         }),
       )}
       {section('debuff', 'Debuff Resistance', () => [
-        resRow('Regeneration', L('resx.Regeneration')),
-        resRow('Recovery', L('resx.Recovery')),
-        resRow('ToHit', L('resx.ToHit')),
-        resRow('Recharge Time', L('resx.RechargeTime')),
-        resRow('Defense', strongest(/^resx\.Defense(Type\d+)?$/)),
-        resRow('Endurance', L('resx.Endurance')),
-        resRow('Slow (Run/Fly Speed)', strongest(/^resx\.Speed(Running|Flying)$/)),
+        resistanceRow('Regeneration', lineOf('resx.Regeneration')),
+        resistanceRow('Recovery', lineOf('resx.Recovery')),
+        resistanceRow('ToHit', lineOf('resx.ToHit')),
+        resistanceRow('Recharge Time', lineOf('resx.RechargeTime')),
+        resistanceRow('Defense', strongest(/^resx\.Defense(Type\d+)?$/)),
+        resistanceRow('Endurance', lineOf('resx.Endurance')),
+        resistanceRow('Slow (Run/Fly Speed)', strongest(/^resx\.Speed(Running|Flying)$/)),
       ])}
       {section('protection', 'Status Protection', () =>
         mezKeys.map((a) => {
           const k = `mezprot.${a}`;
           // a line with only a chance source reads zero: it still shows, with its (*)
-          return row(v(k) || (L(k)?.chances?.length ?? 0), { key: k, label: MEZ[a]!, value: v(k).toFixed(1), tone: v(k), line: L(k), fmt: (x) => x.toFixed(2) });
+          return row(v(k) || (lineOf(k)?.chances?.length ?? 0), {
+            key: k,
+            label: MEZ[a]!,
+            value: v(k).toFixed(1),
+            tone: v(k),
+            line: lineOf(k),
+            formatValue: (x) => x.toFixed(2),
+          });
         }),
       )}
-      {section('statusres', 'Status Resistance', () => mezKeys.map((a) => resRow(MEZ[a]!, L(`mezres.${a}`))))}
-      {pets?.length ? section('pets', 'Pets and Minions', () => pets.map((c) => <PetRow key={c.key} entry={c} />)) : null}
+      {section('statusres', 'Status Resistance', () =>
+        mezKeys.map((a) => resistanceRow(MEZ[a]!, lineOf(`mezres.${a}`))),
+      )}
+      {pets?.length
+        ? section('pets', 'Pets and Minions', () => pets.map((c) => <PetRow key={c.key} petEntry={c} />))
+        : null}
       {nonZero && !hasSets
         ? null
         : section('sets', 'Set Bonuses', () => (
             <>
-              {t.setGroups.length === 0 ? <Row label="No set bonuses yet" value="" /> : null}
-              {t.setGroups.map((g) => (
+              {totals.setGroups.length === 0 ? <Row label="No set bonuses yet" value="" /> : null}
+              {totals.setGroups.map((g) => (
                 <Row
-                  key={g.set.id}
-                  label={`${g.set.dn} ${g.counts.map((c) => `(${c})`).join(' ')}`}
+                  key={g.boostSet.id}
+                  label={`${g.boostSet.dn} ${g.counts.map((c) => `(${c})`).join(' ')}`}
                   value=""
-                  detail={g.stats.map((s, i) => (
+                  detail={g.figures.map((s, i) => (
                     <div key={i} style={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span>{s.label}</span>
-                      <span style={{ color: toneColor(s.value, SOURCE) }}>{statText(s)}</span>
+                      <span style={{ color: toneColor(s.value, SOURCE) }}>{figureText(s)}</span>
                     </div>
                   ))}
                 />
               ))}
-              {t.bonusesOver5 > 0 ? <Row label="Over the rule of 5" value={String(t.bonusesOver5)} /> : null}
+              {totals.bonusesOver5 > 0 ? <Row label="Over the rule of 5" value={String(totals.bonusesOver5)} /> : null}
             </>
           ))}
     </div>

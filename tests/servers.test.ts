@@ -2,7 +2,22 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { GameData } from '../src/data/gamedata.ts';
-import { dataRoot, DEFAULT_SERVER, defaultServer, notFoundRedirect, onThisSite, PAGES_BASE, serverById, serverByMidsDb, serverFromPath, serverHref, serverInLink, serverOf, SERVERS, withServer } from '../src/data/servers.ts';
+import {
+  dataRoot,
+  DEFAULT_SERVER,
+  defaultServer,
+  notFoundRedirect,
+  onThisSite,
+  PAGES_BASE,
+  serverById,
+  serverByMidsDb,
+  serverFromPath,
+  serverHref,
+  serverInLink,
+  serverOf,
+  SERVERS,
+  withServer,
+} from '../src/data/servers.ts';
 import { newBuild } from '../src/engine/build.ts';
 import { checkBuild } from '../src/engine/validate.ts';
 import { finishBuildTxt, readBuildTxt } from '../src/io/buildtxt.ts';
@@ -19,7 +34,7 @@ const thunderspy = serverById('thunderspy')!;
 
 /** A small Homecoming build (one power) for the round trips below. */
 function sample() {
-  const b = newBuild({
+  const build = newBuild({
     dataVersion: gd.core.manifest.dataVersion,
     name: 'Server Test',
     at: gd.archetypeByName.get('class_blaster')!.id,
@@ -29,13 +44,13 @@ function sample() {
     secondary: sid(gd, 'Blaster_Support.Fire_Manipulation'),
     pickCount: gd.core.schedule.power.length,
   });
-  b.picks[0] = { power: pid(gd, 'Blaster_Ranged.Fire_Blast.Flares'), level: 0, slots: [{ level: 0 }] };
-  return b;
+  build.picks[0] = { power: pid(gd, 'Blaster_Ranged.Fire_Blast.Flares'), level: 0, slots: [{ level: 0 }] };
+  return build;
 }
 
 /** @return The same data, labelled as another server's (what a second server's data set would be). */
-function asServer(data: GameData, server: string): GameData {
-  return Object.assign(Object.create(Object.getPrototypeOf(data) as object) as GameData, data, { server });
+function asServer(data: GameData, serverId: string): GameData {
+  return Object.assign(Object.create(Object.getPrototypeOf(data) as object) as GameData, data, { serverId });
 }
 
 describe('server list', () => {
@@ -62,16 +77,17 @@ describe('server list', () => {
   });
 
   it('gives every server its own id, address and data, with files the site serves', () => {
+    // Lower-cases each text.
     const lower = (xs: string[]) => xs.map((x) => x.toLowerCase());
     expect(new Set(SERVERS.map((s) => s.id)).size).toBe(SERVERS.length);
     expect(new Set(lower(SERVERS.map((s) => s.path))).size).toBe(SERVERS.length);
     expect(new Set(SERVERS.map((s) => s.data)).size).toBe(SERVERS.length);
-    for (const s of SERVERS) {
+    for (const server of SERVERS) {
       // an address segment that can't be mistaken for a file or a data folder
-      expect(s.path).toMatch(/^[A-Za-z][A-Za-z0-9-]*$/);
-      expect(['data', 'assets', 'servers']).not.toContain(s.path.toLowerCase());
-      expect(existsSync(join(process.cwd(), 'public', s.logo)), s.logo).toBe(true);
-      expect(existsSync(join(process.cwd(), 'public', s.data, 'versions.json')), s.data).toBe(true);
+      expect(server.path).toMatch(/^[A-Za-z][A-Za-z0-9-]*$/);
+      expect(['data', 'assets', 'servers']).not.toContain(server.path.toLowerCase());
+      expect(existsSync(join(process.cwd(), 'public', server.logo)), server.logo).toBe(true);
+      expect(existsSync(join(process.cwd(), 'public', server.data, 'versions.json')), server.data).toBe(true);
     }
   });
 
@@ -105,17 +121,29 @@ describe('server from the address', () => {
   });
 
   it("reads a pasted link's server like the page's own", () => {
-    expect(serverInLink('https://hateborne.github.io/HatesCoHPlanner/Homecoming/#b=eJx', BASE)).toEqual({ server: homecoming });
-    expect(serverInLink('see https://hateborne.github.io/HatesCoHPlanner/homecoming#b=eJx please', BASE)).toEqual({ server: homecoming });
-    expect(serverInLink('<http://localhost:5173/HatesCoHPlanner/Homecoming/?x=1#b=eJx>', BASE)).toEqual({ server: homecoming });
+    expect(serverInLink('https://hateborne.github.io/HatesCoHPlanner/Homecoming/#b=eJx', BASE)).toEqual({
+      server: homecoming,
+    });
+    expect(serverInLink('see https://hateborne.github.io/HatesCoHPlanner/homecoming#b=eJx please', BASE)).toEqual({
+      server: homecoming,
+    });
+    expect(serverInLink('<http://localhost:5173/HatesCoHPlanner/Homecoming/?x=1#b=eJx>', BASE)).toEqual({
+      server: homecoming,
+    });
     expect(serverInLink('/HatesCoHPlanner/Homecoming/#b=eJx', BASE)).toEqual({ server: homecoming });
-    expect(serverInLink('https://hateborne.github.io/HatesCoHPlanner/Thunderspy/#b=eJx', BASE)).toEqual({ server: thunderspy });
-    expect(serverInLink('https://hateborne.github.io/HatesCoHPlanner/Rebirth/#b=eJx', BASE)).toEqual({ unknown: 'Rebirth' });
+    expect(serverInLink('https://hateborne.github.io/HatesCoHPlanner/Thunderspy/#b=eJx', BASE)).toEqual({
+      server: thunderspy,
+    });
+    expect(serverInLink('https://hateborne.github.io/HatesCoHPlanner/Rebirth/#b=eJx', BASE)).toEqual({
+      unknown: 'Rebirth',
+    });
   });
 
   it('reads a long paste in linear time (a backtracking regex froze the tab on 2 MB of it)', () => {
     const t0 = performance.now();
-    expect(serverInLink(`${'a'.repeat(300_000)} https://hateborne.github.io/HatesCoHPlanner/Homecoming/#b=eJx`, BASE)).toEqual({ server: homecoming });
+    expect(
+      serverInLink(`${'a'.repeat(300_000)} https://hateborne.github.io/HatesCoHPlanner/Homecoming/#b=eJx`, BASE),
+    ).toEqual({ server: homecoming });
     expect(serverInLink(`${'a'.repeat(300_000)} #b=eJx`, BASE)).toEqual({});
     expect(performance.now() - t0).toBeLessThan(2000); // quadratic: well over a minute
   });
@@ -154,21 +182,28 @@ describe("the site's copy on its own domain (built for the root path)", () => {
     expect(serverInLink('https://cohplanner.hateborne.com/#b=eJx', OWN)).toEqual({});
     expect(serverInLink('#b=eJx', OWN)).toEqual({});
     // made on GitHub Pages: the same server as there
-    expect(serverInLink('https://hateborne.github.io/HatesCoHPlanner/Homecoming/#b=eJx', OWN)).toEqual({ server: homecoming });
-    expect(serverInLink('see https://hateborne.github.io/HatesCoHPlanner/thunderspy#b=eJx please', OWN)).toEqual({ server: thunderspy });
+    expect(serverInLink('https://hateborne.github.io/HatesCoHPlanner/Homecoming/#b=eJx', OWN)).toEqual({
+      server: homecoming,
+    });
+    expect(serverInLink('see https://hateborne.github.io/HatesCoHPlanner/thunderspy#b=eJx please', OWN)).toEqual({
+      server: thunderspy,
+    });
     expect(serverInLink('/HatesCoHPlanner/Homecoming/?x=1#b=eJx', OWN)).toEqual({ server: homecoming });
     expect(serverInLink('https://hateborne.github.io/HatesCoHPlanner/#b=eJx', OWN)).toEqual({});
     expect(serverInLink('https://hateborne.github.io/HatesCoHPlanner#b=eJx', OWN)).toEqual({});
     expect(serverInLink('https://hateborne.github.io/HatesCoHPlanner/index.html#b=eJx', OWN)).toEqual({});
     // a server the site doesn't carry is still refused, never opened as Homecoming
-    expect(serverInLink('https://hateborne.github.io/HatesCoHPlanner/Rebirth/#b=eJx', OWN)).toEqual({ unknown: 'Rebirth' });
+    expect(serverInLink('https://hateborne.github.io/HatesCoHPlanner/Rebirth/#b=eJx', OWN)).toEqual({
+      unknown: 'Rebirth',
+    });
     expect(serverInLink('https://cohplanner.hateborne.com/Rebirth/#b=eJx', OWN)).toEqual({ unknown: 'Rebirth' });
   });
 
   it("reads another site's link by its code alone, as GitHub Pages does", () => {
+    // Reads a link as the site's own domain copy would, with its own host.
     const here = (text: string) => serverInLink(text, OWN, OWN_HOST);
     // every path is under "/", so the host tells this copy's own links from another site's
-    for (const link of [
+    for (const shareLink of [
       'https://forums.example.org/topic/123-build/#b=eJx',
       'https://www.example.com/r/x/comments/abc/#b=eJx',
       'https://example.org/Homecoming/#b=eJx',
@@ -177,8 +212,8 @@ describe("the site's copy on its own domain (built for the root path)", () => {
       // not GitHub Pages' spelling of its path (it serves no other): another site's link, as there
       'https://hateborne.github.io/hatescohplanner/Homecoming/#b=eJx',
     ]) {
-      expect(here(link), link).toEqual({});
-      expect(serverInLink(link, BASE), link).toEqual({}); // the same answer as on GitHub Pages
+      expect(here(shareLink), shareLink).toEqual({});
+      expect(serverInLink(shareLink, BASE), shareLink).toEqual({}); // the same answer as on GitHub Pages
     }
     // its own host, a path alone and a GitHub Pages link (from any host) still name their server
     expect(here('https://cohplanner.hateborne.com/Thunderspy/#b=eJx')).toEqual({ server: thunderspy });
@@ -194,7 +229,7 @@ describe("the site's copy on its own domain (built for the root path)", () => {
 
   it('takes no notice of the host on GitHub Pages, where the path alone always decided', () => {
     const pages = 'hateborne.github.io';
-    for (const link of [
+    for (const shareLink of [
       'https://hateborne.github.io/HatesCoHPlanner/Homecoming/#b=eJx',
       'http://localhost:5173/HatesCoHPlanner/Thunderspy/#b=eJx',
       'https://example.org/HatesCoHPlanner/Rebirth/#b=eJx',
@@ -203,13 +238,22 @@ describe("the site's copy on its own domain (built for the root path)", () => {
       '/HatesCoHPlanner/Homecoming/#b=eJx',
       '#b=eJx',
     ]) {
-      expect(serverInLink(link, BASE, pages), link).toEqual(serverInLink(link, BASE));
-      expect(serverInLink(link, BASE, 'elsewhere.example'), link).toEqual(serverInLink(link, BASE));
+      expect(serverInLink(shareLink, BASE, pages), shareLink).toEqual(serverInLink(shareLink, BASE));
+      expect(serverInLink(shareLink, BASE, 'elsewhere.example'), shareLink).toEqual(serverInLink(shareLink, BASE));
     }
   });
 
   it('changes no path on GitHub Pages itself, so nothing a link opens there moves', () => {
-    for (const p of ['/HatesCoHPlanner/', '/HatesCoHPlanner', '/HatesCoHPlanner/Homecoming/', '/HatesCoHPlanner/Rebirth/x', '/Homecoming/', '/', '']) expect(onThisSite(p, BASE), p).toBe(p);
+    for (const p of [
+      '/HatesCoHPlanner/',
+      '/HatesCoHPlanner',
+      '/HatesCoHPlanner/Homecoming/',
+      '/HatesCoHPlanner/Rebirth/x',
+      '/Homecoming/',
+      '/',
+      '',
+    ])
+      expect(onThisSite(p, BASE), p).toBe(p);
     // a link made at the short address is read there by its code alone, like any other site's
     expect(serverInLink('https://cohplanner.hateborne.com/Homecoming/#b=eJx', BASE)).toEqual({});
     expect(serverInLink('https://cohplanner.hateborne.com/Thunderspy/#b=eJx', BASE)).toEqual({});
@@ -220,7 +264,8 @@ describe("the site's copy on its own domain (built for the root path)", () => {
     expect(onThisSite('/HatesCoHPlanner/', OWN)).toBe('/');
     expect(onThisSite('/HatesCoHPlanner', OWN)).toBe('/');
     expect(onThisSite('/HatesCoHPlanner/a/b', '/Planner/')).toBe('/Planner/a/b');
-    for (const p of ['/Homecoming/', '/', '/HatesCoHPlannerX/', '/x/HatesCoHPlanner/', '/hatescohplanner/']) expect(onThisSite(p, OWN), p).toBe(p);
+    for (const p of ['/Homecoming/', '/', '/HatesCoHPlannerX/', '/x/HatesCoHPlanner/', '/hatescohplanner/'])
+      expect(onThisSite(p, OWN), p).toBe(p);
   });
 });
 
@@ -245,6 +290,7 @@ describe('the 404 page redirect', () => {
   });
 
   it("on the site's own domain, sends a link made at the GitHub Pages address to the same page there", () => {
+    // Where the 404 page sends a path on the site's own domain (null: nowhere).
     const own = (p: string) => notFoundRedirect(p, OWN, paths, PAGES_BASE);
     expect(own('/HatesCoHPlanner/Homecoming/')).toBe('/Homecoming/');
     expect(own('/HatesCoHPlanner/Homecoming')).toBe('/Homecoming/');
@@ -261,6 +307,7 @@ describe('the 404 page redirect', () => {
   });
 
   it("on the site's own domain, still leaves an unknown server and a missing file on the 404 page", () => {
+    // Where the 404 page sends a path on the site's own domain (null: nowhere).
     const own = (p: string) => notFoundRedirect(p, OWN, paths, PAGES_BASE);
     expect(own('/HatesCoHPlanner/Rebirth/')).toBeNull();
     expect(own('/Rebirth/')).toBeNull();
@@ -278,7 +325,16 @@ describe('the 404 page redirect', () => {
   });
 
   it('is the same on GitHub Pages with or without its own base named', () => {
-    for (const p of ['/HatesCoHPlanner/', '/HatesCoHPlanner', '/HatesCoHPlanner/index.html', '/HatesCoHPlanner/homecoming/x', '/HatesCoHPlanner/Homecoming/', '/HatesCoHPlanner/Rebirth/', '/Homecoming/', '/']) {
+    for (const p of [
+      '/HatesCoHPlanner/',
+      '/HatesCoHPlanner',
+      '/HatesCoHPlanner/index.html',
+      '/HatesCoHPlanner/homecoming/x',
+      '/HatesCoHPlanner/Homecoming/',
+      '/HatesCoHPlanner/Rebirth/',
+      '/Homecoming/',
+      '/',
+    ]) {
       expect(notFoundRedirect(p, BASE, paths, PAGES_BASE), p).toBe(notFoundRedirect(p, BASE, paths));
     }
   });
@@ -300,29 +356,29 @@ describe('builds and servers', () => {
   });
 
   it('marks only builds for another server, so Homecoming builds stay as they were', () => {
-    const b = sample();
-    expect('server' in b).toBe(false);
-    expect(withServer(b, 'homecoming')).toBe(b);
-    expect(withServer(b, undefined)).toBe(b);
-    expect(withServer(b, 'rebirth')).toEqual({ ...b, server: 'rebirth' });
-    expect('server' in newBuild({ ...b, server: 'homecoming', pickCount: 24 })).toBe(false);
-    expect(newBuild({ ...b, server: 'rebirth', pickCount: 24 }).server).toBe('rebirth');
+    const build = sample();
+    expect('server' in build).toBe(false);
+    expect(withServer(build, 'homecoming')).toBe(build);
+    expect(withServer(build, undefined)).toBe(build);
+    expect(withServer(build, 'rebirth')).toEqual({ ...build, server: 'rebirth' });
+    expect('server' in newBuild({ ...build, server: 'homecoming', pickCount: 24 })).toBe(false);
+    expect(newBuild({ ...build, server: 'rebirth', pickCount: 24 }).server).toBe('rebirth');
   });
 
   it('ties a checked build to the server of the data it was checked against', () => {
-    const b = sample();
-    const home = checkBuild(gd, { ...b, server: 'rebirth' }).build!;
+    const build = sample();
+    const home = checkBuild(gd, { ...build, server: 'rebirth' }).build!;
     expect(home).not.toBeNull();
     expect('server' in home).toBe(false);
-    const other = checkBuild(asServer(gd, 'rebirth'), b).build!;
+    const other = checkBuild(asServer(gd, 'rebirth'), build).build!;
     expect(other.server).toBe('rebirth');
   });
 
   it('keeps the server out of the share code: the address carries it', async () => {
-    const b = sample();
-    const code = await encodeShare(b);
-    expect(await encodeShare({ ...b, server: 'rebirth' })).toBe(code);
-    expect('server' in (await decodeShare(code))).toBe(false);
+    const build = sample();
+    const shareCode = await encodeShare(build);
+    expect(await encodeShare({ ...build, server: 'rebirth' })).toBe(shareCode);
+    expect('server' in (await decodeShare(shareCode))).toBe(false);
   });
 
   it("names the data's server in Mids exports", () => {
@@ -335,7 +391,7 @@ describe('builds and servers', () => {
     const mbd = exportMbd(gd, map, sample()).mbd;
     expect('server' in importMbd(gd, map, mbd).build).toBe(false);
     expect(importMbd(asServer(gd, 'rebirth'), map, mbd).build.server).toBe('rebirth');
-    const txt = [
+    const text = [
       'Server Test: Level 2 Science Class_Blaster',
       '',
       'Character Profile:',
@@ -345,7 +401,9 @@ describe('builds and servers', () => {
       'Level 1: Blaster_Support Fire_Manipulation Ring_of_Fire',
       '\tEMPTY',
     ].join('\n');
-    const finish = (data: GameData) => finishBuildTxt(data, readBuildTxt(data, txt), { alignment: 'Hero', respec: true });
+    // Reads the build.txt text and finishes it as a Hero Respec build from a server's game data.
+    const finish = (data: GameData) =>
+      finishBuildTxt(data, readBuildTxt(data, text), { alignment: 'Hero', respec: true });
     expect('server' in finish(gd)).toBe(false);
     expect(finish(asServer(gd, 'rebirth')).server).toBe('rebirth');
   });

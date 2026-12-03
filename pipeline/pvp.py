@@ -17,6 +17,7 @@ ally's heal, the caster's own buff) has a player target in PvE too; like the tes
 one reads every target as a critter (Empathy's Adrenaline Boost heal, Shield Defense's Phalanx
 Fighting teammate bonus).
 """
+
 from __future__ import annotations
 
 import math
@@ -31,24 +32,86 @@ UNKNOWN = object()
 # ...). Every other name ending in "?" or ">" takes one and leaves one (as all the others there
 # do); any other token is a literal.
 ARITY = {
-    "&&": (2, 1), "||": (2, 1), "!": (1, 1), ">": (2, 1), "<": (2, 1), ">=": (2, 1), "<=": (2, 1),
-    "==": (2, 1), "eq": (2, 1), "+": (2, 1), "*": (2, 1), "/": (2, 1), "%": (2, 1), "-": (2, 1),
-    "pow": (2, 1), "negate": (1, 1), "rand": (0, 1), "minmax": (3, 1), ">var": (2, 0),
-    ">var+": (2, 0), "forget": (1, 0), "dup": (1, 2), "drop": (1, 0), "label": (1, 0), ":": (1, 0),
+    "&&": (2, 1),
+    "||": (2, 1),
+    "!": (1, 1),
+    ">": (2, 1),
+    "<": (2, 1),
+    ">=": (2, 1),
+    "<=": (2, 1),
+    "==": (2, 1),
+    "eq": (2, 1),
+    "+": (2, 1),
+    "*": (2, 1),
+    "/": (2, 1),
+    "%": (2, 1),
+    "-": (2, 1),
+    "pow": (2, 1),
+    "negate": (1, 1),
+    "rand": (0, 1),
+    "minmax": (3, 1),
+    ">var": (2, 0),
+    ">var+": (2, 0),
+    "forget": (1, 0),
+    "dup": (1, 2),
+    "drop": (1, 0),
+    "label": (1, 0),
+    ":": (1, 0),
     # the functions that take nothing
-    **{n.lower(): (0, 1) for n in (
-        "CanGiveRespec?", "HasAnyActiveMission?", "HasFreespec?", "IsReactivationActive?",
-        "LoyaltyNodesBought>", "LoyaltyPointsEarned>", "MissionStarted?", "OnArchitect?",
-        "OnFlashback?", "OnTaskForce?", "TFChallenge.buffedEnemies", "TFChallenge.debuffedGroup",
-        "TFChallenge.noEnhancements", "TFChallenge.noInspirations", "TaskOwner?", "badgecount",
-        "ccemote?", "devMode?", "distance", "eventLockedByGroup?", "isAccountInventoryLoaded?",
-        "isAccountServerAvailable?", "isArchitectMap?", "isBetaShard?", "isHazardMap?",
-        "isHeroAndVillainMap?", "isHeroOnlyMap?", "isMissionMap?", "isPvPMap?", "isTrialMap?",
-        "isVIP?", "isVillainOnlyMap?", "mapTeamArea>", "mapname>", "now", "power.attacktypecount>",
-        "sg.BadgeCount", "sg.EmptyIoPMounts", "source.LoyaltyPointsEarned>",
-        "source.isAccountInventoryLoaded?", "source.isAccountServerAvailable?", "source.isVIP?",
-        "source.mapTeamArea>", "target.LoyaltyPointsEarned>", "target.isAccountInventoryLoaded?",
-        "target.isAccountServerAvailable?", "target.isFriend?", "target.isVIP?", "target.mapTeamArea>")},
+    **{
+        n.lower(): (0, 1)
+        for n in (
+            "CanGiveRespec?",
+            "HasAnyActiveMission?",
+            "HasFreespec?",
+            "IsReactivationActive?",
+            "LoyaltyNodesBought>",
+            "LoyaltyPointsEarned>",
+            "MissionStarted?",
+            "OnArchitect?",
+            "OnFlashback?",
+            "OnTaskForce?",
+            "TFChallenge.buffedEnemies",
+            "TFChallenge.debuffedGroup",
+            "TFChallenge.noEnhancements",
+            "TFChallenge.noInspirations",
+            "TaskOwner?",
+            "badgecount",
+            "ccemote?",
+            "devMode?",
+            "distance",
+            "eventLockedByGroup?",
+            "isAccountInventoryLoaded?",
+            "isAccountServerAvailable?",
+            "isArchitectMap?",
+            "isBetaShard?",
+            "isHazardMap?",
+            "isHeroAndVillainMap?",
+            "isHeroOnlyMap?",
+            "isMissionMap?",
+            "isPvPMap?",
+            "isTrialMap?",
+            "isVIP?",
+            "isVillainOnlyMap?",
+            "mapTeamArea>",
+            "mapname>",
+            "now",
+            "power.attacktypecount>",
+            "sg.BadgeCount",
+            "sg.EmptyIoPMounts",
+            "source.LoyaltyPointsEarned>",
+            "source.isAccountInventoryLoaded?",
+            "source.isAccountServerAvailable?",
+            "source.isVIP?",
+            "source.mapTeamArea>",
+            "target.LoyaltyPointsEarned>",
+            "target.isAccountInventoryLoaded?",
+            "target.isAccountServerAvailable?",
+            "target.isFriend?",
+            "target.isVIP?",
+            "target.mapTeamArea>",
+        )
+    },
 }
 
 # Control flow the export can't follow: a requirement using it is never taken for PvP-only.
@@ -167,7 +230,7 @@ def pvp_requires_v1(req: list[str]) -> bool:
     @return Whether that test took the group for PvP-only.
     """
     low = [t.strip().lower() for t in req]
-    has = lambda seq: any(low[i:i + len(seq)] == seq for i in range(len(low) - len(seq) + 1))  # noqa: E731
+    has = lambda seq: any(low[i : i + len(seq)] == seq for i in range(len(low) - len(seq) + 1))  # noqa: E731
     return has(PLAYER_TEST) and not has(["enttype", "target>", "critter", "eq"])
 
 
@@ -180,7 +243,7 @@ def pvp_requires(req: list[str]) -> bool:
     """
     low = [t.strip().lower() for t in req]
     n = len(PLAYER_TEST)
-    if not any(low[i:i + n] == PLAYER_TEST for i in range(len(low) - n + 1)):
+    if not any(low[i : i + n] == PLAYER_TEST for i in range(len(low) - n + 1)):
         return False
     st: list = []
     for raw in req:

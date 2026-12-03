@@ -20,6 +20,7 @@ The paths above are Homecoming's until select_server() picks another game server
 
 Everything the pipeline writes stays inside the repository (out_path enforces it).
 """
+
 from __future__ import annotations
 
 import json
@@ -80,51 +81,81 @@ class Server:
     """
 
     id: str
-    env: str                 # environment variable naming the client install
-    local: tuple             # key path of the client install in paths.local.json
-    exe: str                 # client executable, relative to the install
-    bin_pigg: str            # the pigg holding the bins
-    powers_pigg: str         # the pigg holding bin/powers.bin (the same file on some clients)
-    base_assets: str         # folder of the base art piggs (texGui1, stage1b, stage2, stage3)
-    live_assets: str         # folder of the live overlay piggs
-    live_tex: tuple | None   # texture piggs in live_assets; None = every pigg there
-    data: str                # data folder under public/data ("" = public/data itself)
-    ids: str                 # stable ids file under pipeline/
-    report: str              # report name under pipeline/ (report-<version> for older versions)
-    mids: bool               # a MidsReborn database exists for it (Mids map and validation)
-    shared_assets: bool      # its default version exports the shared public/assets (Homecoming only)
-    version_prefix: str = "" # every game version id of its starts with this ("" for Homecoming:
-                             # its ids are those no other prefix starts); the app reads a share
-                             # code's server from it (versionPrefix in src/data/servers.ts)
-    pet_extra: int = 0       # its client's power info counts a pseudo-pet's power
-                             # max(1, floor(Duration / ActivatePeriod) + this) times: Homecoming's 0,
-                             # Thunderspy's 1 (both clients' getTotalDamage, decompiled)
+    env: str  # environment variable naming the client install
+    local: tuple  # key path of the client install in paths.local.json
+    exe: str  # client executable, relative to the install
+    bin_pigg: str  # the pigg holding the bins
+    powers_pigg: str  # the pigg holding bin/powers.bin (the same file on some clients)
+    base_assets: str  # folder of the base art piggs (texGui1, stage1b, stage2, stage3)
+    live_assets: str  # folder of the live overlay piggs
+    live_tex: tuple | None  # texture piggs in live_assets; None = every pigg there
+    data: str  # data folder under public/data ("" = public/data itself)
+    ids: str  # stable ids file under pipeline/
+    report: str  # report name under pipeline/ (report-<version> for older versions)
+    mids: bool  # a MidsReborn database exists for it (Mids map and validation)
+    shared_assets: bool  # its default version exports the shared public/assets (Homecoming only)
+    version_prefix: str = ""  # every game version id of its starts with this ("" for Homecoming:
+    # its ids are those no other prefix starts); the app reads a share
+    # code's server from it (versionPrefix in src/data/servers.ts)
+    pet_extra: int = 0  # its client's power info counts a pseudo-pet's power
+    # max(1, floor(Duration / ActivatePeriod) + this) times: Homecoming's 0,
+    # Thunderspy's 1 (both clients' getTotalDamage, decompiled)
     pet_skip_hidden: bool = True  # its client's power info lists nothing of a pseudo-pet whose
-                             # EntCreate mod is under a HideFromInfo group (Homecoming's; Thunderspy's
-                             # lists it)
+    # EntCreate mod is under a HideFromInfo group (Homecoming's; Thunderspy's
+    # lists it)
     pet_checked: tuple = ()  # SHA-1s of the client exes whose pet rules were read (pet_extra,
-                             # pet_skip_hidden and docs/game-rules.md, "Pseudo-pet damage"); another
-                             # exe gets a warning
+    # pet_skip_hidden and docs/game-rules.md, "Pseudo-pet damage"); another
+    # exe gets a warning
     info_lists_pvp: bool = False  # its client's power info lists PvP-only effect groups too (it
-                             # tests no group flags: Thunderspy.exe power_AddEffects 0x1404da680);
-                             # the info file then carries those powers' groups (Exporter.build_info)
+    # tests no group flags: Thunderspy.exe power_AddEffects 0x1404da680);
+    # the info file then carries those powers' groups (Exporter.build_info)
     hit_aggro: bool = False  # its client's "Aggro Type" row reads HitAggro for AIReport 2 (Thunderspy's
-                             # power_AddTargetInfo 0x1404d89d0); Homecoming's reads NoAggro for 1 and 2
+    # power_AddTargetInfo 0x1404d89d0); Homecoming's reads NoAggro for 1 and 2
 
 
-HOMECOMING = Server("homecoming", "COH_CLIENT", ("client",), "bin/win64/live/cityofheroes.exe",
-                    "assets/live/bin.pigg", "assets/live/bin_powers.pigg", "assets/issue24",
-                    "assets/live", ("texture_gui.pigg", "texture_library.pigg"), "", "ids.json",
-                    "report", True, True,
-                    pet_checked=("4e9278fdabdff26ed62dcb73c97dad98fb7f89bb",    # i28p4
-                                 "de4f9682f1a7e30a34ff3a1c9252112b525c3b26"))   # i28p3
+HOMECOMING = Server(
+    "homecoming",
+    "COH_CLIENT",
+    ("client",),
+    "bin/win64/live/cityofheroes.exe",
+    "assets/live/bin.pigg",
+    "assets/live/bin_powers.pigg",
+    "assets/issue24",
+    "assets/live",
+    ("texture_gui.pigg", "texture_library.pigg"),
+    "",
+    "ids.json",
+    "report",
+    True,
+    True,
+    pet_checked=(
+        "4e9278fdabdff26ed62dcb73c97dad98fb7f89bb",  # i28p4
+        "de4f9682f1a7e30a34ff3a1c9252112b525c3b26",
+    ),
+)  # i28p3
 # Thunderspy keeps every bin, powers.bin included, in tspy/bin.pigg; its own art is in tspy/*.pigg
-THUNDERSPY = Server("thunderspy", "COH_CLIENT_THUNDERSPY", ("servers", "thunderspy", "client"),
-                    "Thunderspy.exe", "tspy/bin.pigg", "tspy/bin.pigg", "piggs", "tspy", None,
-                    "thunderspy", "ids-thunderspy.json", "report-thunderspy", False, False,
-                    version_prefix="ts", pet_extra=1, pet_skip_hidden=False, info_lists_pvp=True,
-                    hit_aggro=True,
-                    pet_checked=("160b199f38f021432bd69ce5085b4ac73cb4af5c",))  # release 9.6
+THUNDERSPY = Server(
+    "thunderspy",
+    "COH_CLIENT_THUNDERSPY",
+    ("servers", "thunderspy", "client"),
+    "Thunderspy.exe",
+    "tspy/bin.pigg",
+    "tspy/bin.pigg",
+    "piggs",
+    "tspy",
+    None,
+    "thunderspy",
+    "ids-thunderspy.json",
+    "report-thunderspy",
+    False,
+    False,
+    version_prefix="ts",
+    pet_extra=1,
+    pet_skip_hidden=False,
+    info_lists_pvp=True,
+    hit_aggro=True,
+    pet_checked=("160b199f38f021432bd69ce5085b4ac73cb4af5c",),
+)  # release 9.6
 SERVERS = {s.id: s for s in (HOMECOMING, THUNDERSPY)}
 # Folder names under public/data that hold a server's data, never a game version (Rebirth's is
 # reserved for when its data comes).
@@ -180,8 +211,22 @@ def select_server(server_id: str) -> None:
 
     @param server_id A key of SERVERS.
     """
-    global SERVER, CLIENT_DIR, EXE, LIVE_ASSETS, I24_ASSETS, BIN_PIGG, POWERS_PIGG, OURO_DATA, \
-        MIDS_DATA, DATA_OUT, REPORT, IDS_FILE, CACHE_FILE, BASE_TEX_PIGGS, LIVE_TEX_PIGGS
+    global \
+        SERVER, \
+        CLIENT_DIR, \
+        EXE, \
+        LIVE_ASSETS, \
+        I24_ASSETS, \
+        BIN_PIGG, \
+        POWERS_PIGG, \
+        OURO_DATA, \
+        MIDS_DATA, \
+        DATA_OUT, \
+        REPORT, \
+        IDS_FILE, \
+        CACHE_FILE, \
+        BASE_TEX_PIGGS, \
+        LIVE_TEX_PIGGS
     s = SERVER = SERVERS[server_id]
     v = client_setting(s)
     hint = f"set {s.env} or {'.'.join(repr(k) for k in s.local)} in pipeline/paths.local.json"
@@ -260,8 +305,12 @@ def valid_version_id(v: str) -> bool:
     @param v The id.
     @return True when it may name a folder under public/data.
     """
-    return (bool(re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,31}", v)) and v not in _RESERVED
-            and v not in SERVER_FOLDERS and v not in SIDE_FOLDERS)
+    return (
+        bool(re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,31}", v))
+        and v not in _RESERVED
+        and v not in SERVER_FOLDERS
+        and v not in SIDE_FOLDERS
+    )
 
 
 def version_server(version: str) -> Server:
@@ -288,10 +337,16 @@ def scrub(text: str) -> str:
     @param text The text.
     @return The text without machine paths.
     """
-    named = [(CLIENT_DIR, "<COH_CLIENT>"), (SOURCE_ROOT, "<COH_SOURCE>"), (MIDS_DATA, "<COH_MIDS>"),
-             (REPO, "<repo>"), (Path.home(), "<home>")]
-    for p, tag in sorted(((p, t) for p, t in named if p is not None and str(p).strip("<")),
-                         key=lambda pt: -len(str(pt[0]))):
+    named = [
+        (CLIENT_DIR, "<COH_CLIENT>"),
+        (SOURCE_ROOT, "<COH_SOURCE>"),
+        (MIDS_DATA, "<COH_MIDS>"),
+        (REPO, "<repo>"),
+        (Path.home(), "<home>"),
+    ]
+    for p, tag in sorted(
+        ((p, t) for p, t in named if p is not None and str(p).strip("<")), key=lambda pt: -len(str(pt[0]))
+    ):
         for form in {str(p), p.as_posix()}:
             if len(form) > 3:  # never a bare drive root
                 text = re.sub(re.escape(form), tag, text, flags=re.IGNORECASE)

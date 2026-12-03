@@ -24,6 +24,7 @@ Exit status: 0 when nothing needs doing, 1 when something does, 2 when the check
 (anything unexpected included, so a scheduled job never reads a crash as a new release).
 Tests: python -m unittest pipeline.watch_test
 """
+
 from __future__ import annotations
 
 import argparse
@@ -46,8 +47,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from pipeline import config  # noqa: E402
 
 PATCH_WATCH = config.REPO / "pipeline" / "patch-watch.json"
-MAX_MANIFEST = 2 << 20          # bytes a manifest may have (Thunderspy's is ~20 KB)
-TIMEOUT = 30                    # seconds the whole manifest download may take
+MAX_MANIFEST = 2 << 20  # bytes a manifest may have (Thunderspy's is ~20 KB)
+TIMEOUT = 30  # seconds the whole manifest download may take
 USER_AGENT = "patch-watch/1.0"  # generic: names nothing about the owner or this machine
 _MD5 = re.compile(r"[0-9a-f]{32}")
 _RELEASE = re.compile(r"\d{1,4}(?:\.\d{1,4}){0,3}")
@@ -63,8 +64,8 @@ class WatchError(Exception):
 class LiveFile:
     """One file the live manifest names."""
 
-    md5: str      # lower-case hex
-    url: str      # where the launcher downloads it
+    md5: str  # lower-case hex
+    url: str  # where the launcher downloads it
     release: str  # the release folder in its URL ("9.6"), "" when it names none
 
 
@@ -72,11 +73,11 @@ class LiveFile:
 class Published:
     """A server's default version, as its version folder records it."""
 
-    id: str                  # game version id ("ts9-6")
-    label: str               # its label ("Release 9.6")
-    source: dict             # SHA-1 of the client files it was made from ("exe", "bin.pigg", ...)
+    id: str  # game version id ("ts9-6")
+    label: str  # its label ("Release 9.6")
+    source: dict  # SHA-1 of the client files it was made from ("exe", "bin.pigg", ...)
     frames_from: str | None  # the version its enhancement frames were borrowed from
-    ids: frozenset           # every version id the server has published
+    ids: frozenset  # every version id the server has published
 
 
 def fetch(url: str) -> bytes:
@@ -115,7 +116,7 @@ def release_of(url: str, name: str) -> str:
     parts = urlsplit(url)
     if parts.scheme != "https" or not parts.path.endswith("/" + name):
         return ""
-    rel = parts.path[1:-len(name) - 1]
+    rel = parts.path[1 : -len(name) - 1]
     return rel if _RELEASE.fullmatch(rel) else ""
 
 
@@ -186,8 +187,9 @@ def installed(server: config.Server) -> dict[str, tuple[str, str]] | None:
         try:
             out[rel] = file_hashes(p)
         except OSError as e:
-            raise WatchError(f"the installed {rel} can't be read ({type(e).__name__}); is the launcher "
-                             "updating it?") from e
+            raise WatchError(
+                f"the installed {rel} can't be read ({type(e).__name__}); is the launcher updating it?"
+            ) from e
     return out
 
 
@@ -212,8 +214,9 @@ def published_default(server_id: str) -> Published | None:
     label = next((v.get("label") for v in versions if v.get("id") == vid), None) or vid
     try:
         man = json.loads((config.data_dir(server_id) / vid / "core.json").read_text(encoding="utf-8"))["manifest"]
-        return Published(vid, str(label), dict(man["source"]), man.get("framesFrom"),
-                         frozenset(v.get("id") for v in versions))
+        return Published(
+            vid, str(label), dict(man["source"]), man.get("framesFrom"), frozenset(v.get("id") for v in versions)
+        )
     except (OSError, ValueError, KeyError, TypeError) as e:
         raise WatchError(f"{rel}/{vid}/core.json has no readable manifest ({type(e).__name__})") from e
 
@@ -226,8 +229,13 @@ def suggested_id(server: config.Server, release: str, taken: frozenset) -> str:
     return f"<new id; {vid} is published>" if vid in taken else vid
 
 
-def assess(server: config.Server, entry: dict, live: dict[str, LiveFile],
-           local: dict[str, tuple[str, str]] | None, published: Published | None) -> list[tuple[str, str]]:
+def assess(
+    server: config.Server,
+    entry: dict,
+    live: dict[str, LiveFile],
+    local: dict[str, tuple[str, str]] | None,
+    published: Published | None,
+) -> list[tuple[str, str]]:
     """Compare the live manifest with patch-watch.json, the installed client and the published data.
 
     A new data release is a TODO even when the install is current: the download server deletes it
@@ -257,31 +265,53 @@ def assess(server: config.Server, entry: dict, live: dict[str, LiveFile],
         out.append((TODO, f"patch-watch.json records release {rec_rel} without its binMd5; record it with"))
         out.append((CMD, "python -m pipeline.watch --record"))
     else:
-        what = (f"release {lb.release}" if lb.release != rec_rel
-                else f"a different file in release folder {lb.release} (MD5 {lb.md5[:12]}, "
-                     f"recorded {str(rec_md5)[:12]})")
+        what = (
+            f"release {lb.release}"
+            if lb.release != rec_rel
+            else f"a different file in release folder {lb.release} (MD5 {lb.md5[:12]}, recorded {str(rec_md5)[:12]})"
+        )
         was = f"records release {rec_rel}" if rec_rel else "records no release"
         taken = published.ids if published else frozenset()
         frames = f" --frames-from {published.frames_from}" if published and published.frames_from else ""
-        out.append((TODO, f"new data release live: {bin_} is {what}; patch-watch.json {was}. Export it "
-                          "while it is live (the download server deletes superseded releases): update the "
-                          "client with its launcher, run the first command, review the report, then run "
-                          "the second"))
-        out.append((CMD, f"python -m pipeline.run --server {server.id} --game-version "
-                         f"{suggested_id(server, lb.release, taken)} --game-label \"Release {lb.release}\""
-                         f"{frames} --make-default"))
+        out.append(
+            (
+                TODO,
+                f"new data release live: {bin_} is {what}; patch-watch.json {was}. Export it "
+                "while it is live (the download server deletes superseded releases): update the "
+                "client with its launcher, run the first command, review the report, then run "
+                "the second",
+            )
+        )
+        out.append(
+            (
+                CMD,
+                f"python -m pipeline.run --server {server.id} --game-version "
+                f'{suggested_id(server, lb.release, taken)} --game-label "Release {lb.release}"'
+                f"{frames} --make-default",
+            )
+        )
         out.append((CMD, "python -m pipeline.watch --record"))
     if local is None:
         out.append((NOTE, f"no {server.id} client configured ({server.env}): installed-client checks skipped"))
         return out
     stale = [rel for rel in (bin_, exe) if local[rel][0] != live[rel].md5]
     if stale:
-        out.append((TODO, f"the installed client is not the live one ({' and '.join(stale)} "
-                          f"{'differs' if len(stale) == 1 else 'differ'}): update it with its launcher "
-                          "before exporting"))
+        out.append(
+            (
+                TODO,
+                f"the installed client is not the live one ({' and '.join(stale)} "
+                f"{'differs' if len(stale) == 1 else 'differ'}): update it with its launcher "
+                "before exporting",
+            )
+        )
     else:
-        out.append((OK, f"the installed client matches the live manifest ({bin_} release {lb.release}, "
-                        f"{exe} release {lx.release or '?'})"))
+        out.append(
+            (
+                OK,
+                f"the installed client matches the live manifest ({bin_} release {lb.release}, "
+                f"{exe} release {lx.release or '?'})",
+            )
+        )
     if published is None:
         out.append((TODO, f"{server.id} has no published default version"))
         return out
@@ -290,17 +320,27 @@ def assess(server: config.Server, entry: dict, live: dict[str, LiveFile],
     if same_bin and same_exe:
         out.append((OK, f'{published.id} ("{published.label}") was made from the installed client'))
     elif same_bin:
-        out.append((NOTE, f"{published.id} was made from this {bin_} with an older {exe}: the data is the "
-                          f"same release, but a re-run of {published.id} is refused as a different client "
-                          "(--overwrite-published replaces it on purpose)"))
+        out.append(
+            (
+                NOTE,
+                f"{published.id} was made from this {bin_} with an older {exe}: the data is the "
+                f"same release, but a re-run of {published.id} is refused as a different client "
+                "(--overwrite-published replaces it on purpose)",
+            )
+        )
     else:
         level = NOTE if any(lv == TODO for lv, _ in out) else TODO
         out.append((level, f"{published.id} was not made from the installed {bin_}"))
     return out
 
 
-def record(server: config.Server, entry: dict, live: dict[str, LiveFile],
-           local: dict[str, tuple[str, str]] | None, published: Published | None) -> dict:
+def record(
+    server: config.Server,
+    entry: dict,
+    live: dict[str, LiveFile],
+    local: dict[str, tuple[str, str]] | None,
+    published: Published | None,
+) -> dict:
     """Record the live release as exported, once the default version was made from it.
 
     @param server The game server.
@@ -319,13 +359,21 @@ def record(server: config.Server, entry: dict, live: dict[str, LiveFile],
         raise WatchError(f"--record refused: it needs the installed {server.id} client ({server.env})")
     md5, sha = local[bin_]
     if md5 != lb.md5:
-        raise WatchError(f"--record refused: the installed {bin_} is not the live one; update the client "
-                         "and export it first")
+        raise WatchError(
+            f"--record refused: the installed {bin_} is not the live one; update the client and export it first"
+        )
     if published is None or published.source.get("bin.pigg") != sha:
-        raise WatchError(f"--record refused: the default version was not made from the live {bin_}; "
-                         "export it with --make-default first")
-    return {**entry, "binRelease": lb.release, "binMd5": lb.md5, "gameVersion": published.id,
-            "gameLabel": published.label}
+        raise WatchError(
+            f"--record refused: the default version was not made from the live {bin_}; "
+            "export it with --make-default first"
+        )
+    return {
+        **entry,
+        "binRelease": lb.release,
+        "binMd5": lb.md5,
+        "gameVersion": published.id,
+        "gameLabel": published.label,
+    }
 
 
 def check(server: config.Server, entry: object, do_record: bool) -> tuple[list[tuple[str, str]], dict | None]:
@@ -356,8 +404,14 @@ def render(level: str, text: str) -> str:
     """@return One report line: messages wrapped at 100 columns, commands whole so they copy intact."""
     if level == CMD:
         return " " * 8 + text
-    return textwrap.fill(text, width=100, initial_indent=f"  {level:<6}", subsequent_indent=" " * 8,
-                         break_long_words=False, break_on_hyphens=False)
+    return textwrap.fill(
+        text,
+        width=100,
+        initial_indent=f"  {level:<6}",
+        subsequent_indent=" " * 8,
+        break_long_words=False,
+        break_on_hyphens=False,
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -366,12 +420,17 @@ def main(argv: list[str] | None = None) -> int:
     @param argv Command-line arguments (sys.argv when None).
     @return 0 when nothing needs doing, 1 when something does, 2 when a check failed.
     """
-    ap = argparse.ArgumentParser(description="Check each game server's live patch manifest for a new "
-                                             "data release.")
-    ap.add_argument("--server", choices=sorted(config.SERVERS),
-                    help="check one server (default: every server whose patch-watch.json entry names a manifest)")
-    ap.add_argument("--record", action="store_true",
-                    help="record the live release in patch-watch.json once the default version was made from it")
+    ap = argparse.ArgumentParser(description="Check each game server's live patch manifest for a new data release.")
+    ap.add_argument(
+        "--server",
+        choices=sorted(config.SERVERS),
+        help="check one server (default: every server whose patch-watch.json entry names a manifest)",
+    )
+    ap.add_argument(
+        "--record",
+        action="store_true",
+        help="record the live release in patch-watch.json once the default version was made from it",
+    )
     args = ap.parse_args(argv)
     try:
         watch = json.loads(PATCH_WATCH.read_text(encoding="utf-8"))
@@ -380,8 +439,11 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError) as e:
         print(f"error: pipeline/patch-watch.json can't be read ({e})")
         return 2
-    ids = [args.server] if args.server else [
-        sid for sid in config.SERVERS if isinstance(watch.get(sid), dict) and watch[sid].get("manifest")]
+    ids = (
+        [args.server]
+        if args.server
+        else [sid for sid in config.SERVERS if isinstance(watch.get(sid), dict) and watch[sid].get("manifest")]
+    )
     if not ids:
         print("error: no pipeline/patch-watch.json entry names a manifest")
         return 2

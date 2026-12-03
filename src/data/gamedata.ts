@@ -1,15 +1,26 @@
 import { readHenchmenFile } from './henchmen.ts';
 import { readInfoFile } from './info.ts';
+import { clamp } from './numbers.ts';
 import { fetchJson } from './packed.ts';
 import { readPetsFile } from './pets.ts';
 import { dataRoot, DEFAULT_SERVER, type GameServer } from './servers.ts';
 import type { GameVersion } from './versions.ts';
 import type { Watch } from './watch.ts';
-import type { Archetype, BoostSet, BoostsFile, Core, HenchmenFile, InfoFile, PetsFile, Power, Powerset } from './types.ts';
+import type {
+  Archetype,
+  BoostSet,
+  BoostsFile,
+  Core,
+  HenchmenFile,
+  InfoFile,
+  PetsFile,
+  Power,
+  PowerSet,
+} from './types.ts';
 
 /** Where an enhancement sits inside an IO set. */
 export interface BoostSetRef {
-  set: BoostSet;
+  boostSet: BoostSet;
   letter: number; // piece index (A = 0)
   variant: number; // index inside the piece's list (0 crafted, 1 attuned, ...)
 }
@@ -17,7 +28,7 @@ export interface BoostSetRef {
 /** Raw files as loaded from public/data/<version>/. */
 export interface RawData {
   core: Core;
-  powersets: Powerset[];
+  powerSets: PowerSet[];
   powers: Power[];
   boosts: BoostsFile;
 }
@@ -37,12 +48,12 @@ const ATTRIB_CANON: Record<string, string> = { Knockback: 'Knock' };
  */
 export class GameData {
   readonly core: Core;
-  readonly server: string; // the server the data is for (builds checked against it are tied to it)
+  readonly serverId: string; // the server the data is for (builds checked against it are tied to it)
   readonly powerById = new Map<number, Power>();
   readonly powerByName = new Map<string, Power>();
-  readonly setById = new Map<number, Powerset>();
-  readonly setByName = new Map<string, Powerset>();
-  readonly setOfPower = new Map<number, { set: Powerset; index: number }>();
+  readonly setById = new Map<number, PowerSet>();
+  readonly setByName = new Map<string, PowerSet>();
+  readonly setOfPower = new Map<number, { powerSet: PowerSet; index: number }>();
   readonly archetypeById = new Map<number, Archetype>();
   readonly archetypeByName = new Map<string, Archetype>();
   readonly boostSetById = new Map<number, BoostSet>();
@@ -78,41 +89,41 @@ export class GameData {
    * Index a loaded data set.
    *
    * @param raw The exported files.
-   * @param server The server they are for (default: Homecoming).
+   * @param serverId The server they are for (default: Homecoming).
    */
-  constructor(raw: RawData, server: string = DEFAULT_SERVER) {
+  constructor(raw: RawData, serverId: string = DEFAULT_SERVER) {
     this.core = raw.core;
-    this.server = server;
+    this.serverId = serverId;
     this.boosts = raw.boosts.boosts;
     this.bonusPowers = raw.boosts.bonusPowers;
     this.boostSets = raw.boosts.sets;
-    for (const p of [...raw.powers, ...raw.boosts.boosts, ...raw.boosts.bonusPowers]) {
-      this.powerById.set(p.id, p);
-      this.powerByName.set(p.n.toLowerCase(), p);
+    for (const power of [...raw.powers, ...raw.boosts.boosts, ...raw.boosts.bonusPowers]) {
+      this.powerById.set(power.id, power);
+      this.powerByName.set(power.n.toLowerCase(), power);
     }
-    for (const s of raw.powersets) {
-      this.setById.set(s.id, s);
-      this.setByName.set(s.n.toLowerCase(), s);
-      s.p.forEach((pid, index) => {
-        if (!this.setOfPower.has(pid)) this.setOfPower.set(pid, { set: s, index });
+    for (const powerSet of raw.powerSets) {
+      this.setById.set(powerSet.id, powerSet);
+      this.setByName.set(powerSet.n.toLowerCase(), powerSet);
+      powerSet.p.forEach((pid, index) => {
+        if (!this.setOfPower.has(pid)) this.setOfPower.set(pid, { powerSet, index });
       });
     }
-    for (const [cat, ids] of Object.entries(raw.core.categories)) {
-      for (const id of ids) this.categoryOfSet.set(id, cat);
+    for (const [category, ids] of Object.entries(raw.core.categories)) {
+      for (const id of ids) this.categoryOfSet.set(id, category);
     }
-    for (const a of raw.core.archetypes) {
-      this.archetypeById.set(a.id, a);
-      this.archetypeByName.set(a.n.toLowerCase(), a);
+    for (const at of raw.core.archetypes) {
+      this.archetypeById.set(at.id, at);
+      this.archetypeByName.set(at.n.toLowerCase(), at);
     }
-    for (const bs of raw.boosts.sets) {
-      this.boostSetById.set(bs.id, bs);
-      bs.slots.forEach((variants, letter) => {
+    for (const boostSet of raw.boosts.sets) {
+      this.boostSetById.set(boostSet.id, boostSet);
+      boostSet.slots.forEach((variants, letter) => {
         variants.forEach((bid, variant) => {
-          this.boostSetOf.set(bid, { set: bs, letter, variant });
+          this.boostSetOf.set(bid, { boostSet, letter, variant });
           // a piece whose name the client's text lacks (Thunderspy's Scourging Blast proc) is
           // shown by its set and letter, never as a blank tile
-          const p = this.powerById.get(bid);
-          if (p && !p.dn.trim()) p.dn = `${bs.dn}: Unnamed piece ${String.fromCharCode(65 + letter)}`;
+          const power = this.powerById.get(bid);
+          if (power && !power.dn.trim()) power.dn = `${boostSet.dn}: Unnamed piece ${String.fromCharCode(65 + letter)}`;
         });
       });
     }
@@ -129,28 +140,43 @@ export class GameData {
 
   /** @return The power with this id (throws if unknown). */
   power(id: number): Power {
-    const p = this.powerById.get(id);
-    if (!p) throw new Error(`unknown power id ${id}`);
-    return p;
+    const power = this.powerById.get(id);
+    if (!power) throw new Error(`unknown power id ${id}`);
+    return power;
   }
 
   /** @return The powerset with this id (throws if unknown). */
-  powerset(id: number): Powerset {
-    const s = this.setById.get(id);
-    if (!s) throw new Error(`unknown powerset id ${id}`);
-    return s;
+  powerset(id: number): PowerSet {
+    const powerSet = this.setById.get(id);
+    if (!powerSet) throw new Error(`unknown powerset id ${id}`);
+    return powerSet;
   }
 
   /** @return The archetype with this id (throws if unknown). */
   archetype(id: number): Archetype {
-    const a = this.archetypeById.get(id);
-    if (!a) throw new Error(`unknown archetype id ${id}`);
-    return a;
+    const at = this.archetypeById.get(id);
+    if (!at) throw new Error(`unknown archetype id ${id}`);
+    return at;
+  }
+
+  /** @return The power with this full name, in any case (undefined if unknown). */
+  powerNamed(fullName: string): Power | undefined {
+    return this.powerByName.get(fullName.toLowerCase());
+  }
+
+  /** @return The powerset with this full name, in any case (undefined if unknown). */
+  powerSetNamed(fullName: string): PowerSet | undefined {
+    return this.setByName.get(fullName.toLowerCase());
+  }
+
+  /** @return The archetype with this class key, in any case (undefined if unknown). */
+  atNamed(classKey: string): Archetype | undefined {
+    return this.archetypeByName.get(classKey.toLowerCase());
   }
 
   /** @return Powersets in a power category (e.g. "Blaster_Ranged", "Pool", "Epic"). */
-  setsInCategory(cat: string): Powerset[] {
-    return (this.core.categories[cat] ?? []).map((id) => this.powerset(id));
+  setsInCategory(category: string): PowerSet[] {
+    return (this.core.categories[category] ?? []).map((id) => this.powerset(id));
   }
 
   /**
@@ -162,11 +188,11 @@ export class GameData {
    * @return The table value, or 0 when the class lacks the table.
    */
   table(at: Archetype, table: string, level: number): number {
-    const idx = at.mod[table.toLowerCase()];
-    if (idx === undefined) return 0;
-    const vals = this.core.modTables[idx];
-    if (!vals || vals.length === 0) return 0;
-    return vals[Math.max(0, Math.min(vals.length - 1, level))] ?? 0;
+    const index = at.mod[table.toLowerCase()];
+    if (index === undefined) return 0;
+    const values = this.core.modTables[index];
+    if (!values || values.length === 0) return 0;
+    return values[clamp(level, 0, values.length - 1)] ?? 0;
   }
 
   /**
@@ -202,11 +228,11 @@ export class GameData {
    * power info then shows none of its extras) rather than trusted (readInfoFile).
    *
    * @param raw The parsed info/<version>.json.
-   * @param version The id of the version it was fetched for (a file naming another is refused).
+   * @param versionId The id of the version it was fetched for (a file naming another is refused).
    * @return Whether it was taken.
    */
-  setInfo(raw: unknown, version: string): boolean {
-    const file = readInfoFile(raw, version);
+  setInfo(raw: unknown, versionId: string): boolean {
+    const file = readInfoFile(raw, versionId);
     if (!file) return false;
     this.info = file;
     for (const l of [...this.infoListeners]) l();
@@ -290,36 +316,40 @@ export class GameData {
    * for that class first (a villain class's, or one core.json lacks for an archetype), then the real
    * pets file's, else the archetype's from core.json.
    *
-   * @param cls Class name (Class_Brute, Class_Minion_Pets).
+   * @param classKey Class name (Class_Brute, Class_Minion_Pets).
    * @param table Table name (case-insensitive).
    * @param level 0-based level, clamped to the table length.
    * @return The table value; when the class lacks the table, 1 for a pet class (as the client) and 0
    *   for an archetype.
    */
-  classTable(cls: string, table: string, level: number): number {
+  classTable(classKey: string, table: string, level: number): number {
     const t = table.toLowerCase();
-    const fromPets = this.pets?.classes[cls]?.[t];
-    const fromHenchmen = this.henchmen?.classes[cls]?.mod[t];
-    const vals =
-      fromPets !== undefined ? this.pets?.tables[fromPets] : fromHenchmen !== undefined ? this.henchmen?.tables[fromHenchmen] : undefined;
+    const fromPets = this.pets?.classes[classKey]?.[t];
+    const fromHenchmen = this.henchmen?.classes[classKey]?.mod[t];
+    const values =
+      fromPets !== undefined
+        ? this.pets?.tables[fromPets]
+        : fromHenchmen !== undefined
+          ? this.henchmen?.tables[fromHenchmen]
+          : undefined;
     if (fromPets !== undefined || fromHenchmen !== undefined) {
-      if (!Array.isArray(vals) || vals.length === 0) return 0;
-      const v = vals[Math.max(0, Math.min(vals.length - 1, level))];
-      return typeof v === 'number' ? v : 0;
+      if (!Array.isArray(values) || values.length === 0) return 0;
+      const value = values[clamp(level, 0, values.length - 1)];
+      return typeof value === 'number' ? value : 0;
     }
-    const at = this.archetypeByName.get(cls.toLowerCase());
+    const at = this.atNamed(classKey);
     if (at) return this.table(at, table, level);
     // a pet class lacking the table reads 1, the client's fallback (classes.c class_GetNamedTableValue):
     // the Assault Bot's Conserve Power names Melee_One, which no pet class has, and gives +100%
-    return this.henchmen?.classes[cls] || this.pets?.classes[cls] ? 1 : 0;
+    return this.henchmen?.classes[classKey] || this.pets?.classes[classKey] ? 1 : 0;
   }
 
   /** @return An archetype attribute table value (e.g. at.max.HitPoints) at a 0-based level. */
-  static attrAt(tbl: Record<string, number | number[]>, name: string, level: number, dflt = 0): number {
-    const v = tbl[name];
-    if (v === undefined) return dflt;
-    if (typeof v === 'number') return v;
-    return v[Math.max(0, Math.min(v.length - 1, level))] ?? dflt;
+  static attribAt(tables: Record<string, number | number[]>, name: string, level: number, fallback = 0): number {
+    const byLevel = tables[name];
+    if (byLevel === undefined) return fallback;
+    if (typeof byLevel === 'number') return byLevel;
+    return byLevel[clamp(level, 0, byLevel.length - 1)] ?? fallback;
   }
 }
 
@@ -347,29 +377,48 @@ export const HENCHMEN_FOLDER = 'henchmen';
  *   giving it up fails the load at once. The extra files are not under it.
  * @return Indexed game data.
  */
-export async function loadGameData(server: GameServer, base: string, version: GameVersion, watch?: Watch): Promise<GameData> {
+export async function loadGameData(
+  server: GameServer,
+  base: string,
+  version: GameVersion,
+  watch?: Watch,
+): Promise<GameData> {
   const data = dataRoot(server, base);
   const root = `${data}${version.id}/`;
   const q = version.hash ? `?v=${version.hash}` : '';
   // the four files every build opens on: by their brotli copies where the site has them (packed.ts)
-  const get = async <T,>(f: string): Promise<T> => {
+  const get = async <T>(f: string): Promise<T> => {
     const r = await fetchJson(root + f, q, /*copies=*/ undefined, watch);
     if (!r.ok) throw new Error(`game data ${version.id}/${f} is missing (HTTP ${r.status})`);
     return (await r.json()) as T;
   };
-  let files: [Core, Powerset[], Power[], BoostsFile];
+  let files: [Core, PowerSet[], Power[], BoostsFile];
   try {
-    files = await Promise.all([get<Core>('core.json'), get<Powerset[]>('powersets.json'), get<Power[]>('powers.json'), get<BoostsFile>('boosts.json')]);
+    files = await Promise.all([
+      get<Core>('core.json'),
+      get<PowerSet[]>('powersets.json'),
+      get<Power[]>('powers.json'),
+      get<BoostsFile>('boosts.json'),
+    ]);
   } catch (e) {
     // one file failed, so the load has: the others are not left under way with nobody waiting
     watch?.cancel();
     throw e;
   }
-  const [core, powersets, powers, boosts] = files;
+  const [core, powerSets, powers, boosts] = files;
   // given up just as its last file arrived: nobody waits for it, so its extra files aren't fetched
   if (watch?.signal.aborted) throw new Error(`the download of ${version.id} was given up`);
-  const gd = new GameData({ core, powersets, powers, boosts }, server.id);
-  // the optional files beside the version folder: fetched now, never waited for
+  const gd = new GameData({ core, powerSets, powers, boosts }, server.id);
+  /**
+   * Fetch one optional file beside the version folder: started now, never waited for.
+   *
+   * A missing, refused or unreadable file is ignored: the version works without it.
+   *
+   * @param folder The folder beside the version folders (pets, info, ...) that holds this version's
+   *   file, `<folder>/<version id>.json`.
+   * @param take Hands the parsed JSON (null when the answer was not ok) to the game data.
+   * @param done Called once the fetch has settled, whatever its outcome.
+   */
   const extra = (folder: string, take: (raw: unknown) => boolean, done?: () => void): void => {
     void (async (): Promise<unknown> => {
       const r = await fetch(`${data}${folder}/${version.id}.json${q}`);
@@ -379,7 +428,11 @@ export async function loadGameData(server: GameServer, base: string, version: Ga
       .catch(() => undefined)
       .finally(() => done?.());
   };
-  extra(PETS_FOLDER, (raw) => gd.setPets(raw), () => gd.settlePets());
+  extra(
+    PETS_FOLDER,
+    (raw) => gd.setPets(raw),
+    () => gd.settlePets(),
+  );
   extra(INFO_FOLDER, (raw) => gd.setInfo(raw, version.id));
   // the real pets file only once a build asks for it (requestHenchmen); a fetch the network fails
   // is armed again for the next ask (a missing, refused or unreadable file is not)

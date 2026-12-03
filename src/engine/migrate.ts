@@ -8,7 +8,7 @@
  */
 import type { GameData } from '../data/gamedata.ts';
 import { slotsFor } from './actions.ts';
-import { cloneBuild, type Build, type Pick } from './build.ts';
+import { cloneBuild, type Build, type BuildPick } from './build.ts';
 import { BuildRules, type Issue } from './rules.ts';
 
 /** The result of fitting a build to a patch's data. */
@@ -19,9 +19,9 @@ export interface FitResult {
 }
 
 /** @return The 0-based pick issues of a build (prerequisites, levels; not slot or build issues). */
-function pickIssues(gd: GameData, b: Build): Set<number> {
+function pickIssues(gd: GameData, build: Build): Set<number> {
   const out = new Set<number>();
-  for (const i of new BuildRules(gd, b).issues()) {
+  for (const i of new BuildRules(gd, build).issues()) {
     const m = /^pick:(\d+)$/.exec(i.key);
     if (m && i.slot === undefined && i.message !== 'Too many slots') out.add(Number(m[1]));
   }
@@ -32,24 +32,25 @@ function pickIssues(gd: GameData, b: Build): Set<number> {
  * Swap what two picks hold (power, slots, on/off) while each pick keeps its own level.
  *
  * @param gd Game data (pick levels come from its schedule).
- * @param b The build (not changed).
+ * @param build The build (not changed).
  * @param i One pick index.
  * @param j The other pick index (may be empty).
  * @return A new build.
  */
-function swapPicks(gd: GameData, b: Build, i: number, j: number): Build {
-  const nb = cloneBuild(b);
-  const at = (k: number, p: Pick | null): Pick | null => {
-    if (!p) return null;
-    const level = gd.core.schedule.power[k] ?? p.level;
-    const slots = p.slots.map((s, si) => (si === 0 ? { ...s, level } : s));
-    return { ...p, level, slots };
+function swapPicks(gd: GameData, build: Build, i: number, j: number): Build {
+  const updated = cloneBuild(build);
+  // the pick as it stands at pick index k: its level from the schedule, its first slot at that level
+  const movedTo = (k: number, pick: BuildPick | null): BuildPick | null => {
+    if (!pick) return null;
+    const level = gd.core.schedule.power[k] ?? pick.level;
+    const slots = pick.slots.map((s, si) => (si === 0 ? { ...s, level } : s));
+    return { ...pick, level, slots };
   };
-  const a = nb.picks[i] ?? null;
-  const c = nb.picks[j] ?? null;
-  nb.picks[i] = at(i, c);
-  nb.picks[j] = at(j, a);
-  return nb;
+  const a = updated.picks[i] ?? null;
+  const c = updated.picks[j] ?? null;
+  updated.picks[i] = movedTo(i, c);
+  updated.picks[j] = movedTo(j, a);
+  return updated;
 }
 
 /** @return The items of a that b doesn't account for (multiset difference, order kept). */
@@ -76,32 +77,33 @@ function levelList(levels: number[]): string {
  * picks (so a fix never breaks more than it mends). A pick with no such partner stays flagged.
  *
  * @param gd The target patch's data.
- * @param b The build, already imported against that data.
+ * @param build The build, already imported against that data.
  * @return The build after the trades, and one line per moved power.
  */
-function fitPicks(gd: GameData, b: Build): { build: Build; changes: string[] } {
-  let cur = b;
-  let bad = pickIssues(gd, cur);
-  for (let k = 0; k < cur.picks.length && bad.size; k++) {
+function fitPicks(gd: GameData, build: Build): { build: Build; changes: string[] } {
+  let current = build;
+  let bad = pickIssues(gd, current);
+  for (let k = 0; k < current.picks.length && bad.size; k++) {
     if (!bad.has(k)) continue;
-    for (let j = k + 1; j < cur.picks.length; j++) {
-      const next = swapPicks(gd, cur, k, j);
+    for (let j = k + 1; j < current.picks.length; j++) {
+      const next = swapPicks(gd, current, k, j);
       const nbad = pickIssues(gd, next);
       if (!nbad.has(k) && nbad.size < bad.size) {
-        cur = next;
+        current = next;
         bad = nbad;
         break;
       }
     }
   }
   const was = new Map<number, number>();
-  b.picks.forEach((p) => p && was.set(p.power, p.level));
+  build.picks.forEach((p) => p && was.set(p.power, p.level));
   const changes: string[] = [];
-  cur.picks.forEach((p) => {
-    const before = p ? was.get(p.power) : undefined;
-    if (p && before !== undefined && before !== p.level) changes.push(`${gd.power(p.power).dn}: level ${before + 1} -> ${p.level + 1}`);
+  current.picks.forEach((pick) => {
+    const before = pick ? was.get(pick.power) : undefined;
+    if (pick && before !== undefined && before !== pick.level)
+      changes.push(`${gd.power(pick.power).dn}: level ${before + 1} -> ${pick.level + 1}`);
   });
-  return { build: cur, changes };
+  return { build: current, changes };
 }
 
 /**
@@ -114,45 +116,45 @@ function fitPicks(gd: GameData, b: Build): { build: Build; changes: string[] } {
  * level order (so the enhancements keep their places in the ring row).
  *
  * @param gd The target patch's data.
- * @param b The build after fitPicks.
+ * @param build The build after fitPicks.
  * @return The build after the trades, and one line per power whose slot levels changed.
  */
-function fitSlots(gd: GameData, b: Build): { build: Build; changes: string[] } {
-  const rules = new BuildRules(gd, b);
+function fitSlots(gd: GameData, build: Build): { build: Build; changes: string[] } {
+  const rules = new BuildRules(gd, build);
   const entries = rules.entries().filter((e) => e.slots.length > 1);
   const levels = new Map(entries.map((e) => [e.key, e.slots.slice(1).map((s) => s.level)]));
   const owner = new Map(entries.map((e) => [e.key, e.level]));
   const before = new Map([...levels].map(([k, v]) => [k, [...v]]));
-  for (const e of entries) {
-    const mine = levels.get(e.key)!;
+  for (const entry of entries) {
+    const mine = levels.get(entry.key)!;
     for (let si = 0; si < mine.length; si++) {
       const l = mine[si]!;
-      if (l >= e.level || rules.slotsAnyPower(l)) continue;
-      let best: { key: string; idx: number; level: number } | undefined;
+      if (l >= entry.level || rules.slotsAnyPower(l)) continue;
+      let best: { key: string; index: number; level: number } | undefined;
       for (const [key, theirs] of levels) {
-        if (key === e.key || l < owner.get(key)!) continue;
-        theirs.forEach((m, idx) => {
-          if (m >= e.level && (!best || m < best.level)) best = { key, idx, level: m };
+        if (key === entry.key || l < owner.get(key)!) continue;
+        theirs.forEach((m, index) => {
+          if (m >= entry.level && (!best || m < best.level)) best = { key, index, level: m };
         });
       }
       if (!best) continue;
       mine[si] = best.level;
-      levels.get(best.key)![best.idx] = l;
+      levels.get(best.key)![best.index] = l;
     }
   }
-  const nb = cloneBuild(b);
+  const updated = cloneBuild(build);
   const changes: string[] = [];
-  for (const e of entries) {
-    const old = before.get(e.key)!;
-    const now = [...levels.get(e.key)!].sort((x, y) => x - y);
+  for (const entry of entries) {
+    const old = before.get(entry.key)!;
+    const now = [...levels.get(entry.key)!].sort((x, y) => x - y);
     if (now.every((l, i) => l === old[i])) continue;
-    const ref = slotsFor(nb, e.key);
+    const ref = slotsFor(updated, entry.key);
     if (!ref) continue;
-    const slots = ref.slots.length ? ref.slots : e.slots;
-    ref.set([{ ...slots[0]!, level: e.level }, ...slots.slice(1).map((s, i) => ({ ...s, level: now[i]! }))]);
-    changes.push(`${e.power.dn} slots: levels ${levelList(minus(old, now))} -> ${levelList(minus(now, old))}`);
+    const slots = ref.slots.length ? ref.slots : entry.slots;
+    ref.set([{ ...slots[0]!, level: entry.level }, ...slots.slice(1).map((s, i) => ({ ...s, level: now[i]! }))]);
+    changes.push(`${entry.power.dn} slots: levels ${levelList(minus(old, now))} -> ${levelList(minus(now, old))}`);
   }
-  return { build: nb, changes };
+  return { build: updated, changes };
 }
 
 /**
@@ -162,11 +164,15 @@ function fitSlots(gd: GameData, b: Build): { build: Build; changes: string[] } {
  * 2. Slots that now sit below their power's level trade levels with slots elsewhere (fitSlots).
  *
  * @param gd The target patch's data.
- * @param b The build, imported against that data.
+ * @param build The build, imported against that data.
  * @return The fitted build, the changes made (before -> after), and what is still flagged.
  */
-export function fitToPatch(gd: GameData, b: Build): FitResult {
-  const picks = fitPicks(gd, b);
+export function fitToPatch(gd: GameData, build: Build): FitResult {
+  const picks = fitPicks(gd, build);
   const slots = fitSlots(gd, picks.build);
-  return { build: slots.build, changes: [...picks.changes, ...slots.changes], remaining: new BuildRules(gd, slots.build).issues() };
+  return {
+    build: slots.build,
+    changes: [...picks.changes, ...slots.changes],
+    remaining: new BuildRules(gd, slots.build).issues(),
+  };
 }

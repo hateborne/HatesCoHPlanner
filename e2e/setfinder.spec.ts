@@ -8,10 +8,10 @@
  * on the shopping list's bar and rings it shows their hint, and it never also does what a tap
  * does. The shopping list stays in the browser until it is cleared.
  *
- * A pane whose code can't be downloaded closes with a notice, and opens on the next try; while
+ * A panel whose code can't be downloaded closes with a notice, and opens on the next try; while
  * the code is on its way a line says so, and Escape (on the phone, a tap on the line) gives the
- * wait up (a failure after that says nothing). A Thunderspy build gets no finder: no button on its overview and no row in its phone
- * menu.
+ * wait up (a failure after that says nothing). A Thunderspy build gets no finder: no button on its
+ * overview and no row in its phone menu.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -32,11 +32,11 @@ const MENU_ROW_TITLE = 'Rank the sets this build could slot';
 interface RowSwap {
   key: string; // the power's entry in the build
   set: number; // the set's id
-  pieces: RowPiece[]; // the enhancement each slot gets
+  boosts: RowBoost[]; // the enhancement each slot gets
 }
 
 /** One piece of a swap: where it goes and what it is. */
-interface RowPiece {
+interface RowBoost {
   slot: number; // the slot's index in the power
   boost: number; // the enhancement's id
   level: number | null; // its level (0-based) when it is crafted; null for an attuned or fixed piece
@@ -44,11 +44,11 @@ interface RowPiece {
 
 /** @return The swap a result row's data-testid names. */
 function rowSwap(testId: string): RowSwap {
-  const [key, set, pieces] = testId.replace(/^finder:swap:/, '').split('|');
+  const [key, set, boosts] = testId.replace(/^finder:swap:/, '').split('|');
   return {
     key: key!,
     set: Number(set),
-    pieces: pieces!.split(',').map((p) => {
+    boosts: boosts!.split(',').map((p) => {
       const [slot, boost, level] = p.split(':');
       return { slot: Number(slot), boost: Number(boost), level: level ? Number(level) : null };
     }),
@@ -58,7 +58,7 @@ function rowSwap(testId: string): RowSwap {
 /** @return The enhancement and level each of the swap's slots holds in a build (null: empty, or no such power). */
 function held(b: Build, swap: RowSwap): ([number, number | null] | null)[] {
   const entry = new BuildRules(gd, b).entries().find((e) => String(e.key) === swap.key);
-  return swap.pieces.map((p) => {
+  return swap.boosts.map((p) => {
     const enh = entry?.slots[p.slot]?.enh;
     return enh ? [enh.boost, enh.ioLevel ?? null] : null;
   });
@@ -66,7 +66,7 @@ function held(b: Build, swap: RowSwap): ([number, number | null] | null)[] {
 
 /** @return What the swap's slots hold once it is in: each piece and its level. */
 function placed(swap: RowSwap): [number, number | null][] {
-  return swap.pieces.map((p) => [p.boost, p.level]);
+  return swap.boosts.map((p) => [p.boost, p.level]);
 }
 
 /**
@@ -87,7 +87,8 @@ async function hold(l: Locator, slide = 0): Promise<void> {
   const at = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
   const touch = await page.context().newCDPSession(page);
   await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
-  if (slide) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: at.x, y: at.y + slide }] });
+  if (slide)
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: at.x, y: at.y + slide }] });
   await page.waitForTimeout(700);
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await touch.detach();
@@ -114,7 +115,7 @@ async function openFinder(me: Player): Promise<void> {
 
 test('a set is found, kept, listed for shopping and applied', async ({ page, context }, info) => {
   const me = new Player(page, info.project.name === 'phone');
-  /** Open one of the phone pane's tabs (the desktop shows every part at once). */
+  /** Open one of the phone panel's tabs (the desktop shows every part at once). */
   const tab = async (label: string) => {
     if (me.phone) await me.press(me.id(`tab:${label}`));
   };
@@ -124,11 +125,12 @@ test('a set is found, kept, listed for shopping and applied', async ({ page, con
   context.on('console', (m) => {
     if (m.type() === 'error' && /Content Security Policy/i.test(m.text())) blocked.push(m.text());
   });
-  // phone: the tooltip a long press opens, and a tap on it to close it
-  const tip = page.getByRole('tooltip');
-  const closeTip = async () => {
-    await me.press(tip);
-    await expect(tip).toHaveCount(0);
+  // phone: the tooltip a long press opens
+  const tooltip = page.getByRole('tooltip');
+  // phone: a tap on the tooltip closes it
+  const closeTooltip = async () => {
+    await me.press(tooltip);
+    await expect(tooltip).toHaveCount(0);
   };
   await page.goto('./Homecoming/'); // the site root asks for a server once there is more than one
   const before = await me.importBuild(readFileSync(join(process.cwd(), 'tests', 'fixtures', 'builds', FILE), 'utf-8'));
@@ -144,8 +146,8 @@ test('a set is found, kept, listed for shopping and applied', async ({ page, con
     const attuned = me.id('finder:attuned');
     await expect(attuned).not.toBeChecked();
     await hold(page.locator('label', { has: attuned }));
-    await expect(tip).toContainText('Place attuned pieces');
-    await closeTip();
+    await expect(tooltip).toContainText('Place attuned pieces');
+    await closeTooltip();
     await expect(attuned).not.toBeChecked();
   }
   await me.id('finder:goal:0').selectOption('recharge');
@@ -156,7 +158,9 @@ test('a set is found, kept, listed for shopping and applied', async ({ page, con
   // a budget search downloads the recipes first (the page's policy must let it), then lists swaps
   // ticking Budget unticks the other set options and turns all but Seasonal off
   const budget = me.id('finder:budget');
-  const others = ['finder:tag:pvp', 'finder:tag:purple', 'finder:tag:archetype', 'finder:attuned'].map((id) => me.id(id));
+  const others = ['finder:tag:pvp', 'finder:tag:purple', 'finder:tag:archetype', 'finder:attuned'].map((id) =>
+    me.id(id),
+  );
   const seasonal = me.id('finder:tag:seasonal');
   for (const box of [...others, seasonal]) {
     await me.press(box);
@@ -195,10 +199,11 @@ test('a set is found, kept, listed for shopping and applied', async ({ page, con
   const swap = rowSwap(rowId);
   const set = gd.boostSetById.get(swap.set)!;
   expect(set).toBeDefined();
-  // every piece is one of the set's, for a slot the power has (one piece can do: a unique piece, or one more of a set the power holds)
+  // every piece is one of the set's, for a slot the power has (one piece can do: a unique piece, or
+  // one more of a set the power holds)
   const slots = new BuildRules(gd, before).entries().find((e) => String(e.key) === swap.key)!.slots;
-  for (const p of swap.pieces) {
-    expect(gd.boostSetOf.get(p.boost)?.set.id).toBe(swap.set);
+  for (const p of swap.boosts) {
+    expect(gd.boostSetOf.get(p.boost)?.boostSet.id).toBe(swap.set);
     expect(slots[p.slot]).toBeDefined();
   }
   // a long press on the row names the pieces, and does not also select the row as a tap would
@@ -208,10 +213,10 @@ test('a set is found, kept, listed for shopping and applied', async ({ page, con
     await expect(keepSelected).toBeDisabled();
     // a finger that slides is scrolling: no tooltip
     await hold(name, /*slide=*/ 30);
-    await expect(tip).toHaveCount(0);
+    await expect(tooltip).toHaveCount(0);
     await hold(name);
-    for (const p of swap.pieces) await expect(tip).toContainText(gd.power(p.boost).dn);
-    await closeTip();
+    for (const p of swap.boosts) await expect(tooltip).toContainText(gd.power(p.boost).dn);
+    await closeTooltip();
     await expect(keepSelected).toBeDisabled();
   }
   await me.press(first);
@@ -220,7 +225,8 @@ test('a set is found, kept, listed for shopping and applied', async ({ page, con
   await me.press(me.id(rowId.replace('finder:swap:', 'finder:keep:')));
   await expect(me.id('finder:kept').getByTestId(rowId)).toBeVisible();
   // the box went to the Kept list with its row: the keyboard's place goes with it
-  if (!me.phone) await expect(me.id('finder:kept').getByTestId(rowId.replace('finder:swap:', 'finder:keep:'))).toBeFocused();
+  if (!me.phone)
+    await expect(me.id('finder:kept').getByTestId(rowId.replace('finder:swap:', 'finder:keep:'))).toBeFocused();
   // the list is ranked again around the kept swap: wait it out
   await tab('Search');
   await expect(search).toBeEnabled({ timeout: 120_000 });
@@ -231,7 +237,7 @@ test('a set is found, kept, listed for shopping and applied', async ({ page, con
   await expect(me.id(`shop:set:${swap.set}`)).toBeVisible();
   // the recipes loaded: a crafted piece is listed by its recipe and salvage, any other as an enhancement to buy
   const wasHeld = held(before, swap);
-  const fresh = swap.pieces.filter((p, i) => wasHeld[i]?.[0] !== p.boost);
+  const fresh = swap.boosts.filter((p, i) => wasHeld[i]?.[0] !== p.boost);
   expect(fresh.length).toBeGreaterThan(0);
   if (fresh.some((p) => p.level !== null)) {
     await expect(me.id('shop:recipes')).toBeVisible({ timeout: 30_000 });
@@ -243,19 +249,19 @@ test('a set is found, kept, listed for shopping and applied', async ({ page, con
   // the whole set is marked owned by its bar: nothing is left to get; a click on a piece takes it back.
   // On a phone a long press on either says what a tap would do, and marks nothing.
   const bar = me.id(`shop:bar:${swap.set}`);
-  const piece = me.id('shop:piece:0');
+  const piece = me.id('shop:boost:0');
   if (me.phone) {
     await hold(bar);
-    await expect(tip).toContainText('Tap to mark every piece as owned');
-    await closeTip();
+    await expect(tooltip).toContainText('Tap to mark every piece as owned');
+    await closeTooltip();
     await expect(me.id('shop:done')).toHaveCount(0);
   }
   await me.press(bar);
   await expect(me.id('shop:done')).toBeVisible();
   if (me.phone) {
     await hold(piece);
-    await expect(tip).toContainText('tap to mark it as still needed');
-    await closeTip();
+    await expect(tooltip).toContainText('tap to mark it as still needed');
+    await closeTooltip();
     await expect(me.id('shop:done')).toBeVisible();
   }
   await me.press(piece);
@@ -281,17 +287,19 @@ test('a set is found, kept, listed for shopping and applied', async ({ page, con
   // this tab's build is as it was
   expect(held(await me.build(), swap)).toEqual(held(before, swap));
 
-  // "Apply to this build" asks first, then the build holds the pieces and the pane is gone
+  // "Apply to this build" asks first, then the build holds the pieces and the panel is gone
   await me.press(me.id('finder:apply'));
   await expect(page.getByText('Apply the kept swaps').last()).toBeVisible(); // game text is drawn twice (its outline)
-  // the question's own button (a phone's pane has an Apply button of its own under it)
-  await me.press(page.getByRole('button', { name: 'Apply', exact: true }).and(page.locator(':not([data-testid="finder:apply"])')));
+  // the question's own button (a phone's panel has an Apply button of its own under it)
+  await me.press(
+    page.getByRole('button', { name: 'Apply', exact: true }).and(page.locator(':not([data-testid="finder:apply"])')),
+  );
   await expect(me.id('finder:goal:0')).toHaveCount(0);
   await expect.poll(async () => held(await me.build(), swap)).toEqual(placed(swap));
   const after = await me.build();
   expect(new BuildRules(gd, after).issues()).toEqual(new BuildRules(gd, before).issues());
 
-  // the list outlives the pane and the applied swap, until it is cleared
+  // the list outlives the panel and the applied swap, until it is cleared
   await openFinder(me);
   if (me.phone) await tab('List');
   else await me.press(me.id('finder:shopping'));
@@ -301,7 +309,7 @@ test('a set is found, kept, listed for shopping and applied', async ({ page, con
   await me.press(me.button('Clear'));
   await expect(me.id('shop:empty')).toBeVisible();
 
-  // Escape closes the pane (from the desktop's list it goes back to the search first)
+  // Escape closes the panel (from the desktop's list it goes back to the search first)
   await page.keyboard.press('Escape');
   if (!me.phone) {
     await expect(me.id('finder:goal:0')).toBeVisible();
@@ -313,10 +321,10 @@ test('a set is found, kept, listed for shopping and applied', async ({ page, con
 
 test('a set finder that cannot be downloaded says so, and opens on the next try', async ({ page }, info) => {
   const me = new Player(page, info.project.name === 'phone');
-  const tip = page.getByRole('tooltip');
+  const tooltip = page.getByRole('tooltip');
   await page.goto('./Homecoming/');
   const b = await me.importBuild(readFileSync(join(process.cwd(), 'tests', 'fixtures', 'builds', FILE), 'utf-8'));
-  // the pane's code is held back, then refused
+  // the panel's code is held back, then refused
   let refuse!: () => void;
   const held = new Promise<void>((done) => (refuse = done));
   await page.route(/SetFinder/, async (route) => {
@@ -329,9 +337,9 @@ test('a set finder that cannot be downloaded says so, and opens on the next try'
     // while it downloads the overview is still the screen in view: a long press on a power shows its tooltip
     const power = new BuildRules(gd, b).entries().find((e) => setOf(gd, e.power).id === b.primary)!;
     await hold(await me.reveal(`bar:${power.key}`, POWER_TABS));
-    await expect(tip).toContainText(power.power.dn);
-    await me.press(tip);
-    await expect(tip).toHaveCount(0);
+    await expect(tooltip).toContainText(power.power.dn);
+    await me.press(tooltip);
+    await expect(tooltip).toHaveCount(0);
   } else await me.press(me.id('finder:open'));
   // the wait is said on screen, and the overview around it works as before (the long press above)
   await expect(me.id('finder:wait')).toBeVisible();
@@ -340,7 +348,7 @@ test('a set finder that cannot be downloaded says so, and opens on the next try'
   // the notice (the desktop also holds an unseen copy of it, to measure it)
   await expect(page.getByText("The set finder couldn't load").last()).toBeVisible();
   await expect(me.id('finder:close')).toHaveCount(0);
-  await expect(tip).toHaveCount(0);
+  await expect(tooltip).toHaveCount(0);
   // the next opening asks for the code again
   await page.unroute(/SetFinder/);
   await openFinder(me);

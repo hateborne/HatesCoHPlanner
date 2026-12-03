@@ -4,28 +4,28 @@
  * version's own files, so the planner takes it only when every part the power info reads has the
  * right type: anything else leaves the extras out rather than breaking a tooltip.
  */
+import { isRec, isString, type Rec } from './guards.ts';
 import { isEffects } from './pets.ts';
 import type { InfoFile, InfoNode } from './types.ts';
 
-type Rec = Record<string, unknown>;
-
-const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
-const isStr = (v: unknown): v is string => typeof v === 'string';
-const isStrMap = (v: unknown): v is Record<string, string> => isRec(v) && Object.values(v).every(isStr);
+// a record whose values are all strings
+const isStringMap = (value: unknown): value is Record<string, string> =>
+  isRec(value) && Object.values(value).every(isString);
 
 // how deep effect groups may nest (the client's deepest is a few levels)
 const MAX_NESTING = 32;
 
 /** @return Whether a notes node (and every node in it) is well formed. */
-function isNode(v: unknown, depth: number): v is InfoNode {
-  if (v === null) return true;
-  if (!isRec(v) || depth > MAX_NESTING) return false;
-  const okM = v.m === undefined || (Array.isArray(v.m) && v.m.every((x) => x === null || isStr(x)));
-  const okS = v.s === undefined || (Array.isArray(v.s) && v.s.every((x) => isNode(x, depth + 1)));
-  return okM && okS;
+function isNode(value: unknown, depth: number): value is InfoNode {
+  if (value === null) return true;
+  if (!isRec(value) || depth > MAX_NESTING) return false;
+  const notesOk = value.m === undefined || (Array.isArray(value.m) && value.m.every((x) => x === null || isString(x)));
+  const subNodesOk = value.s === undefined || (Array.isArray(value.s) && value.s.every((x) => isNode(x, depth + 1)));
+  return notesOk && subNodesOk;
 }
 
-const isNodes = (v: unknown) => v === undefined || (Array.isArray(v) && v.every((x) => isNode(x, 0)));
+// a list of notes nodes, or none
+const isNodes = (value: unknown) => value === undefined || (Array.isArray(value) && value.every((x) => isNode(x, 0)));
 
 /** @return A copy of a record without a prototype, so a name like "constructor" finds nothing. */
 function bare<T>(r: Rec): Record<string, T> {
@@ -39,22 +39,25 @@ function bare<T>(r: Rec): Record<string, T> {
  * land on another version's lines.
  *
  * @param raw The parsed JSON.
- * @param version The id of the version it was fetched for.
+ * @param versionId The id of the version it was fetched for.
  * @return The file (its lookup records without prototypes), or null when any part is malformed.
  */
-export function readInfoFile(raw: unknown, version: string): InfoFile | null {
-  if (!isRec(raw) || raw.version !== version) return null;
-  const { notes, hiddenGrants, aggro, attr, text, groups } = raw;
+export function readInfoFile(raw: unknown, versionId: string): InfoFile | null {
+  if (!isRec(raw) || raw.version !== versionId) return null;
+  const { notes, hiddenGrants, aggro, attr: attribNames, text, groups } = raw;
   if (!isRec(notes) || !Object.values(notes).every((n) => isRec(n) && isNodes(n.e) && isNodes(n.a))) return null;
-  if (!Array.isArray(hiddenGrants) || !hiddenGrants.every(isStr)) return null;
-  if (!isStrMap(aggro) || !isStrMap(attr) || !isStrMap(text)) return null;
-  if (groups !== undefined && !(isRec(groups) && Object.values(groups).every((g) => isRec(g) && isEffects(g.eff) && isEffects(g.act))))
+  if (!Array.isArray(hiddenGrants) || !hiddenGrants.every(isString)) return null;
+  if (!isStringMap(aggro) || !isStringMap(attribNames) || !isStringMap(text)) return null;
+  if (
+    groups !== undefined &&
+    !(isRec(groups) && Object.values(groups).every((g) => isRec(g) && isEffects(g.eff) && isEffects(g.act)))
+  )
     return null;
   const file: InfoFile = {
     notes: bare(notes),
     hiddenGrants: hiddenGrants as string[],
     aggro: bare(aggro),
-    attr: bare(attr),
+    attr: bare(attribNames),
     text: bare(text),
   };
   if (groups !== undefined) file.groups = bare(groups as Rec);

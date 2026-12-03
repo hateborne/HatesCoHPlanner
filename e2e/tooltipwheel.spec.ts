@@ -13,7 +13,7 @@ const box = (page: Page) =>
   page
     .locator('.scroll-y')
     .filter({ hasText: 'Only using Incendiary Ammo' })
-    .evaluate((el) => ({ top: el.scrollTop, shown: el.clientHeight, full: el.scrollHeight }));
+    .evaluate((element) => ({ top: element.scrollTop, shown: element.clientHeight, full: element.scrollHeight }));
 
 test('a tall power tooltip scrolls with the wheel, then lets the screen have it', async ({ page }, info) => {
   test.skip(info.project.name === 'phone', 'phones have no hover tooltips');
@@ -26,7 +26,7 @@ test('a tall power tooltip scrolls with the wheel, then lets the screen have it'
 
   // New Build: a Sentinel with Dual Pistols, then Choose a New Power at level 1
   await me.press(me.id(`origin:${gd.core.origins[0]!.id}`));
-  await me.press(me.id('align:Hero'));
+  await me.press(me.id('alignment:Hero'));
   await me.press(me.id('buildtype:leveling'));
   await me.press(me.id(`at:${at.id}`));
   await me.press(me.id(`set:${primary.id}`));
@@ -39,9 +39,10 @@ test('a tall power tooltip scrolls with the wheel, then lets the screen have it'
   await expect(bar).toBeVisible();
 
   // Advanced tooltips
-  const tips = page.getByRole('button', { name: /^Tooltips:/ });
-  for (let i = 0; i < 3 && !(await tips.textContent())?.includes('Advanced'); i++) await tips.click();
-  await expect(tips).toContainText('Advanced');
+  const tooltipButtons = page.getByRole('button', { name: /^Tooltips:/ });
+  for (let i = 0; i < 3 && !(await tooltipButtons.textContent())?.includes('Advanced'); i++)
+    await tooltipButtons.click();
+  await expect(tooltipButtons).toContainText('Advanced');
 
   // whether the wheel turns reach the screen (a later listener sees the box's preventDefault)
   await page.evaluate(() => {
@@ -49,6 +50,7 @@ test('a tall power tooltip scrolls with the wheel, then lets the screen have it'
     w.wheelTaken = [];
     window.addEventListener('wheel', (e) => w.wheelTaken.push(e.defaultPrevented), { passive: true });
   });
+  // the recorded wheel turns (true = the box took it), emptied as they are read
   const taken = () => page.evaluate(() => (window as unknown as { wheelTaken: boolean[] }).wheelTaken.splice(0));
 
   await bar.hover();

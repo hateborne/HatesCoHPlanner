@@ -7,6 +7,7 @@
  * and whichever answers first is used, so the first keeps its place in line. And a download that
  * is receiving, however little, is never given up, not even by Try again.
  */
+import { clamp } from './numbers.ts';
 
 // How long the downloads behind one thing may receive nothing before they count as stalled: a file
 // with no answer is then asked for again alongside (ask), and Try again may give them up.
@@ -30,7 +31,7 @@ export const EXTRA_ASKS = 2;
  */
 export class Watch {
   // gives the downloads up: each request is tied to its signal
-  private readonly stop = new AbortController();
+  private readonly watchAbort = new AbortController();
   // when a download last began or received something, on the page's steady clock (the wall clock
   // can jump when the device sets its time)
   private heard = performance.now();
@@ -41,7 +42,7 @@ export class Watch {
 
   /** @return The signal that says the downloads were given up. */
   get signal(): AbortSignal {
-    return this.stop.signal;
+    return this.watchAbort.signal;
   }
 
   /**
@@ -115,7 +116,7 @@ export class Watch {
    */
   cancel(): void {
     for (const url of this.open) givenUp.add(url);
-    this.stop.abort();
+    this.watchAbort.abort();
   }
 }
 
@@ -176,6 +177,11 @@ export function ask(url: string, watch: Watch, init: RequestInit = {}): Promise<
     };
     watch.signal.addEventListener('abort', givenUpToo, { once: true });
 
+    /**
+     * Send one more ask for the file; the first to be answered is the file's, the rest are let go of.
+     *
+     * @param cache Fetch's cache setting for this ask ({} for the first, `reload` for a later one).
+     */
     const one = (cache: { cache?: RequestCache }): void => {
       const mine = new AbortController();
       if (watch.signal.aborted) mine.abort();
@@ -205,13 +211,18 @@ export function ask(url: string, watch: Watch, init: RequestInit = {}): Promise<
       );
     };
 
-    // looks again when the watch would be quiet, and this file's last ask old enough, if nothing
-    // more arrived
+    /**
+     * Ask again when the watch has been quiet, and this file's last ask is old enough, if nothing
+     * more has arrived.
+     *
+     * Otherwise it waits out the rest of the quiet time first, and gives up asking once the file has
+     * been asked for EXTRA_ASKS more times than the first.
+     */
     const look = (): void => {
       if (over || watch.signal.aborted) return;
       const wait = Math.max(watch.quietIn(STALLED_MS), STALLED_MS - (performance.now() - asked));
       if (wait > 0) {
-        timer = setTimeout(look, Math.max(1, Math.min(wait, STALLED_MS)));
+        timer = setTimeout(look, clamp(wait, 1, STALLED_MS));
         return;
       }
       if (asks.length > EXTRA_ASKS) return; // asked as often as it may be: left to end by itself

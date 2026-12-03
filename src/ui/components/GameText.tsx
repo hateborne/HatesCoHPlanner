@@ -5,7 +5,17 @@ import { useStage } from './Stage.tsx';
 /** Eight 1-device-pixel black shadows: the glyph dilated in every direction. */
 function ring(d: number): string {
   const o: string[] = [];
-  for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]] as const) o.push(`${x * d}px ${y * d}px 0 #000`);
+  for (const [x, y] of [
+    [-1, 0],
+    [1, 0],
+    [0, -1],
+    [0, 1],
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ] as const)
+    o.push(`${x * d}px ${y * d}px 0 #000`);
   return o.join(', ');
 }
 
@@ -24,6 +34,7 @@ export function useFontsReady(): boolean {
   const [ready, setReady] = useState(fontsReady);
   useEffect(() => {
     if (fontsReady) return;
+    // the waiter: re-renders the component once the fonts have loaded
     const w = () => setReady(true);
     waiters.add(w);
     return () => {
@@ -33,6 +44,7 @@ export function useFontsReady(): boolean {
   return ready;
 }
 
+/** The props of GameText: the text, its font and scale, and where it is drawn on the stage. */
 interface GameTextProps {
   font: FontKey;
   scale: number; // the client's draw scale argument (already includes s, e.g. 1.2*s)
@@ -59,7 +71,19 @@ interface GameTextProps {
  * dilation. (A centered text stroke left only a faint anti-aliased half-pixel ring, and filter
  * drop-shadows lose their right/bottom copies when Chrome truncates an offset of 0.99999 px.)
  */
-export function GameText({ font: key, scale, x, y: yIn, centerY, colors, align = 'left', text, z, spacing = 0, style }: GameTextProps) {
+export function GameText({
+  font: key,
+  scale,
+  x,
+  y: yIn,
+  centerY,
+  colors,
+  align = 'left',
+  text,
+  z,
+  spacing = 0,
+  style,
+}: GameTextProps) {
   useFontsReady();
   const d = useStage().devPx; // 1 device pixel in stage px (outline, advance and offsets)
   const f = FONTS[key];
@@ -129,15 +153,18 @@ export function GameText({ font: key, scale, x, y: yIn, centerY, colors, align =
   );
 }
 
+/** The props of TitleText. */
+interface TitleTextProps {
+  children: ReactNode; // the heading text
+  className?: string; // extra classes (positioning)
+  style?: CSSProperties; // extra inline style (font size, margins, alignment)
+}
+
 /**
  * In-flow heading in the title_* look (RedCircle, title gradient from the skin, 1px outline),
  * for the planner's own panels. Same two-layer outline as GameText, sized by the caller's CSS.
- *
- * @param props.children The heading text.
- * @param props.className Extra classes (positioning).
- * @param props.style Extra inline style (font size, margins, alignment).
  */
-export function TitleText({ children, className, style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
+export function TitleText({ children, className, style }: TitleTextProps) {
   return (
     <div className={`title-text${className ? ` ${className}` : ''}`} style={style}>
       <span className="title-o" aria-hidden>

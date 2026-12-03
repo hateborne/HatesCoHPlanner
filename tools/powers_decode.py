@@ -36,8 +36,7 @@ def load_bin_from_pigg(pigg_path, member):
     with open(pigg_path, "rb") as f:
         entries = pe.read_directory(f)
         want = member.replace("\\", "/")
-        e = next((x for x in entries if x["path"].replace("\\", "/") == want),
-                 None)
+        e = next((x for x in entries if x["path"].replace("\\", "/") == want), None)
         if not e:
             raise SystemExit(f"{member!r} not in {pigg_path}")
         f.seek(e["offset"])
@@ -58,24 +57,31 @@ def read_header(data):
     if data[:8] != b"CrypticS":
         raise SystemExit("not a CrypticS bin")
     pos = 8
-    pos += 4                                            # parse-table CRC
-    (ln,) = struct.unpack_from("<H", data, pos); pos += 2
-    filetype = data[pos:pos + ln].decode("latin-1"); pos += ln
-    pos += (4 - (ln + 2) % 4) % 4                       # pascal padding
+    pos += 4  # parse-table CRC
+    (ln,) = struct.unpack_from("<H", data, pos)
+    pos += 2
+    filetype = data[pos : pos + ln].decode("latin-1")
+    pos += ln
+    pos += (4 - (ln + 2) % 4) % 4  # pascal padding
 
     if filetype == "Parse7":
-        (poolsize,) = struct.unpack_from("<I", data, pos); pos += 4
-        pool = data[pos:pos + poolsize]; pos += poolsize
-        pos = (pos + 3) & ~3    # record blob is 4-byte aligned after the pool
+        (poolsize,) = struct.unpack_from("<I", data, pos)
+        pos += 4
+        pool = data[pos : pos + poolsize]
+        pos += poolsize
+        pos = (pos + 3) & ~3  # record blob is 4-byte aligned after the pool
         return filetype, pos, pool
 
-    (ln,) = struct.unpack_from("<H", data, pos); pos += 2
-    name = data[pos:pos + ln].decode("latin-1"); pos += ln
+    (ln,) = struct.unpack_from("<H", data, pos)
+    pos += 2
+    name = data[pos : pos + ln].decode("latin-1")
+    pos += ln
     pos += (4 - (ln + 2) % 4) % 4
     if name != "Files1":
         raise SystemExit(f"expected Files1, got {name!r}")
-    (size,) = struct.unpack_from("<I", data, pos); pos += 4
-    pos += size                                         # skip file table
+    (size,) = struct.unpack_from("<I", data, pos)
+    pos += 4
+    pos += size  # skip file table
     return filetype, pos, None
 
 
@@ -85,10 +91,8 @@ def main():
     ap.add_argument("member")
     ap.add_argument("kind", choices=list(TABLES))
     ap.add_argument("-o", "--out")
-    ap.add_argument("--lenient", action="store_true",
-                    help="skip unknown appended fields (newer file version)")
-    ap.add_argument("--limit", type=int, default=0,
-                    help="only keep first N top-level entries in output")
+    ap.add_argument("--lenient", action="store_true", help="skip unknown appended fields (newer file version)")
+    ap.add_argument("--limit", type=int, default=0, help="only keep first N top-level entries in output")
     args = ap.parse_args()
 
     data = load_bin_from_pigg(args.pigg, args.member)
@@ -96,23 +100,22 @@ def main():
     version = parse_bin.version_for(filetype)
     _, table = TABLES[args.kind]
 
-    r = parse_bin.BinReader(data, version=version, lenient=args.lenient,
-                            pool=pool)
+    r = parse_bin.BinReader(data, version=version, lenient=args.lenient, pool=pool)
     r.pos = body
     top = r.read_table(table)
     if r.pos != len(data):
-        print(f"WARNING: {len(data) - r.pos} trailing bytes after top table",
-              file=sys.stderr)
+        print(f"WARNING: {len(data) - r.pos} trailing bytes after top table", file=sys.stderr)
 
     # top table has one struct-earray column; unwrap it
-    (col_name, entries), = top.items()
-    print(f"{filetype} (v{version}): {col_name} -> {len(entries)} entries; "
-          f"parsed to byte {r.pos}/{len(data)}", file=sys.stderr)
+    ((col_name, entries),) = top.items()
+    print(
+        f"{filetype} (v{version}): {col_name} -> {len(entries)} entries; parsed to byte {r.pos}/{len(data)}",
+        file=sys.stderr,
+    )
 
     if args.limit:
-        entries = entries[:args.limit]
-    out = {"filetype": filetype, "member": args.member,
-           "column": col_name, "count": len(entries), "entries": entries}
+        entries = entries[: args.limit]
+    out = {"filetype": filetype, "member": args.member, "column": col_name, "count": len(entries), "entries": entries}
     text = json.dumps(out, indent=1, ensure_ascii=False)
     if args.out:
         Path(args.out).write_text(text, encoding="utf-8")

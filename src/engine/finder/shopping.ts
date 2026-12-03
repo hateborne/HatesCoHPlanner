@@ -5,7 +5,7 @@
  * come in, rows and auction house search lines go out.
  */
 import type { GameData } from '../../data/gamedata.ts';
-import type { RecipeData, RecipeDef } from '../../data/recipes.ts';
+import type { RecipeData, RecipeDefinition } from '../../data/recipes.ts';
 import type { BoostSet, Power } from '../../data/types.ts';
 import type { Swap } from './pending.ts';
 
@@ -22,7 +22,7 @@ export interface ShopItem {
 }
 
 /** An item of the list with its place in it. */
-export interface ShopPiece {
+export interface ShopBoost {
   index: number; // the item's index in the list
   item: ShopItem; // the item
   boost: Power; // its enhancement
@@ -30,8 +30,8 @@ export interface ShopPiece {
 
 /** A set on the list, with every piece of it the list holds. */
 export interface ShopSet {
-  set: BoostSet; // the set
-  pieces: ShopPiece[]; // in the list's order
+  boostSet: BoostSet; // the set
+  boosts: ShopBoost[]; // in the list's order
 }
 
 /** A row of the things to get. */
@@ -42,6 +42,9 @@ export interface ShopRow {
   rarity: number; // 1 common, 2 uncommon, 3 rare, 4 very rare (0: none known)
   level?: number; // recipes: the recipe's level as the game shows it
   boost?: Power; // recipes and enhancements: the enhancement, for its icon
+  // enhancements to buy: the 0-based level the (first such) piece is slotted at, null for one with
+  // no level
+  slottedLevel?: number | null;
   icon?: string; // salvage: its icon's name
 }
 
@@ -73,15 +76,16 @@ export interface ShoppingList {
 export function swapItems(swaps: readonly Swap[]): ShopItem[] {
   const out: ShopItem[] = [];
   for (const s of swaps) {
-    for (const p of s.pieces) {
-      if (s.before[p.slot] !== p.enh.boost) out.push({ boost: p.enh.boost, level: p.enh.ioLevel ?? null, owned: false });
+    for (const swapBoost of s.boosts) {
+      if (s.before[swapBoost.slot] !== swapBoost.enh.boost)
+        out.push({ boost: swapBoost.enh.boost, level: swapBoost.enh.ioLevel ?? null, owned: false });
     }
   }
   return out;
 }
 
 // each recipe file's entries by lower-case enhancement name, made once
-const byName = new WeakMap<RecipeData, Map<string, RecipeDef>>();
+const byName = new WeakMap<RecipeData, Map<string, RecipeDefinition>>();
 
 /**
  * The dropped recipe that makes an item, at the item's level.
@@ -92,19 +96,23 @@ const byName = new WeakMap<RecipeData, Map<string, RecipeDef>>();
  * @return The recipe, its level as the game shows it and the salvage it takes there; null when no
  *   recipe makes the piece at that level (the piece is bought whole).
  */
-export function recipeOf(gd: GameData, recipes: RecipeData, item: ShopItem): { def: RecipeDef; level: number; salvage: number[] } | null {
+export function recipeOf(
+  gd: GameData,
+  recipes: RecipeData,
+  item: ShopItem,
+): { definition: RecipeDefinition; level: number; salvage: number[] } | null {
   const boost = gd.powerById.get(item.boost);
   if (!boost || item.level === null) return null;
   let map = byName.get(recipes);
   if (!map) {
-    map = new Map(Object.entries(recipes.recipes).map(([n, d]) => [n.toLowerCase(), d]));
+    map = new Map(Object.entries(recipes.recipes).map(([recipeName, d]) => [recipeName.toLowerCase(), d]));
     byName.set(recipes, map);
   }
-  const def = map.get(boost.n.toLowerCase());
+  const definition = map.get(boost.n.toLowerCase());
   const level = item.level + 1;
-  if (!def || (def.lv && !def.lv.includes(level))) return null;
-  const tier = def.t.find((t) => t[0] <= level && level <= t[1]);
-  return tier ? { def, level, salvage: tier[2] } : null;
+  if (!definition || (definition.lv && !definition.lv.includes(level))) return null;
+  const tier = definition.t.find((t) => t[0] <= level && level <= t[1]);
+  return tier ? { definition, level, salvage: tier[2] } : null;
 }
 
 /**
@@ -173,23 +181,40 @@ export function shoppingList(gd: GameData, recipes: RecipeData | null, items: re
       unknown++;
       return;
     }
-    let group = sets.get(ref.set.id);
-    if (!group) sets.set(ref.set.id, (group = { set: ref.set, pieces: [] }));
-    group.pieces.push({ index, item, boost });
+    let group = sets.get(ref.boostSet.id);
+    if (!group) sets.set(ref.boostSet.id, (group = { boostSet: ref.boostSet, boosts: [] }));
+    group.boosts.push({ index, item, boost });
     if (item.owned) return;
     const made = recipes ? recipeOf(gd, recipes, item) : null;
     if (!made) {
       const row = buyRows.get(boost.id);
       if (row) row.count++;
-      else buyRows.set(boost.id, { key: String(boost.id), name: boost.dn, count: 1, rarity: 0, boost });
+      else
+        buyRows.set(boost.id, {
+          key: String(boost.id),
+          name: boost.dn,
+          count: 1,
+          rarity: 0,
+          boost,
+          slottedLevel: item.level,
+        });
       return;
     }
     const key = `${boost.id}:${made.level}`;
     const row = recipeRows.get(key);
     if (row) row.count++;
-    else recipeRows.set(key, { key, name: made.def.dn, count: 1, rarity: made.def.r, level: made.level, boost });
+    else
+      recipeRows.set(key, {
+        key,
+        name: made.definition.dn,
+        count: 1,
+        rarity: made.definition.r,
+        level: made.level,
+        boost,
+      });
     for (const i of made.salvage) salvageCount.set(i, (salvageCount.get(i) ?? 0) + 1);
   });
+  // list order: by name, then by level
   const byNameThenLevel = (a: ShopRow, b: ShopRow) => a.name.localeCompare(b.name) || (a.level ?? 0) - (b.level ?? 0);
   const recipeList = [...recipeRows.values()].sort(byNameThenLevel);
   const buy = [...buyRows.values()].sort(byNameThenLevel);
@@ -205,6 +230,32 @@ export function shoppingList(gd: GameData, recipes: RecipeData | null, items: re
     salvage,
     buy,
     unknown,
-    lines: { recipes: auctionLines(recipeList.map((r) => r.name)), salvage: auctionLines(salvage.map((r) => r.name)), buy: auctionLines(buy.map((r) => r.name)) },
+    lines: {
+      recipes: auctionLines(recipeList.map((r) => r.name)),
+      salvage: auctionLines(salvage.map((r) => r.name)),
+      buy: auctionLines(buy.map((r) => r.name)),
+    },
   };
+}
+
+/**
+ * The auction house search for one enhancement alone: what the list would ask for if it held
+ * only that piece.
+ *
+ * A crafted piece is its recipe and that recipe's salvage; a piece no recipe makes is itself.
+ * Whether the player has marked it owned does not matter: they asked for this one.
+ *
+ * @param gd Game data.
+ * @param recipes The game version's recipes; null while they load or when there are none.
+ * @param item The enhancement and the level it is slotted at.
+ * @return The search lines, each short enough for the search box (nearly always one); none for
+ *   an enhancement this game data lacks or that is in no set.
+ */
+export function itemSearch(
+  gd: GameData,
+  recipes: RecipeData | null,
+  item: Pick<ShopItem, 'boost' | 'level'>,
+): string[] {
+  const list = shoppingList(gd, recipes, [{ boost: item.boost, level: item.level, owned: false }]);
+  return auctionLines([...list.recipes, ...list.salvage, ...list.buy].map((r) => r.name));
 }

@@ -18,6 +18,7 @@ the version's own files, which are checked against the client's. The version fol
 the ids file, the reports and the assets are left alone. pipeline.run writes the same file along
 with the rest of a version.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -33,8 +34,12 @@ from pipeline.decode import live  # noqa: E402
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--server", choices=sorted(config.SERVERS), default=config.HOMECOMING.id,
-                    help="game server whose client to read (default homecoming)")
+    ap.add_argument(
+        "--server",
+        choices=sorted(config.SERVERS),
+        default=config.HOMECOMING.id,
+        help="game server whose client to read (default homecoming)",
+    )
     ap.add_argument("--game-version", help="the published version id (default: the server's default)")
     ap.add_argument("--force", action="store_true", help="ignore the decode cache")
     args = ap.parse_args()
@@ -59,8 +64,10 @@ def main() -> int:
         powers = json.loads((folder / "powers.json").read_text(encoding="utf-8"))
         boosts = json.loads((folder / "boosts.json").read_text(encoding="utf-8"))
     except (OSError, ValueError, KeyError):
-        print(f"error: {rel} is not a published version (no readable core.json, powers.json and "
-              "boosts.json); pipeline.run makes one")
+        print(
+            f"error: {rel} is not a published version (no readable core.json, powers.json and "
+            "boosts.json); pipeline.run makes one"
+        )
         return 2
     if made.get("approximate"):
         print(f"error: {rel} is an approximate version: it has no client of its own to read")
@@ -72,11 +79,16 @@ def main() -> int:
         print(f"error: {pets_rel} is missing or unreadable; python -m pipeline.pets makes it first")
         return 2
     config.preflight()
-    source = {"exe": live.sha1(config.EXE), "bin.pigg": live.sha1(config.BIN_PIGG),
-              "bin_powers.pigg": live.sha1(config.POWERS_PIGG)}
+    source = {
+        "exe": live.sha1(config.EXE),
+        "bin.pigg": live.sha1(config.BIN_PIGG),
+        "bin_powers.pigg": live.sha1(config.POWERS_PIGG),
+    }
     if made.get("source") != source:
-        print(f"error: {rel} was made from a different client (exe or pigg hashes differ); point the "
-              f"{config.SERVER.env} setting at a copy of the client it was made from. Nothing was written.")
+        print(
+            f"error: {rel} was made from a different client (exe or pigg hashes differ); point the "
+            f"{config.SERVER.env} setting at a copy of the client it was made from. Nothing was written."
+        )
         return 2
 
     data = live.load(force=args.force)
@@ -86,14 +98,16 @@ def main() -> int:
         return 1
     ex = export.Exporter(data)
     ex.use_pvp_test(made.get("pvpTest", 1))  # the PvP-only test the version was made with
-    ex.build()                   # what the version exports; its ids are never saved here
+    ex.build()  # what the version exports; its ids are never saved here
     shown = export.info_powers({"powers": powers, "boosts": boosts})
     summary = export.write_info(ex.build_info(shown, pets.get("powers") or {}, version), version)
     for w in export.info_warnings(summary):
         print(w)
-    print(f"wrote {export.data_rel(config.INFO_FOLDER, version + '.json')}: notes for {summary['notes']} powers, "
-          f"{summary['hidden_grants']} hidden grants, {summary['aggro']} aggro rows, {summary['groups']} powers' "
-          f"PvP-listing groups ({summary['bytes']} bytes)")
+    print(
+        f"wrote {export.data_rel(config.INFO_FOLDER, version + '.json')}: notes for {summary['notes']} powers, "
+        f"{summary['hidden_grants']} hidden grants, {summary['aggro']} aggro rows, {summary['groups']} powers' "
+        f"PvP-listing groups ({summary['bytes']} bytes)"
+    )
     return 0
 
 

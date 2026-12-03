@@ -5,6 +5,7 @@ labelling and trimming happen later in export.py. The cache key is the sha1 of t
 pigg inputs plus a sha1 over the decoder source, so a client patch or a decoder change forces a
 fresh decode (file dates play no part).
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -34,11 +35,11 @@ class LiveData:
     attrib_names: dict
     dim_returns: list
     schedules: dict
-    boost_effect: dict          # {"above": [...], "below": [...], "boosters": [...]}
-    exemplar: dict              # {"Limits", "Weights", "PreClamp", "PostClamp"}
-    messages: dict              # {key: English text}
-    attribs: dict               # {offset: {"name", "aliases", "kind"}}
-    enums: dict                 # {"power.Type": {int: name}, "mod.Aspect": {...}, ...}
+    boost_effect: dict  # {"above": [...], "below": [...], "boosters": [...]}
+    exemplar: dict  # {"Limits", "Weights", "PreClamp", "PostClamp"}
+    messages: dict  # {key: English text}
+    attribs: dict  # {offset: {"name", "aliases", "kind"}}
+    enums: dict  # {"power.Type": {int: name}, "mod.Aspect": {...}, ...}
     health: dict = field(default_factory=dict)
     fingerprint: dict = field(default_factory=dict)
     # villain defs, trimmed to what pets need: {"Name", "Class", "Power": [{"PowerCategory",
@@ -74,8 +75,12 @@ def decoder_hash() -> str:
     """@return SHA-1 over the decoder source: tools/*.py, pipeline/coh/*.py, pipeline/decode/*.py."""
     h = hashlib.sha1()
     # every module whose output the cache holds (label/ makes LiveData.attribs)
-    for folder in (config.TOOLS_DIR, config.REPO / "pipeline" / "coh", config.REPO / "pipeline" / "decode",
-                   config.REPO / "pipeline" / "label"):
+    for folder in (
+        config.TOOLS_DIR,
+        config.REPO / "pipeline" / "coh",
+        config.REPO / "pipeline" / "decode",
+        config.REPO / "pipeline" / "label",
+    ):
         for f in sorted(folder.glob("*.py")):
             h.update(f"{folder.name}/{f.name}\n".encode())
             h.update(f.read_bytes().replace(b"\r\n", b"\n"))  # line endings must not change the key
@@ -91,11 +96,14 @@ def _fingerprint() -> dict:
 
 
 def _earray(member: str, table, pigg=None, inline_links=False, health=None):
-    res = P.decode_earray(P.load_member(pigg or config.BIN_PIGG, member), table,
-                          inline_links=inline_links)
+    res = P.decode_earray(P.load_member(pigg or config.BIN_PIGG, member), table, inline_links=inline_links)
     if health is not None:
-        health[member] = {"records": len(res.records), "clean": res.clean,
-                          "partial": len(res.partial), "partial_examples": res.partial[:5]}
+        health[member] = {
+            "records": len(res.records),
+            "clean": res.clean,
+            "partial": len(res.partial),
+            "partial_examples": res.partial[:5],
+        }
     return res.records
 
 
@@ -134,7 +142,7 @@ def decode_all(verbose=True) -> LiveData:
         "mod.ApplicationType": P.enum_of(am, "ApplicationType"),
         "mod.StackType": P.enum_of(am, "StackType"),
         "mod.CasterStackType": P.enum_of(am, "CasterStackType"),
-        "mod.Flags": P.enum_of(am, "Flags"),        # bit index -> name (2-word bit array)
+        "mod.Flags": P.enum_of(am, "Flags"),  # bit index -> name (2-word bit array)
         "effect.Flags": P.enum_of(next(c for c in bp if c.name == "Effect").subtable, "Flags"),
     }
     if verbose:
@@ -142,41 +150,58 @@ def decode_all(verbose=True) -> LiveData:
     powers = _earray("bin/powers.bin", bp, pigg=config.POWERS_PIGG, health=health)
     powersets = _earray("bin/powersets.bin", coh_exe.powerset_table(x), health=health)
     powercats = _earray("bin/powercats.bin", coh_exe.powercat_table(x), health=health)
-    classes = _earray("bin/classes.bin",
-                      P.pick_table("PrimaryCategory", {"Name", "PrimaryCategory", "ModTable"}),
-                      health=health)
-    boostsets = _earray("bin/boostsets.bin",
-                        P.pick_table("ConversionGroups", {"Name", "DisplayName", "Powers"}),
-                        inline_links=True, health=health)
-    dim_returns = _earray("bin/dim_returns.bin",
-                          P.pick_table("AttribReturnSet", {"Default", "Boost"}), health=health)
-    attrib_names = _single("bin/attrib_names.bin",
-                           P.pick_table("StackKey", {"Damage", "Defense", "Boost"}), health=health)
+    classes = _earray(
+        "bin/classes.bin", P.pick_table("PrimaryCategory", {"Name", "PrimaryCategory", "ModTable"}), health=health
+    )
+    boostsets = _earray(
+        "bin/boostsets.bin",
+        P.pick_table("ConversionGroups", {"Name", "DisplayName", "Powers"}),
+        inline_links=True,
+        health=health,
+    )
+    dim_returns = _earray("bin/dim_returns.bin", P.pick_table("AttribReturnSet", {"Default", "Boost"}), health=health)
+    attrib_names = _single(
+        "bin/attrib_names.bin", P.pick_table("StackKey", {"Damage", "Defense", "Boost"}), health=health
+    )
     eff = P.pick_table("Effectiveness", {"Effectiveness"})
-    boost_effect = {k: _single(f"bin/boost_effect_{k}.bin", eff, health=health)["Effectiveness"]
-                    for k in ("above", "below", "boosters")}
-    exemplar = _single("bin/exemplar_handicaps.bin",
-                       P.pick_table("PreClamp", {"Limits", "Weights"}), health=health)
-    schedules = _single("bin/schedules.bin",
-                        P.pick_table("AssignableBoost", {"Power", "AssignableBoost"}),
-                        wrapped=True, health=health)
+    boost_effect = {
+        k: _single(f"bin/boost_effect_{k}.bin", eff, health=health)["Effectiveness"]
+        for k in ("above", "below", "boosters")
+    }
+    exemplar = _single("bin/exemplar_handicaps.bin", P.pick_table("PreClamp", {"Limits", "Weights"}), health=health)
+    schedules = _single(
+        "bin/schedules.bin", P.pick_table("AssignableBoost", {"Power", "AssignableBoost"}), wrapped=True, health=health
+    )
     origins = _origins(health)
     if verbose:
         print("decoding villain defs and classes ...", flush=True)
     villains, villain_classes = _villains(health)
     ent_create_layout = _ent_create_layout()
     messages = decode_messages(P.load_member(config.BIN_PIGG, "bin/clientmessages-en.bin"))
-    health["bin/clientmessages-en.bin"] = {"records": len(messages), "clean": len(messages),
-                                           "partial": 0}
+    health["bin/clientmessages-en.bin"] = {"records": len(messages), "clean": len(messages), "partial": 0}
     attribs = all_attributes()
     if verbose:
         print(f"decoded in {time.time() - t0:.1f}s", flush=True)
-    return LiveData(powers=powers, powersets=powersets, powercats=powercats, classes=classes,
-                    boostsets=boostsets, origins=origins, attrib_names=attrib_names,
-                    dim_returns=dim_returns, schedules=schedules, boost_effect=boost_effect,
-                    exemplar=exemplar, messages=messages, attribs=attribs, enums=enums,
-                    health=health, villains=villains, villain_classes=villain_classes,
-                    ent_create_layout=ent_create_layout)
+    return LiveData(
+        powers=powers,
+        powersets=powersets,
+        powercats=powercats,
+        classes=classes,
+        boostsets=boostsets,
+        origins=origins,
+        attrib_names=attrib_names,
+        dim_returns=dim_returns,
+        schedules=schedules,
+        boost_effect=boost_effect,
+        exemplar=exemplar,
+        messages=messages,
+        attribs=attribs,
+        enums=enums,
+        health=health,
+        villains=villains,
+        villain_classes=villain_classes,
+        ent_create_layout=ent_create_layout,
+    )
 
 
 def _ent_create_layout() -> list:
@@ -213,8 +238,11 @@ def ent_create_layout_of(cols) -> list:
     @param cols The table (list[Column]).
     @return [(field name, is an earray)] in serialized order.
     """
-    return [(c.name, bool(c.type & P.PB.TOK_EARRAY)) for c in cols
-            if P.PB.tok_type(c.type) not in P._SKIP and not c.type & (P.PB.TOK_REDUNDANTNAME | P.TOK_NOBIN)]
+    return [
+        (c.name, bool(c.type & P.PB.TOK_EARRAY))
+        for c in cols
+        if P.PB.tok_type(c.type) not in P._SKIP and not c.type & (P.PB.TOK_REDUNDANTNAME | P.TOK_NOBIN)
+    ]
 
 
 def _villain_table():
@@ -240,14 +268,20 @@ def _villain_table():
         if {"Name", "Class", "Power", "Level", "GroupDescription"} <= {c.name for c in cols}:
             # the table opens with Name (ParseVillainDef); the scan back can run into a
             # StaticDefine just before it (an older Homecoming client's Inverse, Angel, ...)
-            return cols[next(i for i, c in enumerate(cols) if c.name == "Name"):]
+            return cols[next(i for i, c in enumerate(cols) if c.name == "Name") :]
     raise RuntimeError("the client has no VillainDef parse table")
 
 
 # a villain class's attribute tables a pet's stats read (Exporter.build_henchmen), as classes.bin's
 # archetypes have them
-CLASS_TABLES = ("AttribBase", "AttribMin", "AttribMaxTable", "AttribMaxMaxTable", "StrengthMaxTable",
-                "ResistanceMaxTable")
+CLASS_TABLES = (
+    "AttribBase",
+    "AttribMin",
+    "AttribMaxTable",
+    "AttribMaxMaxTable",
+    "StrengthMaxTable",
+    "ResistanceMaxTable",
+)
 
 
 def _villains(health) -> tuple[list, list]:
@@ -264,8 +298,12 @@ def _villains(health) -> tuple[list, list]:
     """
     defs = _earray("bin/villaindef.bin", _villain_table(), health=health)
     try:
-        groups = [g.get("Name") or "" for g in _earray(
-            "bin/villaingroups.bin", P.pick_table("DisplaySingluar", {"Name", "DisplayName", "DisplaySingluar"}))]
+        groups = [
+            g.get("Name") or ""
+            for g in _earray(
+                "bin/villaingroups.bin", P.pick_table("DisplaySingluar", {"Name", "DisplayName", "DisplaySingluar"})
+            )
+        ]
     except (StopIteration, ValueError) as e:  # no such bin, or one the pigg can't give whole
         print(f"warning: villain groups not read ({type(e).__name__}); pets get no group", flush=True)
         groups = []
@@ -274,22 +312,35 @@ def _villains(health) -> tuple[list, list]:
         i = v.get("VillainGroup")
         return groups[i] if isinstance(i, int) and 0 <= i < len(groups) else ""
 
-    villains = [{"Name": v.get("Name") or "", "Class": v.get("Class") or "",
-                 "Power": [{k: r.get(k) or "" for k in ("PowerCategory", "PowerSet", "Power")}
-                           for r in v.get("Power") or []],
-                 "DisplayName": _first_display_name(v), "VillainGroup": group(v),
-                 # a pet made from this def gets a copy of its creator's strength mods
-                 # (character_CreatePet, character_pet.c)
-                 "CopyCreatorMods": 1 if v.get("CopyCreatorMods") else 0}
-                for v in defs]
-    classes = _earray("bin/villain_classes.bin",
-                      P.pick_table("PrimaryCategory", {"Name", "PrimaryCategory", "ModTable"}),
-                      health=health)
-    villain_classes = [{"Name": c.get("Name") or "", "ModTable": c.get("ModTable") or [],
-                        **{k: [_first_row(c.get(k))] if _first_row(c.get(k)) else [] for k in CLASS_TABLES}}
-                       for c in classes]
+    villains = [
+        {
+            "Name": v.get("Name") or "",
+            "Class": v.get("Class") or "",
+            "Power": [
+                {k: r.get(k) or "" for k in ("PowerCategory", "PowerSet", "Power")} for r in v.get("Power") or []
+            ],
+            "DisplayName": _first_display_name(v),
+            "VillainGroup": group(v),
+            # a pet made from this def gets a copy of its creator's strength mods
+            # (character_CreatePet, character_pet.c)
+            "CopyCreatorMods": 1 if v.get("CopyCreatorMods") else 0,
+        }
+        for v in defs
+    ]
+    classes = _earray(
+        "bin/villain_classes.bin",
+        P.pick_table("PrimaryCategory", {"Name", "PrimaryCategory", "ModTable"}),
+        health=health,
+    )
+    villain_classes = [
+        {
+            "Name": c.get("Name") or "",
+            "ModTable": c.get("ModTable") or [],
+            **{k: [_first_row(c.get(k))] if _first_row(c.get(k)) else [] for k in CLASS_TABLES},
+        }
+        for c in classes
+    ]
     return villains, villain_classes
-
 
 
 def _first_display_name(vdef: dict) -> str:
@@ -328,11 +379,14 @@ def _origins(health) -> list:
         except Exception:  # noqa: BLE001
             continue
         if res.records and not res.partial:
-            health["bin/origins.bin"] = {"records": len(res.records), "clean": res.clean,
-                                         "partial": 0}
+            health["bin/origins.bin"] = {"records": len(res.records), "clean": res.clean, "partial": 0}
             return res.records
-    health["bin/origins.bin"] = {"records": 0, "clean": 0, "partial": 1,
-                                 "partial_examples": ["origins table not found"]}
+    health["bin/origins.bin"] = {
+        "records": 0,
+        "clean": 0,
+        "partial": 1,
+        "partial_examples": ["origins table not found"],
+    }
     return []
 
 

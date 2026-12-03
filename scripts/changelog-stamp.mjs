@@ -19,8 +19,19 @@ const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 // an item as compared between two copies of the file (as release-notes.mjs compares them)
 const same = (item) => item.replace(/\s+/g, ' ').trim();
 
+/**
+ * A release's date as its changelog heading writes it.
+ *
+ * @param when The release's time.
+ * @return "November 20, 2026", in TIME_ZONE.
+ */
 export function releaseDate(when) {
-  return new Intl.DateTimeFormat('en-US', { timeZone: TIME_ZONE, month: 'long', day: 'numeric', year: 'numeric' }).format(when);
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: TIME_ZONE,
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(when);
 }
 
 /**
@@ -32,20 +43,20 @@ export function releaseDate(when) {
  */
 function groups(lines) {
   const out = [{ title: null, items: [], text: [] }];
-  let open = false; // the last line belonged to an item, so an indented line continues it
+  let itemOpen = false; // the last line belonged to an item, so an indented line continues it
   for (const line of lines) {
     const g = out[out.length - 1];
     if (/^###\s+\S/.test(line)) {
       out.push({ title: line.trimEnd(), items: [], text: [] });
-      open = false;
+      itemOpen = false;
     } else if (/^-\s+\S/.test(line)) {
       g.items.push([line.trimEnd()]);
-      open = true;
-    } else if (open && /^\s+\S/.test(line)) {
+      itemOpen = true;
+    } else if (itemOpen && /^\s+\S/.test(line)) {
       g.items[g.items.length - 1].push(line.trimEnd());
     } else {
       if (line.trim()) g.text.push(line.trimEnd());
-      open = false;
+      itemOpen = false;
     }
   }
   return out;
@@ -61,12 +72,33 @@ function render(group, items, text) {
   return [...(group.title ? [group.title, ''] : []), ...body].join('\n');
 }
 
+/**
+ * Move the lines a release shipped from "## Unreleased" to a heading of their own.
+ *
+ * main may have moved on since the release's commit, so only the lines that commit held in its
+ * upcoming section move (counted, rewraps ignored); lines merged since stay upcoming. A version that
+ * has its heading already is never stamped twice.
+ *
+ * @param current CHANGELOG.md as main has it now.
+ * @param released CHANGELOG.md as the release's commit has it.
+ * @param version The release's version ("1.3.0", no "v").
+ * @param date The release's date, as `releaseDate` writes it.
+ * @return What was done ("stamped", "already" or "empty") and the file's text.
+ * @raise Error when the version is malformed or main's file has no upcoming section.
+ */
 export function stampChangelog(current, released, version, date) {
   if (!VERSION.test(version)) throw new Error(`"${version}" is not a release's version (X.Y.Z).`);
   const lines = current.replace(/\r\n?/g, '\n').split('\n');
   const tag = `v${version}`;
   // stamped already (a job run again): never twice
-  if (lines.some((l) => { const m = /^##\s+(\S+)/.exec(l); return !!m && m[1] === tag; })) return { outcome: 'already', text: current };
+  if (
+    lines.some((l) => {
+      const m = /^##\s+(\S+)/.exec(l);
+      return !!m && m[1] === tag;
+    })
+  )
+    return { outcome: 'already', text: current };
+  // whether a line is the "## Unreleased" heading
   const isUpcoming = (l) => new RegExp(`^##\\s+${UPCOMING}\\s*$`, 'i').test(l);
   const start = lines.findIndex(isUpcoming);
   if (start < 0) throw new Error(`${CHANGELOG} on main has no "## ${UPCOMING}" section.`);
@@ -81,7 +113,8 @@ export function stampChangelog(current, released, version, date) {
   if (rStart >= 0) {
     let rEnd = releasedLines.findIndex((l, i) => i > rStart && /^##\s/.test(l));
     if (rEnd < 0) rEnd = releasedLines.length;
-    for (const g of groups(releasedLines.slice(rStart + 1, rEnd))) for (const i of g.items) shipped.set(itemText(i), (shipped.get(itemText(i)) ?? 0) + 1);
+    for (const g of groups(releasedLines.slice(rStart + 1, rEnd)))
+      for (const i of g.items) shipped.set(itemText(i), (shipped.get(itemText(i)) ?? 0) + 1);
   }
 
   const kept = [];
@@ -105,7 +138,12 @@ export function stampChangelog(current, released, version, date) {
   if (!moved.length) return { outcome: 'empty', text: current };
 
   const rest = lines.slice(end).join('\n');
-  const parts = [lines.slice(0, start + 1).join('\n'), ...(kept.length ? [kept.join('\n\n')] : []), `## ${tag} - ${date}`, moved.join('\n\n')];
+  const parts = [
+    lines.slice(0, start + 1).join('\n'),
+    ...(kept.length ? [kept.join('\n\n')] : []),
+    `## ${tag} - ${date}`,
+    moved.join('\n\n'),
+  ];
   if (end < lines.length) parts.push(rest);
   const text = parts.join('\n\n');
   return { outcome: 'stamped', text: text.endsWith('\n') ? text : `${text}\n` };
@@ -114,12 +152,22 @@ export function stampChangelog(current, released, version, date) {
 /** The command line: stamps CHANGELOG.md in place and prints the outcome. */
 function main() {
   const [releasedPath, version, when] = process.argv.slice(2);
-  if (!releasedPath || !version) throw new Error('Usage: node scripts/changelog-stamp.mjs <released CHANGELOG.md> <X.Y.Z> [<ISO time>]');
-  const at = when ? new Date(when) : new Date();
-  if (Number.isNaN(at.getTime())) throw new Error(`"${when}" is not a time.`);
-  const { outcome, text } = stampChangelog(readFileSync(CHANGELOG, 'utf8'), readFileSync(releasedPath, 'utf8'), version, releaseDate(at));
+  if (!releasedPath || !version)
+    throw new Error('Usage: node scripts/changelog-stamp.mjs <released CHANGELOG.md> <X.Y.Z> [<ISO time>]');
+  const stampDate = when ? new Date(when) : new Date();
+  if (Number.isNaN(stampDate.getTime())) throw new Error(`"${when}" is not a time.`);
+  const { outcome, text } = stampChangelog(
+    readFileSync(CHANGELOG, 'utf8'),
+    readFileSync(releasedPath, 'utf8'),
+    version,
+    releaseDate(stampDate),
+  );
   if (outcome === 'stamped') writeFileSync(CHANGELOG, text);
-  const say = { stamped: `Moved v${version}'s lines under their own heading.`, already: `v${version} has its heading already: nothing to do.`, empty: `v${version} shipped no changelog lines: nothing to do.` };
+  const say = {
+    stamped: `Moved v${version}'s lines under their own heading.`,
+    already: `v${version} has its heading already: nothing to do.`,
+    empty: `v${version} shipped no changelog lines: nothing to do.`,
+  };
   console.error(`${process.env.GITHUB_ACTIONS && outcome !== 'stamped' ? '::notice::' : ''}${say[outcome]}`);
   console.log(outcome);
 }

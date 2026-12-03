@@ -21,12 +21,19 @@ const SWALLOW_MS = 400;
  */
 async function longPress(l: Locator): Promise<void> {
   await l.scrollIntoViewIfNeeded();
-  await l.evaluate(async (el, ms) => {
-    const r = el.getBoundingClientRect();
-    const at = { bubbles: true, pointerType: 'touch', pointerId: 7, isPrimary: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
-    el.dispatchEvent(new PointerEvent('pointerdown', at));
+  await l.evaluate(async (element, ms) => {
+    const r = element.getBoundingClientRect();
+    const pointerInit = {
+      bubbles: true,
+      pointerType: 'touch',
+      pointerId: 7,
+      isPrimary: true,
+      clientX: r.left + r.width / 2,
+      clientY: r.top + r.height / 2,
+    };
+    element.dispatchEvent(new PointerEvent('pointerdown', pointerInit));
     await new Promise((done) => setTimeout(done, ms));
-    el.dispatchEvent(new PointerEvent('pointerup', at));
+    element.dispatchEvent(new PointerEvent('pointerup', pointerInit));
   }, LONG_MS + 150);
   await l.page().waitForTimeout(SWALLOW_MS + 100);
 }
@@ -36,7 +43,7 @@ test('phone: slotted bonuses, the scrolling categories and the long presses in t
   const me = new Player(page, true);
   await page.goto('./Homecoming/');
   await me.importBuild(readFileSync(join('tests', 'fixtures', 'builds', FILE), 'utf-8'));
-  const tip = page.getByRole('tooltip');
+  const tooltip = page.getByRole('tooltip');
 
   // a slotted power's info: the detailed numbers, with a bonus beside those its enhancements change;
   // a power with two slots at least, for the picker below
@@ -44,10 +51,10 @@ test('phone: slotted bonuses, the scrolling categories and the long presses in t
   const key = (await second.getAttribute('data-testid'))!.split(':').slice(1, 3).join(':');
   const ring = me.id(`ring:${key}:0`);
   await longPress(me.id(`bar:${key}`));
-  await expect(tip).toContainText('Power Type:');
-  await expect(me.id('tip:bonus').first()).toHaveText(/^\d+\.\d\d%$/);
+  await expect(tooltip).toContainText('Power Type:');
+  await expect(me.id('tooltip:bonus').first()).toHaveText(/^\d+\.\d\d%$/);
   await page.keyboard.press('Escape');
-  await expect(tip).toHaveCount(0);
+  await expect(tooltip).toHaveCount(0);
 
   // the picker: every category can be reached in the one row
   await ring.tap();
@@ -62,10 +69,10 @@ test('phone: slotted bonuses, the scrolling categories and the long presses in t
   // a set's name: its bonuses, closed again without closing the picker
   const set = page.locator('[data-testid^="pickerset:"]').first();
   await longPress(set);
-  await expect(tip).toContainText('Set Bonus:');
-  await expect(tip.locator('[data-bonus]').first()).toBeVisible();
+  await expect(tooltip).toContainText('Set Bonus:');
+  await expect(tooltip.locator('[data-bonus]').first()).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(tip).toHaveCount(0);
+  await expect(tooltip).toHaveCount(0);
   await expect(me.id('picker:place')).toBeVisible();
   await me.press(me.id('picker:cancel'));
 
@@ -81,14 +88,14 @@ test('phone: slotted bonuses, the scrolling categories and the long presses in t
   await me.press(me.id('tab:Sets'));
   await set.tap();
   await expect(me.id('picker:several')).not.toBeChecked();
-  const pieces = page.locator('[data-testid^="boost:"]');
-  await longPress(pieces.first());
+  const boosts = page.locator('[data-testid^="boost:"]');
+  await longPress(boosts.first());
   await expect(me.id('picker:several')).toBeChecked();
   await expect(me.id('picker:place')).toBeEnabled();
-  await pieces.nth(1).tap();
-  await expect(page.locator('[data-testid^="picker:piece:"]')).toHaveCount(2);
+  await boosts.nth(1).tap();
+  await expect(page.locator('[data-testid^="picker:enh:"]')).toHaveCount(2);
 
   // the set's bonuses now count both chosen pieces: its two-piece bonus is newly earned
   await longPress(set);
-  await expect(tip.locator('[data-bonus="new"]').first()).toBeVisible();
+  await expect(tooltip.locator('[data-bonus="new"]').first()).toBeVisible();
 });

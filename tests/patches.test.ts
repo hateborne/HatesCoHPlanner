@@ -6,16 +6,16 @@ import { importTarget, madeOnLabel, patchLabel, patchOrder, type GameVersions } 
 import { fitToPatch } from '../src/engine/migrate.ts';
 import { BuildRules } from '../src/engine/rules.ts';
 import { exportMbd, importMbd, type Mbd } from '../src/io/mids.ts';
-import { midsDbPatch, midsMadeOn, PLANNER_APP } from '../src/io/midsPatches.ts';
+import { midsDbPatch, midsMadeOn, PLANNER_APP } from '../src/io/midspatches.ts';
 import { APP_VERSION } from '../src/version.ts';
 import { loadData, loadMidsMapFile, loadVersionIndex, pid } from './helpers/data.ts';
 
 /** @return The .mbd JSON inside a |MBD; chunk (Brotli + Base64), decoded with Node's own Brotli. */
 function mbdFromChunk(text: string): Mbd {
   const lines = text.split('\n').map((l) => l.trim());
-  const head = lines.findIndex((l) => l.startsWith('|MBD;'));
+  const headerLine = lines.findIndex((l) => l.startsWith('|MBD;'));
   const b64 = lines
-    .slice(head + 1)
+    .slice(headerLine + 1)
     .filter((l) => /^\|[A-Za-z0-9+/=]+\|$/.test(l))
     .map((l) => l.slice(1, -1))
     .join('');
@@ -23,7 +23,9 @@ function mbdFromChunk(text: string): Mbd {
 }
 
 // Infinitum (Invulnerability / Super Strength Tanker), made in Mids on Issue 28, Page 3 data
-const infinitum = mbdFromChunk(readFileSync(join(process.cwd(), 'tests', 'fixtures', 'builds', 'infinitum-tanker-inv-ss.txt'), 'utf-8'));
+const infinitum = mbdFromChunk(
+  readFileSync(join(process.cwd(), 'tests', 'fixtures', 'builds', 'infinitum-tanker-inv-ss.txt'), 'utf-8'),
+);
 
 const VS: GameVersions = {
   default: 'i28p4',
@@ -43,6 +45,7 @@ describe('game patches', () => {
   });
 
   it('opens a build on its own patch, else offers the nearest newer one, else the newest', () => {
+    // The id of the version a build made on a patch opens on, and whether that move is offered.
     const t = (m: Parameters<typeof importTarget>[1]) => {
       const r = importTarget(VS, m);
       return [r.version.id, r.move];
@@ -53,10 +56,13 @@ describe('game patches', () => {
     expect(t({ patch: 'i28p2' })).toEqual(['i28p3', true]); // next newer
     expect(t({ patch: 'i28p3', before: true })).toEqual(['i28p3', true]); // first carried at or after
     expect(t({ patch: 'i28p5' })).toEqual(['i28p4', true]); // nothing newer: the newest
-    expect(t({ patch: 'i28p4', version: 'i28p3' })).toEqual(['i28p3', false]); // the planner's own export
+    expect(t({ patch: 'i28p4', versionId: 'i28p3' })).toEqual(['i28p3', false]); // the planner's own export
     // exact data for a patch wins over approximate data for it, in either order
     const approx = { id: 'i28p3m', label: 'Issue 28, Page 3 (approximate)', hash: '', patch: 'i28p3', approx: true };
-    for (const versions of [[approx, ...VS.versions], [...VS.versions, approx]]) {
+    for (const versions of [
+      [approx, ...VS.versions],
+      [...VS.versions, approx],
+    ]) {
       expect(importTarget({ ...VS, versions }, { patch: 'i28p3' }).version.id).toBe('i28p3');
       expect(importTarget({ ...VS, versions }, { patch: 'i28p2' }).version.id).toBe('i28p3');
     }
@@ -82,17 +88,47 @@ describe('game patches', () => {
   });
 
   it('opens a current Page 4 Mids build on the default version, not on older data', () => {
-    const stalker = JSON.parse(readFileSync(join(process.cwd(), 'tests', 'fixtures', 'builds', 'elec-sonic-stalker-leveling.mbd'), 'utf-8')) as Mbd;
+    const stalker = JSON.parse(
+      readFileSync(join(process.cwd(), 'tests', 'fixtures', 'builds', 'elec-sonic-stalker-leveling.mbd'), 'utf-8'),
+    ) as Mbd;
     expect(stalker.BuiltWith?.DatabaseVersion).toBe('2026.10.8.3');
-    expect(importTarget(loadVersionIndex(), midsMadeOn(stalker))).toMatchObject({ version: { id: 'i28p4' }, move: false });
+    expect(importTarget(loadVersionIndex(), midsMadeOn(stalker))).toMatchObject({
+      version: { id: 'i28p4' },
+      move: false,
+    });
   });
 
-  it('reads the game version from the planner\'s own Mids exports', () => {
-    expect(midsMadeOn({ ...infinitum, BuiltWith: { App: PLANNER_APP, DatabaseVersion: '2025.12.1240', GameVersion: 'i28p3' } })).toEqual({ patch: 'i28p3', version: 'i28p3' });
+  it("reads the game version from the planner's own Mids exports", () => {
+    expect(
+      midsMadeOn({
+        ...infinitum,
+        BuiltWith: { App: PLANNER_APP, DatabaseVersion: '2025.12.1240', GameVersion: 'i28p3' },
+      }),
+    ).toEqual({ patch: 'i28p3', versionId: 'i28p3' });
     // exports from before versions were recorded were all made on Issue 28, Page 4
-    expect(midsMadeOn({ ...infinitum, BuiltWith: { App: PLANNER_APP, DatabaseVersion: '2025.12.1240' } })).toEqual({ patch: 'i28p4', version: 'i28p4' });
+    expect(midsMadeOn({ ...infinitum, BuiltWith: { App: PLANNER_APP, DatabaseVersion: '2025.12.1240' } })).toEqual({
+      patch: 'i28p4',
+      versionId: 'i28p4',
+    });
     expect(midsMadeOn(infinitum)).toEqual({ patch: 'i28p3' });
     expect(midsMadeOn(undefined)).toBeUndefined();
+  });
+
+  it("reads the game version on the comment's last line of a planner export Mids saved again", () => {
+    const saved = { ...infinitum, BuiltWith: { App: 'MidsReborn', DatabaseVersion: '2026.10.8.3' } };
+    const comment = "Hate's CoH Planner build: https://hateborne.github.io/HatesCoHPlanner/Homecoming/#b=x";
+    expect(midsMadeOn({ ...saved, Comment: `${comment}\ni28p3` })).toEqual({ patch: 'i28p3', versionId: 'i28p3' });
+    expect(midsMadeOn({ ...saved, Comment: `${comment}\r\ni28p3\r\n` })).toEqual({
+      patch: 'i28p3',
+      versionId: 'i28p3',
+    });
+    expect(importTarget(loadVersionIndex(), midsMadeOn({ ...saved, Comment: `${comment}\ni28p3` }))).toMatchObject({
+      version: { id: 'i28p3' },
+      move: false,
+    });
+    // only alone on the last line
+    expect(midsMadeOn({ ...saved, Comment: 'made on i28p3' })).toBeUndefined();
+    expect(midsMadeOn({ ...saved, Comment: `${comment}\ni28p3\nmy notes` })).toBeUndefined();
   });
 });
 
@@ -103,23 +139,24 @@ describe('Issue 28, Page 3 data (the December 16, 2025 client)', () => {
   it('is listed with its update, exact (not approximate), and never the default', () => {
     const vs = loadVersionIndex();
     expect(vs.default).toBe('i28p4');
-    const v = vs.versions.find((x) => x.id === 'i28p3')!;
-    expect(v.label).toBe('Issue 28, Page 3 (Dec 16 update)');
-    expect(v.approx).toBeUndefined();
+    const version = vs.versions.find((x) => x.id === 'i28p3')!;
+    expect(version.label).toBe('Issue 28, Page 3 (Dec 16 update)');
+    expect(version.approx).toBeUndefined();
     expect(p3.core.manifest.dataVersion).toBe('i28p3');
   });
 
   it('has no Page 4 sets, and Tanker Super Strength in its Page 3 order', () => {
     expect(p3.setByName.has('stalker_defense.sonic_aura')).toBe(false);
     expect(p4.setByName.has('stalker_defense.sonic_aura')).toBe(true);
-    const s = p3.setByName.get('tanker_melee.super_strength')!;
-    const at = (n: string) => s.av[s.p.indexOf(pid(p3, `Tanker_Melee.Super_Strength.${n}`))]! + 1;
-    expect([at('Hand_Clap'), at('Knockout_Blow'), at('Rage')]).toEqual([16, 20, 24]);
+    const powerSet = p3.setByName.get('tanker_melee.super_strength')!;
+    // The level shown (1-based) at which a Tanker Super Strength power is available in Page 3.
+    const levelOf = (n: string) => powerSet.av[powerSet.p.indexOf(pid(p3, `Tanker_Melee.Super_Strength.${n}`))]! + 1;
+    expect([levelOf('Hand_Clap'), levelOf('Knockout_Blow'), levelOf('Rage')]).toEqual([16, 20, 24]);
   });
 
   it("shows Page 4's enhancement frames (the December client has none)", () => {
     expect(p3.core.manifest.framesFrom).toBe('i28p4');
-    for (const b of p3.boosts) expect(b.bf).toEqual(p4.power(b.id).bf);
+    for (const boost of p3.boosts) expect(boost.bf).toEqual(p4.power(boost.id).bf);
   });
 });
 
@@ -154,7 +191,11 @@ describe('Infinitum, a Page 3 build', () => {
     expect(after.level).toBe(23);
     expect(after.slots.map((s) => s.enh)).toEqual(before.slots.map((s) => s.enh));
     // every slot level still grants exactly what it did
-    const count = (b: typeof build) => new BuildRules(gd, b).entries().flatMap((e) => e.slots.slice(1).map((s) => s.level)).sort((a, b) => a - b);
+    const count = (counted: typeof build) =>
+      new BuildRules(gd, counted)
+        .entries()
+        .flatMap((e) => e.slots.slice(1).map((s) => s.level))
+        .sort((a, b) => a - b);
     expect(count(fit.build)).toEqual(count(build));
     // the input is left as it was
     expect(build.picks[11]?.power).toBe(ko);

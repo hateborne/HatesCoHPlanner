@@ -30,6 +30,7 @@ const ENHANCEMENTS = 91;
 // the highest booster level (Enhancement Booster +5)
 const MAX_BOOSTERS = 5;
 
+/** What is done to the enhancements of one set in a power: boosted, attuned, or boosted first and then attuned. */
 type Treatment = 'boost' | 'attune' | 'boost, then attune';
 const TREATMENTS: Treatment[] = ['boost', 'attune', 'boost, then attune'];
 
@@ -65,7 +66,7 @@ function shuffle<T>(list: T[], rand: () => number): void {
 function versions(boost: number): { crafted: number; attuned?: number } {
   const ref = gd.boostSetOf.get(boost);
   if (!ref) return { crafted: boost };
-  const v = ref.set.slots[ref.letter]!;
+  const v = ref.boostSet.slots[ref.letter]!;
   return { crafted: v[0]!, attuned: v[1] };
 }
 
@@ -74,11 +75,11 @@ function versions(boost: number): { crafted: number; attuned?: number } {
  * attuned (those with a boostable piece first), give them the treatments in turn, boost everything
  * else, then deal the boosted pieces their boosters.
  *
- * @param b The imported build.
+ * @param build The imported build.
  * @param rand The seeded random number generator.
  * @return The build the planner should end up with, the placements in overview order, and a log.
  */
-function plan(b: Build, rand: () => number): { want: Build; placements: Placement[]; log: string[] } {
+function plan(build: Build, rand: () => number): { want: Build; placements: Placement[]; log: string[] } {
   interface Group {
     key: string;
     power: string;
@@ -88,20 +89,22 @@ function plan(b: Build, rand: () => number): { want: Build; placements: Placemen
   }
   const groups: Group[] = [];
   const enhOf = new Map<string, SlottedEnh>();
-  for (const e of new BuildRules(gd, b).entries()) {
+  for (const entry of new BuildRules(gd, build).entries()) {
     const byName = new Map<string, Group>();
-    e.slots.forEach((s, i) => {
-      if (!s.enh) return;
-      enhOf.set(`${e.key}:${i}`, s.enh);
-      const ref = gd.boostSetOf.get(s.enh.boost);
-      const name = ref ? ref.set.dn : 'pieces outside a set';
+    entry.slots.forEach((slot, i) => {
+      if (!slot.enh) return;
+      enhOf.set(`${entry.key}:${i}`, slot.enh);
+      const ref = gd.boostSetOf.get(slot.enh.boost);
+      const name = ref ? ref.boostSet.dn : 'pieces outside a set';
       let g = byName.get(name);
-      if (!g) byName.set(name, (g = { key: e.key, power: e.power.dn, name, slots: [] }));
+      if (!g) byName.set(name, (g = { key: entry.key, power: entry.power.dn, name, slots: [] }));
       g.slots.push(i);
     });
     groups.push(...byName.values());
   }
+  // the crafted and attuned versions of the enhancement a group holds in slot i
   const versionsAt = (g: Group, i: number) => versions(enhOf.get(`${g.key}:${i}`)!.boost);
+  // whether the crafted version in slot i can take boosters
   const boostable = (g: Group, i: number) => !!gd.power(versionsAt(g, i).crafted).bb;
   // only sets with an attuned version can take every treatment; the rest are boosted (when they can
   // be). Those with a boostable piece are dealt first, so boost and boost-then-attune both get some
@@ -114,12 +117,15 @@ function plan(b: Build, rand: () => number): { want: Build; placements: Placemen
 
   // the pieces placed crafted (as the loop below decides), and of those the boostable ones, which
   // take the next of +1 .. +5, +0 in a shuffled order: any five of them hold each of +1 to +5
-  const staysCrafted = (g: Group, i: number) => (g.treatment ?? 'boost') === 'boost' || versionsAt(g, i).attuned === undefined;
-  const boosted = groups.flatMap((g) => g.slots.filter((i) => staysCrafted(g, i) && boostable(g, i)).map((i) => `${g.key}:${i}`));
+  const staysCrafted = (g: Group, i: number) =>
+    (g.treatment ?? 'boost') === 'boost' || versionsAt(g, i).attuned === undefined;
+  const boosted = groups.flatMap((g) =>
+    g.slots.filter((i) => staysCrafted(g, i) && boostable(g, i)).map((i) => `${g.key}:${i}`),
+  );
   shuffle(boosted, rand);
   const boostersOf = new Map(boosted.map((k, n) => [k, (n + 1) % (MAX_BOOSTERS + 1)]));
 
-  let want = b;
+  let want = build;
   const placements: Placement[] = [];
   const log: string[] = [];
   for (const g of groups) {
@@ -128,17 +134,22 @@ function plan(b: Build, rand: () => number): { want: Build; placements: Placemen
     g.slots.forEach((i) => {
       const was = enhOf.get(`${g.key}:${i}`)!;
       const { crafted, attuned } = versions(was.boost);
-      const piece = gd.power(crafted);
+      const boost = gd.power(crafted);
       let enh: SlottedEnh;
       let boostFirst: number | undefined;
       if (treatment === 'boost' || attuned === undefined) {
         // the crafted piece at the build's level, with its boosters when the game allows them
         const boosters = boostersOf.get(`${g.key}:${i}`) ?? 0;
-        enh = { ...was, boost: crafted, ioLevel: was.boost === crafted ? was.ioLevel : defaultLevel(gd, piece), boosters };
-        notes.push(piece.bb ? `+${boosters}` : 'not boostable');
+        enh = {
+          ...was,
+          boost: crafted,
+          ioLevel: was.boost === crafted ? was.ioLevel : defaultLevel(gd, boost),
+          boosters,
+        };
+        notes.push(boost.bb ? `+${boosters}` : 'not boostable');
       } else {
         enh = { boost: attuned };
-        if (treatment === 'boost, then attune' && piece.bb) boostFirst = 1 + Math.floor(rand() * MAX_BOOSTERS);
+        if (treatment === 'boost, then attune' && boost.bb) boostFirst = 1 + Math.floor(rand() * MAX_BOOSTERS);
         notes.push(boostFirst !== undefined ? `+${boostFirst} then attuned` : 'attuned');
       }
       want = setEnh(want, g.key, i, enh, 0);
@@ -165,7 +176,8 @@ test('Symphony / Dark Dominator, enhancements boosted and attuned at random', as
   // dropped by Attuned
   expect(placements).toHaveLength(ENHANCEMENTS);
   const used = new Set(placements.map((p) => p.enh.boosters ?? 0));
-  for (let n = 1; n <= MAX_BOOSTERS; n++) expect(used.has(n), `a piece with +${n}`).toBe(true);
+  for (let boosters = 1; boosters <= MAX_BOOSTERS; boosters++)
+    expect(used.has(boosters), `a piece with +${boosters}`).toBe(true);
   expect(placements.some((p) => gd.power(p.enh.boost).bup && p.boostFirst === undefined)).toBe(true);
   expect(placements.some((p) => (p.boostFirst ?? 0) > 0)).toBe(true);
   // and the game allows every piece of it
@@ -176,11 +188,15 @@ test('Symphony / Dark Dominator, enhancements boosted and attuned at random', as
   await me.placeSlots(want);
   for (const p of placements) {
     await me.press(await me.reveal(`ring:${p.key}:${p.slot}`, POWER_TABS));
-    if (p.boostFirst === undefined) await me.pickEnhancement(p.enh);
+    if (p.boostFirst === undefined) await me.chooseEnhancement(p.enh);
     else {
       // the crafted piece with its boosters, then the attuned version: the boosters can't come along
       const crafted = versions(p.enh.boost).crafted;
-      await me.pickEnhancement({ boost: crafted, ioLevel: defaultLevel(gd, gd.power(crafted)), boosters: p.boostFirst });
+      await me.chooseEnhancement({
+        boost: crafted,
+        ioLevel: defaultLevel(gd, gd.power(crafted)),
+        boosters: p.boostFirst,
+      });
       await expect(me.id('picker:boosters')).toHaveValue(String(p.boostFirst));
       await me.press(me.id('picker:attuned'));
       await expect(me.id('picker:attuned')).toBeChecked();
@@ -200,6 +216,8 @@ test('Symphony / Dark Dominator, enhancements boosted and attuned at random', as
   const tab = await page.context().newPage();
   await tab.goto(page.url());
   await expect(tab.getByRole('button', { name: 'New Build', exact: true })).toBeVisible();
-  const linked = JSON.parse((await tab.evaluate((key) => sessionStorage.getItem(key), STORAGE_KEY)) ?? 'null') as Build | null;
+  const linked = JSON.parse(
+    (await tab.evaluate((key) => sessionStorage.getItem(key), STORAGE_KEY)) ?? 'null',
+  ) as Build | null;
   expect(linked && shape(gd, linked)).toEqual(shape(gd, want));
 });

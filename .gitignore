@@ -32,3 +32,15 @@ Thumbs.db
 
 # full difference reports (python -m pipeline.compare --effects N): too large to keep
 pipeline/report-*-diff-full.md
+
+# checkouts made for a while by tools (tests/corpus/record.mjs) and by agents
+.claude/worktrees/
+
+# the local build check's baseline (tests/localbuilds.check.ts): digests of builds only this machine has
+.localbuilds/
+
+# the screenshot check's pictures (e2e/screens/screens.spec.ts): they only mean something on the machine that took them
+.screens/
+
+# the Python formatter's cache (ruff format)
+.ruff_cache/

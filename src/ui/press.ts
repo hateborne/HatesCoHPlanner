@@ -1,4 +1,5 @@
 import type { KeyboardEvent, PointerEvent } from 'react';
+import type { Point } from './stagelayout.ts';
 
 /**
  * Touch and keyboard access for the planner's clickable game chrome: press-and-hold on a touch
@@ -47,6 +48,7 @@ export function touchPress(): boolean {
   return lastPointer === 'touch' || lastPointer === 'pen';
 }
 
+// drops the long press in progress, if any, and its timer
 function cancel(): void {
   if (press) window.clearTimeout(press.timer);
   press = null;
@@ -60,7 +62,7 @@ function cancel(): void {
  * @param onLong Called with the press point in window px.
  * @return Pointer handlers to spread onto the element (none when `onLong` is undefined).
  */
-export function longPress(onLong?: (pt: { x: number; y: number }) => void) {
+export function longPress(onLong?: (pt: Point) => void) {
   if (!onLong) return {};
   return {
     onPointerDown: (e: PointerEvent) => {

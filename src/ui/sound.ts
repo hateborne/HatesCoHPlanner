@@ -30,6 +30,7 @@ const direct = new Set<string>();
 const LOAD_AT_ONCE = 4;
 let loading = false; // a loadSounds run is under way
 
+// the address of a sound's file under the site's assets
 function url(name: string): string {
   return `${import.meta.env.BASE_URL}assets/sounds/${name.toLowerCase()}.ogg`;
 }
@@ -56,6 +57,12 @@ export function loadSounds(): Promise<void> {
   if (loading || useStore.getState().muted || !playsOgg()) return Promise.resolve();
   loading = true;
   const queue = UI_SOUNDS.filter((n) => !loaded.has(n) && !direct.has(n));
+  /**
+   * One download worker: takes sounds off the queue and fetches them one after another.
+   *
+   * It stops when the queue is empty or Sound is switched off. A sound that fails to download is
+   * skipped (it is fetched on its first play instead).
+   */
   const fetchNext = async (): Promise<void> => {
     // a name is taken only while Sound is on, so switching it off part way loses none
     while (queue.length && !useStore.getState().muted) {
@@ -82,9 +89,9 @@ export function loadSounds(): Promise<void> {
  * support, are ignored -- the client also plays nothing for a name it has no file for).
  *
  * @param name Sound name, e.g. 'powerselect2', 'n_select', 'n_archetype_class_blaster'.
- * @param opts.noInterrupt sndPlayNoInterrupt: leave it alone if it is already playing.
+ * @param options.noInterrupt sndPlayNoInterrupt: leave it alone if it is already playing.
  */
-export function play(name: string, opts?: { noInterrupt?: boolean }): void {
+export function play(name: string, options?: { noInterrupt?: boolean }): void {
   if (useStore.getState().muted || missing.has(name)) return;
   try {
     let a = cache.get(name);
@@ -97,7 +104,7 @@ export function play(name: string, opts?: { noInterrupt?: boolean }): void {
       a.addEventListener('error', () => missing.add(name), { once: true });
       cache.set(name, a);
     }
-    if (opts?.noInterrupt && !a.paused && !a.ended) return;
+    if (options?.noInterrupt && !a.paused && !a.ended) return;
     a.currentTime = 0;
     void a.play().catch(() => undefined);
   } catch {
@@ -159,6 +166,7 @@ export function setMusicSkin(skin: SkinName | null): void {
 // on pointerdown left them silent until the Music switch was flipped.
 const GESTURES = ['pointerup', 'touchend', 'click', 'keydown'] as const;
 
+// starts or stops waiting for the first user gesture, which unlocks the music
 function listenForGesture(on: boolean): void {
   for (const g of GESTURES) {
     if (on) window.addEventListener(g, unlock, true);
@@ -166,6 +174,7 @@ function listenForGesture(on: boolean): void {
   }
 }
 
+// the first user gesture: stops listening for more and lets the music start
 function unlock(): void {
   if (unlocked) return;
   unlocked = true;
@@ -181,13 +190,13 @@ function relock(): void {
 }
 
 /** @return Whether a view shows the planner itself (its own downloads are done). */
-const pageUp = (view: string) => view !== 'loading' && view !== 'error';
+const pageUp = (screenId: string) => screenId !== 'loading' && screenId !== 'error';
 
 if (typeof window !== 'undefined') {
   listenForGesture(true);
-  useStore.subscribe((s, prev) => {
-    if (s.musicOn !== prev.musicOn) syncMusic();
+  useStore.subscribe((s, previous) => {
+    if (s.musicOn !== previous.musicOn) syncMusic();
     // Sound switched on; or left on by an earlier visit, once the page is up (its downloads first)
-    if (!s.muted && (prev.muted || (pageUp(s.view) && !pageUp(prev.view)))) void loadSounds();
+    if (!s.muted && (previous.muted || (pageUp(s.screenId) && !pageUp(previous.screenId)))) void loadSounds();
   });
 }

@@ -17,7 +17,7 @@ import { BROTLI_COPIES, COPY_STALL_MS, fetchJson, unpacksBrotli } from '../src/d
 import { asAgain, Watch } from '../src/data/watch.ts'; // their own tests: tests/watch.test.ts
 import { checkBuild } from '../src/engine/validate.ts';
 import { decodeShare } from '../src/io/share.ts';
-import { dataDir, loadVersionIndex } from './helpers/data.ts';
+import { dataDirectory, loadVersionIndex } from './helpers/data.ts';
 
 // the DecompressionStream this Node has: the stand-ins below hand every other format on to it, as
 // share links are unpacked with it (deflate)
@@ -32,7 +32,10 @@ class BrotliStream {
   writable!: WritableStream<Uint8Array>;
   constructor(format: CompressionFormat) {
     if ((format as string) !== 'brotli') return new RealStream(format) as unknown as BrotliStream;
-    const pair = Duplex.toWeb(createBrotliDecompress()) as unknown as { readable: ReadableStream<Uint8Array>; writable: WritableStream<Uint8Array> };
+    const pair = Duplex.toWeb(createBrotliDecompress()) as unknown as {
+      readable: ReadableStream<Uint8Array>;
+      writable: WritableStream<Uint8Array>;
+    };
     this.readable = pair.readable;
     this.writable = pair.writable;
   }
@@ -41,15 +44,19 @@ class BrotliStream {
 /** A browser that knows DecompressionStream, but not brotli (Chrome, as of this change). */
 class NoBrotliStream {
   constructor(format: CompressionFormat) {
-    if ((format as string) === 'brotli') throw new TypeError("Failed to construct 'DecompressionStream': Unsupported compression format: 'brotli'");
+    if ((format as string) === 'brotli')
+      throw new TypeError("Failed to construct 'DecompressionStream': Unsupported compression format: 'brotli'");
     return new RealStream(format) as unknown as NoBrotliStream;
   }
 }
 
 /** @return Bytes as brotli (quickly: the copies' size is not what is tested here). */
-const pack = (data: Uint8Array | string): Buffer => brotliCompressSync(Buffer.from(data), { params: { [constants.BROTLI_PARAM_QUALITY]: 1 } });
+const pack = (data: Uint8Array | string): Buffer =>
+  brotliCompressSync(Buffer.from(data), { params: { [constants.BROTLI_PARAM_QUALITY]: 1 } });
 
-const DATA = { powers: Array.from({ length: 300 }, (_, i) => ({ id: i, name: `Power ${i}`, help: 'Deals moderate damage.' })) };
+const DATA = {
+  powers: Array.from({ length: 300 }, (_, i) => ({ id: i, name: `Power ${i}`, help: 'Deals moderate damage.' })),
+};
 const TEXT = JSON.stringify(DATA);
 const FILE = '/HatesCoHPlanner/data/i28p4/powers.json';
 const Q = '?v=abc123';
@@ -91,7 +98,10 @@ describe('unpacksBrotli', () => {
 describe('fetchJson', () => {
   it('asks for the copy alone, and reads from it exactly what the file holds', async () => {
     vi.stubGlobal('DecompressionStream', BrotliStream);
-    const asked = site({ [`${FILE}.br${Q}`]: () => new Response(pack(TEXT)), [`${FILE}${Q}`]: () => new Response(TEXT) });
+    const asked = site({
+      [`${FILE}.br${Q}`]: () => new Response(pack(TEXT)),
+      [`${FILE}${Q}`]: () => new Response(TEXT),
+    });
     const r = await fetchJson(FILE, Q, /*copies=*/ true);
     expect([r.ok, r.status]).toEqual([true, 200]);
     expect(await r.json()).toEqual(DATA);
@@ -100,7 +110,11 @@ describe('fetchJson', () => {
 
   it('asks for the file as before when the site has no copies or the browser unpacks none', async () => {
     vi.stubGlobal('DecompressionStream', BrotliStream);
-    const asked = site({ [`${FILE}.br${Q}`]: () => new Response(pack(TEXT)), [`${FILE}${Q}`]: () => new Response(TEXT), [FILE]: () => new Response(TEXT) });
+    const asked = site({
+      [`${FILE}.br${Q}`]: () => new Response(pack(TEXT)),
+      [`${FILE}${Q}`]: () => new Response(TEXT),
+      [FILE]: () => new Response(TEXT),
+    });
     expect(await (await fetchJson(FILE, Q, /*copies=*/ false)).json()).toEqual(DATA);
     // a dev server, the tests and every build but GitHub Pages' are not marked as having copies
     expect(BROTLI_COPIES).toBe(false);
@@ -117,7 +131,8 @@ describe('fetchJson', () => {
       'refused by the host': () => new Response('no', { status: 403 }),
       'the network failing': () => Promise.reject(new TypeError('Failed to fetch')),
       'cut short': () => new Response(whole.subarray(0, whole.length - 25)),
-      'not brotli at all (a host answering 200 with its own page)': () => new Response('<!doctype html><title>Page not found</title>'),
+      'not brotli at all (a host answering 200 with its own page)': () =>
+        new Response('<!doctype html><title>Page not found</title>'),
       'brotli of something that is not JSON': () => new Response(pack('not json')),
       empty: () => new Response(new Uint8Array(0)),
       'without a body to read': () => ({ ok: true, status: 200, body: null }) as unknown as Response,
@@ -133,7 +148,10 @@ describe('fetchJson', () => {
 
   it('reads a copy the browser has unpacked already (a host that names the encoding) without unpacking it twice', async () => {
     vi.stubGlobal('DecompressionStream', BrotliStream);
-    const asked = site({ [`${FILE}.br${Q}`]: () => new Response(TEXT, { headers: { 'Content-Encoding': 'br' } }), [`${FILE}${Q}`]: () => new Response('{"from":"the file"}') });
+    const asked = site({
+      [`${FILE}.br${Q}`]: () => new Response(TEXT, { headers: { 'Content-Encoding': 'br' } }),
+      [`${FILE}${Q}`]: () => new Response('{"from":"the file"}'),
+    });
     expect(await (await fetchJson(FILE, Q, /*copies=*/ true)).json()).toEqual(DATA);
     expect(asked).toEqual([`${FILE}.br${Q}`]);
   });
@@ -147,9 +165,12 @@ describe('fetchJson', () => {
       const hanging = (first: Uint8Array | null) => (signal?: AbortSignal | null) =>
         new Response(
           new ReadableStream<Uint8Array>({
+            // Sends the first bytes, if any, then nothing until the download is given up.
             start(to) {
               if (first) to.enqueue(first);
-              signal?.addEventListener('abort', () => to.error(new DOMException('The operation was aborted.', 'AbortError')));
+              signal?.addEventListener('abort', () =>
+                to.error(new DOMException('The operation was aborted.', 'AbortError')),
+              );
             },
           }),
         );
@@ -224,7 +245,10 @@ describe('fetchJson', () => {
 
   it('never asks for a copy in a browser that unpacks no brotli, even on a site that has them', async () => {
     vi.stubGlobal('DecompressionStream', NoBrotliStream);
-    const asked = site({ [`${FILE}.br${Q}`]: () => new Response(pack(TEXT)), [`${FILE}${Q}`]: () => new Response(TEXT) });
+    const asked = site({
+      [`${FILE}.br${Q}`]: () => new Response(pack(TEXT)),
+      [`${FILE}${Q}`]: () => new Response(TEXT),
+    });
     // what the default works out in a build marked as having copies: the browser's answer decides
     const siteHasCopies = true;
     expect(await (await fetchJson(FILE, Q, /*copies=*/ siteHasCopies && unpacksBrotli())).json()).toEqual(DATA);
@@ -252,10 +276,15 @@ describe('loading a game version through its copies', () => {
     vi.stubGlobal('DecompressionStream', BrotliStream);
     vi.stubGlobal('fetch', async (url: string) => {
       asked.push(String(url).split('?')[0]!);
-      const path = String(url).split('?')[0]!.replace(/^.*?\/data\//, '');
+      const path = String(url)
+        .split('?')[0]!
+        .replace(/^.*?\/data\//, '');
       try {
-        if (path.endsWith('.br')) return copies ? copies(readFileSync(join(dataDir(), path.slice(0, -3)))) : new Response('not found', { status: 404 });
-        return new Response(readFileSync(join(dataDir(), path)));
+        if (path.endsWith('.br'))
+          return copies
+            ? copies(readFileSync(join(dataDirectory(), path.slice(0, -3))))
+            : new Response('not found', { status: 404 });
+        return new Response(readFileSync(join(dataDirectory(), path)));
       } catch {
         return new Response('not found', { status: 404 });
       }
@@ -278,19 +307,26 @@ describe('loading a game version through its copies', () => {
     expect(packed.asked).toEqual(FOUR.map((f) => `/x/data/i28p4/${f}.br`).sort()); // the copies alone
 
     const broken = await load((file) => new Response(pack(file).subarray(0, 1000)), /*tryCopies=*/ true);
-    expect(broken.asked).toEqual(FOUR.flatMap((f) => [`/x/data/i28p4/${f}`, `/x/data/i28p4/${f}.br`]).sort()); // each copy, then its file
+    // each copy, then its file
+    expect(broken.asked).toEqual(FOUR.flatMap((f) => [`/x/data/i28p4/${f}`, `/x/data/i28p4/${f}.br`]).sort());
 
     const missing = await load(null, /*tryCopies=*/ true);
     expect(missing.asked).toEqual(broken.asked);
 
-    const link = await decodeShare(OLD);
-    const opened = checkBuild(plain.gd, link);
+    const linked = await decodeShare(OLD);
+    const opened = checkBuild(plain.gd, linked);
     expect(opened.build?.picks.filter((p) => p?.power != null).length).toBe(24);
     for (const [what, other] of Object.entries({ packed, broken, missing })) {
       expect(JSON.stringify(other.gd.core), what).toBe(JSON.stringify(plain.gd.core));
-      expect([other.gd.powerById.size, other.gd.setById.size, other.gd.boosts.length], what).toEqual([plain.gd.powerById.size, plain.gd.setById.size, plain.gd.boosts.length]);
-      expect(JSON.stringify([...other.gd.powerById.values()]), what).toBe(JSON.stringify([...plain.gd.powerById.values()]));
-      expect(checkBuild(other.gd, link), what).toEqual(opened);
+      expect([other.gd.powerById.size, other.gd.setById.size, other.gd.boosts.length], what).toEqual([
+        plain.gd.powerById.size,
+        plain.gd.setById.size,
+        plain.gd.boosts.length,
+      ]);
+      expect(JSON.stringify([...other.gd.powerById.values()]), what).toBe(
+        JSON.stringify([...plain.gd.powerById.values()]),
+      );
+      expect(checkBuild(other.gd, linked), what).toEqual(opened);
     }
   });
 
@@ -303,17 +339,20 @@ describe('loading a game version through its copies', () => {
       return { ...real, fetchJson: (url: string, query?: string) => real.fetchJson(url, query, /*copies=*/ true) };
     });
     const { loadGameData } = await import('../src/data/gamedata.ts');
-    await expect(loadGameData(server, '/x/', version)).rejects.toThrow(/game data i28p4\/.*\.json is missing \(HTTP 404\)/);
+    await expect(loadGameData(server, '/x/', version)).rejects.toThrow(
+      /game data i28p4\/.*\.json is missing \(HTTP 404\)/,
+    );
   });
 });
 
 describe('fetchJson under a watch', () => {
-  /** @return A body that arrives in `n` parts. */
-  const inParts = (text: string, n: number): ReadableStream<Uint8Array> =>
+  /** @return A body that arrives in `partCount` parts. */
+  const inParts = (text: string, partCount: number): ReadableStream<Uint8Array> =>
     new ReadableStream<Uint8Array>({
+      // Queues the whole text in `partCount` parts, then ends the body.
       start(to) {
         const bytes = new TextEncoder().encode(text);
-        const size = Math.ceil(bytes.length / n);
+        const size = Math.ceil(bytes.length / partCount);
         for (let i = 0; i < bytes.length; i += size) to.enqueue(bytes.subarray(i, i + size));
         to.close();
       },
@@ -329,6 +368,7 @@ describe('fetchJson under a watch', () => {
     vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
       asked.push(String(url));
       return new Promise<Response>((_, reject) => {
+        // Fails the request the way a browser does when its download is given up.
         const fail = (): void => reject(new DOMException('The operation was aborted.', 'AbortError'));
         if (init?.signal?.aborted) fail();
         else init?.signal?.addEventListener('abort', fail);
@@ -378,6 +418,7 @@ describe('fetchJson under a watch', () => {
 
   it("never calls a download quiet whose body it can't hear arriving (an older browser), until its JSON is read", async () => {
     const watch = new Watch();
+    // Lets the answer's JSON be read.
     let finish = (): void => undefined;
     const reading = new Promise<void>((r) => (finish = r));
     // an answer with no body to read in parts (an older browser, the tests' own stand-ins)
@@ -414,9 +455,12 @@ describe('fetchJson under a watch', () => {
     vi.stubGlobal('fetch', (_url: string, init?: RequestInit) => {
       // half the file, then nothing more until the download is given up
       const body = new ReadableStream<Uint8Array>({
+        // Sends half the text, then nothing until the download is given up.
         start(to) {
           to.enqueue(new TextEncoder().encode(TEXT.slice(0, TEXT.length >> 1)));
-          init?.signal?.addEventListener('abort', () => to.error(new DOMException('The operation was aborted.', 'AbortError')));
+          init?.signal?.addEventListener('abort', () =>
+            to.error(new DOMException('The operation was aborted.', 'AbortError')),
+          );
         },
       });
       return Promise.resolve(new Response(body));
@@ -444,6 +488,7 @@ describe('a download given up, asked for again', () => {
       if (seen.has(String(url))) return Promise.resolve(answer(String(url)));
       seen.add(String(url));
       return new Promise<Response>((_, reject) => {
+        // Fails the request the way a browser does when its download is given up.
         const fail = (): void => reject(new DOMException('The operation was aborted.', 'AbortError'));
         if (init?.signal?.aborted) fail();
         else init?.signal?.addEventListener('abort', fail);
@@ -499,7 +544,9 @@ describe('a download given up, asked for again', () => {
     const failing = '/HatesCoHPlanner/data/i28p4/failed.json';
     vi.stubGlobal('fetch', (_url: string, init?: RequestInit) => {
       asked.push(init?.cache);
-      return asked.length === 3 ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve(new Response(TEXT));
+      return asked.length === 3
+        ? Promise.reject(new TypeError('Failed to fetch'))
+        : Promise.resolve(new Response(TEXT));
     });
     const second = new Watch();
     await expect(fetchJson(failing, Q, /*copies=*/ false, second)).rejects.toThrow('Failed to fetch');

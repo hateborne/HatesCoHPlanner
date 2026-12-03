@@ -80,7 +80,15 @@ The run then exports icons, UI textures, fonts and sounds to `public/assets/` an
   `--frames-from` differs from the folder's `framesFrom` (a forgotten flag would strip every
   enhancement's frames).
 - It keeps an existing folder's `mids-map.json` unless given `--refresh-mids-map` (old Mids codes
-  depend on it, and it isn't part of the version hash).
+  depend on it, and it isn't part of the version hash). To rebuild only a published version's
+  map (a matching fix, a new Mids database), run `python -m pipeline.mids_map --game-version <id>`:
+  it reads that folder's own `powers.json`, `boosts.json`, `core.json` and `powersets.json` and the
+  configured MidsReborn data, writes nothing but the folder's `mids-map.json` and
+  `pipeline/report-mids-<id>.md`, and needs no client. The map matches each Mids power by the name
+  players see within the same player power set, else by its own name (CrypticPowerNames and the
+  epic pools); the report lists the pairs matched by shown name for the owner to check, and what
+  Mids lacks or slots differently. `tests/midsmap.test.ts` then sends every power and enhancement
+  through the map.
 - It refuses version ids other than lower-case letters, digits, `-` and `_`.
 - It saves `ids.json` first, and refuses a damaged one (an id used twice, a mixed-case key).
 - It refuses to shrink the asset set, and writes images atomically under names it checks.
@@ -91,7 +99,13 @@ Re-running on an unchanged client changes no files. After a patch:
 1. Pick a new version id and label: `--game-version i29p1 --game-label "Issue 29, Page 1"`, plus
    `--make-default` once it is ready.
 2. Review `report.md`.
-3. Commit `public/data`, `public/assets` and `pipeline/ids.json` through a pull request.
+3. Once the new version is the default, write its golden numbers:
+   `npx vitest run --config tests/goldenwrite.config.ts` (about ten minutes the first time for a
+   version: it levels and slots a few hundred builds; it also writes every other version's
+   numbers again, which changes nothing while the engine is the same). `npm test` fails until a
+   server's default version has them (`docs/architecture.md`, "Golden numbers").
+4. Commit `public/data`, `public/assets`, `pipeline/ids.json` and the new folder under
+   `tests/fixtures/golden/` through a pull request.
 
 An older patch whose client survives (a copy of an old install) gets its own version: point
 `COH_CLIENT` at the copy and run `python -m pipeline.run --game-version <id> --game-label
@@ -234,7 +248,7 @@ that name) is counted without it, at its full level.
 
 What it writes (both committed through a pull request, never edited by hand):
 
-- `public/data/finder/stats.json` (`FinderStats`, `src/data/finderStats.ts`): per archetype, how
+- `public/data/finder/stats.json` (`FinderStatistics`, `src/data/finderstatistics.ts`): per archetype, how
   builds spread their set bonuses over the stats, against what the game offers (share and lift);
   the status protection builds add with enhancements, per archetype and power set; how often each
   set and each unique piece is used. Keyed by internal names. No link or saved build reads it.

@@ -1,15 +1,12 @@
 /** Where the hover tooltips go: pure placement maths, kept apart from the components for tests. */
+import { clamp } from '../data/numbers.ts';
+import type { Point, Rect, Size } from './stagelayout.ts';
 
-/** A rectangle in stage px. */
-export interface StageRect {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
+/** A rectangle in stage px: the stage's one box type, under the name the tooltips' code uses. */
+export type StageRect = Rect;
 
 /** @return A window-px rectangle (getBoundingClientRect) in stage px, or undefined off the stage. */
-export function toStage(r: DOMRect | undefined, stage: { w: number; h: number }): StageRect | undefined {
+export function toStage(r: DOMRect | undefined, stage: Size): StageRect | undefined {
   const wrap = r && document.querySelector('.stage')?.parentElement?.getBoundingClientRect();
   if (!r || !wrap?.width || !wrap.height) return undefined;
   const sx = stage.w / wrap.width;
@@ -18,7 +15,7 @@ export function toStage(r: DOMRect | undefined, stage: { w: number; h: number })
 }
 
 // Marks a pop-up's or dialog's full-stage layer (its click-catcher or backdrop): while one is on
-// screen, a tooltip left under it takes no wheel turn or Page key (PowerTip's popupOpen).
+// screen, a tooltip left under it takes no wheel turn or Page key (PowerTooltip's popupOpen).
 export const POPUP_LAYER = { 'data-popup': '' } as const;
 
 // The Back / Finish bar's height at the stage's foot, which a floating box keeps clear of.
@@ -30,7 +27,7 @@ const WHEEL_LINE = 40;
 
 /**
  * The tallest a floating box may be: from the top margin to the Back / Finish bar. A taller box
- * is cut to this and scrolls with the mouse wheel (Floating in PowerTip.tsx).
+ * is cut to this and scrolls with the mouse wheel (Floating in PowerTooltip.tsx).
  *
  * @param stage The stage size.
  * @return The height in stage px.
@@ -115,7 +112,7 @@ export function routeWheel<B>(
   e: { deltaY: number; ctrlKey: boolean },
   now: number,
   latch: WheelLatch<B> | null,
-  tall: { box: B; scroll: BoxScroll } | null,
+  tall: { box: B; boxScroll: BoxScroll } | null,
   shown: (b: B) => boolean,
 ): { box: B | null; latch: WheelLatch<B> | null } {
   const live = !!latch && now < latch.until && (latch.box === null || shown(latch.box));
@@ -124,7 +121,7 @@ export function routeWheel<B>(
   if (live && latch) {
     return { box: latch.box, latch: { box: latch.box, until: now + WHEEL_LATCH_MS } };
   }
-  const box = tall && wheelScrollsBox(e, tall.scroll) ? tall.box : null;
+  const box = tall && wheelScrollsBox(e, tall.boxScroll) ? tall.box : null;
   return { box, latch: { box, until: now + WHEEL_LATCH_MS } };
 }
 
@@ -138,9 +135,12 @@ export function routeWheel<B>(
  * @param box The box's scroll position and sizes.
  * @return Whether the turn is swallowed, and whether it scrolls the box.
  */
-export function lockedTurn(e: { deltaY: number; ctrlKey: boolean }, box: BoxScroll): { swallow: boolean; scroll: boolean } {
-  if (e.ctrlKey || !isCut(box)) return { swallow: false, scroll: false };
-  return { swallow: true, scroll: wheelScrollsBox(e, box) };
+export function lockedTurn(
+  e: { deltaY: number; ctrlKey: boolean },
+  box: BoxScroll,
+): { swallow: boolean; scrolls: boolean } {
+  if (e.ctrlKey || !isCut(box)) return { swallow: false, scrolls: false };
+  return { swallow: true, scrolls: wheelScrollsBox(e, box) };
 }
 
 /**
@@ -158,14 +158,14 @@ export function pageKeyStep(key: string, page: number): number {
 
 // The room a cut-short box keeps on its right for a scrollbar that floats over the content
 // (overlay scrollbars, macOS's default), which measures 0 wide, in stage px.
-const OVERLAY_BAR = 12;
+const POPUP_BAR = 12;
 
 /**
  * How a cut-short floating box makes room for its scrollbar without its text rewrapping.
  *
  * A scrollbar beside the content (measured wider than 0) narrows it, so the box widens by the
  * bar's width. One that floats over the content measures 0; the box then widens and pads its right
- * side by OVERLAY_BAR, so the bar sits in the padding instead of over the line ends.
+ * side by POPUP_BAR, so the bar sits in the padding instead of over the line ends.
  *
  * @param cut The box is cut short.
  * @param measured The scrollbar's measured width (offsetWidth - clientWidth - borders).
@@ -173,7 +173,7 @@ const OVERLAY_BAR = 12;
  */
 export function scrollRoom(cut: boolean, measured: number): { bar: number; gutter: number } {
   if (!cut) return { bar: 0, gutter: 0 };
-  return measured > 0 ? { bar: measured, gutter: 0 } : { bar: OVERLAY_BAR, gutter: OVERLAY_BAR };
+  return measured > 0 ? { bar: measured, gutter: 0 } : { bar: POPUP_BAR, gutter: POPUP_BAR };
 }
 
 // the gap between a pane that pops out of a row and the panel the row is in, in stage px
@@ -192,8 +192,7 @@ const POP_GAP = 16;
  * @param top The highest its top may go (the screen's own panels start there).
  * @return The pane's box (stage px).
  */
-export function placePopOut(row: StageRect | undefined, stage: { w: number; h: number }, w: number, h: number, top: number): StageRect {
-  const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+export function placePopOut(row: StageRect | undefined, stage: Size, w: number, h: number, top: number): StageRect {
   const x = row ? row.x - w - POP_GAP : (stage.w - w) / 2;
   const y = row ? row.y + row.h / 2 - h / 2 : top;
   return { x: clamp(x, 8, stage.w - w - 8), y: clamp(y, top, stage.h - BOTTOM_BAR - h), w, h };
@@ -213,12 +212,16 @@ export function placePopOut(row: StageRect | undefined, stage: { w: number; h: n
  * @param bar The hovered bar (stage px), if known.
  * @return The box's top-left corner.
  */
-export function placeFloating(p: { x: number; y: number; w: number; h: number; gap: number; left: number; pad: number }, stage: { w: number; h: number }, bar?: StageRect): { x: number; y: number } {
+export function placeFloating(
+  p: { x: number; y: number; w: number; h: number; gap: number; left: number; pad: number },
+  stage: Size,
+  bar?: StageRect,
+): Point {
   const { x, y, w, h, gap, left, pad } = p;
   const minX = 8 + pad;
   const maxX = stage.w - w - 8;
   const bottom = stage.h - BOTTOM_BAR;
-  const bx = Math.max(minX, Math.min(maxX, x + left));
+  const bx = clamp(x + left, minX, maxX);
   // under / over the pointer, and clear of the whole bar
   const below = Math.max(y + gap, bar ? bar.y + bar.h + 6 : -Infinity);
   if (below + h <= bottom) return { x: bx, y: below };
@@ -226,7 +229,7 @@ export function placeFloating(p: { x: number; y: number; w: number; h: number; g
   if (above >= TOP_MARGIN) return { x: bx, y: above };
   // beside the bar (or the pointer), level with the pointer
   const r = bar ?? { x: x - 20, y, w: 40, h: 0 };
-  const top = Math.max(TOP_MARGIN, Math.min(bottom - h, y - h / 2));
+  const top = clamp(y - h / 2, TOP_MARGIN, bottom - h);
   if (r.x + r.w + 12 <= maxX) return { x: r.x + r.w + 12, y: top };
   if (r.x - 12 - w >= minX) return { x: r.x - 12 - w, y: top };
   return { x: bx, y: Math.max(TOP_MARGIN, above) };

@@ -20,7 +20,7 @@ import { defaultServer, serverById, serverHref, serverOf } from '../data/servers
 import { LEGACY_GAME_VERSION } from '../data/versions.ts';
 import { MIN_REL_LEVEL, toAlignment, type Build, type Slot } from '../engine/build.ts';
 import { ByteReader, ByteWriter, fromBase64Url, streamBytes, toBase64Url } from './binary.ts';
-import { ImportProblem } from './importProblem.ts';
+import { ImportProblem } from './importproblem.ts';
 import { IMPORT_LIMITS } from './limits.ts';
 
 const VERSION = 1;
@@ -37,31 +37,47 @@ const LIMITS = IMPORT_LIMITS.link;
  * @raise RangeError when it is larger (decodeShare reports it as a damaged link).
  */
 function count(r: ByteReader, max: number): number {
-  const n = r.varint();
-  if (n > max) throw new RangeError(`count ${n} past ${max}`);
-  return n;
+  const value = r.varint();
+  if (value > max) throw new RangeError(`count ${value} past ${max}`);
+  return value;
 }
 
+/**
+ * Write a power's slots into a share code: each slot's level and its enhancement, if any.
+ *
+ * The layout is the one in this file's header; an old link must keep decoding, so it only grows by
+ * optional trailing fields.
+ *
+ * @param w The writer.
+ * @param slots The power's slots.
+ */
 function writeSlots(w: ByteWriter, slots: Slot[]): void {
   w.varint(slots.length);
-  for (const s of slots) {
-    w.u8(s.level);
-    const e = s.enh;
-    w.varint(e ? e.boost : 0);
-    if (!e) continue;
-    const flags = (e.ioLevel !== undefined ? 1 : 0) | (e.rel ? 2 : 0) | (e.boosters ? 4 : 0);
+  for (const slot of slots) {
+    w.u8(slot.level);
+    const enh = slot.enh;
+    w.varint(enh ? enh.boost : 0);
+    if (!enh) continue;
+    const flags = (enh.ioLevel !== undefined ? 1 : 0) | (enh.rel ? 2 : 0) | (enh.boosters ? 4 : 0);
     w.u8(flags);
-    if (flags & 1) w.u8(e.ioLevel!);
+    if (flags & 1) w.u8(enh.ioLevel!);
     // one byte offset by 8: a lower (outleveled) level is kept at MIN_REL_LEVEL, never wrapped
-    if (flags & 2) w.u8(Math.max(MIN_REL_LEVEL, e.rel!) + 8);
-    if (flags & 4) w.u8(e.boosters!);
+    if (flags & 2) w.u8(Math.max(MIN_REL_LEVEL, enh.rel!) + 8);
+    if (flags & 4) w.u8(enh.boosters!);
   }
 }
 
+/**
+ * Read a power's slots from a share code (the inverse of writeSlots).
+ *
+ * @param r The reader.
+ * @return The slots.
+ * @raise RangeError when the slot count is past what a real build has.
+ */
 function readSlots(r: ByteReader): Slot[] {
-  const n = count(r, LIMITS.slots);
+  const slotCount = count(r, LIMITS.slots);
   const out: Slot[] = [];
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < slotCount; i++) {
     const level = r.u8();
     const boost = r.varint();
     if (!boost) {
@@ -79,42 +95,46 @@ function readSlots(r: ByteReader): Slot[] {
 }
 
 // v1 alignment codes, kept from before Vigilante / Rogue / Loyalist / Resistance were folded in
-const SHARE_ALIGN = ['Hero', 'Vigilante', 'Villain', 'Rogue', 'Praetorian', 'Resistance'];
+const SHARE_ALIGNMENTS = ['Hero', 'Vigilante', 'Villain', 'Rogue', 'Praetorian', 'Resistance'];
 
+// a power's on/off switch as its code byte: 0 default (undefined), 1 on, 2 off
 const onCode = (on: boolean | undefined) => (on === undefined ? 0 : on ? 1 : 2);
+// a code byte back to the switch (the inverse of onCode)
 const onValue = (c: number) => (c === 0 ? undefined : c === 1);
 
 /** Encode a build as the share fragment payload (without '#b='). */
-export async function encodeShare(b: Build): Promise<string> {
+export async function encodeShare(build: Build): Promise<string> {
   const w = new ByteWriter();
   w.u8(VERSION);
-  w.varint(b.at);
-  w.varint(b.origin);
-  w.varint(Math.max(0, SHARE_ALIGN.indexOf(b.alignment)));
-  w.varint(b.primary);
-  w.varint(b.secondary);
-  w.netString(b.name);
-  w.varint(b.exemplar === undefined ? 0 : b.exemplar + 1);
-  w.varint(b.picks.length);
-  for (const p of b.picks) {
-    w.varint(p ? p.power : 0);
-    if (!p) continue;
-    w.u8(p.level);
-    w.u8(onCode(p.on));
-    writeSlots(w, p.slots);
+  w.varint(build.at);
+  w.varint(build.origin);
+  w.varint(Math.max(0, SHARE_ALIGNMENTS.indexOf(build.alignment)));
+  w.varint(build.primary);
+  w.varint(build.secondary);
+  w.netString(build.name);
+  w.varint(build.exemplar === undefined ? 0 : build.exemplar + 1);
+  w.varint(build.picks.length);
+  for (const pick of build.picks) {
+    w.varint(pick ? pick.power : 0);
+    if (!pick) continue;
+    w.u8(pick.level);
+    w.u8(onCode(pick.on));
+    writeSlots(w, pick.slots);
   }
-  const grants = Object.entries(b.granted).filter(([, g]) => g.slots.length || g.on !== undefined);
+  const grants = Object.entries(build.granted).filter(
+    ([, granted]) => granted.slots.length || granted.on !== undefined,
+  );
   w.varint(grants.length);
-  for (const [pid, g] of grants) {
+  for (const [pid, granted] of grants) {
     w.varint(Number(pid));
-    w.u8(onCode(g.on));
-    writeSlots(w, g.slots);
+    w.u8(onCode(granted.on));
+    writeSlots(w, granted.slots);
   }
-  w.varint(b.endLevel === undefined ? 0 : b.endLevel + 1);
-  w.netString(b.dataVersion);
-  w.varint(b.respecTo === undefined ? 0 : b.respecTo + 1);
+  w.varint(build.endLevel === undefined ? 0 : build.endLevel + 1);
+  w.netString(build.dataVersion);
+  w.varint(build.respecTo === undefined ? 0 : build.respecTo + 1);
   // written only when there are any, so every other build's link stays as it was
-  const pets = Object.entries(b.petOn ?? {});
+  const pets = Object.entries(build.petOn ?? {});
   if (pets.length) {
     w.varint(pets.length);
     for (const [name, on] of pets) {
@@ -128,44 +148,63 @@ export async function encodeShare(b: Build): Promise<string> {
 /**
  * Decode a share payload back into a build; dataVersion is the game version the link carries.
  *
- * @param payload The code after '#b='.
+ * @param shareCode The code after '#b='.
  * @return The build, not yet checked against its game data (checkBuild).
  * @raise ImportProblem when the link is damaged, cut short, or from a newer planner.
  */
-export async function decodeShare(payload: string): Promise<Build> {
+export async function decodeShare(shareCode: string): Promise<Build> {
   try {
-    return await readShare(payload);
+    return await readShare(shareCode);
   } catch (e) {
     if (e instanceof ImportProblem) throw e;
     // bad Base64, a stream that won't inflate (or inflates past IMPORT_LIMITS.inflated), bytes that run out
     // or counts no build has: all a damaged link
-    throw new ImportProblem('the share link is damaged or cut short', 'Copy the whole link again (it ends with the long code after #b=) and paste it.');
+    throw new ImportProblem(
+      'the share link is damaged or cut short',
+      'Copy the whole link again (it ends with the long code after #b=) and paste it.',
+    );
   }
 }
 
-async function readShare(payload: string): Promise<Build> {
-  if (payload.length > LIMITS.payload) throw new RangeError(`link ${payload.length} characters long`);
-  const r = new ByteReader(await streamBytes(fromBase64Url(payload), 'deflate', false));
-  const v = r.u8();
-  if (v !== VERSION) throw new ImportProblem('the share link was made by a newer version of the planner', 'Reload the page to get the newest version, then try again.');
-  const at = r.varint();
-  const origin = r.varint();
-  const alignment = toAlignment(SHARE_ALIGN[r.varint()]);
+/**
+ * Inflate and read a share code field by field, without catching anything: decodeShare turns what
+ * this throws into a plain-words problem.
+ *
+ * Links made before the optional trailer (end level, game version, respec level, pet switches)
+ * simply end early, and read as LEGACY_GAME_VERSION and no extras.
+ *
+ * @param shareCode The code after '#b='.
+ * @return The build, not yet checked against its game data (checkBuild).
+ * @raise ImportProblem when the code is from a newer planner.
+ * @raise Error (any) when the code is too long, will not inflate, runs out or holds absurd counts.
+ */
+async function readShare(shareCode: string): Promise<Build> {
+  if (shareCode.length > LIMITS.payload) throw new RangeError(`link ${shareCode.length} characters long`);
+  const r = new ByteReader(await streamBytes(fromBase64Url(shareCode), 'deflate', false));
+  const formatVersion = r.u8();
+  if (formatVersion !== VERSION)
+    throw new ImportProblem(
+      'the share link was made by a newer version of the planner',
+      'Reload the page to get the newest version, then try again.',
+    );
+  const atId = r.varint();
+  const originId = r.varint();
+  const alignment = toAlignment(SHARE_ALIGNMENTS[r.varint()]);
   const primary = r.varint();
   const secondary = r.varint();
   const name = r.netString();
   const ex = r.varint();
-  const n = count(r, LIMITS.picks);
+  const pickCount = count(r, LIMITS.picks);
   const picks: Build['picks'] = [];
-  for (let i = 0; i < n; i++) {
-    const power = r.varint();
-    if (!power) {
+  for (let i = 0; i < pickCount; i++) {
+    const powerId = r.varint();
+    if (!powerId) {
       picks.push(null);
       continue;
     }
     const level = r.u8();
     const on = onValue(r.u8());
-    picks.push({ power, level, on, slots: readSlots(r) });
+    picks.push({ power: powerId, level, on, slots: readSlots(r) });
   }
   const granted: Build['granted'] = {};
   const g = count(r, LIMITS.granted);
@@ -191,8 +230,8 @@ async function readShare(payload: string): Promise<Build> {
     v: 1,
     dataVersion,
     name,
-    at,
-    origin,
+    at: atId,
+    origin: originId,
     alignment,
     primary,
     secondary,
@@ -206,7 +245,7 @@ async function readShare(payload: string): Promise<Build> {
 }
 
 /** @return The full share link for a build, on its server's address. */
-export async function shareLink(b: Build): Promise<string> {
-  const server = serverById(serverOf(b)) ?? defaultServer();
-  return `${location.origin}${serverHref(server, import.meta.env.BASE_URL)}#b=${await encodeShare(b)}`;
+export async function shareLink(build: Build): Promise<string> {
+  const server = serverById(serverOf(build)) ?? defaultServer();
+  return `${location.origin}${serverHref(server, import.meta.env.BASE_URL)}#b=${await encodeShare(build)}`;
 }

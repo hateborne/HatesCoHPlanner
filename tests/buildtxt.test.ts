@@ -55,7 +55,8 @@ const SAMPLE = [
 ].join('\r\n');
 
 /** @return SAMPLE with Aim's single slot replaced by these slot lines. */
-const withAimSlots = (lines: string[]) => SAMPLE.replace('Blaster_Ranged Fire_Blast Aim\r\n\tEMPTY', ['Blaster_Ranged Fire_Blast Aim', ...lines].join('\r\n'));
+const withAimSlots = (lines: string[]) =>
+  SAMPLE.replace('Blaster_Ranged Fire_Blast Aim\r\n\tEMPTY', ['Blaster_Ranged Fire_Blast Aim', ...lines].join('\r\n'));
 
 describe('build.txt (/build_save)', () => {
   it('recognises the file and nothing else', () => {
@@ -70,7 +71,13 @@ describe('build.txt (/build_save)', () => {
 
   it('parses the header, powers and slots, and stops at the badges', () => {
     const t = parseBuildTxt(SAMPLE);
-    expect(t).toMatchObject({ name: 'Example Guy', level: 12, origin: 'Science', archetype: 'Class_Blaster', skipped: [] });
+    expect(t).toMatchObject({
+      name: 'Example Guy',
+      level: 12,
+      originName: 'Science',
+      classKey: 'Class_Blaster',
+      skipped: [],
+    });
     expect(t.powers.map((p) => p.name)).toContain('Pool.Leaping.Double_Jump');
     expect(t.powers.find((p) => p.name === 'Blaster_Ranged.Fire_Blast.Flares')).toEqual({
       level: 1,
@@ -81,36 +88,45 @@ describe('build.txt (/build_save)', () => {
         { name: 'Attuned_Far_Strike_C', level: 12, boosters: 0 },
       ],
     });
-    expect(t.powers.find((p) => p.name === 'Blaster_Ranged.Fire_Blast.Fire_Blast')?.slots).toEqual([{ name: 'Crafted_Accuracy', level: 10, boosters: 0 }, null]);
+    expect(t.powers.find((p) => p.name === 'Blaster_Ranged.Fire_Blast.Fire_Blast')?.slots).toEqual([
+      { name: 'Crafted_Accuracy', level: 10, boosters: 0 },
+      null,
+    ]);
     expect(t.powers.some((p) => p.name.startsWith('Level10'))).toBe(false);
     expect(() => parseBuildTxt('not a build')).toThrow(/build_save/);
   });
 
   it('places picks, granted slots and enhancement values', () => {
     const imp = readBuildTxt(gd, SAMPLE);
-    const b = imp.build;
+    const build = imp.build;
     expect(imp.level).toBe(11);
     expect(imp.summary).toMatch(/^Example Guy: level 12 Science Blaster, /);
-    expect(b.at).toBe(gd.archetypeByName.get('class_blaster')!.id);
-    expect(b.primary).toBe(sid(gd, 'Blaster_Ranged.Fire_Blast'));
-    expect(b.secondary).toBe(sid(gd, 'Blaster_Support.Gadgets'));
-    expect(b.endLevel).toBe(11);
+    expect(build.at).toBe(gd.archetypeByName.get('class_blaster')!.id);
+    expect(build.primary).toBe(sid(gd, 'Blaster_Ranged.Fire_Blast'));
+    expect(build.secondary).toBe(sid(gd, 'Blaster_Support.Gadgets'));
+    expect(build.endLevel).toBe(11);
     // level 1's primary takes pick 0 though the file lists the secondary first
-    expect(b.picks[0]?.power).toBe(pid(gd, 'Blaster_Ranged.Fire_Blast.Flares'));
-    expect(b.picks[1]?.power).toBe(pid(gd, 'Blaster_Support.Gadgets.Caltrops'));
-    expect(b.picks[2]?.power).toBe(pid(gd, 'Blaster_Ranged.Fire_Blast.Fire_Blast'));
-    expect(b.picks[7]?.power).toBe(pid(gd, 'Blaster_Ranged.Fire_Blast.Aim'));
-    expect(b.picks.filter(Boolean)).toHaveLength(8);
-    const flares = b.picks[0]!.slots.map((s) => s.enh);
-    expect(flares[0]).toEqual({ boost: pid(gd, 'Boosts.Crafted_Far_Strike_A.Crafted_Far_Strike_A'), ioLevel: 11, boosters: 2 });
+    expect(build.picks[0]?.power).toBe(pid(gd, 'Blaster_Ranged.Fire_Blast.Flares'));
+    expect(build.picks[1]?.power).toBe(pid(gd, 'Blaster_Support.Gadgets.Caltrops'));
+    expect(build.picks[2]?.power).toBe(pid(gd, 'Blaster_Ranged.Fire_Blast.Fire_Blast'));
+    expect(build.picks[7]?.power).toBe(pid(gd, 'Blaster_Ranged.Fire_Blast.Aim'));
+    expect(build.picks.filter(Boolean)).toHaveLength(8);
+    const flares = build.picks[0]!.slots.map((s) => s.enh);
+    expect(flares[0]).toEqual({
+      boost: pid(gd, 'Boosts.Crafted_Far_Strike_A.Crafted_Far_Strike_A'),
+      ioLevel: 11,
+      boosters: 2,
+    });
     expect(flares[1]).toEqual({ boost: pid(gd, 'Boosts.Crafted_Far_Strike_B.Crafted_Far_Strike_B'), ioLevel: 11 });
-    expect(flares[2]).toEqual({ boost: pid(gd, 'Boosts.Attuned_Far_Strike_C.Attuned_Far_Strike_C') }); // attuned: follows the character
-    expect(b.picks[1]!.slots[0]!.enh).toEqual({ boost: pid(gd, 'Boosts.Science_Damage.Science_Damage'), rel: 1 }); // an SO one level above the character
-    const stamina = b.granted[pid(gd, 'Inherent.Fitness.Stamina')]!;
+    // attuned: follows the character
+    expect(flares[2]).toEqual({ boost: pid(gd, 'Boosts.Attuned_Far_Strike_C.Attuned_Far_Strike_C') });
+    // an SO one level above the character
+    expect(build.picks[1]!.slots[0]!.enh).toEqual({ boost: pid(gd, 'Boosts.Science_Damage.Science_Damage'), rel: 1 });
+    const stamina = build.granted[pid(gd, 'Inherent.Fitness.Stamina')]!;
     expect(stamina.slots).toHaveLength(2);
     expect(stamina.slots[0]!.enh?.boost).toBe(pid(gd, 'Boosts.Crafted_Recovery.Crafted_Recovery'));
     // a granted power with one empty slot and no added ones is left to the defaults
-    expect(b.granted[pid(gd, 'Inherent.Inherent.Brawl')]).toBeUndefined();
+    expect(build.granted[pid(gd, 'Inherent.Inherent.Brawl')]).toBeUndefined();
     // unknown powers: warned in the build's own categories or when they hold enhancements
     expect(imp.warnings).toHaveLength(2);
     expect(imp.warnings.join('\n')).toMatch(/prestige Made Up/);
@@ -128,7 +144,10 @@ describe('build.txt (/build_save)', () => {
   it('keeps an outleveled SO unflagged, at most 8 levels below (what a share link holds)', () => {
     // Caltrops' SO bought at level 2 on a level-12 character: 10 below, kept at 8 below
     const imp = readBuildTxt(gd, SAMPLE.replace('\tScience_Damage (13)', '\tScience_Damage (2)'));
-    expect(imp.build.picks[1]!.slots[0]!.enh).toEqual({ boost: pid(gd, 'Boosts.Science_Damage.Science_Damage'), rel: -8 });
+    expect(imp.build.picks[1]!.slots[0]!.enh).toEqual({
+      boost: pid(gd, 'Boosts.Science_Damage.Science_Damage'),
+      rel: -8,
+    });
     expect(new BuildRules(gd, imp.build).issues().filter((x) => x.key === 'pick:1')).toEqual([]);
     // 3 below is kept as it is
     const near = readBuildTxt(gd, SAMPLE.replace('\tScience_Damage (13)', '\tScience_Damage (9)'));
@@ -137,29 +156,31 @@ describe('build.txt (/build_save)', () => {
 
   it('gives a respec its slot levels, and keeps each power slot order', () => {
     const imp = readBuildTxt(gd, SAMPLE);
-    const b = finishBuildTxt(gd, imp, { alignment: 'Villain', respec: true });
-    expect(b.alignment).toBe('Villain');
-    expect(b.respecTo).toBe(11);
+    const finished = finishBuildTxt(gd, imp, { alignment: 'Villain', respec: true });
+    expect(finished.alignment).toBe('Villain');
+    expect(finished.respecTo).toBe(11);
     // lowest free slot level at or after each power's level, earliest powers first
-    expect(b.picks[0]!.slots.map((s) => s.level)).toEqual([0, 2, 2]);
-    expect(b.picks[2]!.slots.map((s) => s.level)).toEqual([1, 4]);
-    expect(b.granted[pid(gd, 'Inherent.Fitness.Stamina')]!.slots.map((s) => s.level)).toEqual([0, 4]);
-    expect(b.picks[0]!.slots.map((s) => s.enh?.boost)).toEqual(imp.build.picks[0]!.slots.map((s) => s.enh?.boost));
-    const { build, fixes } = checkBuild(gd, b);
+    expect(finished.picks[0]!.slots.map((s) => s.level)).toEqual([0, 2, 2]);
+    expect(finished.picks[2]!.slots.map((s) => s.level)).toEqual([1, 4]);
+    expect(finished.granted[pid(gd, 'Inherent.Fitness.Stamina')]!.slots.map((s) => s.level)).toEqual([0, 4]);
+    expect(finished.picks[0]!.slots.map((s) => s.enh?.boost)).toEqual(
+      imp.build.picks[0]!.slots.map((s) => s.enh?.boost),
+    );
+    const { build, fixes } = checkBuild(gd, finished);
     expect(fixes).toEqual([]);
     expect(new BuildRules(gd, build!).issues()).toEqual([]);
   });
 
   it('gives a leveling build slot levels the slot schedule allows', () => {
-    const b = finishBuildTxt(gd, readBuildTxt(gd, SAMPLE), { alignment: 'Hero', respec: false });
-    expect(b.respecTo).toBeUndefined();
-    const { build, fixes } = checkBuild(gd, b);
+    const finished = finishBuildTxt(gd, readBuildTxt(gd, SAMPLE), { alignment: 'Hero', respec: false });
+    expect(finished.respecTo).toBeUndefined();
+    const { build, fixes } = checkBuild(gd, finished);
     expect(fixes).toEqual([]);
     expect(new BuildRules(gd, build!).issues()).toEqual([]);
   });
 
   it('rules out leveling for an archetype planned as Respec only (Arachnos)', () => {
-    const txt = [
+    const text = [
       'Example Spider: Level 30 Science Class_Arachnos_Soldier',
       '',
       'Character Profile:',
@@ -171,7 +192,7 @@ describe('build.txt (/build_save)', () => {
       '------------------',
       '',
     ].join('\r\n');
-    const imp = readBuildTxt(gd, txt);
+    const imp = readBuildTxt(gd, text);
     expect(gd.archetype(imp.build.at).n).toBe('Class_Arachnos_Soldier');
     expect(imp.leveledBlock).toBe(respecOnlyNote(gd, gd.archetype(imp.build.at))!.text);
     expect(readBuildTxt(gd, SAMPLE).leveledBlock).toBeNull(); // a Blaster may still level
@@ -179,15 +200,17 @@ describe('build.txt (/build_save)', () => {
 
   it('rules out leveling when the slots could not have come from it', () => {
     const imp = readBuildTxt(gd, withAimSlots(['\tEMPTY', '\tEMPTY', '\tEMPTY', '\tEMPTY']));
-    expect(imp.leveledBlock).toBe('Aim (taken at level 12) has 3 added slots, but leveling gives only 0 slots from level 12 on.');
-    const b = finishBuildTxt(gd, imp, { alignment: 'Hero', respec: true });
-    expect(new BuildRules(gd, b).issues()).toEqual([]); // a respec may put any slot on any power
+    expect(imp.leveledBlock).toBe(
+      'Aim (taken at level 12) has 3 added slots, but leveling gives only 0 slots from level 12 on.',
+    );
+    const build = finishBuildTxt(gd, imp, { alignment: 'Hero', respec: true });
+    expect(new BuildRules(gd, build).issues()).toEqual([]); // a respec may put any slot on any power
   });
 
   it('survives a share link round trip', async () => {
-    const b = finishBuildTxt(gd, readBuildTxt(gd, SAMPLE), { alignment: 'Praetorian', respec: true });
-    const back = await decodeShare(await encodeShare(b));
-    expect(back).toMatchObject({ name: 'Example Guy', alignment: 'Praetorian', respecTo: 11, picks: b.picks });
+    const build = finishBuildTxt(gd, readBuildTxt(gd, SAMPLE), { alignment: 'Praetorian', respec: true });
+    const back = await decodeShare(await encodeShare(build));
+    expect(back).toMatchObject({ name: 'Example Guy', alignment: 'Praetorian', respecTo: 11, picks: build.picks });
   });
 
   // a real /build_save file on this machine (set HCP_BUILDTXT_SAMPLE to its path); skipped when
@@ -208,8 +231,24 @@ describe('build.txt (/build_save)', () => {
 describe('slot level schedule helpers', () => {
   it('finds the level a leveled history runs out of slots', () => {
     const sched = [2, 2, 4, 48, 48, 48];
-    expect(leveledSlotShortfall([{ level: 0, count: 3 }, { level: 47, count: 3 }], sched)).toBeNull();
-    expect(leveledSlotShortfall([{ level: 0, count: 2 }, { level: 47, count: 4 }], sched)).toEqual({ level: 47, need: 4, have: 3 });
+    expect(
+      leveledSlotShortfall(
+        [
+          { level: 0, count: 3 },
+          { level: 47, count: 3 },
+        ],
+        sched,
+      ),
+    ).toBeNull();
+    expect(
+      leveledSlotShortfall(
+        [
+          { level: 0, count: 2 },
+          { level: 47, count: 4 },
+        ],
+        sched,
+      ),
+    ).toEqual({ level: 47, need: 4, have: 3 });
     expect(leveledSlotShortfall([{ level: 3, count: 5 }], sched)).toEqual({ level: 3, need: 5, have: 4 });
   });
 

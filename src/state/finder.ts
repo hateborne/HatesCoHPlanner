@@ -1,23 +1,36 @@
 /**
  * The set finder's state: the search being built, what the last search found, the swaps kept so
- * far and the shopping list (whether its pane is open is in finderOpen.ts). Nothing here is put
+ * far and the shopping list (whether its pane is open is in finderopen.ts). Nothing here is put
  * in a link, and only the shopping list is saved (io/shopping.ts): closing the tab forgets the
  * rest, and the build the planner holds only changes when the player applies the kept swaps.
  */
 import { create } from 'zustand';
-import { askFinderStats, releaseFinderStats, type FinderStats, type StatsAsk } from '../data/finderStats.ts';
+import {
+  askFinderStatistics,
+  releaseFinderStatistics,
+  type FinderStatistics,
+  type FinderStatisticsAsk,
+} from '../data/finderstatistics.ts';
 import { loadRecipes, type RecipeData } from '../data/recipes.ts';
 import { dataRoot, DEFAULT_SERVER, serverById } from '../data/servers.ts';
 import { STALLED_MS, Watch } from '../data/watch.ts';
 import type { Build } from '../engine/build.ts';
 import { applySwaps, type Swap } from '../engine/finder/pending.ts';
 import type { FinderQuery } from '../engine/finder/query.ts';
-import { finderProblem, refusedSwaps, searchSwaps, swapsLegal, type FinderResult, type RankedSwap } from '../engine/finder/search.ts';
+import {
+  finderProblem,
+  refusedSwaps,
+  searchSwaps,
+  swapsLegal,
+  type FinderResult,
+  type RankedSwap,
+} from '../engine/finder/search.ts';
 import { swapItems, type ShopItem } from '../engine/finder/shopping.ts';
+import { nextSort, type FinderSort } from '../engine/finder/view.ts';
 import { BuildRules } from '../engine/rules.ts';
 import { shareLink } from '../io/share.ts';
 import { MAX_SHOP_ITEMS, readShopping, SHOPPING_KEY, writeShopping } from '../io/shopping.ts';
-import { closeSetFinder } from './finderOpen.ts';
+import { closeSetFinder, useFinderOpen } from './finderopen.ts';
 import { useStore } from './store.ts';
 
 // how long one slice of a search may run before the page gets its turn again (ms)
@@ -25,9 +38,9 @@ const SLICE_MS = 12;
 // how long a budget search waits for the recipes before it goes by each set's rarity (ms)
 export const RECIPES_WAIT_MS = 10_000;
 
-// How long a download may have nothing arrive before it is given up while the pane stays open. By
+// How long a download may have nothing arrive before it is given up while the panel stays open. By
 // then it has been asked for twice more alongside (ask), and a line that says it failed, with what
-// to do, beats "Loading" for as long as the pane is up.
+// to do, beats "Loading" for as long as the panel is up.
 export const GIVE_UP_MS = 3 * STALLED_MS;
 
 /**
@@ -39,6 +52,7 @@ export const GIVE_UP_MS = 3 * STALLED_MS;
  */
 function giveUpWhenStalled(watch: Watch): () => void {
   let timer: ReturnType<typeof setTimeout>;
+  // gives the download up once it has been quiet long enough, else looks again later
   const look = (): void => {
     const wait = watch.quietIn(GIVE_UP_MS);
     if (wait <= 0) {
@@ -65,11 +79,15 @@ let turnPort: MessagePort | null = null;
  * browser slows there on purpose: nobody is waiting for the list. Without a window (tests) a
  * timer does too.
  *
- * @param fn What to run.
+ * @param run What to run.
  */
-function afterTurn(fn: () => void): void {
-  if (typeof window === 'undefined' || typeof MessageChannel !== 'function' || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) {
-    setTimeout(fn, 0);
+function afterTurn(run: () => void): void {
+  if (
+    typeof window === 'undefined' ||
+    typeof MessageChannel !== 'function' ||
+    (typeof document !== 'undefined' && document.visibilityState === 'hidden')
+  ) {
+    setTimeout(run, 0);
     return;
   }
   if (!turnPort) {
@@ -77,49 +95,71 @@ function afterTurn(fn: () => void): void {
     channel.port1.onmessage = () => turns.shift()?.();
     turnPort = channel.port2;
   }
-  turns.push(fn);
+  turns.push(run);
   turnPort.postMessage(null);
 }
 
 /** The set finder's store. */
 export interface FinderStore {
-  stats: FinderStats | null; // the build statistics, once downloaded
+  buildStatistics: FinderStatistics | null; // the build statistics, once downloaded
   loading: boolean; // the statistics are on their way
   problem: string | null; // why the finder can't work on this build, in plain words
   query: FinderQuery; // the search as the form holds it
-  searched: FinderQuery | null; // the search the list shown was made with (another object than `query`: the form changed since)
-  searchedKept: RankedSwap[] | null; // the kept swaps the list shown was ranked on top of (another array than `kept`: the ranking after a change was given up or failed)
+  // the search the list shown was made with (another object than `query`: the form changed since)
+  searched: FinderQuery | null;
+  // the kept swaps the list shown was ranked on top of (another array than `kept`: the ranking
+  // after a change was given up or failed)
+  searchedKept: RankedSwap[] | null;
   result: FinderResult | null; // what the last search found
   progress: number | null; // 0..1 while a search runs
   kept: RankedSwap[]; // the swaps kept so far, one per power
   selected: string | null; // id of the swap whose gains and losses show (a tap on phones; a click on desktop)
-  link: string | null; // a share link to the build with the kept swaps in, for "open as new build"
+  sort: FinderSort; // the order the lists show in
+  shareLink: string | null; // a share link to the build with the kept swaps in, for "open as new build"
   note: string | null; // something that went wrong with the last step, in plain words
-  recipes: RecipeData | null; // the recipes of the build's game version, once downloaded for the shopping list or a budget search (null: not yet, or it has none)
+  // the recipes of the build's game version, once downloaded for the shopping list or a budget
+  // search (null: not yet, or it has none)
+  recipes: RecipeData | null;
   recipesFor: string | null; // the game version `recipes` was asked for
   recipesLoading: boolean; // the recipes are on their way
   recipesMissing: boolean; // the site has no recipes for that game version (not a failed download)
-  recipesFailed: string | null; // the game version whose recipes did not download (asked for again when they are next wanted)
-  unsavedFor: string | null; // the server whose list the browser refused to store: `shop` is its only copy, for as long as the tab lives
+  // the game version whose recipes did not download (asked for again when they are next wanted)
+  recipesFailed: string | null;
+  // the server whose list the browser refused to store: `shop` is its only copy, for as long as the
+  // tab lives
+  unsavedFor: string | null;
   shop: ShopItem[]; // the shopping list the browser keeps: the pieces of swaps already applied
   shopFor: string | null; // the server whose list `shop` is (enhancement ids are a server's own)
-  shopOwned: Record<string, boolean[]>; // which pieces of each kept swap (by swap id) the player has; never saved: they join `shop` when the swap is applied
+  // which pieces of each kept swap (by swap id) the player has; never saved: they join `shop` when
+  // the swap is applied
+  shopOwned: Record<string, boolean[]>;
   settled: string[]; // ids of kept swaps whose pieces are on `shop` already ("Open as new build" was used)
-  /** Get ready for the build the pane opened on: download the statistics the first time, and say why it can't work if it can't. */
+  /**
+   * Get ready for the build the pane opened on: download the statistics the first time, and say why
+   * it can't work if it can't.
+   */
   prepare(): void;
   /** Change part of the search. */
   setQuery(patch: Partial<FinderQuery>): void;
   /** Search with the form's query, against the build with the kept swaps in. */
   search(): void;
   /** Give up the running search (the pane closed). The list it would have replaced stays, marked out of date. */
-  stop(): void;
+  stopSearch(): void;
   /** Show a swap's gains and losses (null: none). */
   select(id: string | null): void;
-  /** Keep a swap (it replaces the one its power had) and rank the list again. Refused while a search runs: the list is on its way out. */
+  /** Step the lists to their next order (the sort label was clicked). */
+  stepSort(): void;
+  /**
+   * Keep a swap (it replaces the one its power had) and rank the list again. Refused while a search
+   * runs: the list is on its way out.
+   */
   keep(swap: RankedSwap): void;
   /** Let a power's kept swap go and rank the list again. */
   drop(key: string): void;
-  /** Put every kept swap into the build the planner holds, after the player agrees. Their pieces go on the shopping list. */
+  /**
+   * Put every kept swap into the build the planner holds, after the player agrees. Their pieces go
+   * on the shopping list.
+   */
   apply(): Promise<void>;
   /** Read the shopping list the browser keeps and download the game version's recipes (the list was opened). */
   openShopping(): void;
@@ -141,7 +181,10 @@ function pendingItems(s: Pick<FinderStore, 'kept' | 'shopOwned' | 'settled'>): {
   return s.kept
     .map((k) => ({ id: swapId(k), swap: k }))
     .filter((k) => !s.settled.includes(k.id))
-    .map((k) => ({ id: k.id, items: swapItems([k.swap]).map((it, i) => ({ ...it, owned: s.shopOwned[k.id]?.[i] ?? false })) }));
+    .map((k) => ({
+      id: k.id,
+      items: swapItems([k.swap]).map((it, i) => ({ ...it, owned: s.shopOwned[k.id]?.[i] ?? false })),
+    }));
 }
 
 /**
@@ -161,7 +204,7 @@ export function shopItems(s: Pick<FinderStore, 'shop' | 'kept' | 'shopOwned' | '
  * @return A string equal for two swaps that place the same pieces in the same slots.
  */
 export function swapId(s: Swap): string {
-  return `${s.key}|${s.set}|${s.pieces.map((p) => `${p.slot}:${p.enh.boost}:${p.enh.ioLevel ?? ''}`).join(',')}`;
+  return `${s.key}|${s.set}|${s.boosts.map((p) => `${p.slot}:${p.enh.boost}:${p.enh.ioLevel ?? ''}`).join(',')}`;
 }
 
 const EMPTY_QUERY: FinderQuery = { goals: [], tags: [], extra: [] };
@@ -169,10 +212,10 @@ const EMPTY_QUERY: FinderQuery = { goals: [], tags: [], extra: [] };
 // each search, link request and download gets a number; a newer one makes the older give up
 let searchRun = 0;
 let linkRun = 0;
-let statsRun = 0;
+let statisticsRun = 0;
 let recipesRun = 0;
 // the statistics download under way, the data folder it was asked for, and what stops the watching of it
-let statsAsk: { root: string; made: StatsAsk; stop: () => void } | null = null;
+let statisticsAsk: { root: string; made: FinderStatisticsAsk; stop: () => void } | null = null;
 // the watch on the recipe download under way, and what stops the watching of it
 let recipesWatch: Watch | null = null;
 let recipesStop: (() => void) | null = null;
@@ -187,22 +230,23 @@ export const useFinder = create<FinderStore>((set, get) => {
     const run = ++linkRun;
     const build = useStore.getState().build;
     const kept = get().kept;
-    set({ link: null });
+    set({ shareLink: null });
     if (!build || !kept.length) return;
     // (the build is made inside the promise, so whatever goes wrong there is told the same way)
     Promise.resolve()
       .then(() => shareLink(applySwaps(build, kept)))
-      .then((link) => {
-        if (run === linkRun) set({ link });
+      .then((written) => {
+        if (run === linkRun) set({ shareLink: written });
       })
       .catch((e: unknown) => {
         console.warn('set finder: the new-build link was not written', e);
-        if (run === linkRun) set({ note: "The link for a new build couldn't be written. Your kept swaps are as they were." });
+        if (run === linkRun)
+          set({ note: "The link for a new build couldn't be written. Your kept swaps are as they were." });
       });
   };
 
   /** @return The id of the server the build's data is for (each server has its own shopping list). */
-  const serverId = (): string => useStore.getState().gd?.server ?? DEFAULT_SERVER;
+  const serverId = (): string => useStore.getState().gd?.serverId ?? DEFAULT_SERVER;
 
   /**
    * Keep a shopping list in the browser and show it.
@@ -227,8 +271,10 @@ export const useFinder = create<FinderStore>((set, get) => {
    * @return The items.
    */
   const keptShop = (): ShopItem[] => {
-    const server = serverId();
-    return get().unsavedFor === server && get().shopFor === server ? get().shop : readShopping(server);
+    const currentServerId = serverId();
+    return get().unsavedFor === currentServerId && get().shopFor === currentServerId
+      ? get().shop
+      : readShopping(currentServerId);
   };
 
   /**
@@ -251,7 +297,8 @@ export const useFinder = create<FinderStore>((set, get) => {
     const ids = new Set(get().kept.map(swapId));
     const marks = get().shopOwned;
     const keys = Object.keys(marks);
-    if (keys.some((k) => !ids.has(k))) set({ shopOwned: Object.fromEntries(keys.filter((k) => ids.has(k)).map((k) => [k, marks[k]!])) });
+    if (keys.some((k) => !ids.has(k)))
+      set({ shopOwned: Object.fromEntries(keys.filter((k) => ids.has(k)).map((k) => [k, marks[k]!])) });
   };
 
   /**
@@ -265,12 +312,13 @@ export const useFinder = create<FinderStore>((set, get) => {
    */
   const wantRecipes = (afresh = false): Promise<void> => {
     const { gd } = useStore.getState();
-    const s = gd ? serverById(gd.server) : undefined;
-    if (!gd || !s) return Promise.resolve();
-    const version = gd.core.manifest.dataVersion;
-    if (get().recipesFor === version) {
+    const server = gd ? serverById(gd.serverId) : undefined;
+    if (!gd || !server) return Promise.resolve();
+    const versionId = gd.core.manifest.dataVersion;
+    if (get().recipesFor === versionId) {
       // here, none on the site, or on their way: left alone, unless they are on their way and stalled
-      if (!afresh || !get().recipesLoading || !recipesWatch || !recipesWatch.quiet(STALLED_MS)) return recipesWait ?? Promise.resolve();
+      if (!afresh || !get().recipesLoading || !recipesWatch || !recipesWatch.quiet(STALLED_MS))
+        return recipesWait ?? Promise.resolve();
       recipesStop?.();
       recipesWatch.cancel();
     }
@@ -279,8 +327,8 @@ export const useFinder = create<FinderStore>((set, get) => {
     const stop = giveUpWhenStalled(watch);
     recipesWatch = watch;
     recipesStop = stop;
-    set({ recipes: null, recipesFor: version, recipesLoading: true, recipesMissing: false, recipesFailed: null });
-    const wait = loadRecipes(dataRoot(s, import.meta.env.BASE_URL), version, watch)
+    set({ recipes: null, recipesFor: versionId, recipesLoading: true, recipesMissing: false, recipesFailed: null });
+    const wait = loadRecipes(dataRoot(server, import.meta.env.BASE_URL), versionId, watch)
       .then((recipes) => {
         stop();
         if (run !== recipesRun) return;
@@ -295,7 +343,7 @@ export const useFinder = create<FinderStore>((set, get) => {
         recipesWatch = null;
         console.warn('set finder: the recipes did not load', e);
         // asked for again the next time they are wanted
-        set({ recipesFor: null, recipesLoading: false, recipesFailed: version });
+        set({ recipesFor: null, recipesLoading: false, recipesFailed: versionId });
       })
       .then(() => {
         if (recipesWait === wait) recipesWait = null;
@@ -323,26 +371,32 @@ export const useFinder = create<FinderStore>((set, get) => {
    */
   const rank = (query: FinderQuery, retry = false): void => {
     const { gd, build } = useStore.getState();
-    const { stats, kept } = get();
-    if (!gd || !build || !stats) return;
+    const { buildStatistics, kept } = get();
+    if (!gd || !build || !buildStatistics) return;
     const run = ++searchRun;
-    const version = gd.core.manifest.dataVersion;
+    const versionId = gd.core.manifest.dataVersion;
     let steps: Generator<number, FinderResult, void> | undefined;
     let guessed = false;
     running = query;
     set({ progress: 0, note: null });
     // the progress shown is in whole percents: the state is only touched when that changes
     let shown = 0;
+    /**
+     * Run the search for up to SLICE_MS, then give the page its turn and come back for the next slice.
+     *
+     * A newer search (or the search being stopped) ends this one at its next slice; a search that
+     * throws is reported in the panel and left.
+     */
     const slice = (): void => {
       if (run !== searchRun) return;
       const until = performance.now() + SLICE_MS;
       try {
         if (!steps) {
-          const asked = get().recipesFor === version;
+          const asked = get().recipesFor === versionId;
           const recipes = query.budget && asked ? get().recipes : null;
           // none, though the site may have them: the download failed or is taking too long
           guessed = !!query.budget && !recipes && !(asked && get().recipesMissing);
-          steps = searchSwaps({ gd, stats, build, kept, query, recipes });
+          steps = searchSwaps({ gd, buildStatistics, build, kept, query, recipes });
         }
         let step = steps.next();
         while (!step.done && performance.now() < until) step = steps.next();
@@ -357,8 +411,18 @@ export const useFinder = create<FinderStore>((set, get) => {
         running = null;
         const left = result.stale.length ? get().kept.filter((k) => !result.stale.includes(k.key)) : get().kept;
         const ids = new Set([...left, ...result.swaps].map(swapId));
-        set({ result, searched: query, searchedKept: left, progress: null, kept: left, selected: ids.has(get().selected ?? '') ? get().selected : null });
-        if (guessed) set({ note: "The recipes haven't downloaded, so this budget search went by each set's rarity. Search again to try once more." });
+        set({
+          result,
+          searched: query,
+          searchedKept: left,
+          progress: null,
+          kept: left,
+          selected: ids.has(get().selected ?? '') ? get().selected : null,
+        });
+        if (guessed)
+          set({
+            note: "The recipes haven't downloaded, so this budget search went by each set's rarity. Search again to try once more.",
+          });
         if (left.length !== kept.length) {
           // (the list is in: whatever goes wrong from here on is not the search's failure)
           try {
@@ -369,7 +433,7 @@ export const useFinder = create<FinderStore>((set, get) => {
           }
         }
       } catch (e) {
-        // never leave the pane saying "Searching": say it stopped, details in the console
+        // never leave the panel saying "Searching": say it stopped, details in the console
         console.warn('set finder: the search failed', e);
         running = null;
         set({ progress: null, note: "The search couldn't finish. Press Search to try again." });
@@ -382,6 +446,7 @@ export const useFinder = create<FinderStore>((set, get) => {
     }
     // the first slice runs once: when the recipes are here or not coming, or the wait runs out
     let started = false;
+    // runs the first slice, once
     const start = (): void => {
       if (started) return;
       started = true;
@@ -404,7 +469,7 @@ export const useFinder = create<FinderStore>((set, get) => {
   };
 
   return {
-    stats: null,
+    buildStatistics: null,
     loading: false,
     problem: null,
     query: EMPTY_QUERY,
@@ -414,7 +479,8 @@ export const useFinder = create<FinderStore>((set, get) => {
     progress: null,
     kept: [],
     selected: null,
-    link: null,
+    sort: { by: 'default' },
+    shareLink: null,
     note: null,
     recipes: null,
     recipesFor: null,
@@ -427,58 +493,72 @@ export const useFinder = create<FinderStore>((set, get) => {
     shopOwned: {},
     settled: [],
 
+    /**
+     * Get ready for the build the pane opened on.
+     *
+     * The build statistics are downloaded the first time (Homecoming's only: another server's
+     * builds are told why without a download), and the problem, if any, is set.
+     */
     prepare() {
-      const { gd, build, server } = useStore.getState();
+      const { gd, build, serverId } = useStore.getState();
       if (!gd || !build) return;
-      const known = get().stats;
+      const known = get().buildStatistics;
       if (known) {
         set({ problem: finderProblem(gd, known) });
         return;
       }
       if (get().loading) {
         // on their way: left alone, unless nothing has arrived for a while. A download that
-        // stalled is given up here, on the pane's next opening, and asked for afresh
-        if (!statsAsk || !statsAsk.made.watch.quiet(STALLED_MS)) return;
+        // stalled is given up here, on the panel's next opening, and asked for afresh
+        if (!statisticsAsk || !statisticsAsk.made.watch.quiet(STALLED_MS)) return;
         // (its number moves on first, so the failure that giving it up makes says nothing)
-        statsRun++;
-        statsAsk.stop();
-        statsAsk.made.watch.cancel();
-        releaseFinderStats(statsAsk.root, statsAsk.made);
-        statsAsk = null;
+        statisticsRun++;
+        statisticsAsk.stop();
+        statisticsAsk.made.watch.cancel();
+        releaseFinderStatistics(statisticsAsk.root, statisticsAsk.made);
+        statisticsAsk = null;
         set({ loading: false });
       }
-      const s = serverById(server);
+      const server = serverById(serverId);
       // another server's builds are told so without a download
-      if (!s || gd.server !== DEFAULT_SERVER) {
+      if (!server || gd.serverId !== DEFAULT_SERVER) {
         set({ problem: finderProblem(gd, null) });
         return;
       }
-      const run = ++statsRun;
-      const root = dataRoot(s, import.meta.env.BASE_URL);
-      // the page asked for them alongside the pane's code (App.tsx): the same download is joined
-      const made = askFinderStats(root);
+      const run = ++statisticsRun;
+      const root = dataRoot(server, import.meta.env.BASE_URL);
+      // the page asked for them alongside the panel's code (App.tsx): the same download is joined
+      const made = askFinderStatistics(root);
       const stop = giveUpWhenStalled(made.watch);
-      statsAsk = { root, made, stop };
+      statisticsAsk = { root, made, stop };
       set({ loading: true, problem: null });
-      made.stats
-        .then((stats) => {
+      made.statistics
+        .then((buildStatistics) => {
           stop();
-          if (run !== statsRun) return;
-          statsAsk = null;
-          releaseFinderStats(root, made);
+          if (run !== statisticsRun) return;
+          statisticsAsk = null;
+          releaseFinderStatistics(root, made);
           const now = useStore.getState();
-          set({ stats, loading: false, problem: now.gd ? finderProblem(now.gd, stats) : null });
+          set({
+            buildStatistics,
+            loading: false,
+            problem: now.gd ? finderProblem(now.gd, buildStatistics) : null,
+          });
         })
         .catch((e: unknown) => {
           stop();
           // (one given up for a fresh one says nothing: the fresh one will)
-          if (run !== statsRun) return;
-          statsAsk = null;
+          if (run !== statisticsRun) return;
+          statisticsAsk = null;
           console.warn('set finder: statistics did not load', e);
-          set({ loading: false, problem: "The set finder couldn't load its build statistics. Check your connection and open it again." });
+          set({
+            loading: false,
+            problem: "The set finder couldn't load its build statistics. Check your connection and open it again.",
+          });
         });
     },
 
+    // changes part of the form's search; the list shown is not searched again until Search
     setQuery(patch) {
       const was = get().query;
       set({ query: { ...was, ...patch } });
@@ -486,27 +566,41 @@ export const useFinder = create<FinderStore>((set, get) => {
       if (get().query.budget && !was.budget) void wantRecipes(/*afresh=*/ true);
     },
 
+    // ranks swaps for the form's search as it is now
     search() {
       rank(get().query, /*retry=*/ true);
     },
 
-    stop() {
+    // ends the running search: its next slice sees a newer run number and gives up
+    stopSearch() {
       searchRun++;
       running = null;
       if (get().progress !== null) set({ progress: null });
     },
 
+    // picks the swap whose gains and losses show (null: none)
     select(id) {
       set({ selected: id });
     },
 
+    // moves the lists on to the next sort order
+    stepSort() {
+      set({ sort: nextSort(get().sort) });
+    },
+
+    /**
+     * Keep a swap in place of the one its power had, and rank the list again.
+     *
+     * It is refused (with a note) when it no longer fits with the swaps kept, and ignored while a
+     * search runs, as the list on screen is on its way out.
+     */
     keep(swap) {
       const { gd, build } = useStore.getState();
       // while a search runs the list on screen is the old one: what it offers may no longer fit
       if (!gd || !build || get().progress !== null) return;
       const kept = [...get().kept.filter((k) => k.key !== swap.key), swap];
       if (!swapsLegal(gd, build, kept)) {
-        set({ note: "That swap no longer fits with the swaps you kept. Search again for a list that does." });
+        set({ note: 'That swap no longer fits with the swaps you kept. Search again for a list that does.' });
         return;
       }
       set({ kept, selected: null, note: null });
@@ -515,22 +609,34 @@ export const useFinder = create<FinderStore>((set, get) => {
       rerank();
     },
 
+    /**
+     * Let go of the kept swap of the power with this key and rank the list again.
+     *
+     * A kept swap can stand on another (that one took a unique piece out of the power this one puts
+     * it in): without it the game would refuse this one, so it goes too, and the note names it.
+     * Only the swaps the game refuses go, whatever order they were kept in, and what they leave
+     * behind is looked at again, until the game takes all that is left.
+     */
     drop(key) {
       const { gd, build } = useStore.getState();
       let kept = get().kept.filter((k) => k.key !== key);
       let note: string | null = null;
       if (gd && build && kept.length) {
-        // a kept swap can stand on another (that one took a unique piece out of the power this one
-        // puts it in): without it the game would refuse this one, so it goes too, and is named.
-        // Only the swaps the game refuses go, whatever order they were kept in, and what they
-        // leave behind is looked at again, until the game takes all that is left
         const gone: string[] = [];
         const rules = new BuildRules(gd, build);
-        for (let refused = refusedSwaps(gd, build, kept, rules); refused.length; refused = refusedSwaps(gd, build, kept, rules)) {
-          for (const k of refused) gone.push(`${gd.boostSetById.get(k.set)?.dn ?? 'A set'} into ${gd.powerById.get(k.power)?.dn ?? 'a power'}`);
+        for (
+          let refused = refusedSwaps(gd, build, kept, rules);
+          refused.length;
+          refused = refusedSwaps(gd, build, kept, rules)
+        ) {
+          for (const k of refused)
+            gone.push(
+              `${gd.boostSetById.get(k.set)?.dn ?? 'A set'} into ${gd.powerById.get(k.power)?.dn ?? 'a power'}`,
+            );
           kept = kept.filter((k) => !refused.includes(k));
         }
-        if (gone.length) note = `${gone.join(', ')} only fitted with the swap you let go, so ${gone.length === 1 ? 'it was' : 'they were'} let go too.`;
+        if (gone.length)
+          note = `${gone.join(', ')} only fitted with the swap you let go, so ${gone.length === 1 ? 'it was' : 'they were'} let go too.`;
       }
       set({ kept, note });
       pruneOwned();
@@ -538,6 +644,12 @@ export const useFinder = create<FinderStore>((set, get) => {
       rerank();
     },
 
+    /**
+     * Put every kept swap into the build, after the player agrees.
+     *
+     * Their pieces go on the shopping list and the pane closes. Nothing is applied when the build,
+     * or the kept swaps, changed while the question was up.
+     */
     async apply() {
       const main = useStore.getState();
       const { kept } = get();
@@ -545,14 +657,16 @@ export const useFinder = create<FinderStore>((set, get) => {
       if (!build || !kept.length) return;
       // nothing the game would refuse is ever written into the build
       if (main.gd && !swapsLegal(main.gd, build, kept)) {
-        set({ note: "Your kept swaps don't fit together any more, so nothing was applied. Let one go, or search again." });
+        set({
+          note: "Your kept swaps don't fit together any more, so nothing was applied. Let one go, or search again.",
+        });
         return;
       }
-      const pieces = kept.reduce((n, k) => n + k.pieces.length, 0);
-      const replaced = kept.reduce((n, k) => n + k.pieces.filter((p) => (k.before[p.slot] ?? null) !== null).length, 0);
+      const boostCount = kept.reduce((n, k) => n + k.boosts.length, 0);
+      const replaced = kept.reduce((n, k) => n + k.boosts.filter((p) => (k.before[p.slot] ?? null) !== null).length, 0);
       const ok = await main.askConfirm({
         title: 'Apply the kept swaps',
-        text: `This puts ${pieces} set ${pieces === 1 ? 'piece' : 'pieces'} into ${kept.length} ${kept.length === 1 ? 'power' : 'powers'} of this build${replaced ? `, replacing ${replaced} ${replaced === 1 ? 'enhancement' : 'enhancements'} it holds now` : ''}.`,
+        text: `This puts ${boostCount} set ${boostCount === 1 ? 'piece' : 'pieces'} into ${kept.length} ${kept.length === 1 ? 'power' : 'powers'} of this build${replaced ? `, replacing ${replaced} ${replaced === 1 ? 'enhancement' : 'enhancements'} it holds now` : ''}.`,
         okLabel: 'Apply',
       });
       // the build may have changed while the question was up: the kept swaps were cleared with it
@@ -569,22 +683,46 @@ export const useFinder = create<FinderStore>((set, get) => {
       if (warning) main.notify(warning);
     },
 
+    /**
+     * Show the shopping list the browser keeps and fetch the build's game version's recipes.
+     *
+     * The recipes are asked for once per game version; a download that failed or stalled is asked
+     * for again the next time they are wanted, and a version the site has none for (an approximate
+     * one) is not.
+     */
     openShopping() {
       const { gd } = useStore.getState();
       if (!gd) return;
       // a list the browser refused to store is kept for its own server only: another server's list replaces it here
-      set({ shop: keptShop(), shopFor: gd.server, unsavedFor: get().unsavedFor === gd.server ? gd.server : null });
+      set({
+        shop: keptShop(),
+        shopFor: gd.serverId,
+        unsavedFor: get().unsavedFor === gd.serverId ? gd.serverId : null,
+      });
       void wantRecipes(/*afresh=*/ true);
     },
 
+    /**
+     * Mark items of the list shown (shopItems) as owned or not, by their indexes in it.
+     *
+     * Items already on the saved list are stored; a kept swap's pieces are marked in the store only
+     * (they join the saved list when the swap is applied). If another tab changed the saved list
+     * meanwhile, nothing is marked and the list is shown as it is now.
+     */
     setOwned(indexes, owned) {
       const shown = get().shop;
       // the list as it is kept now: another tab (the changed build, opened in one) may have added to it
       const saved = keptShop().slice();
-      const same = saved.length >= shown.length && shown.every((it, i) => it.boost === saved[i]!.boost && it.level === saved[i]!.level);
+      const same =
+        saved.length >= shown.length &&
+        shown.every((it, i) => it.boost === saved[i]!.boost && it.level === saved[i]!.level);
       if (!same) {
         // not the list the indexes were taken from: mark nothing, show what is kept
-        set({ shop: saved, shopFor: serverId(), note: 'The shopping list changed in another tab. It is shown as it is now.' });
+        set({
+          shop: saved,
+          shopFor: serverId(),
+          note: 'The shopping list changed in another tab. It is shown as it is now.',
+        });
         return;
       }
       const pending = pendingItems(get());
@@ -598,10 +736,10 @@ export const useFinder = create<FinderStore>((set, get) => {
           continue;
         }
         // past the list as shown: a kept swap's piece
-        let at = i - shown.length;
+        let offset = i - shown.length;
         for (const p of pending) {
-          if (at >= 0 && at < p.items.length) marks[p.id]![at] = owned;
-          at -= p.items.length;
+          if (offset >= 0 && offset < p.items.length) marks[p.id]![offset] = owned;
+          offset -= p.items.length;
         }
       }
       set({ shopOwned: marks });
@@ -614,6 +752,12 @@ export const useFinder = create<FinderStore>((set, get) => {
       }
     },
 
+    /**
+     * Empty the shopping list the browser keeps, after the player agrees.
+     *
+     * The pieces of the swaps still kept show again as not on the list yet. If the browser refuses
+     * the empty list, a note says the old one will be back when the page loads again.
+     */
     async clearShopping() {
       const main = useStore.getState();
       const build = main.build;
@@ -628,9 +772,14 @@ export const useFinder = create<FinderStore>((set, get) => {
       // the kept swaps' pieces show again as not on the list yet, those opened as a new build included
       set({ shopOwned: {}, settled: [] });
       // refused: the list is empty here, but what the browser holds is as it was
-      set({ note: saveShop([]) ? "Your browser wouldn't clear the stored shopping list, so the old one will be back when the page loads again." : null });
+      set({
+        note: saveShop([])
+          ? "Your browser wouldn't clear the stored shopping list, so the old one will be back when the page loads again."
+          : null,
+      });
     },
 
+    // the kept swaps' pieces go on the saved shopping list; a note says if the browser would not store it
     openedNewBuild() {
       const warning = settle();
       if (warning) set({ note: warning });
@@ -647,7 +796,21 @@ const unsubscribe = useStore.subscribe((s) => {
   searchRun++;
   linkRun++;
   running = null;
-  useFinder.setState({ searched: null, searchedKept: null, result: null, progress: null, kept: [], selected: null, link: null, note: null, shopOwned: {}, settled: [] });
+  useFinder.setState({
+    searched: null,
+    searchedKept: null,
+    result: null,
+    progress: null,
+    kept: [],
+    selected: null,
+    shareLink: null,
+    note: null,
+    shopOwned: {},
+    settled: [],
+  });
+  // powers being picked on the overview were the old build's
+  if (useFinderOpen.getState().picking || useFinderOpen.getState().chosenPowers.length)
+    useFinderOpen.setState({ picking: false, chosenPowers: [] });
   if (!s.build) closeSetFinder();
 });
 /**
@@ -662,6 +825,7 @@ export function shoppingChangedElsewhere(key: string | null): void {
   const { shopFor, unsavedFor } = useFinder.getState();
   if (shopFor && unsavedFor !== shopFor) useFinder.setState({ shop: readShopping(shopFor) });
 }
+// the browser's storage event: another tab wrote something
 const onStorage = (e: StorageEvent): void => shoppingChangedElsewhere(e.key);
 // (tests run without a window)
 const listening = typeof window !== 'undefined' && typeof window.addEventListener === 'function';

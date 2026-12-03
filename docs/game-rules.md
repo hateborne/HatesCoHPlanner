@@ -22,7 +22,7 @@ Read from the two clients' compiled code (Ghidra, functions found from the boost
 - `power_MinBoostUseLevel` for `BoostIgnoreEffectiveness` pieces (IOs, set pieces) differs.
   Homecoming (and the source) take `MAX(MinSlotLevel, level - (above table length - 1))`, so an IO
   works from 3 levels below its own. Thunderspy's takes `MAX(MinSlotLevel, level)`: an IO works only
-  at or above its own level. The planner takes this from the server entry (`ioLevelsAbove: 0` in
+  at or above its own level. The planner takes this from the server entry (`enhLevelsAbove: 0` in
   `src/data/servers.ts`, read by `levelsAbove` in `src/engine/enhance.ts`).
 - `power_MaxBoostUseLevel`: the same in both (`MaxSlotLevel` for IOs; for TO/DO/SO-style pieces
   `MIN(MaxSlotLevel, level) + below table length - 1`).
@@ -36,7 +36,7 @@ Read from the two clients' compiled code (Ghidra, functions found from the boost
   (power info)" below.
 - The power info's requirement check (requiresArchetypePvPEval) is the same in both, but
   Thunderspy's client reads an effect's own group's requirements only, for the check and the notes,
-  Homecoming's every group above it too (`infoRequires: 'ownGroup'`); see "Requirements in the
+  Homecoming's every group above it too (`infoRequirement: 'ownGroup'`); see "Requirements in the
   power info" below.
 - @TODO not yet compared: Enhancement Diversification (`AggregateStrength`), attribute caps
   (`ClampMax`), combat level scaling (`combatmod_Get`) and the combine limit
@@ -86,10 +86,16 @@ Evaluator: `libs/UtilitiesLib/src/utils/eval.c` + `Common/entity/character_eval.
   character keeps them after changing alignment. A plan takes the accolade as earned
   (`PLANNED_BADGES` in `src/engine/rules.ts`), so the pools are offered at level 35; every other
   badge counts as not earned. Arachnos Soldiers and Widows have no other epic pools. Patron arcs
-  are villain content, so a Hero build choosing a Patron pool is told (once a visit to Choose an
-  Epic Power Set) that the character has to switch to villain in game for the arc; the pools stay
-  unlocked after switching back (`patronArcNote`; `isPatronSet` finds the pools from that
-  accolade check).
+  are villain content, so on Homecoming a build choosing a Patron pool is told (once a visit to
+  Choose an Epic Power Set) that the arcs are villain-only, and a Hero or Praetorian build also that
+  the character has to change alignment to unlock the pools for good (`patronArcNote`; `isPatronSet`
+  finds the pools from that accolade check). Arachnos Soldiers and Widows need the accolade too
+  (`Epic_VEAT_*_Mastery.powers`) but get no note, as these are their only epic pools. Thunderspy
+  gets no note: its text and wiki link describe Homecoming.
+  The screen lists the Patron pools in a box of their own below the other epic pools, always in the
+  villain skin's colours, with a chosen Patron pool's powers and their descriptions; Arachnos
+  Soldiers and Widows, who have no other epic pools, see them as plain epic pools (planner choice,
+  not the client's).
 - Specialization sets (`SpecializeAt != 0`, VEAT branches): offered alongside the trunk once
   `L >= SpecializeAt` and `SpecializeRequires` passes; only for sets in the class primary or
   secondary category. Branches exclude each other through their requires, so the first branch
@@ -182,9 +188,9 @@ Evaluator: `libs/UtilitiesLib/src/utils/eval.c` + `Common/entity/character_eval.
     (effectiveness 0, its level drawn red); a `/build_save` can hold one, so it isn't flagged.
     Share links keep a relative level in one byte offset by 8, so one lower than -8 is kept at -8
     (`MIN_REL_LEVEL`), which gives nothing the same way.
-  - An IO is made at its set's levels (a common IO from 10 to 50). The five Going Rogue pre-order
-    pieces (Might of the Empire, Clockwork Efficiency, Resistance Tactics, Syndicate Techniques,
-    Will of the Seers) are IOs that are handed out, not crafted: `/build_save` lists them at level
+  - An IO is made at its set's levels (a common IO from 10 to 50, at multiples of 5 only: the
+    owner's rule for Homecoming, `madeLevel`). The five Going Rogue pre-order pieces (Might of
+    the Empire, Clockwork Efficiency, Resistance Tactics, Syndicate Techniques, Will of the Seers) are IOs that are handed out, not crafted: `/build_save` lists them at level
     1 and Homecoming's client hides their level (`BoostHideLevel`). So they have no level to
     choose, a new one is level 1, and it works from level 1 (`MinSlotLevel` 0).
 - The planner flags a piece that breaks any of these with the reason, and the picker leaves such
@@ -247,7 +253,7 @@ Evaluator: `libs/UtilitiesLib/src/utils/eval.c` + `Common/entity/character_eval.
   piece being in the power (`PowerBoostsSlotted>`). It applies like the others, rule of 5
   included, but it is the piece's own effect and not a set bonus. The game's enhancement info
   lists only the two-piece-and-up bonuses, and the totals panel shows the global in its stat under
-  the piece's name, never as a "(1)" in Set Bonuses (`isPieceGlobal`, setbonus.ts).
+  the piece's name, never as a "(1)" in Set Bonuses (`isBoostGlobal`, boostsetbonus.ts).
 
 ## Current values (totals)
 
@@ -268,7 +274,8 @@ Evaluator: `libs/UtilitiesLib/src/utils/eval.c` + `Common/entity/character_eval.
   +15% recovery, Numina's +20% regeneration / +10% recovery, Regenerative Tissue's and Impervious
   Skin's +25% regeneration, Kismet's +6% ToHit, Thrust's run speed, Launch's jump height, Warp's
   perception and the travel sets' stealth count while their power runs (an auto, a toggle that is
-  on, or a click switched on in the totals). Their mods stack by replacement, so one piece in two
+  on, or a click switched on in the totals); a fight suppresses the stealth and the speed pieces, so
+  in combat they count only with the Out of Combat switch on ("Combat state" below). Their mods stack by replacement, so one piece in two
   running powers counts once. Chance and PPM procs are left out, and a "Null" mod only carries a
   number for help text (Luck of the Gambler's recharge comes from its set's global bonus).
 
@@ -282,9 +289,51 @@ Evaluator: `libs/UtilitiesLib/src/utils/eval.c` + `Common/entity/character_eval.
 - A pet's stats read the same requirement by who the caster is: only a pet's own power has its
   caster for its target. The creator's powers and another pet's do not, so the defense Grant Cover
   gives everyone but its caster reaches a Brute's Mu Striker (as Maneuvers' does) and a group for
-  the caster alone doesn't (`aimedAt` in `src/engine/petstats.ts`; the creator's context comes from
+  the caster alone doesn't (`aimedAt` in `src/engine/pettotals.ts`; the creator's context comes from
   the totals, where the target is the source, and must not carry that over). From the data's own
   requirement; Grant Cover on a pet is still to be checked in game.
+
+## Combat state (the totals' Out of Combat switch)
+
+`src/engine/combat.ts`. The totals are worked out in combat unless the Out of Combat switch is on
+(the owner's decision, November 23, 2026: in combat by default, so the totals never overstate how a
+character holds up in a fight). The switch is not part of a build or a link and is off on every
+visit. A power stronger out of combat says so in one of three ways, all read:
+
+- A group's requirement on the time since an event, `Attacked source.EventTimeSince> 10 >` (pool
+  Stealth's extra defense, +7% on a Blaster; Infiltration, Superior Invisibility, Mask Presence,
+  Super Speed's stealth). In combat, a fight's events (attacking, helping, being attacked, hit or
+  damaged, commanding pets and the same by pets) are 0 seconds ago; out of combat they are long
+  ago. A mission object's click is long ago in both states: every out-of-combat bonus asks for it as
+  well, and it is no part of a fight. Other events (status effects, `NearGround`, `Moved`) keep the
+  old answers: 0 for `source.`, long ago for `target.`.
+- A mod's suppression, its `Suppress` pairs (`Event`, `Seconds`, `Always`): Hide's defense, Evasive
+  Maneuvers', a travel power's speed for 4 s after an attack (`ActivateAttackClick`). In combat a
+  mod is left out when any of its events is a fight's. `Always` 0 (it only blocks applying, and
+  leaves a mod already applied) is read as 1: a buff a fight sets off isn't counted either way.
+  Any suppression on a fight's event counts as lasting the whole fight, however short: in combat,
+  Fly and Super Speed (and Thunderspy's Sprint, Prowler Form and Hunter Form) add no speed to the
+  base, though in game a pause of a few seconds between attacks gives it back.
+- Homecoming's Engagement inherent sets the `Engaged` mode while the character was attacked or
+  attacked by another within 8 s, else `OutOfCombat`; Targeting Drone's +60% damage asks for
+  `kOutOfCombat` (its one-time bonus to the first attack out of combat).
+
+The pairs number the events by each game version's own `kPowerEvent` list, read from the
+StaticDefine name table in that version's executable (`VERSION_EVENTS`): Homecoming i28p4 has 52
+(it added `QueuedClick`, the `EndActivate` kinds, `Taunted`, `CommandedPet` and the pet events),
+i28p3 51 (no `Taunted`, so every later event is one lower), Thunderspy 9.6 35. A new version's list
+is read from its client and added with its data (`tests/combat.test.ts` fails until it is); until
+then it reads with its server's latest. A server whose list isn't known suppresses nothing.
+
+Some stealth asks only for a mission object's click (Cloak of Darkness, Shadow Cloak, Superior
+Invisibility's 200 ft, Cloaking Device), so it counts in combat as well: in game, attacking doesn't
+stop it.
+
+The same state reaches what reads the totals: the pet cards (a pet's own powers and what reaches
+it fight when its creator does) and the damage in a power's info. The set finder and the build
+research read a third state, `'travel'`: in combat, but with travel speed, jump height and stealth
+as out of combat, since a travel power or a piece's stealth is slotted for getting about, not for a
+fight.
 
 ## To-hit and the defense soft cap (set finder)
 
@@ -297,11 +346,55 @@ Evaluator: `libs/UtilitiesLib/src/utils/eval.c` + `Common/entity/character_eval.
   (`DEFENSE_SOFT_CAP` in `src/engine/finder/core.ts`). @TODO the 50% is the critter classes' base
   ToHit, which the planner's data does not carry (only player archetypes are exported); enemies
   with ToHit buffs or of higher rank and level hit more often, and the finder does not model them.
+- The client's class data holds a hard limit on defense only (`maxMax.DefenseTypeNN`: 225.05% for
+  Tankers and Brutes, 200.38% for Scrappers, Stalkers and the epic archetypes, 175% for the
+  rest, from level 21), far past anything a build reaches. The 45% is nowhere in the data: it is
+  what the formula above leaves. Enemies with more ToHit (incarnate content) are hit less often
+  by defense past 45%, so the set finder only marks defense at the soft cap and never writes it
+  as capped.
 - The same function gives the finder's to-hit against accuracy exchange: a player's base ToHit is
   75%, so one point of ToHit raises the final chance as much as 4/3 of a point of accuracy.
 - A power's recharge time is its base time over 1 + its recharge strength, and a power's strength
   starts from the character's (character_mods.c), so the build's global recharge adds to the
-  slotted enhancement (`slottedNumbers` in `src/engine/finder/powerNumbers.ts`).
+  slotted enhancement (`slottedNumbers` in `src/engine/finder/powernumbers.ts`).
+
+## Knockback protection (set finder)
+
+- The game has no amount of knockback protection that is "enough" for an archetype. The class
+  tables only limit the knock that can land (`max` Knock and Knockup: 2 for a Tanker, 3 for a
+  Scrapper, 4 for a Blaster) and knock resistance (`resMax` 0.99); protection is a negative
+  magnitude added to the attribute, and a character is knocked while what is left is above zero
+  (character_tick.c).
+- So the amount the set finder's warning names ("below the 8.00 suggested for this build") is not
+  a game value. The research statistics say which archetypes and power sets nearly always hold
+  knockback protection (`needs` in `public/data/finder/stats.json`); the amount is the owner's:
+  8, two knockback protection pieces (`KNOCKBACK_NEED` in `src/engine/finder/score.ts`), whatever
+  median the statistics give (3 for a Blaster, 7.5 for Fiery Aura, 16 for a Brute's Electric
+  Armor).
+
+## Procs per minute (set finder)
+
+- `CalculateModChance` (MapServer/src/entity/character_combat.c): a PPM proc's chance is its
+  ProcsPerMinute times a time, over 60 times the area factor, then held between 5% + 1.5% per
+  PPM and 90%. The time is, for a click power, its recharge time plus its TimeToActivate; for
+  any other power, the ActivatePeriod of the power the proc's template belongs to (the
+  enhancement: 10 seconds in the data, which `procChance` reads, with 10 where it is missing).
+- The area factor is `basepower_CalculateAreaFactor` (Common/entity/powers.c) times 0.75 plus
+  0.25: 1 + 0.15 x radius for a sphere, less 0.00036667 x radius x (360 - arc in degrees) for a
+  cone, 1 for anything else. @TODO the game also gives 1 to a power with
+  UseNonBoostTemplatesOnMainTarget, a flag the planner's data does not carry.
+- The click's recharge time is the one with the power's own slotted recharge and without the
+  character's global recharge (the source's comment: "boosted recharge to reduce proc chance but
+  not global recharge"; the Homecoming wiki's Procs Per Minute page says the same). @TODO the
+  source's own line multiplies the base recharge by the power's recharge strength over the
+  character's, which would raise the chance with slotted recharge; `procChance`
+  (`src/engine/finder/procs.ts`) follows the comment and the live game.
+- The set finder's rate (`procFigures`) is that chance times how often the power is used when it
+  is used every time it is ready: a click once every cast time plus recharge time (global
+  recharge counted), a toggle or an auto power once every 10 seconds. It is per target hit. The
+  damage is the proc's own at the character's level, before the target's resistance. A click
+  with no recharge and no cast time in the data is taken to cycle every 0.5 seconds (`MIN_CYCLE`):
+  the planner's own floor so the rate stays finite, not a game rule.
 
 ## Pseudo-pet damage (power info)
 
@@ -390,7 +483,8 @@ Its effect lines (the pet pass, then power_AddEffects for each pet power):
 
 The pipeline writes each version's pets to `<server data>/pets/<version>.json`, beside the version
 folders (Exporter.build_pets, `python -m pipeline.pets` for a version already published); the
-engine parts are `petDamage` and `petLines` in `src/engine/powerinfo.ts`. Level 50 Brute: Burn
+engine parts are `petDamage` and `petLines` in `src/engine/powerinfo/` (`damage.ts`,
+`effectlines.ts`). Level 50 Brute: Burn
 130.13 (12 ticks of 0.14 plus the 1.44 front hit at Melee_Damage 41.7087; its lines show 13 ticks),
 Irradiated Ground 4.59 (one tick of 0.0825 at Class_Minion_Pets' 55.6599).
 
@@ -399,7 +493,7 @@ Irradiated Ground 4.59 (one tick of 0.0825 at Class_Minion_Pets' 55.6599).
 A real pet is one the client's power info lists under its power rather than adding its damage: a
 pet with a power that isn't Auto (pet_IsAutoOnly fails: Mastermind henchmen, Phantom Army, a patron
 pool's summon). The totals list every kind of real pet the build's powers make at the totals'
-level; its pane shows its stats and powers (`src/engine/petcards.ts` and `petstats.ts`, from
+level; its pane shows its stats and powers (`src/engine/petcards.ts` and `pettotals.ts`, from
 `<server data>/henchmen/<version>.json`).
 The rules, from the OuroV2 source (MapServer `character_pet.c`, Common `character_base.c`) unless
 noted:
@@ -505,7 +599,7 @@ Ranged_Damage of Class_Henchman_Minion.
 The live clients' power info (power_AddEffects, with getChanceModString and getChanceModValue:
 Homecoming i28p4 0x1404de5c0 and 0x1404de9f0, i28p3 the same; Thunderspy 0x1404d1f90 and
 0x1404d2720) treats some tagged effect groups apart, for the character's own powers and pets alike
-(`tagMode` in `src/engine/powerinfo.ts`):
+(`tagMode` in `src/engine/powerinfo/tagmodes.ts`):
 
 - Only a group with tags has a mode. Its first tag picks one by substring, in any case, in the
   client's order: Lethal, LethalKB10/25/50/70, HailofBulletsKnockdown, HailofBulletsEndKnockback
@@ -595,11 +689,11 @@ planner counts the build's damage boosts too (`damageBoost` in `src/engine/boost
 The live client's power info doesn't run the game's requirement evaluator on an effect group. It
 runs a cut-down check of its own, `requiresArchetypePvPEval` in the source's uiPowerInfo.c
 (Homecoming i28p4 0x1404dfdd0, Thunderspy 9.6 0x1404d4cc0, decompiled, both as the source;
-`infoRequires` in `src/engine/requires.ts`), for the lines (power_AddEffects) and the damage total
+`infoRequirement` in `src/engine/requirement.ts`), for the lines (power_AddEffects) and the damage total
 (getTotalDamage) alike. Homecoming's client checks the effect's group and every group above it (a
 failing group hides its sub-groups) and writes notes from them all; Thunderspy's reads the effect's
 own group only, for the check and the notes alike (getTotalDamage 0x1404d6070 builds its note string
-from the group's own Requires; `infoRequires: 'ownGroup'` in `src/data/servers.ts`). So its Twilight
+from the group's own Requires; `infoRequirement: 'ownGroup'` in `src/data/servers.ts`). So its Twilight
 Shield and Quantum Shield list the effects under their "not in Nova form" parent group.
 
 - It tells apart only the caster's archetype (`arch source>`), the creator's (`arch source.owner>`,
@@ -612,7 +706,7 @@ Shield and Quantum Shield list the effects under their "not in Nova form" parent
 - Its operators work on those 0/1 values, so `entref target> entref source> eq !` ("not on itself")
   reads false: such groups are neither listed nor counted (Liquid Nitrogen's pet).
 - A group the check passes counts towards the damage total unless the client writes a requirement
-  note for it (getRequiresString, `requiresNotes`). Each note looks for an exact run of tokens, as
+  note for it (getRequiresString, `requirementNotes`). Each note looks for an exact run of tokens, as
   in the source. They don't match Homecoming's `kHitPoints%` and `kEndurance%` tokens, so Scourge
   and Charged Bolts' Zapping groups carry no note and count in full; nor Homecoming's own Containment
   groups, which open with `kTerrorized` where the note expects `kImmobilized ... kHeld ... || kSleep
@@ -635,10 +729,32 @@ Shield and Quantum Shield list the effects under their "not in Nova form" parent
   'listed'` in `src/data/servers.ts`): 7 Thunderspy powers, none with damage. A group requiring a
   player target is left out by the requirement check anyway.
 
+## Redirects in the power info
+
+A power with redirects (Adrenaline Boost, the snipes, the Assassin's strikes, Titan Weapons' attacks)
+has no effects of its own: the game runs the first of its redirects whose requirement passes, and
+the last is usually a plain `1`. Redirects came after the OuroV2 source, so it doesn't say how the
+power info shows them. The live client shows the last redirect's whole info in the power's place,
+title included, whatever the requirements (`shownPower` in `src/engine/powerinfo/redirect.ts`).
+Confirmed in game (the owner's screenshots, December 1, 2026, Homecoming):
+
+- Adrenaline Boost (a level 27 Defender) shows `Redirects.Empathy.Adrenaline_Boost_Rez`, "Adrenalin
+  Boost", with "Target Incapacitated Friendly Player" and its 402.45 heal.
+- Assassin's Blow (a level 2 Stalker) shows its stealth strike (3.00s activation, 2.00s interrupt,
+  "Enemies will not notice this attack"), not the quick strike its first redirect runs while the
+  Assassin's Focus meter is low.
+- Traps' Temporal Bomb and Devices' Remote Bomb end with a redirect whose requirement is `0`
+  (`Redirects.Gadgets.Remote_Bomb_Info`): it never runs and exists only to be shown.
+
+The client's "Available Level" row reads the shown power's own power set (power_AddBaseStats,
+`psetParent->piAvailable`): Assassin's Blow's stealth strike sits in a hidden set that makes it 6, and
+Adrenaline Boost's rez in one that makes it none. The export doesn't carry those hidden sets, so the
+planner shows no Available Level row for a redirected power. @TODO carry them in the info file.
+
 ## Power info wording
 
 From the live clients' power_AddEffects and power_AddTargetInfo (Homecoming i28p4 0x1404e37e0 and
-0x1404e26f0, Thunderspy 9.6 0x1404da680; decompiled), in `src/engine/powerinfo.ts`:
+0x1404e26f0, Thunderspy 9.6 0x1404da680; decompiled), in `src/engine/powerinfo/`:
 
 - A typed defense of aspect Current reads like a Strength one: "+9.75% strength to ranged defense"
   (Homecoming's Hail of Bullets, in game). Both clients do it.
@@ -648,7 +764,7 @@ From the live clients' power_AddEffects and power_AddTargetInfo (Homecoming i28p
   (Homecoming, in game for the first).
 - "All damage" and "all defense" (markAllTypes in the source; Homecoming 0x1404e1540 and
   Thunderspy 0x1404d6af0, which walk each effect's attribute list; `markAllTypes` in
-  `src/engine/powerinfo.ts`). For each target, kind and aspect the client walks all the power's
+  `src/engine/powerinfo/templates.ts`). For each target, kind and aspect the client walks all the power's
   effects in order, hidden ones included: a damage type (offsets 0..79) or defense type (the 20
   typed defenses) of that aspect must carry the same Magnitude + Scale as the group's
   first, else the rest of that effect is passed over; each adds its type's bit, and whenever the mask

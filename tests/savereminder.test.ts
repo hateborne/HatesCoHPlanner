@@ -30,8 +30,8 @@ describe('saveFailedText', () => {
     const thunderspy = serverById('thunderspy')!;
     expect(thunderspy.midsDb).toBeUndefined();
     expect(saveFailedText(thunderspy)).not.toMatch(/Mids/);
-    for (const s of SERVERS) {
-      const t = saveFailedText(s);
+    for (const server of SERVERS) {
+      const t = saveFailedText(server);
       expect(t).toContain('Copy share link');
       expect(t).toMatch(/^[\x20-\x7e]*$/); // ASCII only
     }

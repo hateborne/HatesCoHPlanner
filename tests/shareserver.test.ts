@@ -7,21 +7,22 @@
  */
 import { readdirSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FINDER_FOLDER } from '../src/data/finderStats.ts';
+import { FINDER_FOLDER } from '../src/data/finderstatistics.ts';
 import { HENCHMEN_FOLDER, INFO_FOLDER, PETS_FOLDER } from '../src/data/gamedata.ts';
 import { RECIPES_FOLDER } from '../src/data/recipes.ts';
 import { DEFAULT_SERVER, serverById, SERVERS, versionServer } from '../src/data/servers.ts';
 import { decodeShare } from '../src/io/share.ts';
 import { shareServer } from '../src/state/store.ts';
-import { dataDir, loadVersionIndex } from './helpers/data.ts';
+import { dataDirectory, loadVersionIndex } from './helpers/data.ts';
 
 const homecoming = serverById('homecoming')!;
 const thunderspy = serverById('thunderspy')!;
-const HC = loadVersionIndex();
-const TS = loadVersionIndex('thunderspy');
+const HOMECOMING_VERSIONS = loadVersionIndex();
+const THUNDERSPY_VERSIONS = loadVersionIndex('thunderspy');
 
 // a real Blaster link made before links carried a version (the one tests/hardening.test.ts keeps)
-const OLD = 'eJwdzMtOwkAAQNE71BmeIowUCgq0WCwVW-y6nX_T-Ds-EhUXJkYTF8b_MUaJojI5yV1eIQTSBe_egGKtRVT63mSlRbT1ucmHFpF61yI6L4ClESiBokKFGjXOCgfujERJGjRo0iTjxpRRZVq08FmQcWuqqCo-AQGLf9emjqrTocM-I0acFtvwm-_AW9jGaaPRvIa7sM5dlEuXLh4eIT95D6dHSMyF6aP6DBjYjc9LuAdf-RA1JCSyYi7NmNKYgOd0gppwYCVkPKVT5JRDK-ExnSFnxBxZD-kcOefYSrgyKazyE-APA8cpuQ';
+const OLD =
+  'eJwdzMtOwkAAQNE71BmeIowUCgq0WCwVW-y6nX_T-Ds-EhUXJkYTF8b_MUaJojI5yV1eIQTSBe_egGKtRVT63mSlRbT1ucmHFpF61yI6L4ClESiBokKFGjXOCgfujERJGjRo0iTjxpRRZVq08FmQcWuqqCo-AQGLf9emjqrTocM-I0acFtvwm-_AW9jGaaPRvIa7sM5dlEuXLh4eIT95D6dHSMyF6aP6DBjYjc9LuAdf-RA1JCSyYi7NmNKYgOd0gppwYCVkPKVT5JRDK-ExnSFnxBxZD-kcOefYSrgyKazyE-APA8cpuQ';
 
 let fetched: string[];
 beforeEach(() => {
@@ -42,23 +43,27 @@ afterEach(() => {
 
 describe('the server a share code opens on', () => {
   it("opens a code at its own server's address", () => {
-    expect(shareServer({ server: thunderspy }, TS.default)).toBe('thunderspy');
-    expect(shareServer({ server: homecoming }, HC.default)).toBe('homecoming');
+    expect(shareServer({ server: thunderspy }, THUNDERSPY_VERSIONS.default)).toBe('thunderspy');
+    expect(shareServer({ server: homecoming }, HOMECOMING_VERSIONS.default)).toBe('homecoming');
   });
 
   it('opens a bare code on the server its version belongs to', () => {
-    expect(shareServer({}, TS.default)).toBe('thunderspy');
-    expect(shareServer({}, HC.default)).toBe('homecoming');
+    expect(shareServer({}, THUNDERSPY_VERSIONS.default)).toBe('thunderspy');
+    expect(shareServer({}, HOMECOMING_VERSIONS.default)).toBe('homecoming');
   });
 
   it("refuses a code whose version is another server's than the address names", () => {
-    expect(() => shareServer({ server: homecoming }, TS.default)).toThrow(/made on Thunderspy's game data/);
-    expect(() => shareServer({ server: thunderspy }, HC.default)).toThrow(/made on Homecoming's game data/);
+    expect(() => shareServer({ server: homecoming }, THUNDERSPY_VERSIONS.default)).toThrow(
+      /made on Thunderspy's game data/,
+    );
+    expect(() => shareServer({ server: thunderspy }, HOMECOMING_VERSIONS.default)).toThrow(
+      /made on Homecoming's game data/,
+    );
   });
 
   it('opens a Homecoming version the site no longer lists on Homecoming, with nothing downloaded', () => {
     // i28p3m (the approximate Issue 28, Page 3) was removed; its links open on the default with a note
-    expect(HC.versions.some((v) => v.id === 'i28p3m')).toBe(false);
+    expect(HOMECOMING_VERSIONS.versions.some((v) => v.id === 'i28p3m')).toBe(false);
     expect(shareServer({}, 'i28p3m')).toBe('homecoming');
     expect(shareServer({ server: homecoming }, 'i28p3m')).toBe('homecoming');
   });
@@ -75,10 +80,10 @@ describe('the server a share code opens on', () => {
   });
 
   it('opens a link from before versions on its address, else Homecoming', async () => {
-    const b = await decodeShare(OLD);
-    expect(b.dataVersion).toBe('i28p4');
-    expect(shareServer({}, b.dataVersion)).toBe('homecoming');
-    expect(() => shareServer({ server: thunderspy }, b.dataVersion)).toThrow(/made on Homecoming's game data/);
+    const build = await decodeShare(OLD);
+    expect(build.dataVersion).toBe('i28p4');
+    expect(shareServer({}, build.dataVersion)).toBe('homecoming');
+    expect(() => shareServer({ server: thunderspy }, build.dataVersion)).toThrow(/made on Homecoming's game data/);
     expect(shareServer({}, undefined)).toBeUndefined();
     expect(shareServer({ server: thunderspy }, undefined)).toBe('thunderspy');
   });
@@ -86,13 +91,20 @@ describe('the server a share code opens on', () => {
 
 describe('version id prefixes', () => {
   it('give every published version, and every version folder, to its own server', () => {
-    for (const s of SERVERS) {
-      const index = loadVersionIndex(s.id);
-      const folders = readdirSync(dataDir(s.id), { withFileTypes: true })
-        // a server's folders of side files (pseudo-pets, real pets, power-info extras, recipes, the finder's statistics) sit beside its version folders and are none
-        .filter((d) => d.isDirectory() && ![PETS_FOLDER, HENCHMEN_FOLDER, INFO_FOLDER, RECIPES_FOLDER, FINDER_FOLDER].includes(d.name) && !SERVERS.some((o) => o.data === `${s.data}${d.name}/`))
+    for (const server of SERVERS) {
+      const index = loadVersionIndex(server.id);
+      const folders = readdirSync(dataDirectory(server.id), { withFileTypes: true })
+        // a server's folders of side files (pseudo-pets, real pets, power-info extras, recipes, the
+        // finder's statistics) sit beside its version folders and are none
+        .filter(
+          (d) =>
+            d.isDirectory() &&
+            ![PETS_FOLDER, HENCHMEN_FOLDER, INFO_FOLDER, RECIPES_FOLDER, FINDER_FOLDER].includes(d.name) &&
+            !SERVERS.some((o) => o.data === `${server.data}${d.name}/`),
+        )
         .map((d) => d.name);
-      for (const id of [...index.versions.map((v) => v.id), ...folders]) expect(versionServer(id).id, `${s.id}/${id}`).toBe(s.id);
+      for (const id of [...index.versions.map((v) => v.id), ...folders])
+        expect(versionServer(id).id, `${server.id}/${id}`).toBe(server.id);
     }
   });
 

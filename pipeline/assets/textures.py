@@ -14,6 +14,7 @@ Sources, later ones override earlier ones (matched by lower-cased path under tex
 The pigg lists are the selected server's (config.BASE_TEX_PIGGS / LIVE_TEX_PIGGS), read when an
 index is built.
 """
+
 from __future__ import annotations
 
 import io
@@ -30,7 +31,6 @@ from pipeline.coh import p7reader as P  # noqa: F401  (puts the repo's tools/ on
 import pigg_extract as pex  # noqa: E402
 
 
-
 def loose_root() -> Path | None:
     """@return The loose OuroV2 texture_library folder of the selected server, or None."""
     return config.OURO_DATA / "bin" / "data" / "texture_library" if config.OURO_DATA else None
@@ -40,7 +40,7 @@ def loose_root() -> Path | None:
 class TexSource:
     """Where one texture lives: a loose file, or a pigg entry."""
 
-    rel: str                      # lower-cased path relative to texture_library/, no extension
+    rel: str  # lower-cased path relative to texture_library/, no extension
     file: Path | None = None
     pigg: Path | None = None
     entry: dict | None = None
@@ -78,7 +78,7 @@ class TextureIndex:
                     path = e["path"].replace("\\", "/").lower()
                     if not path.startswith("texture_library/") or not path.endswith(".texture"):
                         continue
-                    rel = path[len("texture_library/"):-len(".texture")]
+                    rel = path[len("texture_library/") : -len(".texture")]
                     if gui_only and not rel.startswith("gui/"):
                         continue
                     prev = self.by_rel.get(rel)

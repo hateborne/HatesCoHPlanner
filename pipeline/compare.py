@@ -22,6 +22,7 @@ both sides are normalised to names before anything is compared:
 
 Levels written in this report are the game's 1-based levels (the data is 0-based).
 """
+
 from __future__ import annotations
 
 import argparse
@@ -36,7 +37,7 @@ from pathlib import Path
 from pipeline import config
 
 LEVELS = 50  # per-level tables are compared over the first 50 levels
-CAP = 0      # effect lines shown per side for one power (the rest are counted); --effects sets it
+CAP = 0  # effect lines shown per side for one power (the rest are counted); --effects sets it
 
 # Short report tags of the servers.
 TAGS = {"homecoming": "HC", "thunderspy": "TS"}
@@ -50,15 +51,40 @@ _GENERIC_RE = re.compile(r"^(DamageType|DefenseType|Elusivity)(\d\d)$")
 # Power fields that are not compared: text, icons, ids, and the effects (compared separately).
 SKIP_POWER_FIELDS = frozenset({"id", "n", "dn", "sh", "lh", "icon", "eff", "act"})
 # Readable names of the power fields that change most.
-FIELD_NAMES = {"acc": "accuracy", "rech": "recharge", "end": "endurance", "cast": "cast time",
-               "rng": "range", "rng2": "range2", "rad": "radius", "arc": "arc", "area": "area",
-               "maxT": "max targets", "tgt": "target", "ea": "affects", "type": "type",
-               "ap": "activation period", "intr": "interrupt time", "na": "uses allowed",
-               "maxB": "max boosts", "ba": "boosts allowed", "atk": "attack types",
-               "modr": "recharge modes", "modd": "damage modes", "slot": "slot levels",
-               "maxBL": "max boost level", "auto": "auto-granted", "free": "free", "sm": "shown in Manage",
-               "br": "buy requires", "actr": "activation requires", "slr": "slot requires",
-               "gm": "group membership", "rg": "requires group", "redir": "redirects"}
+FIELD_NAMES = {
+    "acc": "accuracy",
+    "rech": "recharge",
+    "end": "endurance",
+    "cast": "cast time",
+    "rng": "range",
+    "rng2": "range2",
+    "rad": "radius",
+    "arc": "arc",
+    "area": "area",
+    "maxT": "max targets",
+    "tgt": "target",
+    "ea": "affects",
+    "type": "type",
+    "ap": "activation period",
+    "intr": "interrupt time",
+    "na": "uses allowed",
+    "maxB": "max boosts",
+    "ba": "boosts allowed",
+    "atk": "attack types",
+    "modr": "recharge modes",
+    "modd": "damage modes",
+    "slot": "slot levels",
+    "maxBL": "max boost level",
+    "auto": "auto-granted",
+    "free": "free",
+    "sm": "shown in Manage",
+    "br": "buy requires",
+    "actr": "activation requires",
+    "slr": "slot requires",
+    "gm": "group membership",
+    "rg": "requires group",
+    "redir": "redirects",
+}
 
 
 @dataclass
@@ -69,14 +95,14 @@ class Side:
     Every id lookup falls back to a placeholder ("#123") so malformed data still compares.
     """
 
-    label: str   # short tag used in the report ("HC", "TS")
+    label: str  # short tag used in the report ("HC", "TS")
     server: str  # server id
-    version: str # game version id
+    version: str  # game version id
     core: dict
     powersets: list
     powers: list
     boosts: dict
-    names: dict = field(default_factory=dict)       # power / enhancement / bonus power id -> name
+    names: dict = field(default_factory=dict)  # power / enhancement / bonus power id -> name
     sets_by_id: dict = field(default_factory=dict)  # powerset id -> powerset
     power_by_name: dict = field(default_factory=dict)
     power_by_lower: dict = field(default_factory=dict)  # lower-cased name -> power (the servers differ in case)
@@ -149,13 +175,15 @@ def load_side(folder: Path, label: str, server: str, version: str) -> Side:
     @return The indexed side.
     @raise FileNotFoundError When the folder lacks one of the four JSON files.
     """
+
     def rd(name: str):
         return json.loads((folder / name).read_text(encoding="utf-8"))
-    return Side(label, server, version, rd("core.json"), rd("powersets.json"), rd("powers.json"),
-                rd("boosts.json"))
+
+    return Side(label, server, version, rd("core.json"), rd("powersets.json"), rd("powers.json"), rd("boosts.json"))
 
 
 # ---------------------------------------------------------------- formatting
+
 
 def fmt(v) -> str:
     """@return A value as short text: whole floats without ".0", lists in brackets, None as "-"."""
@@ -188,8 +216,9 @@ def fmt_arr(v) -> str:
 
 def ascii_text(s: str) -> str:
     """@return The text as ASCII: common punctuation mapped, anything else written as \\uXXXX."""
-    s = s.translate({0x2018: "'", 0x2019: "'", 0x201C: '"', 0x201D: '"', 0x2013: "-", 0x2014: "-",
-                     0x2026: "...", 0xA0: " "})
+    s = s.translate(
+        {0x2018: "'", 0x2019: "'", 0x201C: '"', 0x201D: '"', 0x2013: "-", 0x2014: "-", 0x2026: "...", 0xA0: " "}
+    )
     s = unicodedata.normalize("NFC", s)
     return s.encode("ascii", "backslashreplace").decode("ascii")
 
@@ -230,14 +259,17 @@ def array_diff(a, b) -> str | None:
     parts = []
     if idx:
         i, j = idx[0], idx[-1]
-        parts.append(f"{len(idx)} of {n} levels differ; level {i + 1}: {fmt(a[i])} -> {fmt(b[i])}"
-                     + (f"; level {j + 1}: {fmt(a[j])} -> {fmt(b[j])}" if j != i else ""))
+        parts.append(
+            f"{len(idx)} of {n} levels differ; level {i + 1}: {fmt(a[i])} -> {fmt(b[i])}"
+            + (f"; level {j + 1}: {fmt(a[j])} -> {fmt(b[j])}" if j != i else "")
+        )
     if len(a) != len(b):
         parts.append(f"length {len(a)} -> {len(b)}")
     return "; ".join(parts) or None
 
 
 # ---------------------------------------------------------------- effects
+
 
 def mod_parts(side: Side, m: dict) -> tuple:
     """One attribute mod, normalised.
@@ -248,8 +280,13 @@ def mod_parts(side: Side, m: dict) -> tuple:
             names, table names lower-cased (the two servers differ in case only).
     """
     names = side.attribs(m.get("a", []))
-    parts = [m.get("asp", ""), m.get("t", ""), f"tg={m.get('tg', '')}", f"tbl={m.get('tbl', '').lower()}",
-             f"sc={fmt(m.get('sc', 0))}"]
+    parts = [
+        m.get("asp", ""),
+        m.get("t", ""),
+        f"tg={m.get('tg', '')}",
+        f"tbl={m.get('tbl', '').lower()}",
+        f"sc={fmt(m.get('sc', 0))}",
+    ]
     for k in ("app", "dur", "mag", "del", "per", "tc", "stk", "stkL", "stkK"):
         v = m.get(k)
         if v is None:
@@ -372,8 +409,10 @@ def diff_power(base: Side, other: Side, pa: dict, pb: dict) -> tuple:
     """
     va, vb = power_view(base, pa), power_view(other, pb)
     texts, fields = [], []
-    for k in sorted(set(va) | set(vb), key=lambda k: (k in ("eff", "act"), list(FIELD_NAMES).index(k)
-                                                      if k in FIELD_NAMES else 99, k)):
+    for k in sorted(
+        set(va) | set(vb),
+        key=lambda k: (k in ("eff", "act"), list(FIELD_NAMES).index(k) if k in FIELD_NAMES else 99, k),
+    ):
         if k in ("eff", "act"):
             continue
         a, b = va.get(k), vb.get(k)
@@ -394,6 +433,7 @@ def diff_power(base: Side, other: Side, pa: dict, pb: dict) -> tuple:
 
 # ---------------------------------------------------------------- result
 
+
 @dataclass
 class Result:
     """Everything a comparison found: counts for the summary and the report's sections."""
@@ -402,7 +442,7 @@ class Result:
     other: Side
     counts: Counter = field(default_factory=Counter)
     fields: Counter = field(default_factory=Counter)  # power field -> powers differing in it
-    sections: list = field(default_factory=list)       # (title, markdown lines)
+    sections: list = field(default_factory=list)  # (title, markdown lines)
 
     def section(self, title: str, lines: list) -> None:
         """Add a section when it has content."""
@@ -423,8 +463,7 @@ class Result:
             f"{c['mod_table_diffs']} modifier table differences",
             f"Attribute names: {c['attr_only_base']} only on {b}, {c['attr_only_other']} only on {o}, "
             f"{c['attr_moved']} at a different offset",
-            f"Game rules differing: {c['core_diffs']} (schedule, boost effect, exemplar, "
-            f"diminishing returns)",
+            f"Game rules differing: {c['core_diffs']} (schedule, boost effect, exemplar, diminishing returns)",
             f"Enhancement sets: {c['bsets_base']} {b}, {c['bsets_other']} {o}; {c['bsets_both']} share a "
             f"name, {c['bsets_differ']} of those differ; {c['bonus_differ']} of {c['bonus_both']} shared "
             f"set bonus powers differ",
@@ -468,8 +507,10 @@ def bonus_key(name: str) -> str:
 def bonus_index(side: Side) -> dict:
     """@return Bonus power key (lower case) -> power; a key two powers share falls back to the full name."""
     keys = Counter(bonus_key(n).lower() for n in side.bonus_by_name)
-    return {(bonus_key(n).lower() if keys[bonus_key(n).lower()] == 1 else n.lower()): p
-            for n, p in side.bonus_by_name.items()}
+    return {
+        (bonus_key(n).lower() if keys[bonus_key(n).lower()] == 1 else n.lower()): p
+        for n, p in side.bonus_by_name.items()
+    }
 
 
 def names_line(label: str, names: list) -> str:
@@ -479,42 +520,52 @@ def names_line(label: str, names: list) -> str:
 
 # ---------------------------------------------------------------- sections
 
+
 def compare_attribs(r: Result) -> None:
     """Attribute names that exist on one server only, or sit at different offsets."""
     b, o = r.base, r.other
+
     def table(s: Side) -> dict:
         d = {}
         for off, ent in s.core.get("attribs", {}).items():
             d.setdefault(s.resolve_name(ent["name"]), []).append(int(off))
         return d
+
     ta, tb = table(b), table(o)
     only_a = sorted(n for n in ta if n not in tb and not n.startswith(tuple(k + "." for k in GENERIC)))
     only_b = sorted(n for n in tb if n not in ta and not n.startswith(tuple(k + "." for k in GENERIC)))
     moved = sorted((n, ta[n], tb[n]) for n in ta if n in tb and ta[n] != tb[n])
     r.counts.update(attr_only_base=len(only_a), attr_only_other=len(only_b), attr_moved=len(moved))
-    lines = [f"Names are resolved through each server's own offsets, so a moved offset alone is not a "
-             f"difference. `{'`, `'.join(f'{k}' for k in ALIASES)}` is merged with its alias "
-             f"`{'`, `'.join(ALIASES.values())}` (one attribute, two names).", ""]
+    lines = [
+        f"Names are resolved through each server's own offsets, so a moved offset alone is not a "
+        f"difference. `{'`, `'.join(f'{k}' for k in ALIASES)}` is merged with its alias "
+        f"`{'`, `'.join(ALIASES.values())}` (one attribute, two names).",
+        "",
+    ]
     for lab, names in ((f"Only on {b.label}", only_a), (f"Only on {o.label}", only_b)):
         if names:
             lines.append(names_line(lab, names))
     if moved:
-        lines.append(f"- At a different offset ({len(moved)}): "
-                     + ", ".join(f"{n} ({fmt(x)} -> {fmt(y)})" for n, x, y in moved))
-    for kind, lst in (("Damage", "damage types"), ("Defense", "defense types"),
-                      ("Elusivity", "elusivity types")):
+        lines.append(
+            f"- At a different offset ({len(moved)}): " + ", ".join(f"{n} ({fmt(x)} -> {fmt(y)})" for n, x, y in moved)
+        )
+    for kind, lst in (("Damage", "damage types"), ("Defense", "defense types"), ("Elusivity", "elusivity types")):
         na = [e["n"] for e in b.core.get("attribNames", {}).get(kind, [])]
         nb = [e["n"] for e in o.core.get("attribNames", {}).get(kind, [])]
         if na != nb:
-            lines.append(f"- {lst.capitalize()}: {len(na)} on {b.label}, {len(nb)} on {o.label}; "
-                         f"only on {b.label}: {', '.join(x for x in na if x not in nb) or 'none'}; "
-                         f"only on {o.label}: {', '.join(x for x in nb if x not in na) or 'none'}")
+            lines.append(
+                f"- {lst.capitalize()}: {len(na)} on {b.label}, {len(nb)} on {o.label}; "
+                f"only on {b.label}: {', '.join(x for x in na if x not in nb) or 'none'}; "
+                f"only on {o.label}: {', '.join(x for x in nb if x not in na) or 'none'}"
+            )
     ma = [e["n"] for e in b.core.get("attribNames", {}).get("Mode", [])]
     mb = [e["n"] for e in o.core.get("attribNames", {}).get("Mode", [])]
     if ma != mb:
-        lines.append(f"- Power modes: {len(ma)} on {b.label}, {len(mb)} on {o.label}; only on "
-                     f"{b.label} ({len([x for x in ma if x not in mb])}), only on {o.label} "
-                     f"({len([x for x in mb if x not in ma])}); modes are compared by name")
+        lines.append(
+            f"- Power modes: {len(ma)} on {b.label}, {len(mb)} on {o.label}; only on "
+            f"{b.label} ({len([x for x in ma if x not in mb])}), only on {o.label} "
+            f"({len([x for x in mb if x not in ma])}); modes are compared by name"
+        )
     r.section("Attribute names", lines)
 
 
@@ -528,18 +579,22 @@ def compare_rules(r: Result) -> None:
         x, y = sa.get(k), sb.get(k)
         if x != y:
             extra = f" ({len(x)} entries -> {len(y)})" if isinstance(x, list) and len(x) != len(y or []) else ""
-            lines.append(f"- schedule.{k}{extra}: {b.label} {fmt_arr(_levels_1(k, x))} -> "
-                         f"{o.label} {fmt_arr(_levels_1(k, y))}")
+            lines.append(
+                f"- schedule.{k}{extra}: {b.label} {fmt_arr(_levels_1(k, x))} -> {o.label} {fmt_arr(_levels_1(k, y))}"
+            )
     ba, bb = ca.get("boostEffect", {}), cb.get("boostEffect", {})
     for k in sorted(set(ba) | set(bb)):
         if ba.get(k) != bb.get(k):
-            lines.append(f"- boostEffect.{k} ({len(ba.get(k) or [])} entries -> {len(bb.get(k) or [])}): "
-                         f"{b.label} {fmt_arr(ba.get(k))} -> {o.label} {fmt_arr(bb.get(k))}")
+            lines.append(
+                f"- boostEffect.{k} ({len(ba.get(k) or [])} entries -> {len(bb.get(k) or [])}): "
+                f"{b.label} {fmt_arr(ba.get(k))} -> {o.label} {fmt_arr(bb.get(k))}"
+            )
     ea, eb = ca.get("exemplar", {}), cb.get("exemplar", {})
     for k in sorted(set(ea) | set(eb)):
         d = array_diff(ea.get(k), eb.get(k))
         if d:
             lines.append(f"- exemplar.{k}: {d}")
+
     # dimReturns: matched by the attributes they cover (resolved to names)
     def flat(s: Side) -> dict:
         d = {}
@@ -549,9 +604,14 @@ def compare_rules(r: Result) -> None:
                 n = 2
                 while key in d:
                     key, n = key.split(" #")[0] + f" #{n}", n + 1
-                d[key] = {"top default": top.get("default"), "top boost": top.get("boost"),
-                          "default": st.get("default"), "returns": st.get("ret")}
+                d[key] = {
+                    "top default": top.get("default"),
+                    "top boost": top.get("boost"),
+                    "default": st.get("default"),
+                    "returns": st.get("ret"),
+                }
         return d
+
     da, db = flat(b), flat(o)
     for k in sorted(set(da) | set(db)):
         x, y = da.get(k), db.get(k)
@@ -561,8 +621,10 @@ def compare_rules(r: Result) -> None:
             what = [f"{f} {fmt(x[f])} -> {fmt(y[f])}" for f in x if x[f] != y[f]]
             lines.append(f"- dimReturns {k}: " + "; ".join(what))
     r.counts["core_diffs"] = len(lines)
-    r.section("Game rules (schedule, boost effect, exemplar, diminishing returns)",
-              ["Level lists are the game's 1-based levels (0 in a list is level 1)."] + [""] + lines if lines else [])
+    r.section(
+        "Game rules (schedule, boost effect, exemplar, diminishing returns)",
+        ["Level lists are the game's 1-based levels (0 in a list is level 1)."] + [""] + lines if lines else [],
+    )
 
 
 def _levels_1(key: str, v):
@@ -613,10 +675,13 @@ def compare_archetypes(r: Result) -> None:
             if d:
                 tables.setdefault((t, d), []).append(n)
     total = len(both)
+
     def who(ns: list) -> str:
         return f"all {total} archetypes" if len(ns) == total else ", ".join(x.removeprefix("Class_") for x in ns)
+
     def cols_text(cs: list) -> str:
         return cs[0] if len(cs) == 1 else "{" + ", ".join(cs) + "}"
+
     r.counts["at_table_diffs"] = len(cols) + len(only_cols)
     r.counts["mod_table_diffs"] = len(tables) + len(only_tables)
     body = []
@@ -632,9 +697,14 @@ def compare_archetypes(r: Result) -> None:
     for (t, side, ns), cs in sorted(grouped.items()):
         body.append(f"- {t}.{cols_text(cs)}: only on {side} ({who(list(ns))})")
     if body:
-        lines += ["", "### Archetype tables (base, min, max, maxMax, strMin, strMax, resMin, resMax)", "",
-                  "Columns are named by attribute (damage, defense and elusivity types by their own "
-                  "names). Levels are the game's 1-based levels; only levels 1-50 are compared.", ""] + body
+        lines += [
+            "",
+            "### Archetype tables (base, min, max, maxMax, strMin, strMax, resMin, resMax)",
+            "",
+            "Columns are named by attribute (damage, defense and elusivity types by their own "
+            "names). Levels are the game's 1-based levels; only levels 1-50 are compared.",
+            "",
+        ] + body
     body = [f"- {t}: {d} ({who(ns)})" for (t, d), ns in sorted(tables.items())]
     body += [f"- {t}: only on {side} ({who(ns)})" for (t, side), ns in sorted(only_tables.items())]
     if body:
@@ -648,14 +718,20 @@ def compare_sets_and_powers(r: Result) -> None:
     sa, sb = scope_sets(b), scope_sets(o)
     both = sorted(set(sa) & set(sb))
     only_a, only_b = sorted(set(sa) - set(sb)), sorted(set(sb) - set(sa))
-    r.counts.update(sets_base=len(sa), sets_other=len(sb), sets_both=len(both),
-                    sets_only_base=len(only_a), sets_only_other=len(only_b))
+    r.counts.update(
+        sets_base=len(sa),
+        sets_other=len(sb),
+        sets_both=len(both),
+        sets_only_base=len(only_a),
+        sets_only_other=len(only_b),
+    )
     lines = []
-    for lab, names, side, sets in ((f"Power sets only on {b.label}", only_a, b, sa),
-                                   (f"Power sets only on {o.label}", only_b, o, sb)):
+    for lab, names, side, sets in (
+        (f"Power sets only on {b.label}", only_a, b, sa),
+        (f"Power sets only on {o.label}", only_b, o, sb),
+    ):
         if names:
-            lines.append(f"- {lab} ({len(names)}): " + ", ".join(
-                f"{n} ({len(sets[n][0]['p'])} powers)" for n in names))
+            lines.append(f"- {lab} ({len(names)}): " + ", ".join(f"{n} ({len(sets[n][0]['p'])} powers)" for n in names))
     r.section("Power sets on one server only", lines)
 
     groups = []
@@ -673,22 +749,39 @@ def compare_sets_and_powers(r: Result) -> None:
         c["powers_only_other"] += len(only_pb)
         lv_a, lv_b = dict(zip(la, a.get("av", []))), dict(zip(lb, bb.get("av", [])))
         if only_pa:
-            head.append(f"- Powers only on {b.label}: " + ", ".join(
-                f"{short(x)} ({level_text(lv_a[x.lower()])})" if x.lower() in lv_a else short(x) for x in only_pa))
+            head.append(
+                f"- Powers only on {b.label}: "
+                + ", ".join(
+                    f"{short(x)} ({level_text(lv_a[x.lower()])})" if x.lower() in lv_a else short(x) for x in only_pa
+                )
+            )
         if only_pb:
-            head.append(f"- Powers only on {o.label}: " + ", ".join(
-                f"{short(x)} ({level_text(lv_b[x.lower()])})" if x.lower() in lv_b else short(x) for x in only_pb))
+            head.append(
+                f"- Powers only on {o.label}: "
+                + ", ".join(
+                    f"{short(x)} ({level_text(lv_b[x.lower()])})" if x.lower() in lv_b else short(x) for x in only_pb
+                )
+            )
         oa, ob = [k for k in la if k in setb], [k for k in lb if k in seta]
         shown = {k: short(x) for k, x in zip(la, pa)}
         if oa != ob:
-            head.append(f"- Order: {b.label} {', '.join(shown[k] for k in oa)} -> {o.label} "
-                        f"{', '.join(shown[k] for k in ob)}")
-        moved = [f"{shown[k]} {level_text(lv_a[k])} -> {level_text(lv_b[k])}"
-                 for k in oa if k in lv_b and lv_a.get(k) != lv_b.get(k)]
+            head.append(
+                f"- Order: {b.label} {', '.join(shown[k] for k in oa)} -> {o.label} {', '.join(shown[k] for k in ob)}"
+            )
+        moved = [
+            f"{shown[k]} {level_text(lv_a[k])} -> {level_text(lv_b[k])}"
+            for k in oa
+            if k in lv_b and lv_a.get(k) != lv_b.get(k)
+        ]
         if moved:
             head.append("- Available level: " + "; ".join(moved))
-        for k, lab in (("sbr", "set buy requires"), ("sbrt", "set buy requires text"),
-                       ("sr", "set requires"), ("spr", "set power requires"), ("spa", "specialize at")):
+        for k, lab in (
+            ("sbr", "set buy requires"),
+            ("sbrt", "set buy requires text"),
+            ("sr", "set requires"),
+            ("spr", "set power requires"),
+            ("spa", "specialize at"),
+        ):
             x, y = a.get(k), bb.get(k)
             if x != y:
                 head.append(f"- {lab}: {fmt(x)} -> {fmt(y)}")
@@ -720,15 +813,16 @@ def compare_boost_sets(r: Result) -> None:
     only_a, only_b = sorted(set(sa) - set(sb)), sorted(set(sb) - set(sa))
     r.counts.update(bsets_base=len(sa), bsets_other=len(sb), bsets_both=len(both))
     lines = []
-    for lab, names in ((f"Enhancement sets only on {b.label}", only_a),
-                       (f"Enhancement sets only on {o.label}", only_b)):
+    for lab, names in (
+        (f"Enhancement sets only on {b.label}", only_a),
+        (f"Enhancement sets only on {o.label}", only_b),
+    ):
         if names:
             lines.append(names_line(lab, names))
     in_both_powers = set(b.power_by_name) & set(o.power_by_name)
 
     def bon(s: Side, x: dict) -> str:
-        t = f"{x.get('min')}-{x.get('max')} pieces: " + ", ".join(
-            bonus_key(s.power_name(i)) for i in x.get("auto", []))
+        t = f"{x.get('min')}-{x.get('max')} pieces: " + ", ".join(bonus_key(s.power_name(i)) for i in x.get("auto", []))
         for k in ("req", "bp", "txt"):
             if x.get(k):
                 t += f" {k}={fmt(x[k])}"
@@ -750,10 +844,12 @@ def compare_boost_sets(r: Result) -> None:
         ea = {b.power_name(i) for i in x.get("elig", [])} & in_both_powers
         eb = {o.power_name(i) for i in y.get("elig", [])} & in_both_powers
         if ea != eb:
-            d.append(f"eligible powers (shared powers only): {len(ea - eb)} only on {b.label}"
-                     f"{' (' + ', '.join(sorted(ea - eb)[:4]) + (', ...' if len(ea - eb) > 4 else '') + ')' if ea - eb else ''}"
-                     f", {len(eb - ea)} only on {o.label}"
-                     f"{' (' + ', '.join(sorted(eb - ea)[:4]) + (', ...' if len(eb - ea) > 4 else '') + ')' if eb - ea else ''}")
+            d.append(
+                f"eligible powers (shared powers only): {len(ea - eb)} only on {b.label}"
+                f"{' (' + ', '.join(sorted(ea - eb)[:4]) + (', ...' if len(ea - eb) > 4 else '') + ')' if ea - eb else ''}"
+                f", {len(eb - ea)} only on {o.label}"
+                f"{' (' + ', '.join(sorted(eb - ea)[:4]) + (', ...' if len(eb - ea) > 4 else '') + ')' if eb - ea else ''}"
+            )
         ba = [bon(b, t) for t in x.get("bon", [])]
         bb = [bon(o, t) for t in y.get("bon", [])]
         bullets = []
@@ -772,10 +868,15 @@ def compare_boost_sets(r: Result) -> None:
     pa, pb = bonus_index(b), bonus_index(o)
     both_p = sorted(set(pa) & set(pb))
     r.counts["bonus_both"] = len(both_p)
-    lines = ["Set bonus powers are matched by their last name segment (Homecoming's are in "
-             "Set_Bonus.Global_Bonus, Thunderspy's in Set_Bonus.Set_Bonus), PvP ones apart.", ""]
-    for lab, keys, idx in ((f"Set bonus powers only on {b.label}", sorted(set(pa) - set(pb)), pa),
-                           (f"Set bonus powers only on {o.label}", sorted(set(pb) - set(pa)), pb)):
+    lines = [
+        "Set bonus powers are matched by their last name segment (Homecoming's are in "
+        "Set_Bonus.Global_Bonus, Thunderspy's in Set_Bonus.Set_Bonus), PvP ones apart.",
+        "",
+    ]
+    for lab, keys, idx in (
+        (f"Set bonus powers only on {b.label}", sorted(set(pa) - set(pb)), pa),
+        (f"Set bonus powers only on {o.label}", sorted(set(pb) - set(pa)), pb),
+    ):
         if keys:
             lines.append(names_line(lab, [idx[k]["n"] for k in keys]))
     nd = 0
@@ -805,8 +906,12 @@ def compare(base: Side, other: Side) -> Result:
     return r
 
 
-def compare_folders(base_dir: Path, other_dir: Path, base_ids: tuple = ("homecoming", "i28p4"),
-                    other_ids: tuple = ("thunderspy", "ts9-6")) -> Result:
+def compare_folders(
+    base_dir: Path,
+    other_dir: Path,
+    base_ids: tuple = ("homecoming", "i28p4"),
+    other_ids: tuple = ("thunderspy", "ts9-6"),
+) -> Result:
     """Load two exported version folders and compare them.
 
     @param base_dir Homecoming's version folder.
@@ -821,6 +926,7 @@ def compare_folders(base_dir: Path, other_dir: Path, base_ids: tuple = ("homecom
 
 
 # ---------------------------------------------------------------- rendering
+
 
 def field_counts(fields: Counter) -> list:
     """How many powers differ in each field, most first.
@@ -838,36 +944,48 @@ def field_counts(fields: Counter) -> list:
 def render(r: Result) -> str:
     """@return The markdown report (ASCII; the caller applies config.scrub before writing)."""
     b, o = r.base, r.other
-    L = [f"# Differences from Homecoming -- {o.server} {o.version} against {b.server} {b.version}\n",
-         f"Everything below is a difference between the committed exported data of the two servers, by "
-         f"internal name. {b.label} = {b.server} {b.version}; {o.label} = {o.server} {o.version}. Values read "
-         f"\"{b.label} -> {o.label}\". Use it to know what to spot-check in the {o.server} client. Generated by "
-         f"`python -m pipeline.compare --server {o.server}`; do not edit by hand.\n",
-         "## Summary\n"]
+    L = [
+        f"# Differences from Homecoming -- {o.server} {o.version} against {b.server} {b.version}\n",
+        f"Everything below is a difference between the committed exported data of the two servers, by "
+        f"internal name. {b.label} = {b.server} {b.version}; {o.label} = {o.server} {o.version}. Values read "
+        f'"{b.label} -> {o.label}". Use it to know what to spot-check in the {o.server} client. Generated by '
+        f"`python -m pipeline.compare --server {o.server}`; do not edit by hand.\n",
+        "## Summary\n",
+    ]
     L += [f"- {x}" for x in r.summary_lines()]
     if r.fields:
         L.append("")
-        L.append("Powers differing, by field (a power counts once per field): "
-                 + ", ".join(f"{name} {n}" for name, n in field_counts(r.fields)))
-    L += ["", "How the data was normalised: ids became internal names; attribute offsets became attribute "
-          "names (35 names sit at other offsets on the two servers); damage, defense and elusivity types "
-          "became their own names (Homecoming has 17 damage types, Thunderspy 15; 18 defense types against "
-          "11); `Knock` and `Knockback` count as one attribute; power modes were compared by name; per-level "
-          "tables were compared over levels 1-50. Effects are compared as sets of lines, so their order "
-          + (f"is ignored; at most {CAP} lines per side are shown for a power. " if CAP > 0 else
-             "is ignored; only their counts are shown (`--effects N` writes a -full report with N lines a side). ")
-          + "Icons and text are not "
-          "compared. Levels are the game's 1-based levels.\n"]
+        L.append(
+            "Powers differing, by field (a power counts once per field): "
+            + ", ".join(f"{name} {n}" for name, n in field_counts(r.fields))
+        )
+    L += [
+        "",
+        "How the data was normalised: ids became internal names; attribute offsets became attribute "
+        "names (35 names sit at other offsets on the two servers); damage, defense and elusivity types "
+        "became their own names (Homecoming has 17 damage types, Thunderspy 15; 18 defense types against "
+        "11); `Knock` and `Knockback` count as one attribute; power modes were compared by name; per-level "
+        "tables were compared over levels 1-50. Effects are compared as sets of lines, so their order "
+        + (
+            f"is ignored; at most {CAP} lines per side are shown for a power. "
+            if CAP > 0
+            else "is ignored; only their counts are shown (`--effects N` writes a -full report with N lines a side). "
+        )
+        + "Icons and text are not "
+        "compared. Levels are the game's 1-based levels.\n",
+    ]
     by_set = False
     for title, lines in r.sections:
         if title.startswith("Powers: "):
             if not by_set:
                 L.append("## Powers by set\n")
-                L.append("Each set lists its order and level changes first, then each power that differs "
-                         "(powers are matched ignoring case; effect lines merge mods that differ only in "
-                         "their attributes, and flatten nesting).\n")
+                L.append(
+                    "Each set lists its order and level changes first, then each power that differs "
+                    "(powers are matched ignoring case; effect lines merge mods that differ only in "
+                    "their attributes, and flatten nesting).\n"
+                )
                 by_set = True
-            L.append(f"### {title[len('Powers: '):]}\n")
+            L.append(f"### {title[len('Powers: ') :]}\n")
         else:
             L.append(f"## {title}\n")
         L.extend(lines)
@@ -899,12 +1017,14 @@ def report_section(server_id: str, version: str, folder: Path) -> list:
     except Exception as e:  # noqa: BLE001 -- a comparison problem must not lose the run's report
         out.append(f"Not compared ({type(e).__name__}: {e}).\n")
         return out
-    out.append(f"Against Homecoming {base}, by internal name (ids, attribute offsets and per-server "
-               "numbering normalised):\n")
+    out.append(
+        f"Against Homecoming {base}, by internal name (ids, attribute offsets and per-server numbering normalised):\n"
+    )
     out += [f"- {x}" for x in res.summary_lines()]
     s = config.SERVERS[server_id]
-    out.append(f"\nThe full list, to spot-check in game, is pipeline/{s.report}-diff.md (`{cmd}`; "
-               "committed data only).\n")
+    out.append(
+        f"\nThe full list, to spot-check in game, is pipeline/{s.report}-diff.md (`{cmd}`; committed data only).\n"
+    )
     return out
 
 
@@ -927,13 +1047,22 @@ def default_dir(server_id: str, version: str | None = None) -> tuple:
 
 def main(argv: list | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--server", default="thunderspy", choices=sorted(s for s in config.SERVERS if s != "homecoming"),
-                    help="the server to compare with Homecoming (default thunderspy)")
+    ap.add_argument(
+        "--server",
+        default="thunderspy",
+        choices=sorted(s for s in config.SERVERS if s != "homecoming"),
+        help="the server to compare with Homecoming (default thunderspy)",
+    )
     ap.add_argument("--version", help="the server's game version (default: its default)")
     ap.add_argument("--base-version", help="Homecoming's game version (default: its default)")
-    ap.add_argument("--effects", type=int, default=0, metavar="N",
-                    help="show up to N differing effect lines a side for each power, in a -full report that "
-                         "is not committed (default 0: the committed report, effect counts only)")
+    ap.add_argument(
+        "--effects",
+        type=int,
+        default=0,
+        metavar="N",
+        help="show up to N differing effect lines a side for each power, in a -full report that "
+        "is not committed (default 0: the committed report, effect counts only)",
+    )
     args = ap.parse_args(argv)
     global CAP
     CAP = max(0, args.effects)

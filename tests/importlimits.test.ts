@@ -12,8 +12,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { MAX_PET_SWITCHES } from '../src/engine/build.ts';
 import { ByteWriter, streamBytes, toBase64, toBase64Url, TooLarge } from '../src/io/binary.ts';
 import { finishBuildTxt, isBuildTxt, readBuildTxt } from '../src/io/buildtxt.ts';
-import { safeFileName } from '../src/io/fileName.ts';
-import { ImportProblem } from '../src/io/importProblem.ts';
+import { safeFileName } from '../src/io/filename.ts';
+import { ImportProblem } from '../src/io/importproblem.ts';
 import { IMPORT_LIMITS } from '../src/io/limits.ts';
 import { importMbd, importMidsText, parseMidsText, type Mbd, type MidsMap } from '../src/io/mids.ts';
 import { decodeShare } from '../src/io/share.ts';
@@ -30,22 +30,24 @@ vi.mock('brotli-wasm', async () => {
 });
 
 const gd = loadData();
-const map = JSON.parse(readFileSync(join(process.cwd(), 'public', 'data', gd.core.manifest.dataVersion, 'mids-map.json'), 'utf-8')) as MidsMap;
+const map = JSON.parse(
+  readFileSync(join(process.cwd(), 'public', 'data', gd.core.manifest.dataVersion, 'mids-map.json'), 'utf-8'),
+) as MidsMap;
 
 /** @return A promise's ImportProblem (fails the test if it resolves or throws anything else). */
 async function problem(p: Promise<unknown>): Promise<ImportProblem> {
   const e = await p.then(
     () => undefined,
-    (err: unknown) => err,
+    (error: unknown) => error,
   );
   expect(e).toBeInstanceOf(ImportProblem);
   return e as ImportProblem;
 }
 
 /** A share link's payload whose data is `head` followed by `zeros` zero bytes. */
-function shareLink(head: number[], zeros: number): string {
-  const raw = new Uint8Array(head.length + zeros);
-  raw.set(head);
+function shareLink(headerBytes: number[], zeros: number): string {
+  const raw = new Uint8Array(headerBytes.length + zeros);
+  raw.set(headerBytes);
   return toBase64Url(deflateSync(raw));
 }
 
@@ -60,16 +62,16 @@ describe('decompression has a ceiling', () => {
   it('refuses a share link that inflates past the ceiling', async () => {
     // a v1 header (version, at, origin, alignment, primary, secondary, empty name, no exemplar),
     // then a huge pick count and megabytes of zeros
-    const head = [1, 0, 0, 0, 0, 0, 0, 0, 0x80, 0x80, 0x80, 0x40];
+    const headerBytes = [1, 0, 0, 0, 0, 0, 0, 0, 0x80, 0x80, 0x80, 0x40];
     const t0 = Date.now();
-    const e = await problem(decodeShare(shareLink(head, 16 * MAX_INFLATED)));
+    const e = await problem(decodeShare(shareLink(headerBytes, 16 * MAX_INFLATED)));
     expect(e.reason).toContain('damaged');
     expect(Date.now() - t0).toBeLessThan(5000);
   });
 
   it('refuses counts no build has, even in a small link', async () => {
     const w = new ByteWriter();
-    for (const v of [1, 0, 0, 0, 0, 0, 0, 0]) w.u8(v);
+    for (const byte of [1, 0, 0, 0, 0, 0, 0, 0]) w.u8(byte);
     w.varint(100_000); // picks
     await problem(decodeShare(toBase64Url(deflateSync(w.done()))));
   });
@@ -87,7 +89,9 @@ describe('decompression has a ceiling', () => {
   });
 
   it('refuses a Mids |MxDz; code whose zlib data inflates past the ceiling', async () => {
-    const hex = Buffer.from(deflateSync(new Uint8Array(8 * MAX_INFLATED))).toString('hex').toUpperCase();
+    const hex = Buffer.from(deflateSync(new Uint8Array(8 * MAX_INFLATED)))
+      .toString('hex')
+      .toUpperCase();
     const text = `|MxDz;${8 * MAX_INFLATED};${hex.length / 2};${hex.length};HEX;|\n${hex}\n|-|`;
     await problem(importMidsText(gd, map, text));
   });
@@ -99,7 +103,14 @@ describe('decompression has a ceiling', () => {
 });
 
 describe('Mids build files with the wrong shape', () => {
-  const base = (): Mbd => ({ Class: 'Class_Blaster', Origin: 'Magic', Alignment: 'Hero', PowerSets: ['Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation'], PowerEntries: [] });
+  // A small valid Mids build (Blaster, Fire Blast and Fire Manipulation, no powers) to break one part at a time.
+  const base = (): Mbd => ({
+    Class: 'Class_Blaster',
+    Origin: 'Magic',
+    Alignment: 'Hero',
+    PowerSets: ['Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation'],
+    PowerEntries: [],
+  });
 
   it('reports a damaged file instead of failing part way', async () => {
     const broken: unknown[] = [
@@ -118,15 +129,27 @@ describe('Mids build files with the wrong shape', () => {
   });
 
   it('still reads a well-formed file, null enhancements included', async () => {
-    const m = { ...base(), PowerEntries: [{ PowerName: 'Blaster_Ranged.Fire_Blast.Flares', Level: 1, StatInclude: false, SlotEntries: [{ Level: 1, Enhancement: null }] }] };
+    const m = {
+      ...base(),
+      PowerEntries: [
+        {
+          PowerName: 'Blaster_Ranged.Fire_Blast.Flares',
+          Level: 1,
+          StatInclude: false,
+          SlotEntries: [{ Level: 1, Enhancement: null }],
+        },
+      ],
+    };
     const parsed = await parseMidsText(JSON.stringify(m));
     expect(parsed.kind).toBe('mbd');
-    expect(importMbd(gd, map, m as unknown as Mbd).build.picks[0]?.power).toBe(gd.powerByName.get('blaster_ranged.fire_blast.flares')!.id);
+    expect(importMbd(gd, map, m as unknown as Mbd).build.picks[0]?.power).toBe(
+      gd.powerByName.get('blaster_ranged.fire_blast.flares')!.id,
+    );
   });
 });
 
 describe('/build_save files have the same kind of limits', () => {
-  const head = ['Example Guy: Level 50 Science Class_Blaster', '', 'Character Profile:', '------------------'];
+  const headerLines = ['Example Guy: Level 50 Science Class_Blaster', '', 'Character Profile:', '------------------'];
   const flares = 'Level 1: Blaster_Ranged Fire_Blast Flares';
   const caltrops = 'Level 1: Blaster_Support Gadgets Caltrops';
   /** @return A file's ImportProblem and how long the reader took to refuse it. */
@@ -135,8 +158,8 @@ describe('/build_save files have the same kind of limits', () => {
     let e: unknown;
     try {
       readBuildTxt(gd, text);
-    } catch (err) {
-      e = err;
+    } catch (error) {
+      e = error;
     }
     expect(e).toBeInstanceOf(ImportProblem);
     return { e: e as ImportProblem, ms: Date.now() - t0 };
@@ -144,18 +167,25 @@ describe('/build_save files have the same kind of limits', () => {
 
   it('refuses a power with more slots than any build has, at once (it froze the tab for minutes)', () => {
     // 1.7 MB: one real power, then a quarter of a million empty slots under it
-    const { e, ms } = refused([...head, caltrops, flares, ...Array.from({ length: 250_000 }, () => '\tEMPTY')].join('\n'));
+    const { e, ms } = refused(
+      [...headerLines, caltrops, flares, ...Array.from({ length: 250_000 }, () => '\tEMPTY')].join('\n'),
+    );
     expect(e.reason).toContain('more powers or slots');
     expect(ms).toBeLessThan(2000);
   });
 
   it('refuses more powers than any build has, and a power list of lines it cannot place', () => {
-    expect(refused([...head, ...Array.from({ length: 5000 }, () => flares)].join('\n')).e.reason).toContain('more powers or slots');
-    expect(refused([...head, flares, ...Array.from({ length: 5000 }, () => '\tnot an enhancement line')].join('\n')).e.reason).toContain('/build_save');
+    expect(refused([...headerLines, ...Array.from({ length: 5000 }, () => flares)].join('\n')).e.reason).toContain(
+      'more powers or slots',
+    );
+    expect(
+      refused([...headerLines, flares, ...Array.from({ length: 5000 }, () => '\tnot an enhancement line')].join('\n')).e
+        .reason,
+    ).toContain('/build_save');
   });
 
   it('refuses text longer than a build file may be, pasted or opened', () => {
-    const long = [...head, caltrops, flares, ' '.repeat(2_100_000)].join('\n');
+    const long = [...headerLines, caltrops, flares, ' '.repeat(2_100_000)].join('\n');
     expect(isBuildTxt(long)).toBe(false); // so the paste box reports it as too long, like any text
     expect(refused(long).e.reason).toContain('too long');
   });
@@ -163,13 +193,18 @@ describe('/build_save files have the same kind of limits', () => {
   it('books the slots of the most it accepts in no time', () => {
     // every pick the schedule has, each listed with the most slots a line of powers may carry
     const fire = gd.setByName.get('blaster_ranged.fire_blast')!;
-    const powers = fire.p.map((id, i) => ({ n: gd.power(id).n.split('.'), level: (fire.av[i] ?? 0) + 1 })).filter((p) => p.level >= 1);
-    const lines = powers.flatMap((p) => [`Level ${p.level}: ${p.n.join(' ')}`, ...Array.from({ length: 64 }, () => '\tEMPTY')]);
-    const imp = readBuildTxt(gd, [...head, caltrops, ...lines].join('\n'));
+    const powers = fire.p
+      .map((id, i) => ({ n: gd.power(id).n.split('.'), level: (fire.av[i] ?? 0) + 1 }))
+      .filter((p) => p.level >= 1);
+    const lines = powers.flatMap((p) => [
+      `Level ${p.level}: ${p.n.join(' ')}`,
+      ...Array.from({ length: 64 }, () => '\tEMPTY'),
+    ]);
+    const imp = readBuildTxt(gd, [...headerLines, caltrops, ...lines].join('\n'));
     const t0 = Date.now();
-    const b = finishBuildTxt(gd, imp, { alignment: 'Hero', respec: true });
+    const build = finishBuildTxt(gd, imp, { alignment: 'Hero', respec: true });
     expect(Date.now() - t0).toBeLessThan(1000);
-    expect(b.picks.some((p) => p && p.slots.length === 64)).toBe(true); // checkBuild trims these as it opens the build
+    expect(build.picks.some((p) => p && p.slots.length === 64)).toBe(true); // checkBuild trims these as it opens the build
   });
 });
 
@@ -183,13 +218,81 @@ describe('export file names', () => {
   });
 });
 
+describe('Hero Plan text above a legacy Mids chunk', () => {
+  /**
+   * A Fire Blast / Fire Manipulation chunk whose pick 0 has a Mids index the map lacks, with `head`
+   * pasted above it.
+   */
+  async function withHeader(header: string) {
+    const sets = ['Blaster_Ranged.Fire_Blast', 'Blaster_Support.Fire_Manipulation'];
+    const w = new ByteWriter();
+    w.bytes(new Uint8Array([77, 120, 68, 12]));
+    w.f32(3.2);
+    w.bool(false);
+    w.bool(true);
+    for (const s of ['Class_Blaster', 'Magic']) w.netString(s);
+    w.i32(0);
+    w.netString('Plan');
+    w.i32(sets.length - 1);
+    for (const s of sets) w.netString(s);
+    w.i32(0);
+    w.i32(23); // 24 power entries
+    for (let i = 0; i < 24; i++) {
+      w.i32(i === 0 ? 999_999 : -1);
+      if (i === 0) {
+        w.i8(0); // level 1
+        w.bool(true);
+        w.bool(false);
+        w.i32(0);
+        w.i32(0);
+        w.i8(-1);
+      }
+      w.i8(-1); // no slots
+    }
+    const raw = w.done();
+    const hex = Buffer.from(deflateSync(raw)).toString('hex').toUpperCase();
+    return importMidsText(
+      gd,
+      map,
+      `${header}|MxDz;${raw.length};${hex.length / 2};${hex.length};HEX;|\n${hex}\n|----|`,
+    );
+  }
+  const lost = ["A power couldn't be identified, so it was left out"];
+
+  it('ignores a flood of Level lines, very long names and lines, and out-of-range levels', async () => {
+    const t0 = Date.now();
+    expect((await withHeader('Level 1: Nothing -- x\n'.repeat(80_000))).warnings).toEqual(lost);
+    expect(Date.now() - t0).toBeLessThan(5000);
+    // a name over 80 characters
+    expect((await withHeader(`Level 1: ${'Flares '.repeat(50)} -- x\n`)).warnings).toEqual(lost);
+    // a line over 400 characters
+    expect((await withHeader(`Level 1: Flares${' '.repeat(5000)}-- x\n`)).warnings).toEqual(lost);
+    expect((await withHeader('Level 0: Flares -- x\nLevel 51: Flares -- x\nLevel 100: Flares\n')).warnings).toEqual(
+      lost,
+    );
+    // the real line comes after the 200 lines the importer reads
+    expect((await withHeader(`${'Level 1: Nothing -- x\n'.repeat(200)}Level 1: Flares -- x\n`)).warnings).toEqual(lost);
+  });
+
+  it('strips hidden characters, and a name matching nothing changes nothing', async () => {
+    // stripped, so it reads as "Flares"
+    expect((await withHeader('Level 1: Fla\u202Ere\u200Bs -- x\n')).warnings).toEqual([]);
+    // reversed text is not "Flares"
+    expect((await withHeader('Level 1: \u202Esralf\u202C -- x\n')).warnings).toEqual(lost);
+    expect((await withHeader('Level 1: Nothing At All\u0000\u0007 -- x\n')).warnings).toEqual(lost);
+    expect(
+      (await withHeader('<script>alert(1)</script>\nLevel 1: Blaster_Ranged.Fire_Blast.Flares\n')).warnings,
+    ).toEqual(lost); // internal full names are not names
+  });
+});
+
 describe('the import limits table', () => {
   it('holds the numbers each reader has always had (a share link is never read with lower ones)', () => {
     expect(IMPORT_LIMITS).toEqual({
       text: 2_000_000,
       inflated: 1_048_576,
       link: { payload: 65_536, picks: 64, slots: 32, granted: 512, petSwitches: 64, petName: 160 },
-      mids: { sets: 32, powers: 512, slots: 64 },
+      mids: { sets: 32, powers: 512, slots: 64, plan: { chars: 64_000, line: 400, entries: 200, name: 80 } },
       buildTxt: { powers: 512, slots: 64, skipped: 200 },
     });
     // one number for the pet switches a checked build keeps and a link reads

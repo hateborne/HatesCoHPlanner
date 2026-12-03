@@ -20,11 +20,11 @@ export const REF_SCREEN_SCALE = 2160 / 768;
 export const TOP_LABEL_RIGHT = 1930;
 
 /** Virtual-x to stage px. */
-export const vx = (v: number) => v * SX;
+export const vx = (value: number) => value * SX;
 /** Virtual-y to stage px. */
-export const vy = (v: number) => v * SY;
+export const vy = (value: number) => value * SY;
 /** Uniform sprite/text size: virtual px x s. */
-export const vs = (v: number) => v * S;
+export const vs = (value: number) => value * S;
 
 /** A client font context (sprite_font.c loadFonts). */
 export interface GameFont {
@@ -55,19 +55,20 @@ export const FONTS = {
   smf_12: { ...MONT, size: 12, italic: false, outline: false },
 } satisfies Record<string, GameFont>;
 
+/** The name of one of the game fonts in FONTS. */
 export type FontKey = keyof typeof FONTS;
 
 /** Shear angle of the synthetic italic: atan(0.15). */
 export const ITALIC_DEG = (Math.atan(0.15) * 180) / Math.PI;
 
-let ctx: CanvasRenderingContext2D | null = null;
+let canvas2d: CanvasRenderingContext2D | null = null;
 
 // Stage px per device pixel. The client's outline (1px), per-glyph advance (+1px) and the small
 // text offsets are native screen pixels, so they shrink in stage units as the stage is scaled up.
 let devPx = 1;
 /** Set by Stage whenever the stage scale or devicePixelRatio changes. */
-export function setDevPx(v: number): void {
-  devPx = v > 0 && Number.isFinite(v) ? v : 1;
+export function setDevPx(value: number): void {
+  devPx = value > 0 && Number.isFinite(value) ? value : 1;
 }
 /** @return Stage px per device pixel. */
 export function getDevPx(): number {
@@ -80,11 +81,11 @@ export function getDevPx(): number {
  * Piece edges snapped this way tile like the client's quads: two pieces that meet on the same
  * snapped edge cover each pixel exactly once instead of both anti-aliasing it.
  *
- * @param v Stage px.
+ * @param value Stage px.
  * @return Stage px on a device-pixel boundary.
  */
-export function snap(v: number): number {
-  return Math.round(v / devPx) * devPx;
+export function snap(value: number): number {
+  return Math.round(value / devPx) * devPx;
 }
 
 /**
@@ -92,10 +93,10 @@ export function snap(v: number): number {
  * outline's +1 device px per glyph and +1 at the end.
  */
 export function textWidth(font: GameFont, px: number, text: string): number {
-  ctx ??= document.createElement('canvas').getContext('2d');
-  if (!ctx) return text.length * px * 0.7;
-  ctx.font = `${px}px ${font.canvas}`;
-  const w = ctx.measureText(text).width;
+  canvas2d ??= document.createElement('canvas').getContext('2d');
+  if (!canvas2d) return text.length * px * 0.7;
+  canvas2d.font = `${px}px ${font.canvas}`;
+  const w = canvas2d.measureText(text).width;
   return font.outline ? w + (text.length + 1) * devPx : w;
 }
 
@@ -109,13 +110,13 @@ export function textWidth(font: GameFont, px: number, text: string): number {
  * @return Height in stage px.
  */
 export function tallestGlyph(font: GameFont, px: number, text: string): number {
-  ctx ??= document.createElement('canvas').getContext('2d');
-  if (!ctx) return px * font.cap + (font.outline ? 2 : 0);
-  ctx.font = `${px}px ${font.canvas}`;
+  canvas2d ??= document.createElement('canvas').getContext('2d');
+  if (!canvas2d) return px * font.cap + (font.outline ? 2 : 0);
+  canvas2d.font = `${px}px ${font.canvas}`;
   let h = 0;
-  for (const ch of new Set(text)) {
-    if (ch.trim() === '') continue;
-    const m = ctx.measureText(ch);
+  for (const character of new Set(text)) {
+    if (character.trim() === '') continue;
+    const m = canvas2d.measureText(character);
     h = Math.max(h, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent);
   }
   return h + (font.outline ? 2 * devPx : 0);
@@ -128,11 +129,11 @@ export function tallestGlyph(font: GameFont, px: number, text: string): number {
  */
 export function fitScale(font: GameFont, text: string, avail: number): number {
   if (avail < 1) return 0;
-  let sc = avail / Math.max(1, textWidth(font, font.size, text));
+  let scale = avail / Math.max(1, textWidth(font, font.size, text));
   for (let i = 0; i < 20; i++) {
-    const w = textWidth(font, font.size * sc, text);
+    const w = textWidth(font, font.size * scale, text);
     if (w <= avail) break;
-    sc = (sc * avail) / w;
+    scale = (scale * avail) / w;
   }
-  return sc;
+  return scale;
 }

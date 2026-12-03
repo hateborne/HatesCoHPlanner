@@ -37,16 +37,20 @@ const OLD_DATA_ID = /^\d{8}-[0-9a-f]{8}$/;
  * @return The index; throws a readable error when it is missing or malformed.
  */
 export async function loadVersions(root: string, watch?: Watch): Promise<GameVersions> {
-  const at = `${root}versions.json`;
+  const address = `${root}versions.json`;
   // revalidated, or fetched anew when its last download was given up
-  const r: Fetched = watch ? heard(await ask(at, watch, { cache: 'no-cache' }), watch, at) : await fetch(at, { cache: 'no-cache' });
+  const r: Fetched = watch
+    ? heard(await ask(address, watch, { cache: 'no-cache' }), watch, address)
+    : await fetch(address, { cache: 'no-cache' });
   if (!r.ok) throw new Error(`the game version list is missing (HTTP ${r.status})`);
   const v = (await r.json()) as Partial<GameVersions>;
-  const list = Array.isArray(v.versions) ? v.versions.filter((x) => x && typeof x.id === 'string' && /^[\w.-]+$/.test(x.id)) : [];
+  const list = Array.isArray(v.versions)
+    ? v.versions.filter((x) => x && typeof x.id === 'string' && /^[\w.-]+$/.test(x.id))
+    : [];
   if (!list.length) throw new Error('the game version list is empty');
-  const def = list.some((x) => x.id === v.default) ? v.default! : list[0]!.id;
+  const defaultVersionId = list.some((x) => x.id === v.default) ? v.default! : list[0]!.id;
   return {
-    default: def,
+    default: defaultVersionId,
     versions: list.map((x) => ({
       id: x.id,
       label: typeof x.label === 'string' ? x.label : x.id,
@@ -83,8 +87,8 @@ export function resolveVersion(vs: GameVersions, id: string | undefined): { vers
 }
 
 /** @return The game patch a version stands for ("i28p3" for the approximate "i28p3m"). */
-export function patchOf(v: GameVersion): string {
-  return v.patch ?? v.id;
+export function patchOf(version: GameVersion): string {
+  return version.patch ?? version.id;
 }
 
 /**
@@ -131,7 +135,7 @@ export function patchLabel(patch: string): string {
 export interface MadeOn {
   patch: string; // a patch id ("i28p3")
   before?: boolean; // made on some patch older than `patch`
-  version?: string; // the exact game version id, when known (the planner's own exports)
+  versionId?: string; // the exact game version id, when known (the planner's own exports)
 }
 
 /** @return How a MadeOn reads in messages ("Issue 28, Page 3", "a patch before Issue 28, Page 3"). */
@@ -159,11 +163,11 @@ function preferExact(a: GameVersion, b: GameVersion): number {
  * @return The version to open on, and whether that moves the build to another patch.
  */
 export function importTarget(vs: GameVersions, made: MadeOn | undefined): { version: GameVersion; move: boolean } {
-  const def = vs.versions.find((v) => v.id === vs.default)!;
-  const own = made?.version && vs.versions.find((v) => v.id === made.version);
+  const defaultVersion = vs.versions.find((v) => v.id === vs.default)!;
+  const own = made?.versionId && vs.versions.find((v) => v.id === made.versionId);
   if (own) return { version: own, move: false };
   const want = made && patchOrder(made.patch);
-  if (!made || !want) return { version: def, move: false };
+  if (!made || !want) return { version: defaultVersion, move: false };
   const ordered = vs.versions
     .map((v) => ({ v, o: patchOrder(patchOf(v)) }))
     .filter((x): x is { v: GameVersion; o: [number, number] } => !!x.o)
@@ -175,7 +179,7 @@ export function importTarget(vs: GameVersions, made: MadeOn | undefined): { vers
   const newer = ordered.find((x) => (made.before ? comparePatch(x.o, want) >= 0 : comparePatch(x.o, want) > 0));
   if (newer) return { version: newer.v, move: true };
   const newest = ordered[ordered.length - 1];
-  if (!newest) return { version: def, move: false };
+  if (!newest) return { version: defaultVersion, move: false };
   const top = ordered.filter((x) => comparePatch(x.o, newest.o) === 0).sort((a, b) => preferExact(a.v, b.v))[0]!;
   return { version: top.v, move: true };
 }

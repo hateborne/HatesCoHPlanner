@@ -2,10 +2,9 @@
  * One game version's recipes (<server data>/recipes/<version>.json), kept beside the version's
  * folder. Made by `python -m pipeline.recipes` from the client's baserecipes.bin and salvage.bin
  * (docs/pipeline.md). Only the set finder reads it (its shopping list, and a budget search for
- * the salvage a piece's recipe takes): no link, saved build or loader does, and a build opens the
+ * the salvage a boost's recipe takes): no link, saved build or loader does, and a build opens the
  * same whether the file is there or not.
  */
-
 import { heard } from './packed.ts';
 import { ask, Watch } from './watch.ts';
 
@@ -13,13 +12,16 @@ import { ask, Watch } from './watch.ts';
 export const RECIPES_FOLDER = 'recipes';
 
 /** An invention salvage item: [display name, rarity (1 common, 2 uncommon, 3 rare), icon name]. */
-export type SalvageDef = [name: string, rarity: number, icon: string];
+export type SalvageDefinition = [name: string, rarity: number, icon: string];
 
-/** Levels that take the same salvage: [first recipe level, last recipe level, salvage indexes]. Levels are the game's (1-based); an index is repeated when the recipe takes more than one. */
+/**
+ * Levels that take the same salvage: [first recipe level, last recipe level, salvage indexes].
+ * Levels are the game's (1-based); an index is repeated when the recipe takes more than one.
+ */
 export type RecipeTier = [from: number, to: number, salvage: number[]];
 
 /** The dropped recipe that makes one enhancement. */
-export interface RecipeDef {
+export interface RecipeDefinition {
   dn: string; // the recipe's name as the game shows it ("... (Recipe)")
   r: number; // rarity: 1 common, 2 uncommon, 3 rare, 4 very rare
   t: RecipeTier[]; // the salvage it takes, by level
@@ -30,8 +32,8 @@ export interface RecipeDef {
 export interface RecipeData {
   v: 1;
   dataVersion: string; // the game version it was decoded for
-  salvage: SalvageDef[];
-  recipes: Record<string, RecipeDef>; // by the enhancement's full name ('Boosts.Crafted_X.Crafted_X')
+  salvage: SalvageDefinition[];
+  recipes: Record<string, RecipeDefinition>; // by the enhancement's full name ('Boosts.Crafted_X.Crafted_X')
 }
 
 // more than any client holds; a file past these is not one of ours
@@ -55,12 +57,28 @@ export const OWN_PAGE_MARK = 'id="not-started"';
  */
 export function checkRecipes(raw: unknown): RecipeData | null {
   const d = raw as Partial<RecipeData> | null;
-  const whole = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
-  const rarity = (v: unknown): boolean => whole(v) && v >= 1 && v <= MAX_RARITY;
-  if (!d || d.v !== 1 || typeof d.dataVersion !== 'string' || !Array.isArray(d.salvage) || d.salvage.length > MAX_SALVAGE) return null;
+  // a non-negative integer
+  const whole = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0;
+  // a rarity the shopping list has a colour for (1 to MAX_RARITY)
+  const rarity = (value: unknown): boolean => whole(value) && value >= 1 && value <= MAX_RARITY;
+  if (
+    !d ||
+    d.v !== 1 ||
+    typeof d.dataVersion !== 'string' ||
+    !Array.isArray(d.salvage) ||
+    d.salvage.length > MAX_SALVAGE
+  )
+    return null;
   if (!d.recipes || typeof d.recipes !== 'object' || Array.isArray(d.recipes)) return null;
   for (const s of d.salvage) {
-    if (!Array.isArray(s) || typeof s[0] !== 'string' || !rarity(s[1]) || typeof s[2] !== 'string' || !ICON_NAME.test(s[2])) return null;
+    if (
+      !Array.isArray(s) ||
+      typeof s[0] !== 'string' ||
+      !rarity(s[1]) ||
+      typeof s[2] !== 'string' ||
+      !ICON_NAME.test(s[2])
+    )
+      return null;
   }
   const entries = Object.values(d.recipes);
   if (entries.length > MAX_RECIPES) return null;
@@ -86,15 +104,19 @@ export function checkRecipes(raw: unknown): RecipeData | null {
  * the tab.
  *
  * @param root The server's data folder as the site serves it (dataRoot), with its closing slash.
- * @param version The game version's id.
+ * @param versionId The game version's id.
  * @param watch The watch on the download: a file that gets no answer is asked for again alongside
  *   (ask), and a download that stalls can be given up through it.
  * @return The recipes; null when the site has none for that version (an approximate version: its
  *   client files are gone).
  * @raise Error when the download fails, or the file is not that version's recipe file.
  */
-export async function loadRecipes(root: string, version: string, watch: Watch = new Watch()): Promise<RecipeData | null> {
-  const url = `${root}${RECIPES_FOLDER}/${encodeURIComponent(version)}.json`;
+export async function loadRecipes(
+  root: string,
+  versionId: string,
+  watch: Watch = new Watch(),
+): Promise<RecipeData | null> {
+  const url = `${root}${RECIPES_FOLDER}/${encodeURIComponent(versionId)}.json`;
   const answer = await ask(url, watch, { cache: 'no-cache' });
   if (answer.status === 404) {
     // nothing of it is read: the download is over
@@ -106,11 +128,11 @@ export async function loadRecipes(root: string, version: string, watch: Watch = 
     watch.unheard(url);
     const page = await answer.text().finally(() => watch.end(url));
     if (page.includes(OWN_PAGE_MARK)) return null;
-    throw new Error(`the recipes of ${version} did not load (a web page that is not the site's came back)`);
+    throw new Error(`the recipes of ${versionId} did not load (a web page that is not the site's came back)`);
   }
   const r = heard(answer, watch, url);
-  if (!r.ok) throw new Error(`the recipes of ${version} did not load (HTTP ${r.status})`);
+  if (!r.ok) throw new Error(`the recipes of ${versionId} did not load (HTTP ${r.status})`);
   const data = checkRecipes(await r.json());
-  if (!data || data.dataVersion !== version) throw new Error('the recipe file is not in a form this version reads');
+  if (!data || data.dataVersion !== versionId) throw new Error('the recipe file is not in a form this version reads');
   return data;
 }

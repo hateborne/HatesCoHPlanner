@@ -1,0 +1,11 @@
+# The Python formatter's settings (`ruff format pipeline tools`). Only the formatter is used: no
+# lint rule is turned on. pipeline/requirements-format.txt pins the release.
+line-length = 120
+target-version = "py312"
+# Python files only: ruff would also format the code blocks of Markdown files, and the reports in
+# pipeline/ are generated
+include = ["*.py"]
+
+[format]
+# as .gitattributes has every text file, whatever a checkout on Windows holds
+line-ending = "lf"

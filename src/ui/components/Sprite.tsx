@@ -7,7 +7,12 @@ function parseTint(c: string): { r: number; g: number; b: number; a: number } | 
   const h = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(c.trim());
   if (h) {
     const x = h[1]!.length === 3 ? h[1]!.replace(/./g, (d) => d + d) : h[1]!;
-    return { r: parseInt(x.slice(0, 2), 16), g: parseInt(x.slice(2, 4), 16), b: parseInt(x.slice(4, 6), 16), a: x.length === 8 ? parseInt(x.slice(6, 8), 16) / 255 : 1 };
+    return {
+      r: parseInt(x.slice(0, 2), 16),
+      g: parseInt(x.slice(2, 4), 16),
+      b: parseInt(x.slice(4, 6), 16),
+      a: x.length === 8 ? parseInt(x.slice(6, 8), 16) / 255 : 1,
+    };
   }
   const m = /^rgba?\((\d+),(\d+),(\d+)(?:,([\d.]+))?\)$/.exec(c.replace(/\s/g, ''));
   if (!m) return null;
@@ -24,61 +29,62 @@ const pending = new Map<string, Promise<void>>();
  * pixel-snaps differently from the fill, leaking the raw texture as a bright 1px line wherever
  * two pieces meet at a fractional position.
  */
-function bake(src: string, r: number, g: number, b: number): Promise<void> {
-  const key = `${src}|${r},${g},${b}`;
+function bake(source: string, r: number, g: number, b: number): Promise<void> {
+  const key = `${source}|${r},${g},${b}`;
   let p = pending.get(key);
   if (p) return p;
   p = new Promise<void>((resolve) => {
-    const img = new Image();
-    img.onload = () => {
+    const image = new Image();
+    image.onload = () => {
       const c = document.createElement('canvas');
-      c.width = img.naturalWidth;
-      c.height = img.naturalHeight;
-      const ctx = c.getContext('2d');
-      if (!ctx) return resolve();
-      ctx.drawImage(img, 0, 0);
-      const d = ctx.getImageData(0, 0, c.width, c.height);
+      c.width = image.naturalWidth;
+      c.height = image.naturalHeight;
+      const canvas2d = c.getContext('2d');
+      if (!canvas2d) return resolve();
+      canvas2d.drawImage(image, 0, 0);
+      const d = canvas2d.getImageData(0, 0, c.width, c.height);
       const px = d.data;
       for (let i = 0; i < px.length; i += 4) {
         px[i] = (px[i]! * r) / 255;
         px[i + 1] = (px[i + 1]! * g) / 255;
         px[i + 2] = (px[i + 2]! * b) / 255;
       }
-      ctx.putImageData(d, 0, 0);
+      canvas2d.putImageData(d, 0, 0);
       c.toBlob((blob) => {
         if (blob) tinted.set(key, URL.createObjectURL(blob));
         resolve();
       });
     };
-    img.onerror = () => resolve();
-    img.src = src;
+    image.onerror = () => resolve();
+    image.src = source;
   });
   pending.set(key, p);
   return p;
 }
 
-/** The baked URL for (src, tint) once ready; re-renders the caller when it arrives. */
-function useTinted(src: string, tint?: { r: number; g: number; b: number }): string | undefined {
-  const key = tint ? `${src}|${tint.r},${tint.g},${tint.b}` : '';
+/** The baked URL for (source, tint) once ready; re-renders the caller when it arrives. */
+function useTinted(source: string, tint?: { r: number; g: number; b: number }): string | undefined {
+  const key = tint ? `${source}|${tint.r},${tint.g},${tint.b}` : '';
   const ready = key ? tinted.get(key) : undefined;
   const [, force] = useState(0);
   useEffect(() => {
     if (!tint || ready) return;
     let alive = true;
-    void bake(src, tint.r, tint.g, tint.b).then(() => {
+    void bake(source, tint.r, tint.g, tint.b).then(() => {
       if (alive) force((n) => n + 1);
     });
     return () => {
       alive = false;
     };
-    // src and tint are folded into key
+    // source and tint are folded into key
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, ready]);
   return ready;
 }
 
+/** The props of Sprite: the texture, its quad's position and size in stage px, and an optional tint. */
 interface SpriteProps {
-  src: string;
+  source: string;
   x: number;
   y: number;
   w: number;
@@ -95,10 +101,10 @@ interface SpriteProps {
  * Its edges are snapped to device pixels (relative to its positioned parent, which callers keep
  * device-aligned), so pieces that share an edge tile without anti-aliased seams.
  */
-export function Sprite({ src, x, y, w, h, z, tint, style }: SpriteProps) {
+export function Sprite({ source, x, y, w, h, z, tint, style }: SpriteProps) {
   useStage(); // re-render when the scale (and so the snapping grid) changes
   const t = tint ? parseTint(tint) : null;
-  const baked = useTinted(src, t ?? undefined);
+  const baked = useTinted(source, t ?? undefined);
   const l = snap(x);
   const tp = snap(y);
   const base: CSSProperties = {
@@ -107,11 +113,21 @@ export function Sprite({ src, x, y, w, h, z, tint, style }: SpriteProps) {
     width: Math.max(0, snap(x + w) - l),
     height: Math.max(0, snap(y + h) - tp),
     zIndex: z,
-    backgroundImage: `url(${src})`,
+    backgroundImage: `url(${source})`,
     ...style,
   };
   if (!t) return <div className="sprite" style={base} />;
-  if (baked) return <div className="sprite" style={{ ...base, backgroundImage: `url(${baked})`, opacity: t.a * ((style?.opacity as number | undefined) ?? 1) }} />;
+  if (baked)
+    return (
+      <div
+        className="sprite"
+        style={{
+          ...base,
+          backgroundImage: `url(${baked})`,
+          opacity: t.a * ((style?.opacity as number | undefined) ?? 1),
+        }}
+      />
+    );
   // first frame, before the baked copy exists: tint with a mask (may show edge seams briefly)
   return (
     <div
@@ -119,8 +135,8 @@ export function Sprite({ src, x, y, w, h, z, tint, style }: SpriteProps) {
       style={{
         ...base,
         backgroundColor: `rgb(${t.r},${t.g},${t.b})`,
-        WebkitMaskImage: `url(${src})`,
-        maskImage: `url(${src})`,
+        WebkitMaskImage: `url(${source})`,
+        maskImage: `url(${source})`,
         opacity: t.a,
       }}
     />

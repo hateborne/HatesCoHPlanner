@@ -15,25 +15,34 @@ import type { Archetype, BoostSet, Power } from '../../data/types.ts';
 import type { Build, Slot } from '../build.ts';
 import { powerStrength } from '../enhance.ts';
 import type { BuildEntry, BuildRules } from '../rules.ts';
-import { earnedBonuses, RULE_OF_FIVE } from '../setbonus.ts';
-import { computeTotals, lineCap, runningLines, totalsMemo, totalsState, workingPieces, type Totals, type TotalsState } from '../totals.ts';
-import { addLines, BonusVecs, type Vec } from './bonusVec.ts';
+import { earnedBonuses, RULE_OF_FIVE } from '../boostsetbonus.ts';
+import {
+  computeTotals,
+  DEFENSE_SOFT_CAP,
+  lineCap,
+  runningLines,
+  totalsMemo,
+  totalsState,
+  workingBoosts,
+  type Totals,
+  type TotalsState,
+} from '../totals.ts';
+import { addLines, BonusVecs, type Vec } from './bonusvector.ts';
 
-// Defense past this buys nothing against an enemy of the character's level: its base chance to hit
-// is 50%, and the final chance never goes under 5% (CalcToHit, character_combat.c)
-export const DEFENSE_SOFT_CAP = 0.45;
+// the defense soft cap (0.45); defined in the totals engine, re-exported for the finder's callers
+export { DEFENSE_SOFT_CAP };
 
 /** One bonus a power's slots earn. */
 export interface BonusRef {
   power: Power; // the bonus power
   global: boolean; // a unique piece's own global, not a set bonus
-  set: BoostSet; // the set whose pieces earn it
+  boostSet: BoostSet; // the set whose pieces earn it
 }
 
 /** One power read with one slotting. */
 export interface EntryState {
   slots: Slot[]; // the slotting it was read with
-  working: number[]; // ids of its pieces whose own effects can count (workingPieces), for a power that runs
+  working: number[]; // ids of its boosts whose own effects can count (workingBoosts), for a power that runs
   strength: Map<number, number>; // enhancement strength by attribute, after ED
   lines: Vec; // what the power adds to the totals lines while it runs (empty for a power that doesn't)
   bonuses: Map<string, { ref: BonusRef; copies: number }>; // the bonuses its slots earn, by bonus power and kind
@@ -56,15 +65,15 @@ export interface LineDelta {
  */
 export class FinderBase {
   readonly at: Archetype; // the build's archetype
-  readonly st: TotalsState; // the totals state the quick figures are worked out against
+  readonly totalsState: TotalsState; // the totals state the quick figures are worked out against
   readonly totals: Totals; // the build's full totals, worked out once
   readonly vecs: BonusVecs; // what each bonus adds, kept per search
   readonly level: number; // 0-based level the totals are worked out at: the build's last level
   readonly last: number; // the build's last level: slotting is judged there
   private readonly copies = new Map<number, number>(); // bonus power id -> copies the build earns
-  private readonly endDiscount: number; // attribute offset of EnduranceDiscount
+  private readonly enduranceDiscount: number; // attribute offset of EnduranceDiscount
   // the running toggles: entry key -> base cost per second and slotted endurance reduction
-  private readonly toggles = new Map<string, { perSec: number; discount: number }>();
+  private readonly toggles = new Map<string, { perSecond: number; discount: number }>();
   private readonly running: BuildEntry[] = []; // the powers that run, in the totals' order
   private readonly place = new Map<string, number>(); // entry key -> index in `running`
   // enhancement id -> indexes (ascending) of the running powers holding it as a working piece
@@ -87,65 +96,74 @@ export class FinderBase {
     this.at = rules.at;
     this.last = rules.lastLevel();
     this.level = this.last;
-    this.st = totalsState(gd, rules, build, this.level);
-    this.totals = computeTotals(gd, rules, build, this.level, this.st);
+    // in combat, but with travel speed and stealth counted: a travel power is slotted for getting about
+    this.totalsState = totalsState(gd, rules, build, this.level, 'travel');
+    this.totals = computeTotals(gd, rules, build, this.level, 'travel', this.totalsState);
     // from here on the same powers are read over and over with other slots
-    this.st.memo = totalsMemo();
-    this.vecs = new BonusVecs(gd, this.at, this.level, this.st.ctx);
-    for (const bn of this.totals.bonuses) this.copies.set(bn.power.id, (this.copies.get(bn.power.id) ?? 0) + 1);
-    this.endDiscount = gd.attribByName.get('EnduranceDiscount') ?? 368;
-    for (const e of this.st.entries) {
-      if (!this.st.isOn(e)) continue;
-      const at = this.running.length;
-      this.running.push(e);
-      this.place.set(e.key, at);
-      for (const id of new Set(workingPieces(gd, this.st, e.slots))) {
+    this.totalsState.memo = totalsMemo();
+    this.vecs = new BonusVecs(gd, this.at, this.level, this.totalsState.ctx);
+    for (const earnedBonus of this.totals.bonuses)
+      this.copies.set(earnedBonus.power.id, (this.copies.get(earnedBonus.power.id) ?? 0) + 1);
+    this.enduranceDiscount = gd.attribByName.get('EnduranceDiscount') ?? 368;
+    for (const entry of this.totalsState.entries) {
+      if (!this.totalsState.isOn(entry)) continue;
+      const place = this.running.length;
+      this.running.push(entry);
+      this.place.set(entry.key, place);
+      for (const id of new Set(workingBoosts(gd, this.totalsState, entry.slots))) {
         const list = this.holders.get(id);
-        if (list) list.push(at);
-        else this.holders.set(id, [at]);
+        if (list) list.push(place);
+        else this.holders.set(id, [place]);
       }
     }
-    for (const e of this.st.entries) {
-      const p = e.power;
-      if (p.type !== 'Toggle' || !p.end || !p.ap || !this.st.isOn(e)) continue;
-      const usable = e.slots.filter((s) => s.level <= this.level).map((s) => s.enh);
-      const discount = powerStrength(gd, this.at, p, usable, this.level, this.st.memo?.strength).post.get(this.endDiscount) ?? 0;
-      this.toggles.set(e.key, { perSec: p.end / p.ap, discount });
+    for (const entry of this.totalsState.entries) {
+      const power = entry.power;
+      if (power.type !== 'Toggle' || !power.end || !power.ap || !this.totalsState.isOn(entry)) continue;
+      const usable = entry.slots.filter((s) => s.level <= this.level).map((s) => s.enh);
+      const discount =
+        powerStrength(gd, this.at, power, usable, this.level, this.totalsState.memo?.strength).post.get(
+          this.enduranceDiscount,
+        ) ?? 0;
+      this.toggles.set(entry.key, { perSecond: power.end / power.ap, discount });
     }
-    this.hpRoom = GameData.attrAt(this.at.maxMax, 'HitPoints', this.level) - this.totals.hpBase;
+    this.hpRoom = GameData.attribAt(this.at.maxMax, 'HitPoints', this.level) - this.totals.hpBase;
   }
 
   /**
    * Read one power with a slotting.
    *
-   * @param e The power's entry in the build.
+   * @param entry The power's entry in the build.
    * @param slots The slots to read it with.
    * @return Its state.
    */
-  state(e: BuildEntry, slots: Slot[]): EntryState {
+  state(entry: BuildEntry, slots: Slot[]): EntryState {
     const lines: Vec = new Map();
     let strength: Map<number, number>;
     let working: number[] = [];
-    const at = this.place.get(e.key);
-    if (at !== undefined) {
-      working = workingPieces(this.gd, this.st, slots);
+    const place = this.place.get(entry.key);
+    if (place !== undefined) {
+      working = workingBoosts(this.gd, this.totalsState, slots);
       // a piece an earlier running power holds gives its own effects there, not here
-      const earlier = working.filter((id) => (this.holders.get(id)?.[0] ?? at) < at);
-      const run = runningLines(this.gd, this.at, this.st, { power: e.power, slots }, earlier);
+      const earlier = working.filter((id) => (this.holders.get(id)?.[0] ?? place) < place);
+      const run = runningLines(this.gd, this.at, this.totalsState, { power: entry.power, slots }, earlier);
       addLines(lines, run.lines);
       strength = run.strength;
     } else {
       const usable = slots.filter((s) => s.level <= this.level).map((s) => s.enh);
-      strength = powerStrength(this.gd, this.at, e.power, usable, this.level, this.st.memo?.strength).post;
+      strength = powerStrength(this.gd, this.at, entry.power, usable, this.level, this.totalsState.memo?.strength).post;
     }
     const bonuses: EntryState['bonuses'] = new Map();
-    for (const bn of earnedBonuses(this.gd, [{ ...e, slots }], this.level)) {
-      const key = `${bn.power.id}${bn.global ? 'g' : 's'}`;
-      const cur = bonuses.get(key);
-      if (cur) cur.copies++;
-      else bonuses.set(key, { ref: { power: bn.power, global: bn.global, set: bn.set }, copies: 1 });
+    for (const earnedBonus of earnedBonuses(this.gd, [{ ...entry, slots }], this.level)) {
+      const key = `${earnedBonus.power.id}${earnedBonus.global ? 'g' : 's'}`;
+      const current = bonuses.get(key);
+      if (current) current.copies++;
+      else
+        bonuses.set(key, {
+          ref: { power: earnedBonus.power, global: earnedBonus.global, boostSet: earnedBonus.boostSet },
+          copies: 1,
+        });
     }
-    return { slots, working, strength, lines, bonuses, discount: strength.get(this.endDiscount) ?? 0 };
+    return { slots, working, strength, lines, bonuses, discount: strength.get(this.enduranceDiscount) ?? 0 };
   }
 
   /**
@@ -161,29 +179,29 @@ export class FinderBase {
    *    endurance discount + its own slotted reduction (see computeTotals), so the power's new
    *    slotting moves its own cost and a changed discount bonus moves every toggle's.
    *
-   * @param e The power's entry.
+   * @param entry The power's entry.
    * @param from Its state as the build has it (the totals were worked out with it).
    * @param to Its state with the other slotting.
    * @return The change per line, before caps, and the bonuses lost to the rule of five.
    */
-  delta(e: BuildEntry, from: EntryState, to: EntryState): LineDelta {
+  delta(entry: BuildEntry, from: EntryState, to: EntryState): LineDelta {
     const lines: Vec = new Map();
-    for (const [key, v] of to.lines) lines.set(key, v);
-    for (const [key, v] of from.lines) lines.set(key, (lines.get(key) ?? 0) - v);
+    for (const [key, value] of to.lines) lines.set(key, value);
+    for (const [key, value] of from.lines) lines.set(key, (lines.get(key) ?? 0) - value);
 
-    const at = this.place.get(e.key);
-    if (at !== undefined) {
+    const place = this.place.get(entry.key);
+    if (place !== undefined) {
       const was = new Set(from.working);
       const now = new Set(to.working);
       for (const id of new Set([...from.working, ...to.working])) {
         if (was.has(id) === now.has(id)) continue;
         const held = this.holders.get(id) ?? [];
-        if (held.some((i) => i < at)) continue;
-        const next = held.find((i) => i > at);
+        if (held.some((i) => i < place)) continue;
+        const next = held.find((i) => i > place);
         if (next === undefined) continue;
         const other = this.running[next]!;
-        const all = runningLines(this.gd, this.at, this.st, other);
-        const without = runningLines(this.gd, this.at, this.st, other, [id]);
+        const all = runningLines(this.gd, this.at, this.totalsState, other);
+        const without = runningLines(this.gd, this.at, this.totalsState, other, [id]);
         // taken out here: the later power gives the piece's effects from now on; put in here: it stops
         const sign = was.has(id) ? 1 : -1;
         addLines(lines, all.lines, sign);
@@ -212,18 +230,18 @@ export class FinderBase {
     }
 
     const moved = lines.get('endrdx') ?? 0;
-    if (this.toggles.size && (moved || (this.toggles.has(e.key) && to.discount !== from.discount))) {
+    if (this.toggles.size && (moved || (this.toggles.has(entry.key) && to.discount !== from.discount))) {
       const global = this.value('endrdx');
       let change = 0;
       for (const [key, t] of this.toggles) {
-        const now = t.perSec / Math.max(0.01, 1 + global + t.discount);
-        const next = t.perSec / Math.max(0.01, 1 + global + moved + (key === e.key ? to.discount : t.discount));
+        const now = t.perSecond / Math.max(0.01, 1 + global + t.discount);
+        const next = t.perSecond / Math.max(0.01, 1 + global + moved + (key === entry.key ? to.discount : t.discount));
         change += next - now;
       }
       // the line holds what the toggles drain, as a negative number
       lines.set('enduse', (lines.get('enduse') ?? 0) - change);
     }
-    for (const [key, v] of lines) if (Math.abs(v) < 1e-12) lines.delete(key);
+    for (const [key, value] of lines) if (Math.abs(value) < 1e-12) lines.delete(key);
     return { lines, wasted, counted };
   }
 
@@ -241,7 +259,11 @@ export class FinderBase {
    */
   cap(key: string): number | undefined {
     if (this.caps.has(key)) return this.caps.get(key);
-    const cap = key.startsWith('def.') ? DEFENSE_SOFT_CAP : key === 'hp' ? this.hpRoom : lineCap(this.at, key, this.level);
+    const cap = key.startsWith('def.')
+      ? DEFENSE_SOFT_CAP
+      : key === 'hp'
+        ? this.hpRoom
+        : lineCap(this.at, key, this.level);
     this.caps.set(key, cap);
     return cap;
   }

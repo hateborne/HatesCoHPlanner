@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NAME_MAX, newBuild, type Build } from '../src/engine/build.ts';
 import { encodeShare } from '../src/io/share.ts';
-import { LAST_USED_KEY, markUsed, RETURN_AFTER, returning, trackUse } from '../src/state/lastUsed.ts';
+import { LAST_USED_KEY, markUsed, RETURN_AFTER, returning, trackUse } from '../src/state/lastused.ts';
 import { loadData, pid, sid } from './helpers/data.ts';
 import { memory, visit } from './helpers/visit.ts';
 
@@ -15,7 +15,7 @@ const gd = loadData();
 
 /** @return A Homecoming build with one power picked (one with none is nothing to open). */
 function sample(name: string, power = 'Blaster_Ranged.Fire_Blast.Flares'): Build {
-  const b = newBuild({
+  const build = newBuild({
     dataVersion: gd.core.manifest.dataVersion,
     name,
     at: gd.archetypeByName.get('class_blaster')!.id,
@@ -25,25 +25,27 @@ function sample(name: string, power = 'Blaster_Ranged.Fire_Blast.Flares'): Build
     secondary: sid(gd, 'Blaster_Support.Fire_Manipulation'),
     pickCount: gd.core.schedule.power.length,
   });
-  b.picks[0] = { power: pid(gd, power), level: 0, slots: [{ level: 0 }] };
-  return b;
+  build.picks[0] = { power: pid(gd, power), level: 0, slots: [{ level: 0 }] };
+  return build;
 }
 
 describe('returning / markUsed', () => {
   const now = 1_800_000_000_000;
-  const at = (t: number | string) => () => memory({ [LAST_USED_KEY]: String(t) });
+  // A storage reader whose remembered last-use time is `t`.
+  const lastUsedAt = (t: number | string) => () => memory({ [LAST_USED_KEY]: String(t) });
 
   it('counts 4 hours or more without a use as a return', () => {
-    expect(returning(now, at(now - RETURN_AFTER + 1))).toBe(false);
-    expect(returning(now, at(now - 60_000))).toBe(false);
-    expect(returning(now, at(now - RETURN_AFTER))).toBe(true);
-    expect(returning(now, at(now - 7 * 60 * 60 * 1000))).toBe(true);
+    expect(returning(now, lastUsedAt(now - RETURN_AFTER + 1))).toBe(false);
+    expect(returning(now, lastUsedAt(now - 60_000))).toBe(false);
+    expect(returning(now, lastUsedAt(now - RETURN_AFTER))).toBe(true);
+    expect(returning(now, lastUsedAt(now - 7 * 60 * 60 * 1000))).toBe(true);
   });
 
   it('never counts an unknown, damaged or future time, or blocked storage, as a return', () => {
     // every player on the day this shipped has no time on record: their builds open as before
     expect(returning(now, () => memory())).toBe(false);
-    for (const bad of ['', 'soon', '1e12', '-5', String(now + 10 * 60_000)]) expect(returning(now, at(bad)), bad).toBe(false);
+    for (const bad of ['', 'soon', '1e12', '-5', String(now + 10 * 60_000)])
+      expect(returning(now, lastUsedAt(bad)), bad).toBe(false);
     // blocked localStorage (sessionStorage may still hold the tab's build): no prompt on every reload
     expect(
       returning(now, () => {
@@ -69,7 +71,10 @@ describe('returning / markUsed', () => {
     try {
       const on = new Map<string, () => void>();
       let t = 1000;
-      trackUse({ addEventListener: (type: string, fn: () => void) => void on.set(type, fn) } as unknown as Window, () => t);
+      trackUse(
+        { addEventListener: (type: string, listener: () => void) => void on.set(type, listener) } as unknown as Window,
+        () => t,
+      );
       expect([...on.keys()].sort()).toEqual(['keydown', 'pointerdown', 'wheel']);
       on.get('pointerdown')!();
       t += 30_000;
@@ -95,23 +100,23 @@ describe('a page load after a long break', () => {
     const { useStore, CONTINUE_BUILD, done } = await visit({ build: sample('Fire Guy'), lastUsed: away });
     const ask = useStore.getState().serverAsk!;
     expect(ask.cancellable).toBe(false);
-    expect(ask.resume).toEqual({ build: 'Continue "Fire Guy"', server: 'on Homecoming' });
+    expect(ask.resume).toEqual({ build: 'Continue "Fire Guy"', serverLabel: 'on Homecoming' });
     expect(ask.preselect).toBe('homecoming');
     useStore.getState().closeServerAsk(CONTINUE_BUILD);
     await done;
-    expect(useStore.getState().view).toBe('overview');
+    expect(useStore.getState().screenId).toBe('overview');
     expect(useStore.getState().build?.name).toBe('Fire Guy');
   });
 
   it('starts a new build on the picked server, keeping the last build remembered', async () => {
-    const b = sample('Fire Guy');
-    const { useStore, local, done } = await visit({ build: b, lastUsed: away, lastServer: 'thunderspy' });
+    const build = sample('Fire Guy');
+    const { useStore, local, done } = await visit({ build, lastUsed: away, lastServer: 'thunderspy' });
     expect(useStore.getState().serverAsk?.preselect).toBe('thunderspy'); // the server last shown
     useStore.getState().closeServerAsk('thunderspy');
     await done;
     const s = useStore.getState();
-    expect([s.view, s.server, s.build]).toEqual(['setup', 'thunderspy', undefined]);
-    expect(JSON.parse(local.m.get('hcp.current')!)).toEqual(b);
+    expect([s.screenId, s.serverId, s.build]).toEqual(['setup', 'thunderspy', undefined]);
+    expect(JSON.parse(local.m.get('hcp.current')!)).toEqual(build);
   });
 
   it('reopens a build remembered from before the planner kept the time, with no question', async () => {
@@ -123,12 +128,18 @@ describe('a page load after a long break', () => {
 
   it('names an unnamed build plainly, and an untrusted name only as cleaned', async () => {
     const unnamed = await visit({ build: { ...sample(''), name: undefined } as unknown as Build, lastUsed: away });
-    expect(unnamed.useStore.getState().serverAsk?.resume).toEqual({ build: 'Continue your last build', server: 'on Homecoming' });
+    expect(unnamed.useStore.getState().serverAsk?.resume).toEqual({
+      build: 'Continue your last build',
+      serverLabel: 'on Homecoming',
+    });
     unnamed.useStore.getState().closeServerAsk(null);
     await unnamed.done;
     vi.unstubAllGlobals();
     const long = await visit({ build: sample(`${'N'.repeat(NAME_MAX)}${'x'.repeat(60)}`), lastUsed: away });
-    expect(long.useStore.getState().serverAsk?.resume).toEqual({ build: `Continue "${'N'.repeat(NAME_MAX)}"`, server: 'on Homecoming' });
+    expect(long.useStore.getState().serverAsk?.resume).toEqual({
+      build: `Continue "${'N'.repeat(NAME_MAX)}"`,
+      serverLabel: 'on Homecoming',
+    });
     long.useStore.getState().closeServerAsk(null);
     await long.done;
   });
@@ -142,8 +153,8 @@ describe('a page load after a long break', () => {
 
   it('opens a link someone sent straight away, however long the break', async () => {
     const theirs = sample('Their Build', 'Blaster_Ranged.Fire_Blast.Fire_Blast');
-    const code = await encodeShare(theirs);
-    const { useStore, done } = await visit({ build: sample('Fire Guy'), lastUsed: away, hash: `#b=${code}` });
+    const shareCode = await encodeShare(theirs);
+    const { useStore, done } = await visit({ build: sample('Fire Guy'), lastUsed: away, hash: `#b=${shareCode}` });
     await done;
     expect(useStore.getState().serverAsk).toBeNull();
     expect(useStore.getState().build?.name).toBe('Their Build');
@@ -151,40 +162,65 @@ describe('a page load after a long break', () => {
 
   it("treats a reloaded tab's own link as the last build, and drops it from the address for a new build", async () => {
     const mine = sample('Fire Guy');
-    const code = await encodeShare(mine);
-    const { useStore, history, done } = await visit({ build: mine, lastUsed: away, path: `${BASE}Homecoming/`, hash: `#b=${code}` });
-    expect(useStore.getState().serverAsk?.resume).toEqual({ build: 'Continue "Fire Guy"', server: 'on Homecoming' });
+    const shareCode = await encodeShare(mine);
+    const { useStore, history, done } = await visit({
+      build: mine,
+      lastUsed: away,
+      path: `${BASE}Homecoming/`,
+      hash: `#b=${shareCode}`,
+    });
+    expect(useStore.getState().serverAsk?.resume).toEqual({
+      build: 'Continue "Fire Guy"',
+      serverLabel: 'on Homecoming',
+    });
     useStore.getState().closeServerAsk('homecoming');
     await done;
-    expect(useStore.getState().view).toBe('setup');
+    expect(useStore.getState().screenId).toBe('setup');
     expect(history.replaceState).toHaveBeenCalledWith(null, '', `${BASE}Homecoming/`);
   });
 
   it('offers nothing to continue for a build with no power picked yet', async () => {
-    const b = sample('Empty');
-    b.picks[0] = null;
-    const { useStore, done } = await visit({ build: b, lastUsed: away });
+    const build = sample('Empty');
+    build.picks[0] = null;
+    const { useStore, done } = await visit({ build, lastUsed: away });
     // the first-visit list, without Continue
     expect(useStore.getState().serverAsk?.resume).toBeUndefined();
     useStore.getState().closeServerAsk('homecoming');
     await done;
-    expect(useStore.getState().view).toBe('setup');
+    expect(useStore.getState().screenId).toBe('setup');
   });
 
   it("drops a bare Thunderspy link that couldn't open once Homecoming is shown instead", async () => {
-    const ts = loadData(undefined, 'thunderspy');
-    const at = ts.archetypeByName.get('class_blaster')!;
-    const b = newBuild({ dataVersion: ts.core.manifest.dataVersion, name: 'Spy', at: at.id, origin: ts.core.origins[0]!.id, alignment: 'Hero', primary: ts.setByName.get('blaster_ranged.fire_blast')!.id, secondary: ts.setByName.get('blaster_support.fire_manipulation')!.id, pickCount: ts.core.schedule.power.length });
-    b.picks[0] = { power: ts.powerByName.get('blaster_ranged.fire_blast.flares')!.id, level: 0, slots: [{ level: 0 }] };
-    const code = await encodeShare(b);
+    const thunderspyGd = loadData(undefined, 'thunderspy');
+    const at = thunderspyGd.archetypeByName.get('class_blaster')!;
+    const build = newBuild({
+      dataVersion: thunderspyGd.core.manifest.dataVersion,
+      name: 'Spy',
+      at: at.id,
+      origin: thunderspyGd.core.origins[0]!.id,
+      alignment: 'Hero',
+      primary: thunderspyGd.setByName.get('blaster_ranged.fire_blast')!.id,
+      secondary: thunderspyGd.setByName.get('blaster_support.fire_manipulation')!.id,
+      pickCount: thunderspyGd.core.schedule.power.length,
+    });
+    build.picks[0] = {
+      power: thunderspyGd.powerByName.get('blaster_ranged.fire_blast.flares')!.id,
+      level: 0,
+      slots: [{ level: 0 }],
+    };
+    const shareCode = await encodeShare(build);
     // Thunderspy's list loads but its game data doesn't: the link can't open
-    const { useStore, history, done } = await visit({ hash: `#b=${code}`, lastUsed: Date.now(), failing: /^data\/thunderspy\/ts/ });
+    const { useStore, history, done } = await visit({
+      hash: `#b=${shareCode}`,
+      lastUsed: Date.now(),
+      failing: /^data\/thunderspy\/ts/,
+    });
     expect(useStore.getState().serverAsk).not.toBeNull();
     useStore.getState().closeServerAsk('homecoming');
     await done;
-    expect([useStore.getState().view, useStore.getState().server]).toEqual(['setup', 'homecoming']);
+    expect([useStore.getState().screenId, useStore.getState().serverId]).toEqual(['setup', 'homecoming']);
     // the address keeps no Thunderspy code under a Homecoming address (a reload would refuse it)
     expect(history.replaceState).toHaveBeenCalledWith(null, '', BASE);
-    expect(useStore.getState().confirm?.title).toMatch(/share link/i);
+    expect(useStore.getState().confirmDialog?.title).toMatch(/share link/i);
   });
 });

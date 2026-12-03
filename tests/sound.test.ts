@@ -8,14 +8,9 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { startsMuted } from '../src/state/store.ts';
+import { memory } from './helpers/visit.ts';
 
 const SOUNDS = join(process.cwd(), 'public', 'assets', 'sounds');
-
-/** @return A Storage stand-in backed by a map. */
-function memory(init: Record<string, string> = {}) {
-  const m = new Map(Object.entries(init));
-  return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
-}
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -28,7 +23,10 @@ afterEach(() => {
  * @param stored The browser's stored switches (hcp.muted, hcp.music).
  * @return The module, the store and the sound files asked for so far.
  */
-async function page(stored: Record<string, string> = {}, opts: { browser?: boolean; fetch?: (file: string) => Promise<unknown> } = {}) {
+async function page(
+  stored: Record<string, string> = {},
+  options: { browser?: boolean; fetch?: (file: string) => Promise<unknown> } = {},
+) {
   const asked: string[] = [];
   const played: string[] = []; // what each sound played was made from
   vi.stubGlobal('localStorage', memory(stored));
@@ -52,12 +50,17 @@ async function page(stored: Record<string, string> = {}, opts: { browser?: boole
   vi.stubGlobal('fetch', async (url: string) => {
     const file = String(url).split('/').pop()!;
     asked.push(file);
-    if (opts.fetch) await opts.fetch(file);
+    if (options.fetch) await options.fetch(file);
     return { ok: true, blob: async () => new Blob(['ogg']) };
   });
   // a browser's window, for the module to hook its switches up to (vitest's own has none)
-  if (opts.browser) {
-    vi.stubGlobal('window', { addEventListener: () => undefined, removeEventListener: () => undefined, setTimeout, clearTimeout });
+  if (options.browser) {
+    vi.stubGlobal('window', {
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      setTimeout,
+      clearTimeout,
+    });
     // and the address and session the store keeps in step once it has a window
     vi.stubGlobal('location', { pathname: '/', hash: '', search: '' });
     vi.stubGlobal('history', { state: null, replaceState: () => undefined });
@@ -102,8 +105,13 @@ describe('the interface sounds', () => {
     const files = readdirSync(SOUNDS).filter((f) => f.endsWith('.ogg'));
     const music = files.filter((f) => f.includes('menumusic'));
     expect(music.length).toBe(3);
-    expect([...sound.UI_SOUNDS].sort()).toEqual(files.filter((f) => !music.includes(f)).map((f) => f.slice(0, -4)).sort());
-    for (const n of sound.UI_SOUNDS) expect(existsSync(join(SOUNDS, `${n}.ogg`)), n).toBe(true);
+    expect([...sound.UI_SOUNDS].sort()).toEqual(
+      files
+        .filter((f) => !music.includes(f))
+        .map((f) => f.slice(0, -4))
+        .sort(),
+    );
+    for (const soundName of sound.UI_SOUNDS) expect(existsSync(join(SOUNDS, `${soundName}.ogg`)), soundName).toBe(true);
   });
 
   it('are not downloaded while Sound is off', async () => {
@@ -140,8 +148,9 @@ describe('the interface sounds', () => {
     // each download waits to be let through, so the switch can be flipped between them
     const waiting: (() => void)[] = [];
     const { sound, useStore, asked } = await page({}, { fetch: () => new Promise<void>((go) => waiting.push(go)) });
-    const letThrough = async (n: number) => {
-      for (const go of waiting.splice(0, n)) go();
+    // Answers the first `count` held sound downloads and lets the loader move on.
+    const letThrough = async (count: number) => {
+      for (const go of waiting.splice(0, count)) go();
       await new Promise((r) => setTimeout(r, 0));
     };
     useStore.getState().setMuted(false);
@@ -200,7 +209,7 @@ describe('what starts the fetching', () => {
 
   it('is the Sound switch: nothing before it, everything after', async () => {
     const { sound, useStore, asked } = await page({}, { browser: true });
-    useStore.setState({ view: 'setup' }); // the page is up, Sound off as on a first visit
+    useStore.setState({ screenId: 'setup' }); // the page is up, Sound off as on a first visit
     await settled();
     expect(asked).toEqual([]);
     useStore.getState().setMusicOn(true); // Music alone fetches no interface sound
@@ -213,26 +222,26 @@ describe('what starts the fetching', () => {
 
   it('is the page coming up, for a visitor who left Sound on: not the loading or error screen', async () => {
     const { sound, useStore, asked } = await page({ 'hcp.muted': '0' }, { browser: true });
-    expect(useStore.getState().view).toBe('loading');
-    useStore.setState({ confirm: null }); // any other change while it loads
-    useStore.setState({ view: 'error' });
+    expect(useStore.getState().screenId).toBe('loading');
+    useStore.setState({ confirmDialog: null }); // any other change while it loads
+    useStore.setState({ screenId: 'error' });
     await settled();
     expect(asked).toEqual([]);
-    useStore.setState({ view: 'loading' }); // Try again
+    useStore.setState({ screenId: 'loading' }); // Try again
     await settled();
     expect(asked).toEqual([]);
-    useStore.setState({ view: 'setup' });
+    useStore.setState({ screenId: 'setup' });
     await settled();
     expect(asked.length).toBe(sound.UI_SOUNDS.length);
-    useStore.setState({ view: 'overview' }); // moving between screens fetches nothing more
+    useStore.setState({ screenId: 'overview' }); // moving between screens fetches nothing more
     await settled();
     expect(asked.length).toBe(sound.UI_SOUNDS.length);
   });
 
   it('is nothing at all for a visitor who left Sound off', async () => {
     const { useStore, asked } = await page({ 'hcp.muted': '1', 'hcp.music': '0' }, { browser: true });
-    useStore.setState({ view: 'setup' });
-    useStore.setState({ view: 'overview' });
+    useStore.setState({ screenId: 'setup' });
+    useStore.setState({ screenId: 'overview' });
     await settled();
     expect(asked).toEqual([]);
   });

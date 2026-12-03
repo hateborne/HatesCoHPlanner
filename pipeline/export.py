@@ -8,6 +8,7 @@ Only player-reachable data is exported: the 15 archetypes' primary/secondary cat
 Epic and Inherent sets, every enhancement (Boosts.*) and IO set, the set-bonus powers they grant,
 and anything those powers redirect to or grant. PvP-only effects are dropped (PvP is out of v1).
 """
+
 from __future__ import annotations
 
 import datetime as dt
@@ -43,12 +44,29 @@ def strip_k(name):
 
 # a pet class's attribute tables in the real pets file -> the decoded villain class's
 # (live.CLASS_TABLES), named as core.json names an archetype's
-PET_CLASS_TABLES = {"base": "AttribBase", "min": "AttribMin", "max": "AttribMaxTable", "maxMax": "AttribMaxMaxTable",
-                    "strMax": "StrengthMaxTable", "resMax": "ResistanceMaxTable"}
+PET_CLASS_TABLES = {
+    "base": "AttribBase",
+    "min": "AttribMin",
+    "max": "AttribMaxTable",
+    "maxMax": "AttribMaxMaxTable",
+    "strMax": "StrengthMaxTable",
+    "resMax": "ResistanceMaxTable",
+}
 # the base, minimum, maximum and cap attributes the planner's totals read: hit points, endurance,
 # regeneration, recovery, movement and perception
-_PET_STAT_ATTRS = frozenset({"HitPoints", "Endurance", "Regeneration", "Recovery", "SpeedRunning",
-                             "SpeedFlying", "SpeedJumping", "JumpHeight", "PerceptionRadius"})
+_PET_STAT_ATTRS = frozenset(
+    {
+        "HitPoints",
+        "Endurance",
+        "Regeneration",
+        "Recovery",
+        "SpeedRunning",
+        "SpeedFlying",
+        "SpeedJumping",
+        "JumpHeight",
+        "PerceptionRadius",
+    }
+)
 
 
 def pet_class_attr(table: str, attr: str) -> bool:
@@ -100,8 +118,12 @@ def ent_create_param(params, layout: list) -> dict | None:
             i += 1
     if i != len(words):
         return None
-    return {"EntityDef": got.get("EntityDef") or "", "Class": got.get("Class") or "",
-            "DisplayName": got.get("DisplayName") or "", "Power": got.get("Power") or []}
+    return {
+        "EntityDef": got.get("EntityDef") or "",
+        "Class": got.get("Class") or "",
+        "DisplayName": got.get("DisplayName") or "",
+        "Power": got.get("Power") or [],
+    }
 
 
 def grant_attribs(attribs: dict) -> set[int]:
@@ -136,8 +158,12 @@ class Exporter:
         self.vclasses = {c["Name"].lower(): c for c in live.villain_classes}
         self.pclasses = {c["Name"].lower(): c for c in live.classes}
         # no_frames: enhancements left without frame art because the client has no frame columns
-        self.report: dict = {"missing_text": Counter(), "unresolved_refs": Counter(),
-                             "pvp_effects_dropped": 0, "no_frames": 0}
+        self.report: dict = {
+            "missing_text": Counter(),
+            "unresolved_refs": Counter(),
+            "pvp_effects_dropped": 0,
+            "no_frames": 0,
+        }
         self.used_tables: set[str] = set()
         # conv_mod marks a mod that stacks once whoever casts it (CasterStackType kCollective) with
         # "cst" while this is set (build_henchmen's `collective`)
@@ -186,8 +212,7 @@ class Exporter:
             sec = self.cats[c["SecondaryCategory"].lower()]["Name"]
             pool = self.cats[c["PowerPoolCategory"].lower()]["Name"]
             epic = self.cats[(c["EpicPoolCategory"] or "Epic").lower()]["Name"]
-            self.class_cats[c["Name"]] = {"pri": pri, "sec": sec, "pool": pool, "epic": epic,
-                                          "inherent": "Inherent"}
+            self.class_cats[c["Name"]] = {"pri": pri, "sec": sec, "pool": pool, "epic": epic, "inherent": "Inherent"}
             player_cats |= {pri, sec, pool, epic, "Inherent"}
         self.player_cats = sorted(player_cats)
         set_names = []
@@ -233,6 +258,7 @@ class Exporter:
                 for a in e.get("AttribMod") or []:
                     yield a
                 yield from walk(e.get("Effect"))
+
         yield from walk(rec.get("Effect"))
         yield from walk(rec.get("ActivationEffect"))
 
@@ -245,11 +271,14 @@ class Exporter:
             so nothing allocates an id (pseudo-pet powers, which no build names).
         @return The mod.
         """
-        o = {"a": a["Attrib"],
-             "asp": self.enum("mod.Aspect", a["Aspect"]),
-             "t": self.enum("mod.Type", a["Type"]),
-             "tg": self.enum("mod.Target", a["Target"]),
-             "tbl": a["Table"], "sc": num(a["Scale"])}
+        o = {
+            "a": a["Attrib"],
+            "asp": self.enum("mod.Aspect", a["Aspect"]),
+            "t": self.enum("mod.Type", a["Type"]),
+            "tg": self.enum("mod.Target", a["Target"]),
+            "tbl": a["Table"],
+            "sc": num(a["Scale"]),
+        }
         self.used_tables.add(a["Table"].lower())
         app = self.enum("mod.ApplicationType", a["ApplicationType"])
         if app != "OnTick":
@@ -270,8 +299,12 @@ class Exporter:
             o["stkL"] = a["StackLimit"]
         if a.get("StackKey", -1) not in (-1, 0):
             o["stkK"] = a["StackKey"]
-        for src, dst in (("DurationExpr", "dx"), ("MagnitudeExpr", "mx"),
-                         ("DelayedRequires", "dreq"), ("Suppress", "sup")):
+        for src, dst in (
+            ("DurationExpr", "dx"),
+            ("MagnitudeExpr", "mx"),
+            ("DelayedRequires", "dreq"),
+            ("Suppress", "sup"),
+        ):
             if a.get(src):
                 o[dst] = a[src]
         names = self.mod_flags(a.get("Flags") or [])
@@ -312,8 +345,10 @@ class Exporter:
         @raise SystemExit For a number this pipeline doesn't know (nothing is written).
         """
         if test_id not in PVP_TESTS:
-            raise SystemExit(f"error: the version was made with PvP-only test {test_id!r}, which this "
-                             "pipeline doesn't know. Nothing was written.")
+            raise SystemExit(
+                f"error: the version was made with PvP-only test {test_id!r}, which this "
+                "pipeline doesn't know. Nothing was written."
+            )
         self.pvp_test_id = test_id
         self.pvp_test = PVP_TESTS[test_id]
 
@@ -331,9 +366,15 @@ class Exporter:
         counted = {k: (Counter(v) if isinstance(v, Counter) else v) for k, v in self.report.items()}
         maps = {k: dict(v) for k, v in self.ids.maps.items()}
         added = dict(self.ids.added)
-        same = all((self.conv_effects(self.pw[p["n"]].get("Effect")),
-                    self.conv_effects(self.pw[p["n"]].get("ActivationEffect")))
-                   == (p.get("eff") or [], p.get("act") or []) for p in powers if p["n"] in self.pw)
+        same = all(
+            (
+                self.conv_effects(self.pw[p["n"]].get("Effect")),
+                self.conv_effects(self.pw[p["n"]].get("ActivationEffect")),
+            )
+            == (p.get("eff") or [], p.get("act") or [])
+            for p in powers
+            if p["n"] in self.pw
+        )
         self.used_tables = tables
         self.report.clear()
         self.report.update(counted)
@@ -400,24 +441,61 @@ class Exporter:
 
     def conv_power(self, name: str) -> dict:
         r = self.pw[name]
-        o = {"id": self.ids.get("power", name), "n": name,
-             "dn": self.text(r["DisplayName"]), "sh": self.text(r["DisplayShortHelp"]),
-             "lh": self.text(r["DisplayHelp"]),
-             "icon": r["IconName"].rsplit(".", 1)[0] if r["IconName"] else "",
-             "type": self.enum("power.Type", r["Type"])}
-        defaults = {"AutoIssue": 0, "Free": 0, "NumAllowed": 1, "Accuracy": 1.0, "RechargeTime": 0.0,
-                    "EnduranceCost": 0.0, "Range": 0.0, "RangeSecondary": 0.0,
-                    "TimeToActivate": 0.0, "ActivatePeriod": 0.0, "Radius": 0.0, "Arc": 0.0,
-                    "MaxTargetsHit": 0, "InterruptTime": 0.0, "IgnoreStrength": 0,
-                    "ProcAllowed": 0, "ForceLevelBought": -1, "MaxBoosts": 0,
-                    "ShowInManage": 1, "ShowInInfo": 1, "IgnoreLevelBought": 0}
-        short = {"AutoIssue": "auto", "Free": "free", "NumAllowed": "na", "Accuracy": "acc",
-                 "RechargeTime": "rech", "EnduranceCost": "end", "Range": "rng",
-                 "RangeSecondary": "rng2", "TimeToActivate": "cast", "ActivatePeriod": "ap",
-                 "Radius": "rad", "Arc": "arc", "MaxTargetsHit": "maxT", "InterruptTime": "intr",
-                 "IgnoreStrength": "ign", "ProcAllowed": "proc", "ForceLevelBought": "flb",
-                 "MaxBoosts": "maxB", "ShowInManage": "sm", "ShowInInfo": "si",
-                 "IgnoreLevelBought": "ilb"}
+        o = {
+            "id": self.ids.get("power", name),
+            "n": name,
+            "dn": self.text(r["DisplayName"]),
+            "sh": self.text(r["DisplayShortHelp"]),
+            "lh": self.text(r["DisplayHelp"]),
+            "icon": r["IconName"].rsplit(".", 1)[0] if r["IconName"] else "",
+            "type": self.enum("power.Type", r["Type"]),
+        }
+        defaults = {
+            "AutoIssue": 0,
+            "Free": 0,
+            "NumAllowed": 1,
+            "Accuracy": 1.0,
+            "RechargeTime": 0.0,
+            "EnduranceCost": 0.0,
+            "Range": 0.0,
+            "RangeSecondary": 0.0,
+            "TimeToActivate": 0.0,
+            "ActivatePeriod": 0.0,
+            "Radius": 0.0,
+            "Arc": 0.0,
+            "MaxTargetsHit": 0,
+            "InterruptTime": 0.0,
+            "IgnoreStrength": 0,
+            "ProcAllowed": 0,
+            "ForceLevelBought": -1,
+            "MaxBoosts": 0,
+            "ShowInManage": 1,
+            "ShowInInfo": 1,
+            "IgnoreLevelBought": 0,
+        }
+        short = {
+            "AutoIssue": "auto",
+            "Free": "free",
+            "NumAllowed": "na",
+            "Accuracy": "acc",
+            "RechargeTime": "rech",
+            "EnduranceCost": "end",
+            "Range": "rng",
+            "RangeSecondary": "rng2",
+            "TimeToActivate": "cast",
+            "ActivatePeriod": "ap",
+            "Radius": "rad",
+            "Arc": "arc",
+            "MaxTargetsHit": "maxT",
+            "InterruptTime": "intr",
+            "IgnoreStrength": "ign",
+            "ProcAllowed": "proc",
+            "ForceLevelBought": "flb",
+            "MaxBoosts": "maxB",
+            "ShowInManage": "sm",
+            "ShowInInfo": "si",
+            "IgnoreLevelBought": "ilb",
+        }
         for k, dv in defaults.items():
             v = r.get(k, dv)
             if v != dv:
@@ -429,20 +507,28 @@ class Exporter:
         ea = [self.enum("power.EntsAffected", v) for v in r.get("EntsAffected") or []]
         if ea and ea != [o["tgt"]]:
             o["ea"] = ea
-        for src, dst in (("BuyRequires", "br"), ("ActivateRequires", "actr"),
-                         ("SlotRequires", "slr"), ("BoostsAllowed", "ba"),
-                         ("GroupMembership", "gm"), ("AttackTypes", "atk"),
-                         ("RechargeGroup", "rg"), ("ModesRequired", "modr"),
-                         ("ModesDisallowed", "modd")):
+        for src, dst in (
+            ("BuyRequires", "br"),
+            ("ActivateRequires", "actr"),
+            ("SlotRequires", "slr"),
+            ("BoostsAllowed", "ba"),
+            ("GroupMembership", "gm"),
+            ("AttackTypes", "atk"),
+            ("RechargeGroup", "rg"),
+            ("ModesRequired", "modr"),
+            ("ModesDisallowed", "modd"),
+        ):
             if r.get(src):
                 o[dst] = r[src]
         if r.get("MaxBoosts"):
             o["slot"] = [r["MinSlotLevel"], r["MaxSlotLevel"]]
             o["maxBL"] = r["MaxBoostLevel"]
         if r.get("Redirect"):
-            o["redir"] = [{"p": self.ids.get("power", self.power_name(x["Power"])),
-                           "req": x["Requires"]}
-                          for x in r["Redirect"] if self.power_name(x["Power"])]
+            o["redir"] = [
+                {"p": self.ids.get("power", self.power_name(x["Power"])), "req": x["Requires"]}
+                for x in r["Redirect"]
+                if self.power_name(x["Power"])
+            ]
         eff = self.conv_effects(r.get("Effect"))
         if eff:
             o["eff"] = eff
@@ -454,11 +540,17 @@ class Exporter:
                 o["bf"] = [r["BoostFrameLeft"], r["BoostFrameRight"]]
             else:  # older clients (before the February 10, 2026 update) have no frame columns
                 self.report["no_frames"] += 1
-            for src, dst in (("BoostPog", "pog"), ("BoostBoostable", "bb"),
-                             ("BoostUsePlayerLevel", "bup"), ("BoostIgnoreEffectiveness", "bie"),
-                             ("BoostAlwaysCountForSet", "bac"), ("BoostLicenseLevel", "bll"),
-                             ("BoostHideLevel", "bhl"), ("BoostCombinable", "bcm"),
-                             ("BoostAccountBound", "bab")):
+            for src, dst in (
+                ("BoostPog", "pog"),
+                ("BoostBoostable", "bb"),
+                ("BoostUsePlayerLevel", "bup"),
+                ("BoostIgnoreEffectiveness", "bie"),
+                ("BoostAlwaysCountForSet", "bac"),
+                ("BoostLicenseLevel", "bll"),
+                ("BoostHideLevel", "bhl"),
+                ("BoostCombinable", "bcm"),
+                ("BoostAccountBound", "bab"),
+            ):
                 if r.get(src):
                     o[dst] = r[src]
             if not r.get("BoostTradeable"):
@@ -470,11 +562,16 @@ class Exporter:
 
     def conv_set(self, name: str) -> dict:
         s = self.sets[name]
-        o = {"id": self.ids.get("powerset", name), "n": name,
-             "dn": self.text(s["DisplayName"]), "sh": self.text(s["DisplayShortHelp"]),
-             "lh": self.text(s["DisplayHelp"]),
-             "icon": s["IconName"].rsplit(".", 1)[0] if s["IconName"] else "",
-             "p": [], "av": []}
+        o = {
+            "id": self.ids.get("powerset", name),
+            "n": name,
+            "dn": self.text(s["DisplayName"]),
+            "sh": self.text(s["DisplayShortHelp"]),
+            "lh": self.text(s["DisplayHelp"]),
+            "icon": s["IconName"].rsplit(".", 1)[0] if s["IconName"] else "",
+            "p": [],
+            "av": [],
+        }
         for p, av in zip(s["Powers"], s["Available"]):
             real = self.power_name(p)
             if real is None:
@@ -482,8 +579,7 @@ class Exporter:
                 continue
             o["p"].append(self.ids.get("power", real))
             o["av"].append(av)
-        for src, dst in (("SetBuyRequires", "sbr"), ("SetRequires", "sr"),
-                         ("SpecializeRequires", "spr")):
+        for src, dst in (("SetBuyRequires", "sbr"), ("SetRequires", "sr"), ("SpecializeRequires", "spr")):
             if s.get(src):
                 o[dst] = s[src]
         if s.get("SetBuyRequiresFailedText"):
@@ -496,13 +592,20 @@ class Exporter:
         return o
 
     def conv_boostset(self, bs, exported_power_ids: set[int]) -> dict:
-        o = {"id": self.ids.get("boostset", bs["Name"]), "n": bs["Name"],
-             "dn": self.text(bs["DisplayName"]), "grp": self.text(bs["GroupName"]),
-             "conv": bs["ConversionGroups"], "minL": bs["MinLevel"], "maxL": bs["MaxLevel"],
-             "slots": [], "elig": [], "bon": []}
+        o = {
+            "id": self.ids.get("boostset", bs["Name"]),
+            "n": bs["Name"],
+            "dn": self.text(bs["DisplayName"]),
+            "grp": self.text(bs["GroupName"]),
+            "conv": bs["ConversionGroups"],
+            "minL": bs["MinLevel"],
+            "maxL": bs["MaxLevel"],
+            "slots": [],
+            "elig": [],
+            "bon": [],
+        }
         for bl in bs["BoostLists"]:
-            o["slots"].append([self.ids.get("power", self.power_name(b)) for b in bl["Boosts"]
-                               if self.power_name(b)])
+            o["slots"].append([self.ids.get("power", self.power_name(b)) for b in bl["Boosts"] if self.power_name(b)])
         for p in bs["Powers"]:
             real = self.power_name(p)
             if real:
@@ -510,9 +613,11 @@ class Exporter:
                 if pid in exported_power_ids:
                     o["elig"].append(pid)
         for b in bs["Bonuses"]:
-            x = {"min": b["MinBoosts"], "max": b["MaxBoosts"],
-                 "auto": [self.ids.get("power", self.power_name(n)) for n in b["AutoPowers"]
-                          if self.power_name(n)]}
+            x = {
+                "min": b["MinBoosts"],
+                "max": b["MaxBoosts"],
+                "auto": [self.ids.get("power", self.power_name(n)) for n in b["AutoPowers"] if self.power_name(n)],
+            }
             if b["Requires"]:
                 x["req"] = b["Requires"]
             if b.get("BonusPower") and self.power_name(b["BonusPower"]):
@@ -570,12 +675,14 @@ class Exporter:
         @param rec A decoded power.
         @return Iterator of (mod, hidden).
         """
+
         def walk(effs, hidden):
             for e in effs or []:
                 h = hidden or "HideFromInfo" in self.effect_flags(e.get("Flags") or 0)
                 yield from walk(e.get("Effect"), h)
                 for a in e.get("AttribMod") or []:
                     yield a, h
+
         yield from walk(rec.get("Effect"), False)
         yield from walk(rec.get("ActivationEffect"), False)
 
@@ -738,8 +845,7 @@ class Exporter:
             seen.add(name)
             rec = self.pw[name]
             if ent is not None:
-                made = [c for c in (creation(a, h) for a, h in self.client_templates(rec)
-                                    if ent in a["Attrib"]) if c]
+                made = [c for c in (creation(a, h) for a, h in self.client_templates(rec) if ent in a["Attrib"]) if c]
                 if made:
                     pets[name] = made
                     for c in made:
@@ -785,8 +891,12 @@ class Exporter:
             powers[n] = o
             tables.update(a["Table"].lower() for a in self.walk_mods(r) if a.get("Table"))
         # what a pet's power grants, by name, when the version's own data lacks it ("Grants power X")
-        names = {t: self.text(self.pw[t].get("DisplayName") or "") for n in pet_names
-                 for t in targets(self.pw[n], grants) if t not in self.exported_names}
+        names = {
+            t: self.text(self.pw[t].get("DisplayName") or "")
+            for n in pet_names
+            for t in targets(self.pw[n], grants)
+            if t not in self.exported_names
+        }
         names = {t: dn for t, dn in sorted(names.items()) if dn}
         self.used_tables, self.report["pvp_effects_dropped"] = kept_tables, kept_pvp
         self.report["missing_text"] = kept_text
@@ -823,12 +933,23 @@ class Exporter:
             extra["names"] = names
         if dropped:
             extra["exec"] = dict(sorted(dropped.items()))
-        return {**extra, "pets": dict(sorted(pets.items())), "powers": powers,
-                "classes": dict(sorted(classes.items())), "tables": pool_list,
-                "summary": {"creators": len(pets), "pets": len(made), "powers": len(powers),
-                            "pet_powers": len({p for c in made for p in c["p"]}), "exec": len(dropped),
-                            "classes": len(classes), "skipped": dict(sorted(skipped.items())),
-                            "no_entcreate": ent is None}}
+        return {
+            **extra,
+            "pets": dict(sorted(pets.items())),
+            "powers": powers,
+            "classes": dict(sorted(classes.items())),
+            "tables": pool_list,
+            "summary": {
+                "creators": len(pets),
+                "pets": len(made),
+                "powers": len(powers),
+                "pet_powers": len({p for c in made for p in c["p"]}),
+                "exec": len(dropped),
+                "classes": len(classes),
+                "skipped": dict(sorted(skipped.items())),
+                "no_entcreate": ent is None,
+            },
+        }
 
     # ---- real pets (henchmen) ------------------------------------------------------------------
     def conv_pet_power(self, name: str) -> dict:
@@ -845,11 +966,21 @@ class Exporter:
         """
         r = self.pw[name]
         o: dict = {"dn": self.text(r["DisplayName"]), "type": self.enum("power.Type", r["Type"])}
-        fields = {"Accuracy": ("acc", 1.0), "RechargeTime": ("rech", 0.0), "EnduranceCost": ("end", 0.0),
-                  "Range": ("rng", 0.0), "TimeToActivate": ("cast", 0.0), "ActivatePeriod": ("ap", 0.0),
-                  "Radius": ("rad", 0.0), "Arc": ("arc", 0.0), "MaxTargetsHit": ("maxT", 0),
-                  "InterruptTime": ("intr", 0.0), "IgnoreStrength": ("ign", 0), "ShowInInfo": ("si", 1),
-                  "Lifetime": ("life", 0.0)}
+        fields = {
+            "Accuracy": ("acc", 1.0),
+            "RechargeTime": ("rech", 0.0),
+            "EnduranceCost": ("end", 0.0),
+            "Range": ("rng", 0.0),
+            "TimeToActivate": ("cast", 0.0),
+            "ActivatePeriod": ("ap", 0.0),
+            "Radius": ("rad", 0.0),
+            "Arc": ("arc", 0.0),
+            "MaxTargetsHit": ("maxT", 0),
+            "InterruptTime": ("intr", 0.0),
+            "IgnoreStrength": ("ign", 0),
+            "ShowInInfo": ("si", 1),
+            "Lifetime": ("life", 0.0),
+        }
         for k, (dst, dv) in fields.items():
             v = r.get(k, dv)
             if v != dv:
@@ -1126,8 +1257,11 @@ class Exporter:
         classes: dict[str, dict] = {}
 
         def add(c: dict, skip: set[str]) -> None:
-            mod = {mt["Name"].lower(): index(tuple(num(x) for x in mt["Values"])) for mt in c["ModTable"]
-                   if mt["Name"].lower() in tables and mt["Name"].lower() not in skip}
+            mod = {
+                mt["Name"].lower(): index(tuple(num(x) for x in mt["Values"]))
+                for mt in c["ModTable"]
+                if mt["Name"].lower() in tables and mt["Name"].lower() not in skip
+            }
             o: dict = {}
             for key, src in PET_CLASS_TABLES.items():
                 table = {k: v for k, v in sorted(self.compact_attr_table(c.get(src)).items()) if pet_class_attr(key, k)}
@@ -1136,7 +1270,9 @@ class Exporter:
             o["mod"] = dict(sorted(mod.items()))
             classes[c["Name"]] = o
 
-        named = {p["cls"] for p in pets.values() if "cls" in p} | {c["cls"] for cs in pseudo.values() for c in cs if "cls" in c}
+        named = {p["cls"] for p in pets.values() if "cls" in p} | {
+            c["cls"] for cs in pseudo.values() for c in cs if "cls" in c
+        }
         for cname in sorted(named):
             if cname.lower() in self.vclasses:
                 add(self.vclasses[cname.lower()], set())
@@ -1155,9 +1291,15 @@ class Exporter:
             out["collective"] = collective
         out["classes"] = dict(sorted(classes.items()))
         out["tables"] = pool_list
-        out["summary"] = {"creators": len(makes), "pets": len(pets), "powers": len(powers),
-                          "pseudo": len(pseudo), "classes": len(classes),
-                          "skipped": dict(sorted(skipped.items())), "no_entcreate": ent is None}
+        out["summary"] = {
+            "creators": len(makes),
+            "pets": len(pets),
+            "powers": len(powers),
+            "pseudo": len(pseudo),
+            "classes": len(classes),
+            "skipped": dict(sorted(skipped.items())),
+            "no_entcreate": ent is None,
+        }
         return out
 
     # ---- archetypes ---------------------------------------------------------------------------
@@ -1237,8 +1379,9 @@ class Exporter:
         mismatched: list[str] = []
         untabled: list[str] = []
         lists_pvp = config.SERVER.info_lists_pvp
-        for name, out, ids in ([(p["n"], p, True) for p in powers]
-                               + [(n, p, False) for n, p in sorted(pet_powers.items())]):
+        for name, out, ids in [(p["n"], p, True) for p in powers] + [
+            (n, p, False) for n, p in sorted(pet_powers.items())
+        ]:
             rec = self.pw.get(name)
             if rec is None:
                 continue
@@ -1249,8 +1392,10 @@ class Exporter:
             keep = lists_pvp and any(self.pvp_flag(e) and not self.pvp_only(e, True) for e in self._all_groups(rec))
             laid = made
             if keep:
-                full = (self.conv_effects(rec.get("Effect"), False, True),
-                        self.conv_effects(rec.get("ActivationEffect"), False, True))
+                full = (
+                    self.conv_effects(rec.get("Effect"), False, True),
+                    self.conv_effects(rec.get("ActivationEffect"), False, True),
+                )
                 # a pet's tables are all in its pets file (every mod's); a power of the version's own
                 # only has those its files scale by
                 if ids and self._tables_of([*full[0], *full[1]]) - tables:
@@ -1284,12 +1429,24 @@ class Exporter:
                 if self.M.get(key):
                     aggro[p["n"]] = self.M[key]
         text = {k: self.M[k] for k in ("Unresistable", "IgnoresBuffsAndEnhancements", "AggroReport") if self.M.get(k)}
-        out = {"version": version, "notes": notes, "hiddenGrants": sorted(hidden), "aggro": aggro,
-               "attr": self._attr_names(), "text": text}
+        out = {
+            "version": version,
+            "notes": notes,
+            "hiddenGrants": sorted(hidden),
+            "aggro": aggro,
+            "attr": self._attr_names(),
+            "text": text,
+        }
         if groups:
             out["groups"] = groups
-        out["summary"] = {"notes": len(notes), "groups": len(groups), "hidden_grants": len(hidden),
-                          "aggro": len(aggro), "mismatched": mismatched, "untabled": untabled}
+        out["summary"] = {
+            "notes": len(notes),
+            "groups": len(groups),
+            "hidden_grants": len(hidden),
+            "aggro": len(aggro),
+            "mismatched": mismatched,
+            "untabled": untabled,
+        }
         self.report.update(counted)
         self.used_tables = tables
         return out
@@ -1321,10 +1478,12 @@ class Exporter:
     @staticmethod
     def _all_groups(rec: dict):
         """@return Every effect group of a decoded power, its activation effects too, nested ones included."""
+
         def walk(effs):
             for e in effs or []:
                 yield e
                 yield from walk(e.get("Effect"))
+
         yield from walk(rec.get("Effect"))
         yield from walk(rec.get("ActivationEffect"))
 
@@ -1359,22 +1518,26 @@ class Exporter:
                     pool_list.append(list(vals))
                 tables[mt["Name"].lower()] = pool[vals]
             cc = self.class_cats[c["Name"]]
-            out.append({
-                "id": self.ids.get("archetype", c["Name"]), "n": c["Name"],
-                "dn": self.text(c["DisplayName"]), "sh": self.text(c["DisplayShortHelp"]),
-                "lh": self.text(c["DisplayHelp"]),
-                "icon": c["Icon"].rsplit(".", 1)[0] if c["Icon"] else "",
-                "cats": cc,
-                "base": self.compact_attr_table(c["AttribBase"]),
-                "min": self.compact_attr_table(c["AttribMin"]),
-                "strMin": self.compact_attr_table(c["StrengthMin"]),
-                "resMin": self.compact_attr_table(c["ResistanceMin"]),
-                "max": self.compact_attr_table(c["AttribMaxTable"]),
-                "maxMax": self.compact_attr_table(c["AttribMaxMaxTable"]),
-                "strMax": self.compact_attr_table(c["StrengthMaxTable"]),
-                "resMax": self.compact_attr_table(c["ResistanceMaxTable"]),
-                "mod": tables,
-            })
+            out.append(
+                {
+                    "id": self.ids.get("archetype", c["Name"]),
+                    "n": c["Name"],
+                    "dn": self.text(c["DisplayName"]),
+                    "sh": self.text(c["DisplayShortHelp"]),
+                    "lh": self.text(c["DisplayHelp"]),
+                    "icon": c["Icon"].rsplit(".", 1)[0] if c["Icon"] else "",
+                    "cats": cc,
+                    "base": self.compact_attr_table(c["AttribBase"]),
+                    "min": self.compact_attr_table(c["AttribMin"]),
+                    "strMin": self.compact_attr_table(c["StrengthMin"]),
+                    "resMin": self.compact_attr_table(c["ResistanceMin"]),
+                    "max": self.compact_attr_table(c["AttribMaxTable"]),
+                    "maxMax": self.compact_attr_table(c["AttribMaxMaxTable"]),
+                    "strMax": self.compact_attr_table(c["StrengthMaxTable"]),
+                    "resMax": self.compact_attr_table(c["ResistanceMaxTable"]),
+                    "mod": tables,
+                }
+            )
         return out, pool_list
 
     # ---- main ---------------------------------------------------------------------------------
@@ -1384,6 +1547,8 @@ class Exporter:
         for name in self.export_powers:
             powers_by_name[name] = self.conv_power(name)
         self.exported_names = set(powers_by_name)
+        # name, id and shown name of every exported power, for the Mids map (mids_map.build)
+        self.exported_powers = [{"n": p["n"], "id": p["id"], "dn": p.get("dn", "")} for p in powers_by_name.values()]
         boost_names = {self.power_name(b) for b in self.boost_powers if self.power_name(b)}
         bonus_names = {n for n in self.export_powers if n.lower().startswith("set_bonus.")}
         exported_ids = {p["id"] for p in powers_by_name.values()}
@@ -1392,22 +1557,42 @@ class Exporter:
         archetypes, mod_pool = self.conv_classes()
 
         an = self.L.attrib_names
-        attr_names = {k: [{"n": x["Name"], "dn": self.text(x["DisplayName"]) or x["DisplayName"],
-                           "icon": x.get("IconName", "")} for x in an[k]]
-                      for k in ("Damage", "Defense", "Boost", "Elusivity", "Group")}
+        attr_names = {
+            k: [
+                {"n": x["Name"], "dn": self.text(x["DisplayName"]) or x["DisplayName"], "icon": x.get("IconName", "")}
+                for x in an[k]
+            ]
+            for k in ("Damage", "Defense", "Boost", "Elusivity", "Group")
+        }
         # power modes (SetMode's magnitude indexes this list; requires test them as k<Name>,
         # e.g. Bio Armor's "kDefensiveAdaptation Source.Mode?")
         attr_names["Mode"] = [{"n": x["Name"], "dn": x["Name"], "icon": ""} for x in an["Mode"]]
-        origins = [{"id": self.ids.get("origin", o["Name"]), "n": o["Name"],
-                    "dn": self.text(o["DisplayName"]), "sh": self.text(o["DisplayShortHelp"]),
-                    "lh": self.text(o["DisplayHelp"]),
-                    "icon": o["Icon"].rsplit(".", 1)[0] if o["Icon"] else ""}
-                   for o in self.L.origins]
-        dim = [{"default": d["Default"], "boost": d["Boost"],
-                "sets": [{"default": s["Default"], "a": s["Attrib"],
-                          "ret": [{"start": num(r["Start"]), "h": num(r["Handicap"])}
-                                  for r in s["Return"]]} for s in d["AttribReturnSet"]]}
-               for d in self.L.dim_returns]
+        origins = [
+            {
+                "id": self.ids.get("origin", o["Name"]),
+                "n": o["Name"],
+                "dn": self.text(o["DisplayName"]),
+                "sh": self.text(o["DisplayShortHelp"]),
+                "lh": self.text(o["DisplayHelp"]),
+                "icon": o["Icon"].rsplit(".", 1)[0] if o["Icon"] else "",
+            }
+            for o in self.L.origins
+        ]
+        dim = [
+            {
+                "default": d["Default"],
+                "boost": d["Boost"],
+                "sets": [
+                    {
+                        "default": s["Default"],
+                        "a": s["Attrib"],
+                        "ret": [{"start": num(r["Start"]), "h": num(r["Handicap"])} for r in s["Return"]],
+                    }
+                    for s in d["AttribReturnSet"]
+                ],
+            }
+            for d in self.L.dim_returns
+        ]
         sched = self.L.schedules
         core = {
             "archetypes": archetypes,
@@ -1415,16 +1600,24 @@ class Exporter:
             "origins": origins,
             "attribs": {str(k): v for k, v in sorted(self.L.attribs.items())},
             "attribNames": attr_names,
-            "categories": {c: [self.ids.get("powerset", s) for s in self.cats[c.lower()]["PowerSets"]
-                               if s in self.sets]
-                           for c in self.player_cats},
-            "schedule": {"power": sched["Power"], "slot": sched["AssignableBoost"],
-                         "pool": sched["PoolPowerSet"], "epic": sched["EpicPowerSet"],
-                         "freeSlots": sched["FreeBoostSlotsOnPower"]},
+            "categories": {
+                c: [self.ids.get("powerset", s) for s in self.cats[c.lower()]["PowerSets"] if s in self.sets]
+                for c in self.player_cats
+            },
+            "schedule": {
+                "power": sched["Power"],
+                "slot": sched["AssignableBoost"],
+                "pool": sched["PoolPowerSet"],
+                "epic": sched["EpicPowerSet"],
+                "freeSlots": sched["FreeBoostSlotsOnPower"],
+            },
             "dimReturns": dim,
             "boostEffect": {k: [num(x) for x in v] for k, v in self.L.boost_effect.items()},
             "exemplar": {k: [num(x) for x in v] for k, v in self.L.exemplar.items()},
         }
+        # the power sets players pick from (the Mids map matches their powers by the name players see)
+        in_cats = {i for ids in core["categories"].values() for i in ids}
+        self.player_sets = {s["n"].lower() for s in sets if s["id"] in in_cats}
         powers = [p for n, p in powers_by_name.items() if n not in boost_names and n not in bonus_names]
         # each enhancement's category line (its Boosts.* set's short help: "Invention",
         # "Training (All Origins)", "Set: Apocalypse", ...) for the enhancement tooltip
@@ -1433,9 +1626,11 @@ class Exporter:
             cat = self.text(pset.get("DisplayShortHelp", "")) if pset else ""
             if cat and n in powers_by_name:
                 powers_by_name[n]["cat"] = cat
-        boosts = {"boosts": [powers_by_name[n] for n in sorted(boost_names) if n in powers_by_name],
-                  "bonusPowers": [powers_by_name[n] for n in sorted(bonus_names)],
-                  "sets": boostsets}
+        boosts = {
+            "boosts": [powers_by_name[n] for n in sorted(boost_names) if n in powers_by_name],
+            "bonusPowers": [powers_by_name[n] for n in sorted(bonus_names)],
+            "sets": boostsets,
+        }
         return {"core": core, "powersets": sets, "powers": powers, "boosts": boosts}
 
 
@@ -1556,7 +1751,7 @@ def borrow_frames(boosts: list[dict], sets: list[dict], donor: str) -> dict:
             continue
         s = set_of.get(b["id"])
         picks = set()
-        for c in (s["conv"] if s else []):
+        for c in s["conv"] if s else []:
             pairs = by_group.get((c, _frame_flags(b)), set())
             if len(pairs) == 1:
                 picks |= pairs
@@ -1568,9 +1763,16 @@ def borrow_frames(boosts: list[dict], sets: list[dict], donor: str) -> dict:
     return res
 
 
-def write(live: LiveData, version: str, frames_from: str | None = None, *,
-          overwrite_published: bool = False, refresh_mids_map: bool = False,
-          assets: bool = True, add_only_icons: bool = False) -> dict:
+def write(
+    live: LiveData,
+    version: str,
+    frames_from: str | None = None,
+    *,
+    overwrite_published: bool = False,
+    refresh_mids_map: bool = False,
+    assets: bool = True,
+    add_only_icons: bool = False,
+) -> dict:
     """Export the data set for game version `version` and return a summary for the report.
 
     Order: build in memory (pseudo-pets too; the Mids map and another server's icon names with
@@ -1594,10 +1796,9 @@ def write(live: LiveData, version: str, frames_from: str | None = None, *,
     @param add_only_icons Write only icon files the server's folder lacks (an older version).
     @raise SystemExit When the folder was made from a different client and overwriting wasn't asked.
     """
-    ex = Exporter(live)          # refuses to run if the ids file is gone while data exists
+    ex = Exporter(live)  # refuses to run if the ids file is gone while data exists
     root = config.DATA_OUT / version
-    source = {"exe": sha1(config.EXE), "bin.pigg": sha1(config.BIN_PIGG),
-              "bin_powers.pigg": sha1(config.POWERS_PIGG)}
+    source = {"exe": sha1(config.EXE), "bin.pigg": sha1(config.BIN_PIGG), "bin_powers.pigg": sha1(config.POWERS_PIGG)}
     old = None
     try:
         old = json.loads((root / "core.json").read_text(encoding="utf-8"))["manifest"]
@@ -1615,12 +1816,14 @@ def write(live: LiveData, version: str, frames_from: str | None = None, *,
         except (OSError, ValueError):
             pass
     out = ex.build()
-    pets = ex.build_pets()       # beside the version folder; changes nothing build() made
+    pets = ex.build_pets()  # beside the version folder; changes nothing build() made
     henchmen = ex.build_henchmen()  # likewise
     warnings: list[str] = forced_respec_warnings(live.classes, ex.class_cats, ex.cats, ex.sets)
     if not reproduced:
-        warnings.append(f"WARNING: {data_rel(version)}'s effect groups differ from what its PvP-only test "
-                        f"({ex.pvp_test_id}) makes now: the pipeline changed since it was made?")
+        warnings.append(
+            f"WARNING: {data_rel(version)}'s effect groups differ from what its PvP-only test "
+            f"({ex.pvp_test_id}) makes now: the pipeline changed since it was made?"
+        )
     frames: dict | None = None
     if ex.report["no_frames"]:
         if frames_from:
@@ -1629,11 +1832,15 @@ def write(live: LiveData, version: str, frames_from: str | None = None, *,
             left = len(frames["none"])
             # a same-server donor reads as it always did (older versions' committed reports)
             by_set = f" ({frames['by_set']} matched by set type)" if frames["cross"] else ""
-            warnings.append(f"NOTE: this client has no enhancement frame data; {got} enhancements "
-                            f"show {frames_from}'s frames{by_set}" + (f", {left} have none" if left else ""))
+            warnings.append(
+                f"NOTE: this client has no enhancement frame data; {got} enhancements "
+                f"show {frames_from}'s frames{by_set}" + (f", {left} have none" if left else "")
+            )
         else:
-            warnings.append(f"WARNING: this client has no enhancement frame data; {ex.report['no_frames']} "
-                            "enhancements have no frames (pass --frames-from <version> to borrow them)")
+            warnings.append(
+                f"WARNING: this client has no enhancement frame data; {ex.report['no_frames']} "
+                "enhancements have no frames (pass --frames-from <version> to borrow them)"
+            )
     elif frames_from:
         warnings.append(f"NOTE: --frames-from {frames_from} ignored: this client has its own frame data")
     icon_plan = None
@@ -1641,6 +1848,7 @@ def write(live: LiveData, version: str, frames_from: str | None = None, *,
         # another server's data names its own icons "<server>:<name>": decided before anything is
         # hashed, written once the checks below pass
         from pipeline.assets import export_assets
+
         icon_plan = export_assets.plan_icon_overlay(out, config.SERVER.id)
     mids_text = None
     if not config.SERVER.mids:
@@ -1648,6 +1856,7 @@ def write(live: LiveData, version: str, frames_from: str | None = None, *,
     else:
         try:
             from pipeline import mids_map
+
             _m, mids = mids_map.prepare(live, ex)
             mids_text = mids.pop("text", None)
         except Exception as e:  # noqa: BLE001 -- Mids is an untrusted reference; never fail the run
@@ -1662,9 +1871,11 @@ def write(live: LiveData, version: str, frames_from: str | None = None, *,
             raise SystemExit(
                 f"error: {data_rel(version)} was made from a different client (exe or pigg hashes "
                 "differ). A new patch needs a new --game-version; to replace this published folder "
-                "on purpose, pass --overwrite-published. Nothing was written.")
-        warnings.append(f"WARNING: {data_rel(version)} was made from a different client and was "
-                        "replaced (--overwrite-published)")
+                "on purpose, pass --overwrite-published. Nothing was written."
+            )
+        warnings.append(
+            f"WARNING: {data_rel(version)} was made from a different client and was replaced (--overwrite-published)"
+        )
     # the frame art a published folder shows is part of it: a re-run borrows from the same donor
     new_frames = frames_from if frames and frames["by_name"] + frames["by_set"] else None
     if old and old.get("framesFrom") != new_frames:
@@ -1674,29 +1885,37 @@ def write(live: LiveData, version: str, frames_from: str | None = None, *,
             raise SystemExit(
                 f"error: {data_rel(version)} was published with "
                 + (f"{was}'s enhancement frames" if was else "no borrowed enhancement frames")
-                + "; this run would " + (f"use {new_frames}'s" if new_frames else "leave them out")
+                + "; this run would "
+                + (f"use {new_frames}'s" if new_frames else "leave them out")
                 + f". Re-run with {flag}, or pass --overwrite-published to change it on purpose. "
-                "Nothing was written.")
-        warnings.append(f"WARNING: {data_rel(version)}'s enhancement frames changed (was {flag}; "
-                        "--overwrite-published)")
+                "Nothing was written."
+            )
+        warnings.append(
+            f"WARNING: {data_rel(version)}'s enhancement frames changed (was {flag}; --overwrite-published)"
+        )
 
-    ex.ids.save()                # ids first, so a crash later never loses allocations
+    ex.ids.save()  # ids first, so a crash later never loses allocations
     if icon_plan is not None:
         if assets:
             icon_plan["summary"]["written"] = export_assets.write_icon_overlay(icon_plan, add_only_icons)
         else:
-            warnings.append("WARNING: --no-assets: this server's icon files were not written; its "
-                            "data names them, so run again without --no-assets before committing")
+            warnings.append(
+                "WARNING: --no-assets: this server's icon files were not written; its "
+                "data names them, so run again without --no-assets before committing"
+            )
 
     manifest = {
         "dataVersion": version,
         "generated": utc_now(),
         "source": source,
-        "counts": {"archetypes": len(out["core"]["archetypes"]),
-                   "powersets": len(out["powersets"]), "powers": len(out["powers"]),
-                   "boosts": len(out["boosts"]["boosts"]),
-                   "bonusPowers": len(out["boosts"]["bonusPowers"]),
-                   "boostsets": len(out["boosts"]["sets"])},
+        "counts": {
+            "archetypes": len(out["core"]["archetypes"]),
+            "powersets": len(out["powersets"]),
+            "powers": len(out["powers"]),
+            "boosts": len(out["boosts"]["boosts"]),
+            "bonusPowers": len(out["boosts"]["bonusPowers"]),
+            "boostsets": len(out["boosts"]["sets"]),
+        },
         "files": ["core.json", "powersets.json", "powers.json", "boosts.json"],
     }
     if frames and frames["by_name"] + frames["by_set"]:
@@ -1731,8 +1950,10 @@ def write(live: LiveData, version: str, frames_from: str | None = None, *,
         pass  # no Mids database for this server
     elif mids_text is not None and mids_path.exists() and not refresh_mids_map:
         if mids_path.read_text(encoding="utf-8") != mids_text:
-            warnings.append(f"NOTE: kept {version}'s existing mids-map.json (the Mids data gives a "
-                            "different map; pass --refresh-mids-map to replace it)")
+            warnings.append(
+                f"NOTE: kept {version}'s existing mids-map.json (the Mids data gives a "
+                "different map; pass --refresh-mids-map to replace it)"
+            )
     elif mids_text is not None:
         config.atomic_write(mids_path, mids_text)
     elif not mids_path.exists():
@@ -1740,15 +1961,28 @@ def write(live: LiveData, version: str, frames_from: str | None = None, *,
         if prev is not None:
             config.atomic_write(mids_path, prev.read_bytes())
             mids["carried_from"] = prev.parent.name
-            warnings.append(f"WARNING: mids-map.json was carried forward from {prev.parent.name}; "
-                            "it may be stale")
+            warnings.append(f"WARNING: mids-map.json was carried forward from {prev.parent.name}; it may be stale")
         else:
-            warnings.append("WARNING: no mids-map.json exists in any version folder; "
-                            "Mids import/export will not work until the Mids map is built")
-    return {"manifest": manifest, "sizes": sizes, "report": ex.report, "ids_added": ex.ids.added,
-            "mids": mids, "warnings": warnings, "version": version, "root": root, "frames": frames,
-            "icons": icon_plan["summary"] if icon_plan else None, "pets": pets_summary,
-            "henchmen": henchmen_summary, "info": info_summary, "recipes": recipes_summary}
+            warnings.append(
+                "WARNING: no mids-map.json exists in any version folder; "
+                "Mids import/export will not work until the Mids map is built"
+            )
+    return {
+        "manifest": manifest,
+        "sizes": sizes,
+        "report": ex.report,
+        "ids_added": ex.ids.added,
+        "mids": mids,
+        "warnings": warnings,
+        "version": version,
+        "root": root,
+        "frames": frames,
+        "icons": icon_plan["summary"] if icon_plan else None,
+        "pets": pets_summary,
+        "henchmen": henchmen_summary,
+        "info": info_summary,
+        "recipes": recipes_summary,
+    }
 
 
 def write_recipes(version: str, warnings: list[str], assets: bool = True, replace_icons: bool = False) -> dict | None:
@@ -1812,8 +2046,10 @@ def henchmen_warnings(summary: dict) -> list[str]:
         out.append("WARNING: the client names no EntCreate attribute; no pets for the Pets and Minions cards")
     bad = summary["skipped"].get("no EntCreate params", 0)
     if bad:
-        out.append(f"WARNING: {bad} EntCreate mods have Params this client's EntCreate param layout "
-                   "doesn't read; their real pets are left out (check LiveData.ent_create_layout)")
+        out.append(
+            f"WARNING: {bad} EntCreate mods have Params this client's EntCreate param layout "
+            "doesn't read; their real pets are left out (check LiveData.ent_create_layout)"
+        )
     return out
 
 
@@ -1838,12 +2074,16 @@ def info_warnings(summary: dict) -> list[str]:
     out = []
     bad = summary["mismatched"]
     if bad:
-        out.append(f"WARNING: {len(bad)} powers' groups differ from the version's files (pipeline changed "
-                   f"since it was made?); they get no notes: {', '.join(bad[:5])}{' ...' if len(bad) > 5 else ''}")
+        out.append(
+            f"WARNING: {len(bad)} powers' groups differ from the version's files (pipeline changed "
+            f"since it was made?); they get no notes: {', '.join(bad[:5])}{' ...' if len(bad) > 5 else ''}"
+        )
     bare = summary.get("untabled") or []
     if bare:
-        out.append(f"WARNING: {len(bare)} powers' PvP-only groups scale by tables the version's files don't "
-                   f"carry; they are not listed: {', '.join(bare[:5])}{' ...' if len(bare) > 5 else ''}")
+        out.append(
+            f"WARNING: {len(bare)} powers' PvP-only groups scale by tables the version's files don't "
+            f"carry; they are not listed: {', '.join(bare[:5])}{' ...' if len(bare) > 5 else ''}"
+        )
     return out
 
 
@@ -1862,13 +2102,17 @@ def pet_warnings(summary: dict) -> list[str]:
         out.append("WARNING: the client names no EntCreate attribute; no pseudo-pet damage")
     bad = summary["skipped"].get("no EntCreate params", 0)
     if bad:
-        out.append(f"WARNING: {bad} EntCreate mods have Params this client's EntCreate param layout "
-                   "doesn't read; their pets are left out (check LiveData.ent_create_layout)")
+        out.append(
+            f"WARNING: {bad} EntCreate mods have Params this client's EntCreate param layout "
+            "doesn't read; their pets are left out (check LiveData.ent_create_layout)"
+        )
     exe = sha1(config.EXE)
     if exe not in config.SERVER.pet_checked:
-        out.append(f"WARNING: no one has read this client's pseudo-pet rules (exe {exe}): check its "
-                   "getTotalDamage and power_AddEffects (docs/game-rules.md, \"Pseudo-pet damage\"), "
-                   "then add the hash to pet_checked (and pet_extra if it changed) in pipeline/config.py")
+        out.append(
+            f"WARNING: no one has read this client's pseudo-pet rules (exe {exe}): check its "
+            'getTotalDamage and power_AddEffects (docs/game-rules.md, "Pseudo-pet damage"), '
+            "then add the hash to pet_checked (and pet_extra if it changed) in pipeline/config.py"
+        )
     return out
 
 

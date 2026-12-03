@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SERVER } from '../src/data/servers.ts';
-import { LAST_SERVER_KEY, lastServer, rememberServer } from '../src/state/lastServer.ts';
+import { LAST_SERVER_KEY, lastServer, rememberServer } from '../src/state/lastserver.ts';
 
 /** @return A Storage stand-in backed by a map. */
 function memory(init: Record<string, string> = {}) {
@@ -81,7 +81,7 @@ describe('the server list on a visit with no build', () => {
     // a prefetch that failed is quiet: the pick loads again and says what went wrong
     useStore.getState().closeServerAsk(DEFAULT_SERVER);
     await done;
-    expect(useStore.getState().view).toBe('error');
+    expect(useStore.getState().screenId).toBe('error');
   });
 
   it('highlights the server last shown and loads its data instead', async () => {

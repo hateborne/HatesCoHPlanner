@@ -114,6 +114,14 @@ changelog stamp, which holds nothing back). From stage
   10), and 20 when the domain never switches. A deploy started meanwhile waits for it, and of
   several waiting only the newest is kept.
 
+**After a deploy: record the release.** Once a release is tagged, what it writes joins the
+recorded corpus, so that its links, stored builds and Mids exports are held to from then on:
+`node tests/corpus/record.mjs <the new tag>`, on a checkout of `main` that has fetched the tag, and
+the changed files under `tests/fixtures/corpus/` go in through a pull request of their own. A
+release that wrote what the one before it wrote only adds its tag to the lists; one that wrote a
+link another way adds lines, and those lines are the record of the change
+(`docs/architecture.md`, "Recorded corpus"). Nothing in the deploy does this by itself.
+
 ## What counts as a new version
 
 The version names the application players use, so only a change to what the site is built from
@@ -129,7 +137,8 @@ main's tip with the newest version's commit, file by file (`affectsSite` in
   with their configuration; `.github/` (CI and the deploy workflow); `scripts/`; `hosting/` (the web
   server settings of the site's own domain); the pipeline's and
   the build research's own code, ids files and reports (`pipeline/`, `tools/`, `research/`: what
-  they make lands in `public/`, which counts); `.claude/`; the lint configuration, `.gitignore`, `.gitattributes`, `LICENSE`.
+  they make lands in `public/`, which counts); `.claude/`; the lint configuration, `.gitignore`, `.gitattributes`, `LICENSE`;
+  the formatters' settings (`.prettierrc.json`, `.prettierignore`, `ruff.toml`) and `.git-blame-ignore-revs`.
 - With only such changes since the newest version, the deploy publishes main under that version
   again: the run says so, the bump picked is ignored, and the `release` job is skipped. The pull
   requests show up in the next real release's notes.
@@ -186,7 +195,7 @@ how the repository is set up (an agent never changes settings, rulesets or secre
 |---|---|---|---|
 | main: history kept | the default branch | no deleting it, no force pushes | none |
 | main: pull requests, owner approval | the default branch | a pull request with the code owner's approval (approval of the last push, stale approvals dismissed) | deploy keys (always); repository admins (for pull requests only, which is how the owner approves their own) |
-| main: required checks | the default branch | the four checks of `ci.yml`, on a branch up to date with main | deploy keys (always) |
+| main: required checks | the default branch | four checks of `ci.yml` (Web app, Dependency audit, Data pipeline, Privacy), on a branch up to date with main; its fifth, the browser tests, runs on every pull request but is not listed here yet | deploy keys (always) |
 | version tags: deploy key only | tags `v*` | no making, moving or deleting them | deploy keys (always) |
 
 Force pushes and deleting main are kept in a ruleset of their own with no bypass, so the key can
