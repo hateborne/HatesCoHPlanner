@@ -5,6 +5,10 @@ in plain words. The full notes of every release are on the repository's GitHub R
 
 ## Unreleased
 
+### Changed
+
+- When two set swaps in the set finder are about as good, the one whose set is cheaper to buy or craft now comes first; before, only the set's rarity decided.
+
 ## v1.4.0 - December 1, 2026
 
 ### Changed

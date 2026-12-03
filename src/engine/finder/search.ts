@@ -40,9 +40,23 @@ import { warningsOf, type Warning } from './warnings.ts';
 export const PROC_VALUE = 1.5;
 // extra reluctance to take out a unique piece's global, on top of what the totals lose
 export const GLOBAL_KEEP = 0.5;
-// what one step of a set's cost rank takes off a swap's score: enough to order two swaps worth
-// about the same, never enough to hide a better one
-export const COST_STEP = 0.05;
+// what each new piece of a swap takes off its score per step of its set's cost (costOf, on a log
+// curve so cheap sets still differ): enough to order two swaps worth about the same, never enough
+// to hide a better one (six pieces of the dearest set lose about 0.1)
+export const COST_STEP = 0.0057;
+
+/**
+ * What a swap's score loses for what its new pieces cost.
+ *
+ * @param gd Game data.
+ * @param boostSet The swap's set.
+ * @param pieces How many pieces the swap puts in.
+ * @param attuned Whether the pieces go in attuned.
+ * @return The amount taken off.
+ */
+export function costPenalty(gd: GameData, boostSet: BoostSet, pieces: number, attuned: boolean): number {
+  return COST_STEP * pieces * Math.log1p(costOf(gd, boostSet, attuned));
+}
 // swaps a search returns unless told otherwise
 export const DEFAULT_LIMIT = 50;
 
@@ -375,7 +389,10 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
         if (!mainsOf(boostSet).some((o) => earns(o) && o.bonus.some((id) => (scored.counted.get(id) ?? 0) > 0)))
           continue;
       }
-      const score = scored.score - displaced.reduce((n, s) => n + keepValue(s), 0) - COST_STEP * costOf(boostSet);
+      const score =
+        scored.score -
+        displaced.reduce((n, s) => n + keepValue(s), 0) -
+        costPenalty(gd, boostSet, chosen.length, attuned);
       const asked = !!q.main || scored.asked > 1e-9;
       if (!best || (asked && !bestAsked) || (asked === bestAsked && score > best.score)) {
         best = { entry, boostSet, count, boosts, displaced, before: slotIds(from), scored, score };

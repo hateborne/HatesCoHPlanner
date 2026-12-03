@@ -4,11 +4,13 @@
  * the bonus the search wants.
  */
 import type { GameData } from '../../data/gamedata.ts';
+import { DEFAULT_SERVER } from '../../data/servers.ts';
 import type { BoostSet, Effect, Power } from '../../data/types.ts';
 import type { SlottedEnh } from '../build.ts';
 import { boostAttribMods, enhLevelRange, highestIoLevel, setRarity, shortName, type RarityKind } from '../enhance.ts';
 import { isBoostGlobal } from '../boostsetbonus.ts';
 import type { BonusVecs } from './bonusvector.ts';
+import { RARITY_COST, SET_COST } from './setcosts.ts';
 import { depthRange, type Depth, type FinderQuery, type SetTag } from './query.ts';
 
 /** What kind of piece an enhancement is, for the finder. */
@@ -16,6 +18,9 @@ export type BoostKind =
   | 'plain' // it enhances the power it is in
   | 'global' // it also does something on its own while slotted (Luck of the Gambler's recharge, Miracle's recovery)
   | 'proc'; // it has a chance effect, which the planner has no numbers for
+
+// the figures of a set of no known rarity: the dearest rarity's
+const MAX_RARITY_COST = Object.values(RARITY_COST).reduce((a, b) => (b[1] > a[1] ? b : a));
 
 // the tag a search needs for each rarity; uncommon and rare sets are always looked at
 const TAG_OF: Record<RarityKind, SetTag | null> = {
@@ -28,20 +33,6 @@ const TAG_OF: Record<RarityKind, SetTag | null> = {
   event: 'seasonal',
   archetype: 'archetype',
   superiorArchetype: 'archetype',
-};
-
-// how dear a set is, by rarity: uncommon, then rare, then everything else
-// UNCONFIRMED default: only breaks ties between swaps worth about the same
-const COST_OF: Record<RarityKind, number> = {
-  uncommon: 0,
-  rare: 1,
-  veryRare: 2,
-  pvp: 2,
-  winter: 2,
-  superiorWinter: 2,
-  event: 2,
-  archetype: 2,
-  superiorArchetype: 2,
 };
 
 /**
@@ -59,15 +50,26 @@ export function setWanted(boostSet: BoostSet, q: FinderQuery): boolean {
 }
 
 /**
- * A set's cost rank, for telling two swaps of about the same worth apart: rarity first, then the
- * level its pieces start at.
+ * How dear a set's piece is, for telling two swaps of about the same worth apart.
  *
+ * On Homecoming, the set's own figures in `SET_COST`; else (another server, or a set the table
+ * lacks) its rarity's in `RARITY_COST`, and the dearest rarity's for a set of no known rarity. An
+ * attuned piece can't be crafted, so it takes the bought figure.
+ *
+ * @param gd Game data (its server decides whether the table applies).
  * @param boostSet The set.
- * @return A small number, higher for dearer sets.
+ * @param attuned Whether the piece goes in attuned.
+ * @return A relative figure, higher for dearer pieces.
  */
-export function costOf(boostSet: BoostSet): number {
+export function costOf(gd: GameData, boostSet: BoostSet, attuned: boolean): number {
   const rarity = setRarity(boostSet);
-  return (rarity ? COST_OF[rarity.kind] : 2) + Math.max(0, boostSet.minL) / 100;
+  const figures =
+    gd.serverId === DEFAULT_SERVER && Object.hasOwn(SET_COST, boostSet.n)
+      ? SET_COST[boostSet.n]!
+      : rarity
+        ? RARITY_COST[rarity.kind]
+        : MAX_RARITY_COST;
+  return figures[attuned ? 1 : 0];
 }
 
 /**
