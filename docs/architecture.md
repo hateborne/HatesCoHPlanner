@@ -1054,6 +1054,12 @@ has no such column, nor one whose enhancements change no number.
 - Every pop-up closes with Escape (`useEscape`). The one exception, the owner's choice: a `tell`
   with `wait` (the "Invalid power sets" warning) takes neither OK nor Escape until its countdown
   ends, and a dialog asked for while it is up waits for it to close instead of replacing it.
+- A pop-up whose overlay holds its panel (the build menu, the enhancement picker, the set finder)
+  closes on a click outside the panel only when the press began outside it (`closeOnOutsideClick`,
+  `src/ui/outsideclick.ts`): a drag from the panel that is let go outside (selecting text, moving a
+  scroll bar) ends in a click on the overlay and leaves it open. The press is heard as a pointer down,
+  which a game scroll bar's thumb does not take away as it does the mouse down. A pop-up drawn over a
+  `Backdrop` needs none of this: the backdrop sits beside its panel, so such a drag never clicks it.
 - Questions use `askConfirm` (or `askChoices` for rows of options, `askThreeWay` for two ways
   forward and Cancel; Cancel has the keyboard focus, so Escape and Enter stay); messages with one OK button
   use `tell` (its optional `link` makes one phrase open a fixed https page in a new tab, as the
