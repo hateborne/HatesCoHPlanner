@@ -16,6 +16,7 @@ import { groupsOf, templates, totalDamage, type Runner } from './powerinfo/damag
 import { effectLines } from './powerinfo/effectlines.ts';
 import { powerFigures } from './powerinfo/figures.ts';
 import { TEXT, parseMarkup } from './powerinfo/markup.ts';
+import { shownPower } from './powerinfo/redirect.ts';
 import { makeInfoRun } from './powerinfo/run.ts';
 import { targetRows } from './powerinfo/targetinfo.ts';
 import type { Tmpl } from './powerinfo/templates.ts';
@@ -30,7 +31,8 @@ export { MAX_TICKS, tickCount } from './powerinfo/templates.ts';
  *
  * @param gd Game data.
  * @param at Character archetype (mod tables, class name).
- * @param power The power.
+ * @param power The power. One with redirects shows its last redirect (shownPower), its name in the
+ *   title included, as the client does.
  * @param level 0-based character level (the "as used by level" slider; tables are read at it).
  * @param strength Enhancement strength per attribute offset (powerStrength(...).post); null = unenhanced
  *   (base values only, as for a power the character does not own).
@@ -50,16 +52,17 @@ export function powerInfo(
   runAs?: RunAs,
   boost?: DamageBoost,
 ): PowerInfo {
-  const infoRun = makeInfoRun(gd, at, power, level, strength, runAs, boost);
+  const runs = shownPower(gd, power);
+  const infoRun = makeInfoRun(gd, at, runs, level, strength, runAs, boost);
   const { showBoth, runClassKey, ctx, ownTable } = infoRun;
 
   // the damage totals (getTotalDamage): the power's templates, then its damage, its pets' and what it executes
   const all: Tmpl[] = [];
-  const shown = groupsOf(gd, power.n, power.eff, power.act);
+  const shown = groupsOf(gd, runs.n, runs.eff, runs.act);
   templates(infoRun, shown.eff, [], all, ctx, false, false, [], shown.ne);
   templates(infoRun, shown.act, [], all, ctx, false, false, [], shown.na);
   const own: Runner = { classKey: runClassKey, table: ownTable, ec: ctx, pet: false, takesStrength: true };
-  const damage = totalDamage(infoRun, power, all, own, 0, 0);
+  const damage = totalDamage(infoRun, runs, all, own, 0, 0);
 
   // the figures (power_AddBaseStats) and the numbers behind them
   const { numbers, figures } = powerFigures(infoRun, all, damage);
@@ -71,10 +74,10 @@ export function powerInfo(
   const effects: InfoEffect[] = [];
   effectLines(
     infoRun,
-    power.n,
+    runs.n,
     all,
-    power.type,
-    power.ap ?? 0,
+    runs.type,
+    runs.ap ?? 0,
     ownTable,
     runClassKey,
     showBoth,
@@ -86,7 +89,7 @@ export function powerInfo(
 
   const title = parseMarkup(
     TEXT.title
-      .replace('{PowerName}', power.dn)
+      .replace('{PowerName}', runs.dn)
       .replace('{level}', String(level + 1))
       .replace('{className}', at.dn),
   );

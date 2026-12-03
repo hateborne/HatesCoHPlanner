@@ -8,7 +8,7 @@
    "Blazing_Arrow": "1014c654f613",
    "Stunning_Shot": "299bad94e1ee",
    "Aim": "15ff20733615",
-   "Ranged_Shot": "6d38d6a3d80c",
+   "Ranged_Shot": "7066537b8b41",
    "Rain_of_Arrows": "7bb0716912e8"
   },
   "Blaster_Ranged.Assault_Rifle": {
@@ -19,7 +19,7 @@
    "M30_Grenade": "5af4ba130c3a",
    "Aim": "9a7a0f449030",
    "Flamethrower": "7f0c643f0a1e",
-   "Sniper_Rifle": "35a4ae793935",
+   "Sniper_Rifle": "1edac136b0e2",
    "Full_Auto": "f63d24cf7023"
   },
   "Blaster_Ranged.Beam_Rifle": {
@@ -30,7 +30,7 @@
    "Lancer_Shot": "04d3ec011793",
    "Piercing_Beam": "5c17b1f1c324",
    "Aim": "15ff20733615",
-   "Penetrating_Ray": "c64cd6cc26f0",
+   "Penetrating_Ray": "8b856114b332",
    "Overcharge": "b3e9a1987a0f"
   },
   "Blaster_Ranged.Dark_Blast": {
@@ -41,7 +41,7 @@
    "Life_Drain": "ef3710077fef",
    "Abyssal_Gaze": "224a2eb22ede",
    "Aim": "15ff20733615",
-   "Moonbeam": "4336e39e4642",
+   "Moonbeam": "0a60fb113f18",
    "Blackstar": "766a5275f93b"
   },
   "Blaster_Ranged.Dual_Pistols": {
@@ -74,7 +74,7 @@
    "Power_Burst": "527dbe5a4be8",
    "Aim": "f55ab96dc969",
    "Power_Push": "56caedb56815",
-   "Sniper_Blast": "d4baa89d6a31",
+   "Sniper_Blast": "d183d9580dd3",
    "Nova": "86929ac556b1"
   },
   "Blaster_Ranged.Fire_Blast": {
@@ -85,7 +85,7 @@
    "Blaze": "7f2bd548e036",
    "Rain_of_Fire": "67e12259c91c",
    "Aim": "15ff20733615",
-   "Blazing_Bolt": "29b94c66735d",
+   "Blazing_Bolt": "1c3b6e52f6a6",
    "Inferno": "c169e7906d79"
   },
   "Blaster_Ranged.Ice_Blast": {
@@ -107,7 +107,7 @@
    "Will_Domination": "4d95c170bce1",
    "Scramble_Thoughts": "4d650cd8aa39",
    "Aim": "cc4ddfe49686",
-   "Psionic_Lance": "e7c297efa154",
+   "Psionic_Lance": "62aadc15c14f",
    "Psychic_Wail": "2954ae7dc1d4"
   },
   "Blaster_Ranged.Radiation_Blast": {
@@ -118,7 +118,7 @@
    "Cosmic_Burst": "c334bf0e6774",
    "Neutron_Bomb": "d6ee7dacbb89",
    "Aim": "8db3d9f362c5",
-   "Proton_Volley": "5be89941f4f5",
+   "Proton_Volley": "03e7748e138a",
    "Atomic_Blast": "2e32c85032fc"
   },
   "Blaster_Ranged.Sonic_Attack": {
@@ -137,7 +137,7 @@
    "Hydro_Blast": "420eb4344c2b",
    "Water_Burst": "f1905bded04d",
    "Steam_Spray": "833a93c5cf14",
-   "Water_Jet": "e571098fa7eb",
+   "Water_Jet": "3c8f7eecc644",
    "Dehydrate": "6be3f286471b",
    "Tidal_Forces": "255b36279939",
    "Whirlpool": "ec191238302d",
@@ -323,7 +323,7 @@
    "Spring_Attack": "2999df61175b"
   },
   "Pool.Medicine": {
-   "Aid_Other": "763270b9a623",
+   "Aid_Other": "78052b7a168f",
    "Stimulant": "d0bf50ad3444",
    "Aid_Self": "d1848db1e58d",
    "Resuscitate": "2418b88bc777",
@@ -1125,7 +1125,7 @@
    "Living_Spores": "09d0adc7f690",
    "Wild_Bastion": "6481adf358ec",
    "Raging_Tempest": "41a526b40fab",
-   "Rebirth": "fd5fdf3a2ef6",
+   "Rebirth": "7bea1d88e983",
    "Overgrowth": "e36e62eb0c23"
   },
   "Controller_Buff.Poison": {
@@ -1291,7 +1291,7 @@
    "Spring_Attack": "f26b250d005e"
   },
   "Pool.Medicine": {
-   "Aid_Other": "3b0fcdda7e04",
+   "Aid_Other": "0350d46d0e83",
    "Stimulant": "8bb59fd25973",
    "Aid_Self": "b5de4c45765e",
    "Resuscitate": "f8f293179622",
@@ -1971,7 +1971,7 @@
    "Living_Spores": "08279f18a46a",
    "Wild_Bastion": "18069491b8b6",
    "Raging_Tempest": "b4a1f79dec87",
-   "Rebirth": "382e072b4434",
+   "Rebirth": "6a7edaedf9bc",
    "Overgrowth": "03329a8e2e36"
   },
   "Defender_Buff.Radiation_Emission": {
@@ -2210,7 +2210,7 @@
    "Aqua_Bolt": "dca832be0f6d",
    "Hydro_Blast": "f2ca47b558e1",
    "Water_Burst": "02e1bc36cbcc",
-   "Water_Jet": "a30cffe52adb",
+   "Water_Jet": "e71ef2e9371b",
    "Dehydrate": "3355ef97766c",
    "Tidal_Forces": "7e6ca1431fa8",
    "Steam_Spray": "8c8e1b687883",
@@ -2323,7 +2323,7 @@
    "Shred": "304677f434af",
    "Vicious_Slash": "50b10824ad3b",
    "Taunt": "b27e383bc14d",
-   "Rending_Flurry": "aa26dc618856",
+   "Rending_Flurry": "ac5e3c7f2c87",
    "Blood_Thirst": "d4879e606fbb",
    "Hemorrhage": "9d09b7c520da",
    "Savage_Leap": "537414f35a54"
@@ -2430,7 +2430,7 @@
    "Spring_Attack": "04965517c590"
   },
   "Pool.Medicine": {
-   "Aid_Other": "5d61a313f3f4",
+   "Aid_Other": "c7cf1eee688c",
    "Stimulant": "aa5f6d34acb6",
    "Aid_Self": "0c63f2c087e7",
    "Resuscitate": "a8c9d58565b7",
@@ -3183,7 +3183,7 @@
    "Hemorrhage": "3c5c77b95605",
    "Confront": "3db6160ff682",
    "Blood_Thirst": "ffa877cebc80",
-   "Rending_Flurry": "4cdb48101e32",
+   "Rending_Flurry": "233fed82d14f",
    "Savage_Leap": "be16c5e2c345"
   },
   "Scrapper_Melee.Quills": {
@@ -3220,15 +3220,15 @@
    "Crushing_Uppercut": "537bd5ca21ab"
   },
   "Scrapper_Melee.Titan_Weapons": {
-   "Defensive_Sweep": "a90841140b95",
-   "Crushing_Blow": "e82c932d3b5f",
-   "Sweeping_Strike": "b78b316f8321",
+   "Defensive_Sweep": "97d5702dee00",
+   "Crushing_Blow": "d32cf768bc70",
+   "Sweeping_Strike": "44d322b8966b",
    "Follow_Through": "ffb19f1108bb",
    "Build_Up": "6222ab0a04aa",
    "Confront": "6add841773a2",
-   "Shatter_Armor": "91eea77d2998",
+   "Shatter_Armor": "4d6bd20bad1e",
    "Whirling_Slice": "eaf602523a0f",
-   "Arc_of_Destruction": "7498d93315a0"
+   "Arc_of_Destruction": "bdd7daddb620"
   },
   "Scrapper_Melee.War_Mace": {
    "Bash": "7043c8de7961",
@@ -3445,7 +3445,7 @@
    "Spring_Attack": "7ed51ab1d0d1"
   },
   "Pool.Medicine": {
-   "Aid_Other": "f4e9588cb86b",
+   "Aid_Other": "5c913a976448",
    "Stimulant": "89b5c177c8ed",
    "Aid_Self": "a953a14123fb",
    "Resuscitate": "1036f4fc0ec8",
@@ -4345,7 +4345,7 @@
    "Vicious_Slash": "d7d9b228ffd1",
    "Hemorrhage": "e5f64ad49ff7",
    "Blood_Thirst": "907949b61a51",
-   "Rending_Flurry": "129c781e8914",
+   "Rending_Flurry": "950da69785ba",
    "Savage_Leap": "9a2f930681fc"
   },
   "Tanker_Melee.Staff_Fighting": {
@@ -4394,15 +4394,15 @@
    "Foot_Stomp": "2954a048e24b"
   },
   "Tanker_Melee.Titan_Weapons": {
-   "Defensive_Sweep": "90a37dc93718",
-   "Crushing_Blow": "1e0999292607",
-   "Sweeping_Strike": "30eb7a0c0fd3",
+   "Defensive_Sweep": "9988c7bee87b",
+   "Crushing_Blow": "b89bab3a1679",
+   "Sweeping_Strike": "55597e52d441",
    "Taunt": "427b66e4253e",
    "Follow_Through": "f2f7c62d9aa6",
    "Build_Up": "15ec6e825266",
-   "Shatter_Armor": "0830d93623d2",
+   "Shatter_Armor": "c1a8c32edbc1",
    "Whirling_Slice": "584beaf1b964",
-   "Arc_of_Destruction": "82517fb51b7a"
+   "Arc_of_Destruction": "c6a3009ea50d"
   },
   "Tanker_Melee.War_Mace": {
    "Bash": "3fce1d7ca86e",
@@ -4507,7 +4507,7 @@
    "Spring_Attack": "cd0cc6ce5794"
   },
   "Pool.Medicine": {
-   "Aid_Other": "0bc108f102a3",
+   "Aid_Other": "6401c73e5f55",
    "Stimulant": "5d1c9070e065",
    "Aid_Self": "3f11f6fa265a",
    "Resuscitate": "e25ad6ee2f64",
@@ -5218,7 +5218,7 @@
    "Spring_Attack": "aff4564b7fb7"
   },
   "Pool.Medicine": {
-   "Aid_Other": "77a4dae0e6dd",
+   "Aid_Other": "82e350a8c889",
    "Stimulant": "b42a9ec267b0",
    "Aid_Self": "1833d9ad9e55",
    "Resuscitate": "fa2931662168",
@@ -5928,7 +5928,7 @@
    "Spring_Attack": "96e0f647281c"
   },
   "Pool.Medicine": {
-   "Aid_Other": "38d16533eca1",
+   "Aid_Other": "44065a6afe21",
    "Stimulant": "149a822c6b78",
    "Aid_Self": "509ca6efec56",
    "Resuscitate": "652825c573a8",
@@ -6541,20 +6541,20 @@
  },
  "Class_Primalist": {
   "Feral_Might.Feral_Might": {
-   "Feral_Blow": "0d2f872a32cf",
-   "Vicious_Strike": "81a6b137f222",
-   "Brutal_Swipe": "e61f9dd11d82",
+   "Feral_Blow": "6e6786578b7f",
+   "Vicious_Strike": "cad0c44ff0e6",
+   "Brutal_Swipe": "e5ef46f09bc5",
    "Hunter_Form": "0f36b06f40ad",
    "Hunters_Howl": "81d883b2571e",
    "Pack_Frenzy": "6bb53b42bae6",
    "Call_of_the_Wild": "a5b88d373b94",
-   "Primal_Strike": "ab7b489d84d3",
+   "Primal_Strike": "d726fabdafec",
    "Prowler_Form": "45d81bf4ac68",
    "Pounce": "659040baad74",
    "Natures_Boon": "7698b8f46756",
    "Primal_Guile": "7961f5db6335",
-   "Upheaval": "77e6194e67b4",
-   "Savage_Blow": "c17aba817892"
+   "Upheaval": "401fede095b4",
+   "Savage_Blow": "f35c84b8bf41"
   },
   "Primal_Gifts.Primal_Gift": {
    "Pack_Master": "d78634298787",
@@ -6562,7 +6562,7 @@
    "Rejuvenate": "3eab35a58336",
    "Primal_Ward": "d3fbbfcb23f3",
    "Natures_Boon": "98d6c106e579",
-   "Primal_Howl": "3db9d0db6d23",
+   "Primal_Howl": "242b210252e6",
    "Primalists_Cloak": "2f31d0ae8738",
    "Inexhaustible": "3acb6858c5b8",
    "Wild_Roar": "ac3aeb5b8cf1",
@@ -6639,7 +6639,7 @@
    "Spring_Attack": "df7f32941114"
   },
   "Pool.Medicine": {
-   "Aid_Other": "b83d2fa95c91",
+   "Aid_Other": "befe31b48aaf",
    "Stimulant": "e598a03b8004",
    "Aid_Self": "729112b3237e",
    "Resuscitate": "9978d13e9d3d",
@@ -7392,7 +7392,7 @@
    "Hemorrhage": "3af3841bdf7c",
    "Taunt": "99095d2d9ebe",
    "Blood_Thirst": "7c5c84e601fa",
-   "Rending_Flurry": "eb3a3adfdb52",
+   "Rending_Flurry": "66470552585c",
    "Savage_Leap": "2d461811f3f9"
   },
   "Brute_Melee.Staff_Fighting": {
@@ -7441,15 +7441,15 @@
    "Foot_Stomp": "ec6777d7447b"
   },
   "Brute_Melee.Titan_Weapons": {
-   "Defensive_Sweep": "4c336330ca69",
-   "Crushing_Blow": "8966cebdf626",
-   "Sweeping_Strike": "93983ecbc24c",
+   "Defensive_Sweep": "12d96a722c6e",
+   "Crushing_Blow": "a462cf71e50a",
+   "Sweeping_Strike": "e96bb4eac839",
    "Build_Up": "27b8119528cd",
    "Follow_Through": "ade94bb2f837",
    "Taunt": "b403c99bfd26",
-   "Shatter_Armor": "f61c656a7488",
+   "Shatter_Armor": "2a410d25f758",
    "Whirling_Slice": "ce3cb92b6585",
-   "Arc_of_Destruction": "ec0197f3a2b4"
+   "Arc_of_Destruction": "4fc1dbafdaf6"
   },
   "Brute_Melee.War_Mace": {
    "Bash": "5a6a1d24233e",
@@ -7677,7 +7677,7 @@
    "Spring_Attack": "8dd81e04f46c"
   },
   "Pool.Medicine": {
-   "Aid_Other": "1f76c5d32453",
+   "Aid_Other": "188061726fda",
    "Stimulant": "441ba159c935",
    "Aid_Self": "4052db23b52e",
    "Resuscitate": "544b29fb75b2",
@@ -8293,7 +8293,7 @@
    "Hack": "132fa8f8a052",
    "Slash": "0c14103d952d",
    "Slice": "c0998c562537",
-   "Assassins_Slash": "c2ce30259f37",
+   "Assassins_Slash": "ca5b37c00679",
    "Build_Up": "3a4a2159eaf9",
    "Parry": "4b2f0085a2b8",
    "Placate": "065ecf6ecb47",
@@ -8304,7 +8304,7 @@
    "Strike": "c0622411c4b8",
    "Swipe": "4d6b661f97b0",
    "Slash": "3fefb68e03fc",
-   "Assassins_Claw": "174b80db9484",
+   "Assassins_Claw": "22d4448ac5f3",
    "Build_Up": "e7988a61a664",
    "Follow_Up": "53bb090becb1",
    "Placate": "2c7e7ed4641a",
@@ -8316,7 +8316,7 @@
    "Shadow_Punch": "53816599a7de",
    "Smite": "c7214575e2c4",
    "Shadow_Maul": "92dccd332f50",
-   "Assassins_Eclipse": "0b22855e3781",
+   "Assassins_Eclipse": "0494a77cc0ef",
    "Build_Up": "cd1f42080af1",
    "Placate": "3e0dc3392708",
    "Siphon_Life": "49356d785281",
@@ -8327,7 +8327,7 @@
    "Light_Opening": "4535b0890c4d",
    "Moderate_Opening": "966b47bdd427",
    "Moderate_Bridge": "268924c4f707",
-   "Assassins_Blades": "bd1695e18d9b",
+   "Assassins_Blades": "9e7f3bc2cb48",
    "Build_Up": "cd1f42080af1",
    "Follow_Up": "4c6f86eafa89",
    "Placate": "f8e5bb8695e1",
@@ -8339,7 +8339,7 @@
    "Charged_Brawl": "93718b3576b1",
    "Havoc_Punch": "8d3e73f8ba13",
    "Jacobs_Ladder": "6c9181c28b16",
-   "Assassins_Strike": "98dff07dfe0a",
+   "Assassins_Strike": "eeeb66e5ab44",
    "Build_Up": "cd1f42080af1",
    "Lightning_Clap": "b6d866d736ec",
    "Chain_Induction": "42aedbd1935b",
@@ -8350,7 +8350,7 @@
    "Barrage": "2808f1568117",
    "Energy_Punch": "cfd3806fc672",
    "Bone_Smasher": "5e67dc327d15",
-   "Assassins_Strike": "ae7357ae3115",
+   "Assassins_Strike": "9cfa21e1faeb",
    "Build_Up": "cd1f42080af1",
    "Placate": "472e4ed52376",
    "Total_Focus": "c35501d9b1fe",
@@ -8361,7 +8361,7 @@
    "Quick_Strike": "ba46d896dc71",
    "Body_Blow": "53c714071a65",
    "Smashing_Blow": "151608509660",
-   "Assassins_Strike": "b0f2f6f7116d",
+   "Assassins_Strike": "d218f0337607",
    "Build_Up": "cd1f42080af1",
    "Placate": "b5f980062859",
    "Burst": "46e04221d803",
@@ -8372,7 +8372,7 @@
    "Thunder_Kick": "74cacf54b12d",
    "Crippling_Axe_Kick": "5cafd6237259",
    "Storm_Kick": "d61c9433450d",
-   "Assassins_Blow": "bce3f058e4f9",
+   "Assassins_Blow": "1c022eb50c81",
    "Focus_Chi": "5a336793ed88",
    "Cobra_Strike": "a69df9f95878",
    "Placate": "d9f2059adbc5",
@@ -8383,7 +8383,7 @@
    "Hack": "880f0ccd8eae",
    "Slash": "f7121244b8e6",
    "Slice": "623d4b8ee718",
-   "Assassins_Blade": "e18fcb8ce4af",
+   "Assassins_Blade": "58438a9797fd",
    "Build_Up": "7b22c3f4e78c",
    "Parry": "9b1ebea0ed7d",
    "Placate": "d993f8798286",
@@ -8394,7 +8394,7 @@
    "Mental_Strike": "9b34f15133eb",
    "Psi_Blade": "6ebb76e454b9",
    "Telekinetic_Blow": "61cd35658c0f",
-   "Assassins_Psi_Blade": "ecb9f3b7329e",
+   "Assassins_Psi_Blade": "2284cfc030e0",
    "Concentration": "789922e5cb3e",
    "Placate": "62597db4cb89",
    "Boggle": "ff560703506e",
@@ -8405,7 +8405,7 @@
    "Contaminated_Strike": "64e486015884",
    "Radioactive_Smash": "f27cda98a34c",
    "Proton_Sweep": "45a3c7c9aa8c",
-   "Assassins_Corruption": "e920d4ea0fe9",
+   "Assassins_Corruption": "275f55773ecd",
    "Build_Up": "a27deb3bd11b",
    "Radiation_Siphon": "a3ee5cd52ab2",
    "Placate": "a575da32d1ae",
@@ -8416,9 +8416,9 @@
    "Savage_Strike": "095d1e578184",
    "Maiming_Slash": "2f9a73939142",
    "Shred": "eb34f440fc9c",
-   "Assassins_Frenzy": "fe4515f29615",
+   "Assassins_Frenzy": "82cf49ccf81e",
    "Build_Up": "dd8d3fcbd21b",
-   "Placate": "e7c55e3d14fe",
+   "Placate": "559e0021611b",
    "Hemorrhage": "22be07ff4ca7",
    "Vicious_Slash": "d07b9a30026b",
    "Savage_Leap": "24a2b7403687"
@@ -8427,7 +8427,7 @@
    "Barb_Swipe": "e3eb3ffa0056",
    "Lunge": "bb45950102bb",
    "Throw_Spines": "dd1fac696989",
-   "Assassins_Impaler": "24e92e9c7c0b",
+   "Assassins_Impaler": "8797eafcd9bc",
    "Build_Up": "c7944bdb2efb",
    "Impale": "f1fac755f931",
    "Placate": "da0d4f30e05c",
@@ -8438,7 +8438,7 @@
    "Initial_Strike": "0acb5a258cab",
    "Heavy_Blow": "00d7c45dc21d",
    "Sweeping_Cross": "503d56ec906e",
-   "Assassins_Strike": "d8c30adf8901",
+   "Assassins_Strike": "e990d78d5441",
    "Build_Up": "cd1f42080af1",
    "Placate": "df7ddd44e9a0",
    "Spinning_Strike": "9651d6f74be1",
@@ -8449,7 +8449,7 @@
    "Mercurial_Blow": "d8691ae517ba",
    "Precise_Strike": "33d33b2317c9",
    "Guarded_Spin": "375d1abb7ff3",
-   "Assassins_Staff": "1708652ab12e",
+   "Assassins_Staff": "8041cc83bd31",
    "Build_Up": "7b22c3f4e78c",
    "Eye_of_the_Storm": "3314855cec10",
    "Serpents_Reach": "c8826497edfb",
@@ -8460,7 +8460,7 @@
    "Haunting_Strike": "4133557736d5",
    "Haunting_Blow": "ba9a00546fb7",
    "Gripping_Terror": "7d266dde3e03",
-   "Assassins_Reave": "6a3b8bbc2f84",
+   "Assassins_Reave": "8fc9fe1c2906",
    "Build_Up": "cd1f42080af1",
    "Placate": "c60eb33f5289",
    "Encroaching_Nightmare": "592ec286dbf2",
@@ -8669,7 +8669,7 @@
    "Spring_Attack": "54f530883843"
   },
   "Pool.Medicine": {
-   "Aid_Other": "a6c11a685434",
+   "Aid_Other": "ea9485e1f0e0",
    "Stimulant": "279dedb1c8fc",
    "Aid_Self": "d87672644ace",
    "Resuscitate": "fbc9d192c256",
@@ -9413,7 +9413,7 @@
    "Living_Spores": "a3d3b7ed70a5",
    "Wild_Bastion": "8050bee3c3c4",
    "Raging_Tempest": "e97eca166a86",
-   "Rebirth": "8e3f506b7174",
+   "Rebirth": "cdc85901d5ed",
    "Overgrowth": "5b5d22eb54a0"
   },
   "Mastermind_Buff.Pain_Domination": {
@@ -9603,7 +9603,7 @@
    "Spring_Attack": "bfee770f875c"
   },
   "Pool.Medicine": {
-   "Aid_Other": "91c9da4d9eb7",
+   "Aid_Other": "8181270e7681",
    "Stimulant": "6ba99ac8b2e6",
    "Aid_Self": "c869b4321f37",
    "Resuscitate": "e2c77cc3fd29",
@@ -10550,7 +10550,7 @@
    "Spring_Attack": "1685c81c57a1"
   },
   "Pool.Medicine": {
-   "Aid_Other": "f49682d10a72",
+   "Aid_Other": "0f64b4617b63",
    "Stimulant": "4409916c0223",
    "Aid_Self": "8df9b67eb4ff",
    "Resuscitate": "6575e81df1e0",
@@ -11299,7 +11299,7 @@
    "Hydro_Blast": "b4eade660b45",
    "Water_Burst": "05702b7762ed",
    "Steam_Spray": "735b29544712",
-   "Water_Jet": "31fb37ac6766",
+   "Water_Jet": "5a3e7cdff6b1",
    "Dehydrate": "4b9d9cbd11b4",
    "Tidal_Forces": "0596b19a8dc3",
    "Whirlpool": "d188564fcc28",
@@ -11350,7 +11350,7 @@
    "Living_Spores": "7957f8170a71",
    "Wild_Bastion": "3ef637542f08",
    "Raging_Tempest": "0ee12346a100",
-   "Rebirth": "0ff4ef48edb0",
+   "Rebirth": "9710f6941a85",
    "Overgrowth": "8705d8263007"
   },
   "Corruptor_Buff.Pain_Domination": {
@@ -11539,7 +11539,7 @@
    "Spring_Attack": "a02f1616fd95"
   },
   "Pool.Medicine": {
-   "Aid_Other": "06ad320ae17d",
+   "Aid_Other": "13f1589d3c96",
    "Stimulant": "5ab484ccb97e",
    "Aid_Self": "8bbe61e6f550",
    "Resuscitate": "599b32218e10",
@@ -12286,7 +12286,7 @@
    "Spring_Attack": "8bd03e97bbb4"
   },
   "Pool.Medicine": {
-   "Aid_Other": "ba92b3dfea30",
+   "Aid_Other": "1fe64dd47cdf",
    "Stimulant": "f98c22bb93be",
    "Aid_Self": "fbaaa02e9641",
    "Resuscitate": "36321aabdea2",
@@ -13019,7 +13019,7 @@
    "Spring_Attack": "2282b441b176"
   },
   "Pool.Medicine": {
-   "Aid_Other": "4473dbab0134",
+   "Aid_Other": "d21930742db6",
    "Stimulant": "83fa24fe1ed1",
    "Aid_Self": "6ad6d2a8c42a",
    "Resuscitate": "ff74c2fe1c16",

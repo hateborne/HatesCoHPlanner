@@ -729,6 +729,28 @@ Shield and Quantum Shield list the effects under their "not in Nova form" parent
   'listed'` in `src/data/servers.ts`): 7 Thunderspy powers, none with damage. A group requiring a
   player target is left out by the requirement check anyway.
 
+## Redirects in the power info
+
+A power with redirects (Adrenaline Boost, the snipes, the Assassin's strikes, Titan Weapons' attacks)
+has no effects of its own: the game runs the first of its redirects whose requirement passes, and
+the last is usually a plain `1`. Redirects came after the OuroV2 source, so it doesn't say how the
+power info shows them. The live client shows the last redirect's whole info in the power's place,
+title included, whatever the requirements (`shownPower` in `src/engine/powerinfo/redirect.ts`).
+Confirmed in game (the owner's screenshots, December 1, 2026, Homecoming):
+
+- Adrenaline Boost (a level 27 Defender) shows `Redirects.Empathy.Adrenaline_Boost_Rez`, "Adrenalin
+  Boost", with "Target Incapacitated Friendly Player" and its 402.45 heal.
+- Assassin's Blow (a level 2 Stalker) shows its stealth strike (3.00s activation, 2.00s interrupt,
+  "Enemies will not notice this attack"), not the quick strike its first redirect runs while the
+  Assassin's Focus meter is low.
+- Traps' Temporal Bomb and Devices' Remote Bomb end with a redirect whose requirement is `0`
+  (`Redirects.Gadgets.Remote_Bomb_Info`): it never runs and exists only to be shown.
+
+The client's "Available Level" row reads the shown power's own power set (power_AddBaseStats,
+`psetParent->piAvailable`): Assassin's Blow's stealth strike sits in a hidden set that makes it 6, and
+Adrenaline Boost's rez in one that makes it none. The export doesn't carry those hidden sets, so the
+planner shows no Available Level row for a redirected power. @TODO carry them in the info file.
+
 ## Power info wording
 
 From the live clients' power_AddEffects and power_AddTargetInfo (Homecoming i28p4 0x1404e37e0 and

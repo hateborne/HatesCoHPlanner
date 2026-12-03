@@ -7,7 +7,7 @@
    "Blazing_Arrow": "e03ebaafb803",
    "Aim": "5c6bd6f77425",
    "Explosive_Arrow": "22082e60b6ca",
-   "Ranged_Shot": "c082c81ba98c",
+   "Ranged_Shot": "0d42db20cfc5",
    "Stunning_Shot": "3c187003d023",
    "Rain_of_Arrows": "58fc57cfd733"
   },
@@ -17,7 +17,7 @@
    "Buckshot": "afebc6962aef",
    "M30_Grenade": "74af8c8de857",
    "Beanbag": "07aa43d21b9e",
-   "Sniper_Rifle": "134b82ed02c1",
+   "Sniper_Rifle": "ac31fda32b51",
    "Flamethrower": "9dfe463186d4",
    "Ignite": "fae96e866735",
    "Full_Auto": "910333d07e61"
@@ -29,7 +29,7 @@
    "Disintegrate": "e3eac32d0bdd",
    "Aim": "5c6bd6f77425",
    "Lancer_Shot": "b88048c9908a",
-   "Penetrating_Ray": "520944d89561",
+   "Penetrating_Ray": "56eb502500f6",
    "Piercing_Beam": "0a3289587686",
    "Overcharge": "0f7cd3c15a48"
   },
@@ -38,7 +38,7 @@
    "Gloom": "92d5da61e7aa",
    "Umbral_Torrent": "fdd7513c2235",
    "Aim": "f93527dae27a",
-   "Moonbeam": "bbcc50918522",
+   "Moonbeam": "8f7bcc63068c",
    "Tenebrous_Tentacles": "a60d88e33d77",
    "Abyssal_Gaze": "3dc3bcce2f17",
    "Life_Drain": "66a85bf5ec53",
@@ -53,7 +53,7 @@
    "Incendiary_Ammunition": "d4b98e478f8f",
    "Chemical_Ammunition": "d4d355d646d9",
    "Bullet_Rain": "a938cfc356c3",
-   "Suppressive_Fire": "0acf666181af",
+   "Suppressive_Fire": "bbf07df8cd6d",
    "Executioners_Shot": "439db4b49a10",
    "Piercing_Rounds": "2d7dc47ac69f",
    "Hail_of_Bullets": "6cb79a8fa990"
@@ -64,7 +64,7 @@
    "Ball_Lightning": "a9760a711010",
    "Short_Circuit": "afc56a59c933",
    "Aim": "0e1fb3fb3d8f",
-   "Zapp": "a1473327a826",
+   "Zapp": "db2ffb8a1150",
    "Tesla_Cage": "2a59a7c543ef",
    "Voltaic_Sentinel": "0f038ec94304",
    "Thunderous_Blast": "e25d0319e5b1"
@@ -74,7 +74,7 @@
    "Power_Blast": "5126c8ea8d68",
    "Energy_Torrent": "fc16b699d62e",
    "Power_Burst": "04cc5954e19d",
-   "Sniper_Blast": "539729eeea00",
+   "Sniper_Blast": "06266e13a1c3",
    "Aim": "bd1fd5dacc2d",
    "Power_Push": "b844e5093011",
    "Explosive_Blast": "11d549e53880",
@@ -88,7 +88,7 @@
    "Fire_Breath": "7b613a068ee1",
    "Aim": "bd1fd5dacc2d",
    "Blaze": "25080e10f3a0",
-   "Blazing_Bolt": "c14803dddb9d",
+   "Blazing_Bolt": "288f59804cab",
    "Inferno": "49e85a188150"
   },
   "Blaster_Ranged.Ice_Blast": {
@@ -108,7 +108,7 @@
    "Telekinetic_Blast": "bb9f6572edd1",
    "Psionic_Dart": "b6a3b746396b",
    "Aim": "2f7633936159",
-   "Psionic_Lance": "7ba738703c17",
+   "Psionic_Lance": "08e4d2d184fc",
    "Psionic_Tornado": "1d050da8e454",
    "Scramble_Thoughts": "38fc4da7cfc0",
    "Psychic_Wail": "ba86c6698202"
@@ -119,7 +119,7 @@
    "Irradiate": "0c4cf125621d",
    "Electron_Haze": "dad8a84de550",
    "Aim": "5c6bd6f77425",
-   "Proton_Volley": "61018ed34e99",
+   "Proton_Volley": "c1bdeec30b74",
    "Cosmic_Burst": "2177305a2dcc",
    "Neutron_Bomb": "4536ba72369e",
    "Atomic_Blast": "de4d7535580a"
@@ -127,12 +127,12 @@
   "Blaster_Ranged.Seismic_Blast": {
    "Encase": "f9a3b37c4446",
    "Shatter": "336954387857",
-   "Rock_Shards": "447d25d408a6",
+   "Rock_Shards": "b4717dba4147",
    "Entomb": "c1c425e2d676",
    "Seismic_Force": "8a0e19e3fba4",
    "Upthrust": "bdd9f364eae1",
-   "Tombstone": "cfffb10ac789",
-   "Stalagmite": "5a9179c00d09",
+   "Tombstone": "42fbecb81c8e",
+   "Stalagmite": "7cecf7da8873",
    "Meteor": "0ac36a7b0668",
    "Shockwaves": "9505ab3191bc"
   },
@@ -153,7 +153,7 @@
    "Jet_Stream": "091a9fba2010",
    "Storm_Cell": "8275bf71e0d6",
    "Aim": "3c579bafbcf5",
-   "Direct_Strike": "d2d7e050cd6a",
+   "Direct_Strike": "4a08e7412a08",
    "Chain_Lightning": "5cbb49ee0ff1",
    "Cloudburst": "9c551b489f26",
    "Category_Five": "583d6e20fe66"
@@ -165,7 +165,7 @@
    "Whirlpool": "0b7d3262fa03",
    "Tidal_Forces": "f0045b56c02c",
    "Dehydrate": "e45ee84b598c",
-   "Water_Jet": "3ac690573b2a",
+   "Water_Jet": "902e5a04c2f5",
    "Steam_Spray": "b85be7c96109",
    "Geyser": "b3fef86b0ef7"
   },
@@ -186,7 +186,7 @@
    "Death_Shroud": "256f8ac7ef2c",
    "Shadow_Maul": "3a5fdb8215e6",
    "Soul_Drain": "3348176b5908",
-   "Touch_of_Fear": "4dea9cfcf631",
+   "Touch_of_Fear": "752bb203ca93",
    "Dark_Consumption": "9fd4b7d873e3",
    "Dark_Pit": "c3ec7ab8748a",
    "Midnight_Grasp": "a22b51b3ec7e"
@@ -199,7 +199,7 @@
    "Smoke_Grenade": "343e65e9e3ce",
    "Cloaking_Device": "c2bd18c3e4a8",
    "Trip_Mine": "7055ccd3e60b",
-   "Time_Bomb": "9c2c94c381a8",
+   "Time_Bomb": "360b4833936f",
    "Auto_Turret": "31500984ba00"
   },
   "Blaster_Support.Earth_Manipulation": {
@@ -230,7 +230,7 @@
    "Build_Up": "f8ecec399f0b",
    "Bone_Smasher": "fe9880a3cfbe",
    "Conserve_Power": "108ad6e281b9",
-   "Stun": "7928f6d7a744",
+   "Stun": "3dc4dcf454db",
    "Power_Boost": "1eeb5bf1715d",
    "Boost_Range": "fc0f291c64d1",
    "Total_Focus": "0254f51b3cc6"
@@ -403,7 +403,7 @@
    "Spring_Attack": "675dcc37ec43"
   },
   "Pool.Medicine": {
-   "Aid_Other": "bc2b6c8b38e9",
+   "Aid_Other": "f836e0b27646",
    "Stimulant": "4e3bc1ad6f88",
    "Aid_Self": "47948c7d05e9",
    "Resuscitate": "2418b88bc777",
@@ -434,9 +434,9 @@
    "Burnout": "ef342f751da8"
   },
   "Pool.Teleportation": {
-   "Recall_Friend": "26882b85908b",
+   "Recall_Friend": "fb31671c54db",
    "Teleport_Foe": "81096ad5e06f",
-   "Teleport": "9422830258ce",
+   "Teleport": "11b9b3041f4a",
    "Team_Teleport": "c6344ac20c62",
    "Long_Range_Teleport": "9059e9d6cfe9"
   },
@@ -453,7 +453,7 @@
    "Cryo_Freeze_Ray": "fc4b29b507b7",
    "Sleep_Grenade": "2dd0c9f775be",
    "Surveillance": "33289d106e6d",
-   "LRM_Rocket": "46e306f560ca"
+   "LRM_Rocket": "ad5664d4db06"
   },
   "Epic.Dark_Mastery": {
    "Oppressive_Gloom": "649747dfb6c9",
@@ -730,7 +730,7 @@
   },
   "Epic.Scrapper_Ice_Mastery": {
    "Ice_Bolt": "08a493bc6d94",
-   "Frozen_Spear": "d939db169b0f",
+   "Frozen_Spear": "e75551881a16",
    "Shiver": "d96d44d88419",
    "Frigid_Wind": "c52bb04a5538",
    "Ice_Elemental": "26b32785b808"
@@ -793,7 +793,7 @@
   },
   "Epic.Stalker_Mace_Mastery": {
    "Mace_Blast": "ec948646b8e3",
-   "Mace_Beam": "7f4196ef5b57",
+   "Mace_Beam": "6aea29163f0e",
    "Disruptor_Blast": "0393ea591d16",
    "Web_Cocoon": "357f5f95ff22",
    "Summon_Spiderlings": "d3cf2f06507d"
@@ -863,7 +863,7 @@
   },
   "Epic.Stalker_Mu_Mastery": {
    "Mu_Bolts": "c3c1cf6328dd",
-   "Zapp": "79eaf4b56eea",
+   "Zapp": "a24e9901d84d",
    "Ball_Lightning": "74d0ab5aa263",
    "Electric_Shackles": "a4f659e99f85",
    "Summon_Adept": "6073a4bd0d1c"
@@ -940,7 +940,7 @@
   },
   "Epic.Melee_Psionic_Mastery": {
    "Mental_Blast": "2b127ee1b53a",
-   "Psionic_Lance": "170bd36320cb",
+   "Psionic_Lance": "28f5f95d4843",
    "Psychic_Scream": "ca768afdb725",
    "Harmonic_Mind": "e25fb0b23aa9",
    "Psionic_Nexus": "08983e1348c0"
@@ -961,7 +961,7 @@
   },
   "Epic.Stalker_Soul_Mastery": {
    "Dark_Blast": "4f543c36a47b",
-   "Moonbeam": "fe6931df6267",
+   "Moonbeam": "536cb83db35c",
    "Shadow_Meld": "79ebe77b22f2",
    "Soul_Storm": "5ef3ad1caa9c",
    "Summon_Widow": "47dba46d942e"
@@ -1114,9 +1114,9 @@
    "Energy_Flight": "0f7591777510",
    "Cosmic_Balance": "e8a5642aff74",
    "Combat_Flight": "f67507bf8936",
-   "Shadow_Step": "949cf7f3d7c5",
+   "Shadow_Step": "07dc7a97af49",
    "Dark_Sustenance": "bf46985092f9",
-   "Shadow_Recall": "6db3241c79c0",
+   "Shadow_Recall": "9286111646b1",
    "Bright_Nova_Bolt": "970be67c6cc9",
    "Bright_Nova_Blast": "34b822010448",
    "Bright_Nova_Scatter": "928dfa59c717",
@@ -1258,7 +1258,7 @@
    "Taunt": "fcdf414ed6ca",
    "Total_Focus": "cab725c9bad3",
    "Stun": "f084deb360ab",
-   "Energy_Transfer": "eab7f55ff00b"
+   "Energy_Transfer": "a88139c99c90"
   },
   "Brute_Melee.Fiery_Melee": {
    "Scorch": "62e0c643ccc6",
@@ -1344,7 +1344,7 @@
    "Blood_Thirst": "273ee8ac6564",
    "Vicious_Slash": "5b568862f39e",
    "Taunt": "fcdf414ed6ca",
-   "Rending_Flurry": "d86e033a6e76",
+   "Rending_Flurry": "4c5d0edcd163",
    "Hemorrhage": "7ae08f5024bc",
    "Savage_Leap": "0a7711437f60"
   },
@@ -1418,15 +1418,15 @@
    "Foot_Stomp": "06e32e84552e"
   },
   "Brute_Melee.Titan_Weapons": {
-   "Defensive_Sweep": "e9be2c8766bb",
-   "Crushing_Blow": "f1a4bf5fa580",
-   "Sweeping_Strike": "7ac169d9443a",
+   "Defensive_Sweep": "6bfda76871a9",
+   "Crushing_Blow": "579ce734e74c",
+   "Sweeping_Strike": "a7f2a5fd7f1a",
    "Build_Up": "27b8119528cd",
    "Follow_Through": "05f4e08c2b2a",
    "Taunt": "40ec4ce6d061",
-   "Shatter_Armor": "ea489cbc447b",
+   "Shatter_Armor": "459d0eefd5d0",
    "Whirling_Slice": "fa2417319fb8",
-   "Arc_of_Destruction": "27a8d8884830"
+   "Arc_of_Destruction": "31bea59c5a0d"
   },
   "Brute_Melee.War_Mace": {
    "Bash": "9e7974ad4a5f",
@@ -1463,7 +1463,7 @@
    "Cloak_of_Darkness": "856d978a606e",
    "Cloak_of_Fear": "ceed3a5664a7",
    "Oppressive_Gloom": "f72357563d3e",
-   "Soul_Transfer": "b4aed04c198e"
+   "Soul_Transfer": "d3431f258d59"
   },
   "Brute_Defense.Electric_Armor": {
    "Charged_Armor": "926eb2e62375",
@@ -1496,7 +1496,7 @@
    "Consume": "8bc2c4d87d41",
    "Burn": "2167503398b6",
    "Fiery_Embrace": "d16c9d5cce4d",
-   "Rise_of_the_Phoenix": "3c6158b69204"
+   "Rise_of_the_Phoenix": "a88d232594bf"
   },
   "Brute_Defense.Ice_Armor": {
    "Ice_Armor": "71caa551fafd",
@@ -1525,19 +1525,19 @@
    "Psychic_Wall": "bb4bbcdb1db5",
    "Psionic_Shield": "68d3b0fdb189",
    "Impenetrable_Mind": "14b11004e4cf",
-   "Consume_Psyche": "ff0d793e32d0",
+   "Consume_Psyche": "773a68936277",
    "Impose_Presence": "bad7cfe34baf",
    "Fortify_Mind": "47a24d82e27b",
    "Precognition": "f794bdf5e843",
    "Aura_of_Insanity": "a9af9af40077",
-   "Memento_Mori": "09e390ffcba0"
+   "Memento_Mori": "c40e9c351a3f"
   },
   "Brute_Defense.Radiation_Armor": {
    "Alpha_Barrier": "1911f0594629",
    "Gamma_Boost": "a9f932a28145",
    "Proton_Armor": "3e75bf90a969",
    "Fallout_Shelter": "6bcc1689dfcd",
-   "Radiation_Therapy": "b3c1bb532ae4",
+   "Radiation_Therapy": "d98d0cd051d0",
    "Beta_Decay": "15f46e742a57",
    "Particle_Shielding": "5d6632ad736a",
    "Ground_Zero": "00699dbdc78e",
@@ -1552,7 +1552,7 @@
    "Resist_Disorientation": "42bd42c65901",
    "Instant_Healing": "8ad523aea494",
    "Instant_Regeneration": "968b47880b30",
-   "Dull_Pain": "1c34b67e3272",
+   "Dull_Pain": "63423fec6205",
    "Moment_of_Glory": "cda9d6a9e8cc"
   },
   "Brute_Defense.Shield_Defense": {
@@ -1607,7 +1607,7 @@
    "Rise_to_the_Challenge": "8894f91ab2e8",
    "Quick_Recovery": "a6ea63b217f0",
    "Heightened_Senses": "a84242851c8a",
-   "Resurgence": "85f6746735f7",
+   "Resurgence": "fe8476520af3",
    "Strength_of_Will": "28604df2b658"
   },
   "Pool.Invisibility": {
@@ -1678,7 +1678,7 @@
    "Spring_Attack": "a4c4988a73cc"
   },
   "Pool.Medicine": {
-   "Aid_Other": "3d0f7cfb3bcf",
+   "Aid_Other": "e88ff0b1c6ed",
    "Stimulant": "99d9f9969a69",
    "Aid_Self": "4a633e7e4ae7",
    "Resuscitate": "544b29fb75b2",
@@ -1709,9 +1709,9 @@
    "Burnout": "2dc8482f6a7e"
   },
   "Pool.Teleportation": {
-   "Recall_Friend": "b06f23da3fac",
+   "Recall_Friend": "3340eb1018dc",
    "Teleport_Foe": "cab46ec9b942",
-   "Teleport": "7941172fd11e",
+   "Teleport": "53e392f09836",
    "Team_Teleport": "0a98da1b4c03",
    "Long_Range_Teleport": "b54d93ba602e"
   },
@@ -1728,7 +1728,7 @@
    "Cryo_Freeze_Ray": "2861fbf29ab9",
    "Sleep_Grenade": "4034685962ef",
    "Surveillance": "ec876379f3b0",
-   "LRM_Rocket": "306c61c13137"
+   "LRM_Rocket": "81b25e0610d4"
   },
   "Epic.Dark_Mastery": {
    "Oppressive_Gloom": "e913b278830d",
@@ -2005,7 +2005,7 @@
   },
   "Epic.Scrapper_Ice_Mastery": {
    "Ice_Bolt": "e71dfa4581c0",
-   "Frozen_Spear": "9314ec6436b7",
+   "Frozen_Spear": "6c628f91b708",
    "Shiver": "598a1c6055e4",
    "Frigid_Wind": "1c0ff802b728",
    "Ice_Elemental": "bd749e46b596"
@@ -2068,7 +2068,7 @@
   },
   "Epic.Stalker_Mace_Mastery": {
    "Mace_Blast": "86192ac6a2f6",
-   "Mace_Beam": "76d5037280f0",
+   "Mace_Beam": "1ff132161e2f",
    "Disruptor_Blast": "d187bbd6035b",
    "Web_Cocoon": "568209b6f0a0",
    "Summon_Spiderlings": "8348ba84d6d6"
@@ -2138,7 +2138,7 @@
   },
   "Epic.Stalker_Mu_Mastery": {
    "Mu_Bolts": "6b823a024f2f",
-   "Zapp": "f8bbe9b4f4b4",
+   "Zapp": "f616a760b205",
    "Ball_Lightning": "3d619189ece8",
    "Electric_Shackles": "66af2aa09b27",
    "Summon_Adept": "8da3f61b49cc"
@@ -2215,7 +2215,7 @@
   },
   "Epic.Melee_Psionic_Mastery": {
    "Mental_Blast": "ef1375f95a9b",
-   "Psionic_Lance": "ae62096ab460",
+   "Psionic_Lance": "675f5b43f2cb",
    "Psychic_Scream": "28d381a7fdd4",
    "Harmonic_Mind": "7fa906d47aa7",
    "Psionic_Nexus": "f5b17d01fead"
@@ -2236,7 +2236,7 @@
   },
   "Epic.Stalker_Soul_Mastery": {
    "Dark_Blast": "4602e87b5a9d",
-   "Moonbeam": "1b2f46d5ef4a",
+   "Moonbeam": "0d8d6c9f40e5",
    "Shadow_Meld": "1df9cec5e276",
    "Soul_Storm": "f287e421d60a",
    "Summon_Widow": "c6b94fe76732"
@@ -2389,9 +2389,9 @@
    "Energy_Flight": "5e664846f299",
    "Cosmic_Balance": "569dc410756f",
    "Combat_Flight": "ae66e265cc43",
-   "Shadow_Step": "9337b6899585",
+   "Shadow_Step": "2550987e358e",
    "Dark_Sustenance": "b5d6b1843252",
-   "Shadow_Recall": "87d11c2b1a50",
+   "Shadow_Recall": "4cb9e8c439d0",
    "Bright_Nova_Bolt": "33c2d521c777",
    "Bright_Nova_Blast": "5eeb13102eae",
    "Bright_Nova_Scatter": "f5bc090b8d68",
@@ -2643,7 +2643,7 @@
    "Fortitude": "1c4db2722e11",
    "Recovery_Aura": "8a5f0c49dd87",
    "Regeneration_Aura": "34387b418d35",
-   "Adrenalin_Boost": "c2cf810a4c7f"
+   "Adrenalin_Boost": "162a71f98687"
   },
   "Controller_Buff.Force_Field": {
    "Personal_Force_Field": "e0501fad8079",
@@ -2696,7 +2696,7 @@
    "Spore_Cloud": "fee874427384",
    "Lifegiving_Spores": "037b7b4035ef",
    "Wild_Bastion": "2344f8135b21",
-   "Rebirth": "b5125b14568f",
+   "Rebirth": "84c6b7831812",
    "Raging_Tempest": "9aeeb1e6a3e9",
    "Overgrowth": "02e51b7d7062"
   },
@@ -2786,7 +2786,7 @@
    "Poison_Trap": "ad773b9e2228",
    "Seeker_Drones": "abff165ef3cb",
    "Trip_Mine": "f698a9016d48",
-   "Time_Bomb": "b0186f8b8b01"
+   "Time_Bomb": "3a7a1505f656"
   },
   "Controller_Buff.Trick_Arrow": {
    "Entangling_Arrow": "952b9494c077",
@@ -2867,7 +2867,7 @@
    "Spring_Attack": "aae961491194"
   },
   "Pool.Medicine": {
-   "Aid_Other": "448ba115e770",
+   "Aid_Other": "6c7fce76234d",
    "Stimulant": "a0ed7446103e",
    "Aid_Self": "390dc7e64d0d",
    "Resuscitate": "f8f293179622",
@@ -2898,9 +2898,9 @@
    "Burnout": "ba0ba7319ee5"
   },
   "Pool.Teleportation": {
-   "Recall_Friend": "e0bb07db2dd0",
+   "Recall_Friend": "87a92f622473",
    "Teleport_Foe": "b06fe7086981",
-   "Teleport": "67c226c80730",
+   "Teleport": "49225f12063d",
    "Team_Teleport": "775e21c6733d",
    "Long_Range_Teleport": "f0fca99e667c"
   },
@@ -2917,7 +2917,7 @@
    "Cryo_Freeze_Ray": "34ee5b3a2040",
    "Sleep_Grenade": "d444323fadff",
    "Surveillance": "3b328f09e0ab",
-   "LRM_Rocket": "939c8d1f63d8"
+   "LRM_Rocket": "72f2e1d64c76"
   },
   "Epic.Dark_Mastery": {
    "Oppressive_Gloom": "94e706befc26",
@@ -3194,7 +3194,7 @@
   },
   "Epic.Scrapper_Ice_Mastery": {
    "Ice_Bolt": "fede07b0cad3",
-   "Frozen_Spear": "5ea47f371543",
+   "Frozen_Spear": "0701d9cff309",
    "Shiver": "ecacc3a1c6fe",
    "Frigid_Wind": "dc38f999588f",
    "Ice_Elemental": "2b23a18299b0"
@@ -3257,7 +3257,7 @@
   },
   "Epic.Stalker_Mace_Mastery": {
    "Mace_Blast": "22b37dcb029a",
-   "Mace_Beam": "54ef07e22747",
+   "Mace_Beam": "dae66145d702",
    "Disruptor_Blast": "c742cd4b5ab3",
    "Web_Cocoon": "2cdfee4a495b",
    "Summon_Spiderlings": "f96f33b3c71e"
@@ -3327,7 +3327,7 @@
   },
   "Epic.Stalker_Mu_Mastery": {
    "Mu_Bolts": "a3f1e3b1e6bb",
-   "Zapp": "5d6654174754",
+   "Zapp": "ea625d061762",
    "Ball_Lightning": "aa5ec98d2353",
    "Electric_Shackles": "fa13367b50ce",
    "Summon_Adept": "166094652d1f"
@@ -3404,7 +3404,7 @@
   },
   "Epic.Melee_Psionic_Mastery": {
    "Mental_Blast": "c9451c653a59",
-   "Psionic_Lance": "5b4e791f7910",
+   "Psionic_Lance": "78e72524e870",
    "Psychic_Scream": "3f457a473955",
    "Harmonic_Mind": "3c6019e5d400",
    "Psionic_Nexus": "0ab5f4553652"
@@ -3425,7 +3425,7 @@
   },
   "Epic.Stalker_Soul_Mastery": {
    "Dark_Blast": "c2f7a2b93266",
-   "Moonbeam": "41c9ef824d26",
+   "Moonbeam": "06f170a6ef04",
    "Shadow_Meld": "36f5fb771243",
    "Soul_Storm": "8176b345f24a",
    "Summon_Widow": "8d5e4c9c040d"
@@ -3578,9 +3578,9 @@
    "Energy_Flight": "b02f6636d67a",
    "Cosmic_Balance": "db80419acdf2",
    "Combat_Flight": "70c4b953df3d",
-   "Shadow_Step": "7d28f07fbea6",
+   "Shadow_Step": "a7c8b474dbee",
    "Dark_Sustenance": "b2ee3488b544",
-   "Shadow_Recall": "75abb475b949",
+   "Shadow_Recall": "da6558cb1a95",
    "Bright_Nova_Bolt": "819260c545bc",
    "Bright_Nova_Blast": "def5446e8e0d",
    "Bright_Nova_Scatter": "32c03f43ad25",
@@ -3653,7 +3653,7 @@
    "Blazing_Arrow": "57c30e854821",
    "Aim": "8922e215066f",
    "Explosive_Arrow": "391849f36774",
-   "Ranged_Shot": "2197342ef871",
+   "Ranged_Shot": "a2946843409e",
    "Stunning_Shot": "bb2cac41bea5",
    "Rain_of_Arrows": "9e9897e6a0c8"
   },
@@ -3663,7 +3663,7 @@
    "Buckshot": "65a2ed91eadb",
    "M30_Grenade": "acb54a1606cc",
    "Beanbag": "9bad65000a60",
-   "Sniper_Rifle": "5dc1271e0723",
+   "Sniper_Rifle": "728081b7a136",
    "Flamethrower": "298b8cb2c4a5",
    "Ignite": "98d8e20b92e1",
    "Full_Auto": "d06b894c53e2"
@@ -3675,14 +3675,14 @@
    "Disintegrate": "de2e95b2e82f",
    "Aim": "8922e215066f",
    "Lancer_Shot": "6421d5d97e57",
-   "Penetrating_Ray": "c7eb559148d3",
+   "Penetrating_Ray": "215ee8f4d4d2",
    "Piercing_Beam": "298b1d0d23d8",
    "Overcharge": "6e295abfcff7"
   },
   "Corruptor_Ranged.Dark_Blast": {
    "Dark_Blast": "9dd97b270f5a",
    "Gloom": "84750040f167",
-   "Moonbeam": "2d4a90a58bbc",
+   "Moonbeam": "75b2c74c84f9",
    "Dark_Pit": "b877dcc70c09",
    "Tenebrous_Tentacles": "84a033d17440",
    "Night_Fall": "31067e2c3c67",
@@ -3699,7 +3699,7 @@
    "Incendiary_Ammunition": "002c54433aaa",
    "Chemical_Ammunition": "f0e87c661fd2",
    "Bullet_Rain": "0b414465a445",
-   "Suppressive_Fire": "5aaf68535a46",
+   "Suppressive_Fire": "0233c066f8a0",
    "Executioners_Shot": "3bdf8e12229e",
    "Piercing_Rounds": "2fe0de8f793b",
    "Hail_of_Bullets": "7d93abfa95f3"
@@ -3710,7 +3710,7 @@
    "Ball_Lightning": "198ec12d1e26",
    "Short_Circuit": "7813b36c865f",
    "Aim": "356893d69b52",
-   "Zapp": "37e5f8839b31",
+   "Zapp": "a9e890b04c76",
    "Tesla_Cage": "82c9da84756c",
    "Voltaic_Sentinel": "e78d9c78cbaa",
    "Thunderous_Blast": "4bc38b36398f"
@@ -3720,7 +3720,7 @@
    "Power_Blast": "c7e8e0878451",
    "Energy_Torrent": "aca39b85ae8f",
    "Power_Burst": "db6e1e6186fd",
-   "Sniper_Blast": "40ea800bc536",
+   "Sniper_Blast": "308f279823e3",
    "Aim": "937bef507c26",
    "Power_Push": "86189660e90f",
    "Explosive_Blast": "469949aa3fd0",
@@ -3734,7 +3734,7 @@
    "Fire_Breath": "24d46da3033b",
    "Aim": "937bef507c26",
    "Blaze": "2649fa91b409",
-   "Blazing_Bolt": "b5b8ac6f4b72",
+   "Blazing_Bolt": "b1107242026f",
    "Inferno": "c7272f63ffde"
   },
   "Corruptor_Ranged.Ice_Blast": {
@@ -3754,7 +3754,7 @@
    "Telekinetic_blast": "0473c63b64a0",
    "Psychic_Scream": "df7bd41d11ad",
    "Will_Domination": "1acc3e0eec17",
-   "Psionic_Lance": "3c30202fc26d",
+   "Psionic_Lance": "1e33291caaf5",
    "Psionic_Tornado": "ef6a2f8cd7e8",
    "Scramble_Thoughts": "3270f529d096",
    "Psychic_Wail": "1202c00fab26"
@@ -3764,7 +3764,7 @@
    "X-Ray_Beam": "bc8e8ecf901f",
    "Irradiate": "b1612a00d3d3",
    "Electron_Haze": "3e7b2e82b353",
-   "Proton_Volley": "45be20279dbf",
+   "Proton_Volley": "a81e9514c50c",
    "Aim": "937bef507c26",
    "Cosmic_Burst": "9ecc3d49ecbd",
    "Neutron_Bomb": "0d0e74592d09",
@@ -3773,12 +3773,12 @@
   "Corruptor_Ranged.Seismic_Blast": {
    "Encase": "896082536ad2",
    "Shatter": "87297a1301c6",
-   "Rock_Shards": "eaaa17276e4f",
+   "Rock_Shards": "8a647d980a15",
    "Entomb": "1e9d49ff0e83",
    "Seismic_Force": "1738029a692d",
    "Upthrust": "626188017592",
-   "Tombstone": "3ef395dea2f1",
-   "Stalagmite": "3f61b4e2437f",
+   "Tombstone": "dd6f21774d7f",
+   "Stalagmite": "e2b31eee39e0",
    "Meteor": "d80318f220c4",
    "Shockwaves": "abc6cbaad689"
   },
@@ -3799,7 +3799,7 @@
    "Jet_Stream": "efa869731dac",
    "Storm_Cell": "463f522892a4",
    "Aim": "72ba17f8a736",
-   "Direct_Strike": "d17673ed51c2",
+   "Direct_Strike": "1ca7b92f1354",
    "Chain_Lightning": "b520114f5eff",
    "Cloudburst": "a1cd965054c0",
    "Category_Five": "23c862d81efc"
@@ -3811,7 +3811,7 @@
    "Whirlpool": "8a61cb3eab60",
    "Tidal_Forces": "ff58159bfa60",
    "Dehydrate": "e2146b4cff11",
-   "Water_Jet": "344784109ec7",
+   "Water_Jet": "a0d791abcedb",
    "Steam_Spray": "9fffe755e156",
    "Geyser": "ac7b4c35c72f"
   },
@@ -3857,7 +3857,7 @@
    "Fortitude": "3c0302636d4c",
    "Recovery_Aura": "1c644803d992",
    "Regeneration_Aura": "39fb35d48646",
-   "Adrenalin_Boost": "05e4a8102621"
+   "Adrenalin_Boost": "a9076cde25b8"
   },
   "Corruptor_Buff.Force_Field": {
    "Personal_Force_Field": "34d463536dd8",
@@ -3910,7 +3910,7 @@
    "Spore_Cloud": "93a65a12a375",
    "Lifegiving_Spores": "6de30efe95b8",
    "Wild_Bastion": "734d68c5a8f8",
-   "Rebirth": "f885c68804bb",
+   "Rebirth": "3cd8ed4d76fb",
    "Raging_Tempest": "eb153ed2736b",
    "Overgrowth": "7894f0f5d268"
   },
@@ -4000,7 +4000,7 @@
    "Poison_Trap": "e153abc56823",
    "Seeker_Drones": "2bbf46eb0196",
    "Trip_Mine": "18e6af9b3b5b",
-   "Time_Bomb": "bf91757b02e9"
+   "Time_Bomb": "8552e16c6252"
   },
   "Corruptor_Buff.Trick_Arrow": {
    "Entangling_Arrow": "4f9027f24657",
@@ -4081,7 +4081,7 @@
    "Spring_Attack": "0869fc8cad39"
   },
   "Pool.Medicine": {
-   "Aid_Other": "43472d12b349",
+   "Aid_Other": "c67fbc990600",
    "Stimulant": "bc90669d7e92",
    "Aid_Self": "1780effc86ff",
    "Resuscitate": "599b32218e10",
@@ -4112,9 +4112,9 @@
    "Burnout": "3a24269bab66"
   },
   "Pool.Teleportation": {
-   "Recall_Friend": "59dd3e1a27a6",
+   "Recall_Friend": "3b10f6d3078e",
    "Teleport_Foe": "53b4d50919dc",
-   "Teleport": "99fc298079de",
+   "Teleport": "4b648c67f12b",
    "Team_Teleport": "956b2f37f210",
    "Long_Range_Teleport": "ed90b19c6aaf"
   },
@@ -4131,7 +4131,7 @@
    "Cryo_Freeze_Ray": "4d4f88403e66",
    "Sleep_Grenade": "381cee62db8f",
    "Surveillance": "ae48fa5ec2b6",
-   "LRM_Rocket": "125b3f1b54de"
+   "LRM_Rocket": "de04439f6e66"
   },
   "Epic.Dark_Mastery": {
    "Oppressive_Gloom": "2ae4554934b2",
@@ -4408,7 +4408,7 @@
   },
   "Epic.Scrapper_Ice_Mastery": {
    "Ice_Bolt": "05b6382adbf4",
-   "Frozen_Spear": "06012c8ccbdf",
+   "Frozen_Spear": "6365954bd217",
    "Shiver": "050ecb6f8784",
    "Frigid_Wind": "5f10941723a5",
    "Ice_Elemental": "96a92d473f85"
@@ -4471,7 +4471,7 @@
   },
   "Epic.Stalker_Mace_Mastery": {
    "Mace_Blast": "3430f5f717c2",
-   "Mace_Beam": "c4e9e0f8ca8e",
+   "Mace_Beam": "fac8007c5a2b",
    "Disruptor_Blast": "e891c966910e",
    "Web_Cocoon": "af3889d2f6b3",
    "Summon_Spiderlings": "48df0cf50849"
@@ -4541,7 +4541,7 @@
   },
   "Epic.Stalker_Mu_Mastery": {
    "Mu_Bolts": "7ead20d7bae0",
-   "Zapp": "83ef50364253",
+   "Zapp": "741f275f812e",
    "Ball_Lightning": "48a30e39e77a",
    "Electric_Shackles": "84bd76a291dd",
    "Summon_Adept": "0c05880d695b"
@@ -4618,7 +4618,7 @@
   },
   "Epic.Melee_Psionic_Mastery": {
    "Mental_Blast": "3d4375c0526f",
-   "Psionic_Lance": "cc1b2798c331",
+   "Psionic_Lance": "00550bd7b80f",
    "Psychic_Scream": "3b2b42b5293a",
    "Harmonic_Mind": "6e79a5e30dd9",
    "Psionic_Nexus": "9d1b2cc034c3"
@@ -4639,7 +4639,7 @@
   },
   "Epic.Stalker_Soul_Mastery": {
    "Dark_Blast": "91a95a95755f",
-   "Moonbeam": "3e7d2d7e4499",
+   "Moonbeam": "032660a32ca2",
    "Shadow_Meld": "2906474347db",
    "Soul_Storm": "211d1d88ac20",
    "Summon_Widow": "2add226afb2d"
@@ -4792,9 +4792,9 @@
    "Energy_Flight": "c725acd2c142",
    "Cosmic_Balance": "d5701a5f8d8b",
    "Combat_Flight": "8fb1ac84b756",
-   "Shadow_Step": "233d8b23b71b",
+   "Shadow_Step": "e56e12b44fb5",
    "Dark_Sustenance": "fd19d2e2c819",
-   "Shadow_Recall": "269c8904b7da",
+   "Shadow_Recall": "1cad344f3a21",
    "Bright_Nova_Bolt": "f47f68dfe6d9",
    "Bright_Nova_Blast": "f1886011cff7",
    "Bright_Nova_Scatter": "e471f03adba2",
@@ -4902,7 +4902,7 @@
    "Fortitude": "908416291cd0",
    "Recovery_Aura": "a51217664b1c",
    "Regeneration_Aura": "40d56e45813e",
-   "Adrenalin_Boost": "2dd25a1bc760"
+   "Adrenalin_Boost": "68223c179de5"
   },
   "Defender_Buff.Force_Field": {
    "Personal_Force_Field": "b635e12c8c4e",
@@ -4955,7 +4955,7 @@
    "Spore_Cloud": "1d65139c84e0",
    "Lifegiving_Spores": "9384c2b9b379",
    "Wild_Bastion": "45bc65519732",
-   "Rebirth": "c0461dc16ffe",
+   "Rebirth": "9f8ea00a33f7",
    "Raging_Tempest": "38a3915befba",
    "Overgrowth": "1ada0376edf6"
   },
@@ -5045,7 +5045,7 @@
    "Poison_Trap": "d6978d799699",
    "Seeker_Drones": "f623ede02be4",
    "Trip_Mine": "42af89ceeffd",
-   "Time_Bomb": "e9c5893be681"
+   "Time_Bomb": "6d60e1532eb5"
   },
   "Defender_Buff.Trick_Arrow": {
    "Entangling_Arrow": "aa5964e7a507",
@@ -5065,7 +5065,7 @@
    "Blazing_Arrow": "3943493af109",
    "Aim": "519d2e31bf48",
    "Explosive_Arrow": "3ead9fe5fb3c",
-   "Ranged_Shot": "201531d01e88",
+   "Ranged_Shot": "a29596273dd0",
    "Stunning_Shot": "6c59706bbf5d",
    "Rain_of_Arrows": "f3b1d99a07cb"
   },
@@ -5075,7 +5075,7 @@
    "Buckshot": "830e7cd336ea",
    "M30_Grenade": "80a907a7bc06",
    "Beanbag": "264fb49b4925",
-   "Sniper_Rifle": "3f68f5ee8081",
+   "Sniper_Rifle": "bf7bbedd0c98",
    "Flamethrower": "0b2d9d60258c",
    "Ignite": "4229dd62906b",
    "Full_Auto": "7080aa7349ca"
@@ -5087,14 +5087,14 @@
    "Disintegrate": "fc5f2a40a901",
    "Aim": "519d2e31bf48",
    "Lancer_Shot": "5a8f387ca558",
-   "Penetrating_Ray": "df2ec58b8eb6",
+   "Penetrating_Ray": "ef6f565eef44",
    "Piercing_Beam": "c2e0d67cebd5",
    "Overcharge": "6611889f32ad"
   },
   "Defender_Ranged.Dark_Blast": {
    "Dark_Blast": "a190022c08dd",
    "Gloom": "63c276c04913",
-   "Moonbeam": "8f6dc6a995ae",
+   "Moonbeam": "0d39f2d7c5a8",
    "Dark_Pit": "4e8f15de8672",
    "Tenebrous_Tentacles": "d7c34ee035a8",
    "Night_Fall": "3cabc00fca63",
@@ -5111,7 +5111,7 @@
    "Incendiary_Ammunition": "6e18aa9bed14",
    "Chemical_Ammunition": "5895f90ca12a",
    "Bullet_Rain": "db2ede56378d",
-   "Suppressive_Fire": "9facca872831",
+   "Suppressive_Fire": "d38b1a4d2a78",
    "Executioners_Shot": "0ff8411714ce",
    "Piercing_Rounds": "1d7e6b75d371",
    "Hail_of_Bullets": "4dccf75d9b5a"
@@ -5122,7 +5122,7 @@
    "Ball_Lightning": "c426554adbfa",
    "Short_Circuit": "2b70f0bed273",
    "Aim": "eef75e1c52dc",
-   "Zapp": "8cf2b531ed95",
+   "Zapp": "b51e3d922532",
    "Tesla_Cage": "9e17566328cf",
    "Voltaic_Sentinel": "e12ffed1ac80",
    "Thunderous_Blast": "7a47e99f10e2"
@@ -5132,7 +5132,7 @@
    "Power_Blast": "c40390ad37a7",
    "Energy_Torrent": "5f6c65ce66c6",
    "Power_Burst": "5a0ff5235603",
-   "Sniper_Blast": "6e900cd5418d",
+   "Sniper_Blast": "0098005fa9f5",
    "Aim": "0eda8dd35407",
    "Power_Push": "e6fc54b7fc23",
    "Explosive_Blast": "9929765d8bde",
@@ -5146,7 +5146,7 @@
    "Fire_Breath": "4ed794ed1718",
    "Aim": "0eda8dd35407",
    "Blaze": "24f9390f2b74",
-   "Blazing_Bolt": "6d386504e110",
+   "Blazing_Bolt": "dff8088a1e9f",
    "Inferno": "1ec4bcdc3450"
   },
   "Defender_Ranged.Ice_Blast": {
@@ -5166,7 +5166,7 @@
    "Telekinetic_blast": "94684814c519",
    "Psychic_Scream": "8a06a38a2d4e",
    "Will_Domination": "54a14df192e6",
-   "Psionic_Lance": "e074277872e7",
+   "Psionic_Lance": "6d8d418aa992",
    "Psionic_Tornado": "28b2d8b9b532",
    "Scramble_Thoughts": "c8d7bba92b51",
    "Psychic_Wail": "f19346c09e44"
@@ -5176,7 +5176,7 @@
    "X-Ray_Beam": "330dd556ee79",
    "Irradiate": "0d7e006fd0c7",
    "Electron_Haze": "c81b6d680a6b",
-   "Proton_Volley": "e288e2283a72",
+   "Proton_Volley": "978727f7b840",
    "Aim": "0eda8dd35407",
    "Cosmic_Burst": "7878f58835ee",
    "Neutron_Bomb": "fc63fae1de82",
@@ -5185,12 +5185,12 @@
   "Defender_Ranged.Seismic_Blast": {
    "Encase": "60f00457177b",
    "Shatter": "e44ad8698e8e",
-   "Rock_Shards": "03900ff3c16e",
+   "Rock_Shards": "5d6d3652aae1",
    "Entomb": "006d1b2ef72d",
    "Seismic_Force": "69ae8945ce1f",
    "Upthrust": "11237fd9c99e",
-   "Tombstone": "c4ffd31375be",
-   "Stalagmite": "4f1761bfb53b",
+   "Tombstone": "883460084df7",
+   "Stalagmite": "cf53a72216fc",
    "Meteor": "9190c91e908a",
    "Shockwaves": "fc4b4f7314b6"
   },
@@ -5211,7 +5211,7 @@
    "Jet_Stream": "c1dbb4816e56",
    "Storm_Cell": "64fd98967086",
    "Aim": "6348c10d62ef",
-   "Direct_Strike": "065d40ffda30",
+   "Direct_Strike": "cc8a9d9f54a2",
    "Chain_Lightning": "3bb0e80a4c9a",
    "Cloudburst": "6826421d901e",
    "Category_Five": "7967afba806c"
@@ -5223,7 +5223,7 @@
    "Whirlpool": "5f154ab8f65b",
    "Tidal_Forces": "495224461c67",
    "Dehydrate": "733f20a3caf4",
-   "Water_Jet": "345fa5b1e443",
+   "Water_Jet": "b22d14cb2444",
    "Steam_Spray": "63d94b6fb11a",
    "Geyser": "375b02c618a3"
   },
@@ -5295,7 +5295,7 @@
    "Spring_Attack": "3452a35f3e7c"
   },
   "Pool.Medicine": {
-   "Aid_Other": "5eebd46fd7d1",
+   "Aid_Other": "c0dbc4835a8a",
    "Stimulant": "af21da858f44",
    "Aid_Self": "b84081246118",
    "Resuscitate": "a8c9d58565b7",
@@ -5326,9 +5326,9 @@
    "Burnout": "787c88f27c6c"
   },
   "Pool.Teleportation": {
-   "Recall_Friend": "649651b70e10",
+   "Recall_Friend": "d60947e73bb4",
    "Teleport_Foe": "0043a39f6ba0",
-   "Teleport": "ee0c3c2cf047",
+   "Teleport": "8056de7df260",
    "Team_Teleport": "285aacc496f4",
    "Long_Range_Teleport": "60d6fac8b001"
   },
@@ -5345,7 +5345,7 @@
    "Cryo_Freeze_Ray": "31b4972065d5",
    "Sleep_Grenade": "cbc7015cdbcf",
    "Surveillance": "c434822dff65",
-   "LRM_Rocket": "28ea7b3347e6"
+   "LRM_Rocket": "e301ee3d6b44"
   },
   "Epic.Dark_Mastery": {
    "Oppressive_Gloom": "ee895a0056c0",
@@ -5622,7 +5622,7 @@
   },
   "Epic.Scrapper_Ice_Mastery": {
    "Ice_Bolt": "073786e4f32b",
-   "Frozen_Spear": "191d55d3ee7f",
+   "Frozen_Spear": "3f5dc3f0981c",
    "Shiver": "fc38ae9d595d",
    "Frigid_Wind": "cd2f0e9395c5",
    "Ice_Elemental": "4cd06a6ed158"
@@ -5685,7 +5685,7 @@
   },
   "Epic.Stalker_Mace_Mastery": {
    "Mace_Blast": "14bcd0ea1c55",
-   "Mace_Beam": "d27590986b26",
+   "Mace_Beam": "f4e4c5f846fc",
    "Disruptor_Blast": "aa75f04ddc5c",
    "Web_Cocoon": "351ea5cc80b1",
    "Summon_Spiderlings": "15c22b126a2c"
@@ -5755,7 +5755,7 @@
   },
   "Epic.Stalker_Mu_Mastery": {
    "Mu_Bolts": "6d0b045b175f",
-   "Zapp": "0630a41f5e4c",
+   "Zapp": "4f23046b6e0a",
    "Ball_Lightning": "d594a446b706",
    "Electric_Shackles": "fc55aea141b1",
    "Summon_Adept": "0d46354d503a"
@@ -5832,7 +5832,7 @@
   },
   "Epic.Melee_Psionic_Mastery": {
    "Mental_Blast": "b1879351caa9",
-   "Psionic_Lance": "ae1a394c84bb",
+   "Psionic_Lance": "c8dd67fc4db2",
    "Psychic_Scream": "ef3c8a728ed5",
    "Harmonic_Mind": "e403117fc41b",
    "Psionic_Nexus": "fb6b13ad8582"
@@ -5853,7 +5853,7 @@
   },
   "Epic.Stalker_Soul_Mastery": {
    "Dark_Blast": "621b9cbb14dd",
-   "Moonbeam": "716fbda6d67a",
+   "Moonbeam": "883a1b8bd2d9",
    "Shadow_Meld": "75f728c3af64",
    "Soul_Storm": "b2f7b6b9697a",
    "Summon_Widow": "e93fe4809671"
@@ -6006,9 +6006,9 @@
    "Energy_Flight": "8e23be311371",
    "Cosmic_Balance": "41319acb3072",
    "Combat_Flight": "f8c6f4ca28cb",
-   "Shadow_Step": "62ad348abd91",
+   "Shadow_Step": "b01b1461bb6e",
    "Dark_Sustenance": "8d0979769dd9",
-   "Shadow_Recall": "44453904cd87",
+   "Shadow_Recall": "5c666e536cdb",
    "Bright_Nova_Bolt": "dce95728271b",
    "Bright_Nova_Blast": "a8edc0d4e11b",
    "Bright_Nova_Scatter": "56a56ab1f74b",
@@ -6226,7 +6226,7 @@
    "Power_Up": "303fc997ffb7",
    "Trip_Mine": "20faaf9e239d",
    "Targeting_Drone": "c858c83ecb5f",
-   "Sniper_Rifle": "60821c92691f",
+   "Sniper_Rifle": "3c9e6469f303",
    "Ignite": "123b7009d1de"
   },
   "Dominator_Assault.Dark_Assault": {
@@ -6237,7 +6237,7 @@
    "Gather_Shadows": "f620416d162b",
    "Moonbeam": "973acab4f61e",
    "Life_Drain": "f939a9cad2ca",
-   "Death_Shroud": "baa37de66963",
+   "Death_Shroud": "c889531bf874",
    "Midnight_Grasp": "22761910b13e"
   },
   "Dominator_Assault.Earth_Assault": {
@@ -6257,7 +6257,7 @@
    "Lightning_Field": "b68707542607",
    "Havok_Punch": "9d275e70643a",
    "Build_Up": "1edfa3bdc2bd",
-   "Lightning_Clap": "e752417ecddb",
+   "Lightning_Clap": "8996e2d017ec",
    "Thunder_Strike": "7c1d115f9b14",
    "Power_Sink": "efde5f789d59",
    "Shocking_Grasp": "f06271853aa1"
@@ -6270,7 +6270,7 @@
    "Power_Boost": "303fc997ffb7",
    "Whirling_Hands": "a288d0b99ead",
    "Total_Focus": "3ae09aa6d883",
-   "Sniper_Blast": "52cfbc1cdf72",
+   "Sniper_Blast": "b9a9120b1910",
    "Power_Burst": "9d3174e784a8"
   },
   "Dominator_Assault.Fiery_Assault": {
@@ -6281,7 +6281,7 @@
    "Fiery_Embrace": "188c349d5505",
    "Combustion": "abf1d683d293",
    "Consume": "67fdcaa49ff4",
-   "Blazing_Bolt": "81473f9fb6d0",
+   "Blazing_Bolt": "74f41a31ef9f",
    "Blaze": "33a7721a0dc5"
   },
   "Dominator_Assault.Icy_Assault": {
@@ -6303,7 +6303,7 @@
    "Envenomed_Blades": "8ecd08b762b7",
    "Dragons_Tail": "bc2fbb8aede6",
    "Caltrops": "e1e15dff4fa7",
-   "Masterful_Throw": "ddc47cba6757",
+   "Masterful_Throw": "678148179980",
    "Explosive_Shuriken": "c04838b9946d"
   },
   "Dominator_Assault.Psionic_Assault": {
@@ -6314,7 +6314,7 @@
    "Psychic_Scream": "a841ff979143",
    "Drain_Psyche": "d672680777df",
    "Subdue": "50777d3dfe7c",
-   "Psionic_Lance": "d2325d6f4971",
+   "Psionic_Lance": "61a2f0b3c033",
    "Psychic_Shockwave": "01cc51e17d72"
   },
   "Dominator_Assault.Radioactive_Assault": {
@@ -6325,7 +6325,7 @@
    "Fusion": "c73d9818ba33",
    "Radiation_Siphon": "09bf4f438b3b",
    "Atom_Smasher": "4b7aee7dee5a",
-   "Proton_Volley": "759e4b453da8",
+   "Proton_Volley": "50bf16d3b4d8",
    "Devastating_Blow": "b882a13d619a"
   },
   "Dominator_Assault.Savage_Assault": {
@@ -6334,7 +6334,7 @@
    "Vicious_Slash": "df49b01f7132",
    "Call_Ravens": "a634c6cf94cc",
    "Spot_Prey": "fb56cff2dddf",
-   "Rending_Flurry": "29dcdd8aae17",
+   "Rending_Flurry": "1715fb5833ef",
    "Blood_Craze": "4c2afc546e74",
    "Call_Hawk": "f1fbef74f577",
    "Feral_Charge": "fd79d3478bdc"
@@ -6429,7 +6429,7 @@
    "Spring_Attack": "29ce589e7ba2"
   },
   "Pool.Medicine": {
-   "Aid_Other": "1480eafd42d6",
+   "Aid_Other": "60d7532c3329",
    "Stimulant": "2fd35b6cd43e",
    "Aid_Self": "37a0867faef6",
    "Resuscitate": "6575e81df1e0",
@@ -6460,9 +6460,9 @@
    "Burnout": "5885f56bb541"
   },
   "Pool.Teleportation": {
-   "Recall_Friend": "98fca438df7e",
+   "Recall_Friend": "96c23d84494f",
    "Teleport_Foe": "71067b3fa17a",
-   "Teleport": "4dd0c533a6b1",
+   "Teleport": "fcc9a083df1d",
    "Team_Teleport": "e9b08b9cf2d0",
    "Long_Range_Teleport": "87af2943eaec"
   },
@@ -6479,7 +6479,7 @@
    "Cryo_Freeze_Ray": "8875013fbea8",
    "Sleep_Grenade": "92bc1909c870",
    "Surveillance": "47103d610ab4",
-   "LRM_Rocket": "2f90a4ab6728"
+   "LRM_Rocket": "c853ea812139"
   },
   "Epic.Dark_Mastery": {
    "Oppressive_Gloom": "9b61880ae518",
@@ -6756,7 +6756,7 @@
   },
   "Epic.Scrapper_Ice_Mastery": {
    "Ice_Bolt": "27ae62c20160",
-   "Frozen_Spear": "95a97c0c1ac5",
+   "Frozen_Spear": "dc38e9eb9223",
    "Shiver": "cbb8d2db61c9",
    "Frigid_Wind": "58f036bd58b4",
    "Ice_Elemental": "c993749a481e"
@@ -6819,7 +6819,7 @@
   },
   "Epic.Stalker_Mace_Mastery": {
    "Mace_Blast": "3bc4975f2560",
-   "Mace_Beam": "9645cae0e61b",
+   "Mace_Beam": "5077862211ba",
    "Disruptor_Blast": "bea0adb00842",
    "Web_Cocoon": "d08a6acedb31",
    "Summon_Spiderlings": "268755cabe3e"
@@ -6889,7 +6889,7 @@
   },
   "Epic.Stalker_Mu_Mastery": {
    "Mu_Bolts": "642a48c097aa",
-   "Zapp": "3fb667548643",
+   "Zapp": "c389f6acc14b",
    "Ball_Lightning": "facc5841e3ea",
    "Electric_Shackles": "ca037338b2bc",
    "Summon_Adept": "4f8661ace6ec"
@@ -6966,7 +6966,7 @@
   },
   "Epic.Melee_Psionic_Mastery": {
    "Mental_Blast": "253cdc3d7558",
-   "Psionic_Lance": "c5205cfaa547",
+   "Psionic_Lance": "f68ac6ff7e88",
    "Psychic_Scream": "c4623d13b2bf",
    "Harmonic_Mind": "eb61bce10671",
    "Psionic_Nexus": "173736030746"
@@ -6987,7 +6987,7 @@
   },
   "Epic.Stalker_Soul_Mastery": {
    "Dark_Blast": "28fc657b49fb",
-   "Moonbeam": "4635bc40efe2",
+   "Moonbeam": "312d124726c7",
    "Shadow_Meld": "949e8ac1b536",
    "Soul_Storm": "30d69ce64698",
    "Summon_Widow": "3e090be6f458"
@@ -7140,9 +7140,9 @@
    "Energy_Flight": "a85484a3856d",
    "Cosmic_Balance": "9653eb262e39",
    "Combat_Flight": "d332aa524b8a",
-   "Shadow_Step": "8d6ec61e8e26",
+   "Shadow_Step": "8152672ff97b",
    "Dark_Sustenance": "4c4f4a352da5",
-   "Shadow_Recall": "5d67241c9bf5",
+   "Shadow_Recall": "4ee393fa5e3b",
    "Bright_Nova_Bolt": "ebb8b258dff0",
    "Bright_Nova_Blast": "bd9d9395a222",
    "Bright_Nova_Scatter": "b304b0c2aab3",
@@ -7327,7 +7327,7 @@
    "Fortitude": "6b1e34e5286a",
    "Recovery_Aura": "fcf810dc7964",
    "Regeneration_Aura": "119c00948a46",
-   "Adrenalin_Boost": "4f4f9612479a"
+   "Adrenalin_Boost": "7a3a3695e784"
   },
   "Mastermind_Buff.Force_Field": {
    "Force_Bolt": "d15f5afb04b5",
@@ -7380,7 +7380,7 @@
    "Spore_Cloud": "e770af94b860",
    "Lifegiving_Spores": "7a345529d708",
    "Wild_Bastion": "64c222474ed4",
-   "Rebirth": "97e25b87cde2",
+   "Rebirth": "caa6b32b7028",
    "Raging_Tempest": "84cf396ed351",
    "Overgrowth": "283f650988f0"
   },
@@ -7551,7 +7551,7 @@
    "Spring_Attack": "a1d4b820b8ff"
   },
   "Pool.Medicine": {
-   "Aid_Other": "3c93234e287e",
+   "Aid_Other": "d5e7acdfec3f",
    "Stimulant": "8917f7d8bb06",
    "Aid_Self": "90f156939c25",
    "Resuscitate": "e2c77cc3fd29",
@@ -7582,9 +7582,9 @@
    "Burnout": "c50e1c2922ed"
   },
   "Pool.Teleportation": {
-   "Recall_Friend": "8f706a5f0804",
+   "Recall_Friend": "fdbe9099880b",
    "Teleport_Foe": "fa49a47dad6d",
-   "Teleport": "677abb039a4f",
+   "Teleport": "bc815975bc4d",
    "Team_Teleport": "bb331c442261",
    "Long_Range_Teleport": "bcee5ca950bf"
   },
@@ -7601,7 +7601,7 @@
    "Cryo_Freeze_Ray": "ddc89ae1df6f",
    "Sleep_Grenade": "20e66d24d0f9",
    "Surveillance": "0d975671ce0a",
-   "LRM_Rocket": "b5a6ea6c15dd"
+   "LRM_Rocket": "0d12f9a55d5e"
   },
   "Epic.Dark_Mastery": {
    "Oppressive_Gloom": "78dfbe000bcd",
@@ -7878,7 +7878,7 @@
   },
   "Epic.Scrapper_Ice_Mastery": {
    "Ice_Bolt": "428c4fa24f8a",
-   "Frozen_Spear": "fbe041da061c",
+   "Frozen_Spear": "bbf530fe308f",
    "Shiver": "be33a8ac6537",
    "Frigid_Wind": "496d163f1b7c",
    "Ice_Elemental": "84ec2a6f2eb6"
@@ -7941,7 +7941,7 @@
   },
   "Epic.Stalker_Mace_Mastery": {
    "Mace_Blast": "83310094757e",
-   "Mace_Beam": "b0304d5050db",
+   "Mace_Beam": "05294763b47e",
    "Disruptor_Blast": "7bcf26baf1d8",
    "Web_Cocoon": "707ba8360ae7",
    "Summon_Spiderlings": "ffe66a2c2220"
@@ -8011,7 +8011,7 @@
   },
   "Epic.Stalker_Mu_Mastery": {
    "Mu_Bolts": "41140923addb",
-   "Zapp": "0b4dc6982d0d",
+   "Zapp": "ed019a2c84df",
    "Ball_Lightning": "9b98149386f3",
    "Electric_Shackles": "d4fa6f43e009",
    "Summon_Adept": "91a8f6b058eb"
@@ -8088,7 +8088,7 @@
   },
   "Epic.Melee_Psionic_Mastery": {
    "Mental_Blast": "eef6edb00161",
-   "Psionic_Lance": "78e856a27c26",
+   "Psionic_Lance": "05b36b31add1",
    "Psychic_Scream": "7e82229c07c8",
    "Harmonic_Mind": "8ad96e81dca2",
    "Psionic_Nexus": "dd26023eb6e8"
@@ -8109,7 +8109,7 @@
   },
   "Epic.Stalker_Soul_Mastery": {
    "Dark_Blast": "f24efc0fb6ef",
-   "Moonbeam": "560e8a3f4164",
+   "Moonbeam": "7c51c08f2c86",
    "Shadow_Meld": "2f4bcd9f8efa",
    "Soul_Storm": "fbe32b84f95d",
    "Summon_Widow": "60ac1da0efa4"
@@ -8262,9 +8262,9 @@
    "Energy_Flight": "55d218dbd870",
    "Cosmic_Balance": "a7155b021b03",
    "Combat_Flight": "8c269cfbcf90",
-   "Shadow_Step": "5b5ecc27481e",
+   "Shadow_Step": "bf040ab27cce",
    "Dark_Sustenance": "054e9b581e0f",
-   "Shadow_Recall": "9eae8259b71f",
+   "Shadow_Recall": "cd9be8bdb07e",
    "Bright_Nova_Bolt": "2e740e6761a3",
    "Bright_Nova_Blast": "311a2f8deb3a",
    "Bright_Nova_Scatter": "ec9be4e99e09",
@@ -8406,7 +8406,7 @@
    "Confront": "2ea5d569efbc",
    "Whirling_Hands": "e4920ea8d236",
    "Total_Focus": "fb5e028b64d9",
-   "Energy_Transfer": "f3000712613c"
+   "Energy_Transfer": "0833b57d9b1e"
   },
   "Scrapper_Melee.Fiery_Melee": {
    "Scorch": "9dc0231c03df",
@@ -8492,7 +8492,7 @@
    "Blood_Thirst": "2c704e5a7643",
    "Vicious_Slash": "51c0b803785e",
    "Confront": "2ea5d569efbc",
-   "Rending_Flurry": "aed19a008df4",
+   "Rending_Flurry": "bfc76fb3cda4",
    "Hemorrhage": "8d4b12bca6a4",
    "Savage_Leap": "bb1a4905afcd"
   },
@@ -8555,15 +8555,15 @@
    "Crushing_Uppercut": "d82bf5d8aa32"
   },
   "Scrapper_Melee.Titan_Weapons": {
-   "Defensive_Sweep": "c3f5f40e79d9",
-   "Crushing_Blow": "da6fdc11fb0e",
-   "Sweeping_Strike": "071c2d65d306",
+   "Defensive_Sweep": "b4806d751aef",
+   "Crushing_Blow": "e926bcb79ff9",
+   "Sweeping_Strike": "9b867e397910",
    "Follow_Through": "c03a209eeb89",
    "Build_Up": "6222ab0a04aa",
    "Confront": "2ea5d569efbc",
-   "Shatter_Armor": "367c74f3681e",
+   "Shatter_Armor": "883c33b00e0a",
    "Whirling_Slice": "a9f0675925be",
-   "Arc_of_Destruction": "d79657056168"
+   "Arc_of_Destruction": "e32cf6f7405e"
   },
   "Scrapper_Melee.War_Mace": {
    "Bash": "8b191a46b39b",
@@ -8600,7 +8600,7 @@
    "Cloak_of_Darkness": "d704689edc5d",
    "Cloak_of_Fear": "81a498a009ce",
    "Oppressive_Gloom": "9064965f88a1",
-   "Soul_Transfer": "eeef9f776053"
+   "Soul_Transfer": "cbfaafcc2454"
   },
   "Scrapper_Defense.Electric_Armor": {
    "Charged_Armor": "664a86970a37",
@@ -8633,7 +8633,7 @@
    "Consume": "7e64fdd2cddb",
    "Burn": "2c04a7f0f313",
    "Fiery_Embrace": "55b4994aa943",
-   "Rise_of_the_Phoenix": "31865f884d52"
+   "Rise_of_the_Phoenix": "59959b0f29e4"
   },
   "Scrapper_Defense.Ice_Armor": {
    "Ice_Armor": "7bf61da9f1eb",
@@ -8674,18 +8674,18 @@
    "Psionic_Shield": "8163fec84834",
    "Mask_Presence": "a69bc3a2bdc0",
    "Impenetrable_Mind": "87fabb83e98e",
-   "Devour_Psyche": "9b6f0bb60957",
+   "Devour_Psyche": "986f1a0fe7d7",
    "Fortify_Mind": "f9142c8ec6e3",
    "Precognition": "5e510282b571",
    "Aura_of_Insanity": "a8f23f01d548",
-   "Memento_Mori": "b6ae85a63b10"
+   "Memento_Mori": "4af861e00665"
   },
   "Scrapper_Defense.Radiation_Armor": {
    "Alpha_Barrier": "bf120234a022",
    "Gamma_Boost": "5a2093e00e25",
    "Proton_Armor": "4c684b7068de",
    "Fallout_Shelter": "ce46eaed6e78",
-   "Radiation_Therapy": "0d8eb8af02be",
+   "Radiation_Therapy": "41f4bf5cbc33",
    "Beta_Decay": "7a567de91b60",
    "Particle_Shielding": "320f521026cc",
    "Ground_Zero": "d29438937388",
@@ -8700,7 +8700,7 @@
    "Resist_Disorientation": "41c934ddbfa8",
    "Instant_Healing": "716e8639a304",
    "Instant_Regeneration": "b0837cff725d",
-   "Dull_Pain": "8cbb6f7b981c",
+   "Dull_Pain": "1fb162945ff6",
    "Moment_of_Glory": "0352f1ab1949"
   },
   "Scrapper_Defense.Shield_Defense": {
@@ -8755,7 +8755,7 @@
    "Rise_to_the_Challenge": "0285f5705c1c",
    "Quick_Recovery": "cee7b803b128",
    "Heightened_Senses": "21ca38e476b1",
-   "Resurgence": "db172c73d81c",
+   "Resurgence": "cb69201e11d0",
    "Strength_of_Will": "3995c25d21fc"
   },
   "Pool.Invisibility": {
@@ -8826,7 +8826,7 @@
    "Spring_Attack": "5a9eb7244a21"
   },
   "Pool.Medicine": {
-   "Aid_Other": "efb1fbe9adea",
+   "Aid_Other": "e27bf4357be6",
    "Stimulant": "70343c5723f4",
    "Aid_Self": "a96cb50792b9",
    "Resuscitate": "1036f4fc0ec8",
@@ -8857,9 +8857,9 @@
    "Burnout": "8b767e2a7c4d"
   },
   "Pool.Teleportation": {
-   "Recall_Friend": "5d0373389508",
+   "Recall_Friend": "3c1b112fe5d4",
    "Teleport_Foe": "aa76bf1735fd",
-   "Teleport": "7179c86113c8",
+   "Teleport": "6a9ef23532fb",
    "Team_Teleport": "7395124901fa",
    "Long_Range_Teleport": "5f504c2ef195"
   },
@@ -8876,7 +8876,7 @@
    "Cryo_Freeze_Ray": "88749694e7b2",
    "Sleep_Grenade": "114bfb66de8e",
    "Surveillance": "17634f85b89d",
-   "LRM_Rocket": "9f43db0ff3e4"
+   "LRM_Rocket": "961e4b5cdd9f"
   },
   "Epic.Dark_Mastery": {
    "Oppressive_Gloom": "e901959f6795",
@@ -9153,7 +9153,7 @@
   },
   "Epic.Scrapper_Ice_Mastery": {
    "Ice_Bolt": "1793accf77fa",
-   "Frozen_Spear": "70faf3d91d75",
+   "Frozen_Spear": "a5444c458494",
    "Shiver": "95fa860ce209",
    "Frigid_Wind": "59aab509025c",
    "Ice_Elemental": "46af6258d063"
@@ -9216,7 +9216,7 @@
   },
   "Epic.Stalker_Mace_Mastery": {
    "Mace_Blast": "432f60cb7861",
-   "Mace_Beam": "9b9baef69a7b",
+   "Mace_Beam": "e4b6dfa73acc",
    "Disruptor_Blast": "29c2c848d41e",
    "Web_Cocoon": "1f95f01fb822",
    "Summon_Spiderlings": "a06faa3ae8fb"
@@ -9286,7 +9286,7 @@
   },
   "Epic.Stalker_Mu_Mastery": {
    "Mu_Bolts": "98eec2d8d6bc",
-   "Zapp": "0ae1428bc84f",
+   "Zapp": "10964f26de36",
    "Ball_Lightning": "6b6c5ea2f76e",
    "Electric_Shackles": "b811bb1b15fc",
    "Summon_Adept": "8c751a3017ed"
@@ -9363,7 +9363,7 @@
   },
   "Epic.Melee_Psionic_Mastery": {
    "Mental_Blast": "569e90edbcc5",
-   "Psionic_Lance": "38b0e49664f5",
+   "Psionic_Lance": "a771d25e5647",
    "Psychic_Scream": "ba5d7324a24b",
    "Harmonic_Mind": "203dcdf3950b",
    "Psionic_Nexus": "35e4042ae1e3"
@@ -9384,7 +9384,7 @@
   },
   "Epic.Stalker_Soul_Mastery": {
    "Dark_Blast": "a23b876174ea",
-   "Moonbeam": "f2e580823d0d",
+   "Moonbeam": "5ebb6c18abd5",
    "Shadow_Meld": "62061c042752",
    "Soul_Storm": "33e393484e53",
    "Summon_Widow": "b6ad8854e64b"
@@ -9537,9 +9537,9 @@
    "Energy_Flight": "f4dfbd5f209d",
    "Cosmic_Balance": "7658981cb9df",
    "Combat_Flight": "dbba04cbfcca",
-   "Shadow_Step": "9a67c4f35850",
+   "Shadow_Step": "2b4da6247e5e",
    "Dark_Sustenance": "5aa31e4d7ca1",
-   "Shadow_Recall": "2f06ad569047",
+   "Shadow_Recall": "056b4c6cdc30",
    "Bright_Nova_Bolt": "889c39e09113",
    "Bright_Nova_Blast": "70e658090fe6",
    "Bright_Nova_Scatter": "5495fe5b89ed",
@@ -9653,7 +9653,7 @@
    "Pistols": "ece0b1c9f3aa",
    "Dual_Wield": "6334eb77cd8e",
    "Empty_Clips": "09474249fa0a",
-   "Suppressive_Fire": "c23ac2fb6937",
+   "Suppressive_Fire": "fff7ded61f01",
    "Swap_Ammo": "d50d1991c9d5",
    "Cryo_Ammunition": "87764ceff139",
    "Incendiary_Ammunition": "acbbf48ffc66",
@@ -9732,12 +9732,12 @@
   "Sentinel_Ranged.Seismic_Blast": {
    "Encase": "0479c28ebfb1",
    "Shatter": "b6072bfc9a29",
-   "Rock_Shards": "544ce4f1bd38",
+   "Rock_Shards": "19f7ec0b09af",
    "Entomb": "22fe9e812a7f",
    "Seismic_Force": "a8d14ae39cfd",
    "Upthrust": "45bfc90726fb",
    "Gravestone": "dde61003019b",
-   "Stalagmite": "fbd2c8fe34bd",
+   "Stalagmite": "1173ed7262ba",
    "Meteor": "7cd6fa205a4e",
    "Shockwaves": "2bee0e53ac9b"
   },
@@ -9770,7 +9770,7 @@
    "Dehydrate": "a8645d59b4c2",
    "Tidal_Forces": "a0d601ec920c",
    "Whirlpool": "426b69aa4e71",
-   "Water_Jet": "498bbe7ac603",
+   "Water_Jet": "ed78a9215eaa",
    "Steam_Spray": "4a769297397f",
    "Geyser": "0c186249a256"
   },
@@ -9798,7 +9798,7 @@
    "Cloak_of_Darkness": "9459fbfb6856",
    "Cloak_of_Fear": "9b2945c75f30",
    "Oppressive_Gloom": "1a5a798cc98b",
-   "Soul_Transfer": "38e35836e413"
+   "Soul_Transfer": "ccd814b9932a"
   },
   "Sentinel_Defense.Electric_Armor": {
    "Charged_Armor": "e5157811e05d",
@@ -9831,7 +9831,7 @@
    "Consume": "829d3f090256",
    "Burn": "10ac4a759c26",
    "Cauterizing_Blaze": "b8a9bad443d5",
-   "Rise_of_the_Phoenix": "3cfe6fbcd86b"
+   "Rise_of_the_Phoenix": "2860311faf3a"
   },
   "Sentinel_Defense.Ice_Armor": {
    "Frozen_Armor": "1da7b1b02757",
@@ -9872,11 +9872,11 @@
    "Psionic_Shield": "69fc8c416c64",
    "Mask_Presence": "cf93564118f6",
    "Impenetrable_Mind": "b03d135d42c5",
-   "Devour_Psyche": "84d1d6f9bf53",
+   "Devour_Psyche": "04a2d4d80635",
    "Fortify_Mind": "b0555665f425",
    "Precognition": "d1336319b392",
    "Aura_of_Insanity": "93c77bb0da88",
-   "Memento_Mori": "65739219e30b"
+   "Memento_Mori": "11afdd150787"
   },
   "Sentinel_Defense.Radiation_Armor": {
    "Alpha_Barrier": "198a80f22c2c",
@@ -9897,7 +9897,7 @@
    "Integration": "a47f3590c2ed",
    "Resilience": "1ca04e6feba1",
    "Instant_Regeneration": "f93429be0475",
-   "Second_Wind": "28c99b284571",
+   "Second_Wind": "49f761ad829b",
    "Moment_of_Glory": "92c92ec51485"
   },
   "Sentinel_Defense.Sonic_Aura": {
@@ -9942,7 +9942,7 @@
    "Up_to_the_Challenge": "fb4d6eea6829",
    "Quick_Recovery": "f23fa4a2e7eb",
    "Heightened_Senses": "29e49d99b4f7",
-   "Resurgence": "77cbe94562e5",
+   "Resurgence": "2a57b717c3a1",
    "Strength_of_Will": "0d3f0058e57f"
   },
   "Pool.Invisibility": {
@@ -10013,7 +10013,7 @@
    "Spring_Attack": "8b0c39d2a5b7"
   },
   "Pool.Medicine": {
-   "Aid_Other": "79762f1d865f",
+   "Aid_Other": "3b392791fd8b",
    "Stimulant": "8cda5905fb86",
    "Aid_Self": "239f705b59ff",
    "Resuscitate": "3933d8716db0",
@@ -10044,9 +10044,9 @@
    "Burnout": "1ef58ac026a6"
   },
   "Pool.Teleportation": {
-   "Recall_Friend": "ca6de960b62c",
+   "Recall_Friend": "d7d791e4b574",
    "Teleport_Foe": "d548bd64bb09",
-   "Teleport": "6fe16408494d",
+   "Teleport": "a5a5415ebb0c",
    "Team_Teleport": "9b3c600c83f5",
    "Long_Range_Teleport": "41d8b3c6c78b"
   },
@@ -10063,7 +10063,7 @@
    "Cryo_Freeze_Ray": "ea6a499e713c",
    "Sleep_Grenade": "cfc9c9caffb5",
    "Surveillance": "d6a2cc9d300b",
-   "LRM_Rocket": "14aa3f9253a2"
+   "LRM_Rocket": "e806f611f31e"
   },
   "Epic.Dark_Mastery": {
    "Oppressive_Gloom": "0e0bec128ca1",
@@ -10340,7 +10340,7 @@
   },
   "Epic.Scrapper_Ice_Mastery": {
    "Ice_Bolt": "46c8417f1150",
-   "Frozen_Spear": "44a22c2dce8a",
+   "Frozen_Spear": "58584a77c29d",
    "Shiver": "88a951456ea6",
    "Frigid_Wind": "617dd390a3dd",
    "Ice_Elemental": "a834ee81d1e4"
@@ -10403,7 +10403,7 @@
   },
   "Epic.Stalker_Mace_Mastery": {
    "Mace_Blast": "13b9c8235137",
-   "Mace_Beam": "0306e9b6219e",
+   "Mace_Beam": "9ad8b9dcd92a",
    "Disruptor_Blast": "7c8f964214f7",
    "Web_Cocoon": "a564bdac9468",
    "Summon_Spiderlings": "4e4ec9f956ad"
@@ -10473,7 +10473,7 @@
   },
   "Epic.Stalker_Mu_Mastery": {
    "Mu_Bolts": "3dda52a7b932",
-   "Zapp": "a1bb5dab141b",
+   "Zapp": "3d8d056a8026",
    "Ball_Lightning": "0f991bf3fa8a",
    "Electric_Shackles": "01a3fa7e05be",
    "Summon_Adept": "38ba093df8f8"
@@ -10550,7 +10550,7 @@
   },
   "Epic.Melee_Psionic_Mastery": {
    "Mental_Blast": "f876d24916e0",
-   "Psionic_Lance": "88edc1ab970d",
+   "Psionic_Lance": "ea7e78133ccc",
    "Psychic_Scream": "fddb3544366a",
    "Harmonic_Mind": "3778d279ea8a",
    "Psionic_Nexus": "dc33f45030cf"
@@ -10571,7 +10571,7 @@
   },
   "Epic.Stalker_Soul_Mastery": {
    "Dark_Blast": "210a9fba8b86",
-   "Moonbeam": "277d752578c7",
+   "Moonbeam": "423a4c3e4d6c",
    "Shadow_Meld": "c0b61fc410a4",
    "Soul_Storm": "f97fa12c42a8",
    "Summon_Widow": "36eb372781f2"
@@ -10724,9 +10724,9 @@
    "Energy_Flight": "f59aff8e0de0",
    "Cosmic_Balance": "4d3fdaa0e1ec",
    "Combat_Flight": "9767cf189c32",
-   "Shadow_Step": "fff9b3a40cd0",
+   "Shadow_Step": "31490c132dce",
    "Dark_Sustenance": "97958c941502",
-   "Shadow_Recall": "bc163eb7c647",
+   "Shadow_Recall": "04a1b1d2f6d6",
    "Bright_Nova_Bolt": "a69c9d762fce",
    "Bright_Nova_Blast": "3288dcde716c",
    "Bright_Nova_Scatter": "25fb2764e208",
@@ -10797,7 +10797,7 @@
    "Hack": "10bb10579483",
    "Slice": "c1f4b3e67c80",
    "Boomerang_Slice": "c125a1784488",
-   "Assassins_Slash": "04f5e40c6984",
+   "Assassins_Slash": "4b72b54d3212",
    "Build_Up": "3a4a2159eaf9",
    "Placate": "cf35432a3a12",
    "Parry": "21ec1ad3028a",
@@ -10808,7 +10808,7 @@
    "Swipe": "f7ceb9bff5d0",
    "Strike": "ec8d2e4b2d2d",
    "Slash": "db3c060e1a97",
-   "Assassins_Claw": "daad4bca9534",
+   "Assassins_Claw": "34882fc459be",
    "Build_Up": "e7988a61a664",
    "Placate": "cf35432a3a12",
    "Focus": "5021508a9bcb",
@@ -10819,7 +10819,7 @@
    "Shadow_Punch": "f1c02aa9040a",
    "Smite": "60f191d3e95d",
    "Shadow_Maul": "a25ee65c920c",
-   "Assassins_Eclipse": "e0385e28fac8",
+   "Assassins_Eclipse": "71c8e6397568",
    "Build_Up": "cd1f42080af1",
    "Placate": "cf35432a3a12",
    "Siphon_Life": "a7a0666f8362",
@@ -10830,7 +10830,7 @@
    "Light_Opening": "0f0c5371a17e",
    "Moderate_Opening": "02821222ce4c",
    "Moderate_Bridge": "8d472c76a7c6",
-   "Assassins_Blades": "de885ba89c0d",
+   "Assassins_Blades": "ad1c248c41f8",
    "Build_Up": "cd1f42080af1",
    "Placate": "cd6015341e07",
    "Special_1": "c6ea4e1c84ad",
@@ -10841,7 +10841,7 @@
    "Charged_Brawl": "4c71cfc7179b",
    "Havoc_Punch": "5e37cf32f171",
    "Jacobs_Ladder": "430b43373922",
-   "Assassins_Strike": "d083f1d3252d",
+   "Assassins_Strike": "b4ea801b1cc1",
    "Build_Up": "cd1f42080af1",
    "Placate": "cf35432a3a12",
    "Chain_Induction": "c3da01b1fa6b",
@@ -10852,18 +10852,18 @@
    "Barrage": "4c6b6d81c886",
    "Energy_Punch": "4e90a06f699e",
    "Bone_Smasher": "e4187c8d9685",
-   "Assassins_Strike": "0be27b4a72dc",
+   "Assassins_Strike": "27202a5e26c6",
    "Build_Up": "cd1f42080af1",
    "Placate": "cf35432a3a12",
    "Stun": "57e90a2f87d4",
    "Total_Focus": "a7158fc6dad7",
-   "Energy_Transfer": "402852833576"
+   "Energy_Transfer": "9ee1d3823355"
   },
   "Stalker_Melee.Fiery_Melee": {
    "Scorch": "9bb17e3b9bc1",
    "Fire_Sword": "c0af15d31be5",
    "Cremate": "9d7fcb3b78dc",
-   "Assassins_Blaze": "b629dc01dfce",
+   "Assassins_Blaze": "2ae3abb81f7d",
    "Build_Up": "cd1f42080af1",
    "Placate": "cf35432a3a12",
    "Breath_of_Fire": "4bb4ff0f9c48",
@@ -10874,7 +10874,7 @@
    "Frozen_Fists": "806a2ae11e2e",
    "Ice_Sword": "36c9b4da0fd3",
    "Frost": "0fec54abb0e8",
-   "Assassins_Ice_Swords": "a8424d7bb0af",
+   "Assassins_Ice_Swords": "6dc21d0bdb74",
    "Placate": "d5a0b3e0efc3",
    "Build_Up": "16226c1f650f",
    "Ice_Patch": "59a589077745",
@@ -10885,7 +10885,7 @@
    "Quick_Strike": "be7e82728a8b",
    "Body_Blow": "9f61d53e435b",
    "Smashing_Blow": "54bbeda1563b",
-   "Assassins_Strike": "e69f29eab14b",
+   "Assassins_Strike": "458499f08427",
    "Build_Up": "cd1f42080af1",
    "Placate": "cf35432a3a12",
    "Burst": "0c98b87dd62a",
@@ -10896,7 +10896,7 @@
    "Thunder_Kick": "c603e0c37f10",
    "Storm_Kick": "a754efac903f",
    "Crippling_Axe_Kick": "3bb5d13b8206",
-   "Assassins_Blow": "66936ccd259c",
+   "Assassins_Blow": "8fd296aefd34",
    "Focus_Chi": "5a336793ed88",
    "Placate": "cf35432a3a12",
    "Cobra_Strike": "55d030f4aaeb",
@@ -10907,7 +10907,7 @@
    "Hack": "3a62608d556b",
    "Slash": "f97e13bf933a",
    "Slice": "35dcf4f12c90",
-   "Assassins_Blade": "94208125b45f",
+   "Assassins_Blade": "8f80014cd459",
    "Build_Up": "cd1f42080af1",
    "Placate": "cf35432a3a12",
    "Parry": "4f240339bfd6",
@@ -10918,7 +10918,7 @@
    "Mental_Strike": "d1f9c6f9c5ad",
    "Psi_Blade": "f5cc5bf83df0",
    "Telekinetic_Blow": "03053e379c02",
-   "Assassins_Psi_Blade": "d45bce325aaf",
+   "Assassins_Psi_Blade": "5c6452a9fa97",
    "Concentration": "789922e5cb3e",
    "Placate": "cf35432a3a12",
    "Boggle": "3a2bd68540e5",
@@ -10929,7 +10929,7 @@
    "Contaminated_Strike": "68e245a16a1c",
    "Radioactive_Smash": "79f6dc6e41ab",
    "Proton_Sweep": "6b3412bf1c05",
-   "Assassins_Corruption": "0129d321c0d3",
+   "Assassins_Corruption": "f5a83e3197f9",
    "Build_Up": "cd1f42080af1",
    "Placate": "cf35432a3a12",
    "Radiation_Siphon": "c2032d85123a",
@@ -10940,10 +10940,10 @@
    "Savage_Strike": "953d9b3c0aea",
    "Maiming_Slash": "0e37d4ba5c8a",
    "Shred": "d88f20c5b2ab",
-   "Assassins_Frenzy": "087dd0ae0a47",
+   "Assassins_Frenzy": "dfa414ffc53c",
    "Build_Up": "cd1f42080af1",
    "Placate": "cf35432a3a12",
-   "Rending_Flurry": "2d8928467627",
+   "Rending_Flurry": "043b331c30b7",
    "Hemorrhage": "729cd466cb0b",
    "Savage_Leap": "d17e8cf101bc"
   },
@@ -10951,7 +10951,7 @@
    "Sonic_Thrust": "b00c84e3a3e7",
    "Strident_Echo": "b6884559f477",
    "Attune": "edffe2e9c92b",
-   "Assassins_Resonance": "f2b6633eab53",
+   "Assassins_Resonance": "f7e3057bd43a",
    "Build_Up": "cd1f42080af1",
    "Placate": "cf35432a3a12",
    "Sonic_Clap": "c009b88b6e98",
@@ -10962,7 +10962,7 @@
    "Barb_Swipe": "2ba1f83bc9d1",
    "Lunge": "15f5ba776004",
    "Spine_Burst": "9dede12463ba",
-   "Assassins_Impaler": "2789310c78a6",
+   "Assassins_Impaler": "1acb0f4f4cd6",
    "Build_Up": "c7944bdb2efb",
    "Placate": "cf35432a3a12",
    "Impale": "2b636adf37af",
@@ -10973,7 +10973,7 @@
    "Mercurial_Blow": "21200b856ded",
    "Precise_Strike": "b4d4803c75bc",
    "Guarded_Spin": "3777c4cc4b9b",
-   "Assassins_Staff": "ada104ffc7af",
+   "Assassins_Staff": "9b42cea08350",
    "Build_Up": "cd1f42080af1",
    "Placate": "cf35432a3a12",
    "Eye_of_the_Storm": "07a10cfacd18",
@@ -10984,7 +10984,7 @@
    "Stone_Fist": "cc5a3eec437d",
    "Stone_Mallet": "115043516b4c",
    "Fault": "6890f185accb",
-   "Assassins_Rockslide": "68e6299dc54c",
+   "Assassins_Rockslide": "fb963c033abb",
    "Build_Up": "cd1f42080af1",
    "Placate": "cf35432a3a12",
    "Heavy_Mallet": "9f1299c47088",
@@ -10995,7 +10995,7 @@
    "Initial_Strike": "4c6573961fe2",
    "Heavy_Blow": "68cb21850021",
    "Sweeping_Cross": "fac118018bc1",
-   "Assassins_Strike": "cb17e656218b",
+   "Assassins_Strike": "3114e774d73a",
    "Build_Up": "cd1f42080af1",
    "Placate": "cf35432a3a12",
    "Spinning_Strike": "483914376748",
@@ -11026,7 +11026,7 @@
    "Obscure_Sustenance": "3a1f8d9f0eb6",
    "Cloak_of_Fear": "ba4ab9d9ba23",
    "Oppressive_Gloom": "0647244ac265",
-   "Soul_Transfer": "74e25ecf3cd1"
+   "Soul_Transfer": "e3be581d3ed5"
   },
   "Stalker_Defense.Electric_Armor": {
    "Hide": "f8cdb3932fa8",
@@ -11059,7 +11059,7 @@
    "Consume": "97237ab7709d",
    "Burn": "02c2024f826e",
    "Cauterizing_Blaze": "7e76db44c741",
-   "Rise_of_the_Phoenix": "70a111c55ee9"
+   "Rise_of_the_Phoenix": "b52905362c89"
   },
   "Stalker_Defense.Ice_Armor": {
    "Hide": "f8cdb3932fa8",
@@ -11100,11 +11100,11 @@
    "Psychic_Wall": "cfa41189fde6",
    "Psionic_Shield": "c3f246b7315a",
    "Impenetrable_Mind": "baf205740028",
-   "Devour_Psyche": "02600d698170",
+   "Devour_Psyche": "b8121aa120eb",
    "Fortify_Mind": "439423afbe30",
    "Precognition": "8dad47acf343",
    "Aura_of_Insanity": "2b466c09d2bc",
-   "Memento_Mori": "20c78ecf8d0e"
+   "Memento_Mori": "6747af808c7d"
   },
   "Stalker_Defense.Radiation_Armor": {
    "Hide": "f8cdb3932fa8",
@@ -11112,7 +11112,7 @@
    "Gamma_Boost": "0d72cf791e91",
    "Proton_Armor": "ded237fb04b4",
    "Fallout_Shelter": "4b5660eedf3d",
-   "Radiation_Therapy": "aa4c9b92f1ee",
+   "Radiation_Therapy": "6ec4129bb48b",
    "Particle_Shielding": "1be7ccfafb13",
    "Ground_Zero": "cb64ba3e9710",
    "Meltdown": "cd41ae22e00b"
@@ -11126,7 +11126,7 @@
    "Resilience": "8ea34c84c485",
    "Instant_Healing": "9d51f48f2e99",
    "Instant_Regeneration": "953d338d779c",
-   "Dull_Pain": "033b651f0758",
+   "Dull_Pain": "02af520a9d34",
    "Moment_of_Glory": "a1ef7c8db288"
   },
   "Stalker_Defense.Shield_Defense": {
@@ -11181,7 +11181,7 @@
    "Resurgence": "f921387216d1",
    "Heightened_Senses": "c0e412f28df6",
    "Fast_Healing": "4180b535a5f3",
-   "Reconstruction": "c73a0d6f6e19",
+   "Reconstruction": "f280fe520d98",
    "Strength_of_Will": "2d6c2967c78c"
   },
   "Pool.Invisibility": {
@@ -11252,7 +11252,7 @@
    "Spring_Attack": "605dcc3d3a8e"
   },
   "Pool.Medicine": {
-   "Aid_Other": "9e1140c6df0a",
+   "Aid_Other": "2f341fb306ad",
    "Stimulant": "d3964ac94e62",
    "Aid_Self": "a9a5026f62b2",
    "Resuscitate": "fbc9d192c256",
@@ -11283,9 +11283,9 @@
    "Burnout": "be708fdf4a3a"
   },
   "Pool.Teleportation": {
-   "Recall_Friend": "d2cee9994d6e",
+   "Recall_Friend": "4dd6905c2ab6",
    "Teleport_Foe": "0115906bf41c",
-   "Teleport": "3cf4700115d1",
+   "Teleport": "9dcc1112ecfc",
    "Team_Teleport": "730bf34011a7",
    "Long_Range_Teleport": "1292fc51e410"
   },
@@ -11302,7 +11302,7 @@
    "Cryo_Freeze_Ray": "0e0b19ea8471",
    "Sleep_Grenade": "e44f6929e14e",
    "Surveillance": "d8bf611c9a63",
-   "LRM_Rocket": "be12059c0c02"
+   "LRM_Rocket": "6f72a97bb8d9"
   },
   "Epic.Dark_Mastery": {
    "Oppressive_Gloom": "f963fb6a8223",
@@ -11579,7 +11579,7 @@
   },
   "Epic.Scrapper_Ice_Mastery": {
    "Ice_Bolt": "5fadbc64ad51",
-   "Frozen_Spear": "552617e22f3e",
+   "Frozen_Spear": "72564fba2467",
    "Shiver": "c826fa977fad",
    "Frigid_Wind": "a317955203c3",
    "Ice_Elemental": "c275b6d21115"
@@ -11642,7 +11642,7 @@
   },
   "Epic.Stalker_Mace_Mastery": {
    "Mace_Blast": "c2530494029d",
-   "Mace_Beam": "03225c795605",
+   "Mace_Beam": "be99875096ae",
    "Disruptor_Blast": "36d4f441eb80",
    "Web_Cocoon": "1396ef0d8795",
    "Summon_Spiderlings": "856d85dae589"
@@ -11712,7 +11712,7 @@
   },
   "Epic.Stalker_Mu_Mastery": {
    "Mu_Bolts": "ee5c5351a94a",
-   "Zapp": "a9c9f43210e3",
+   "Zapp": "7703b2461057",
    "Ball_Lightning": "ed212605715c",
    "Electric_Shackles": "fce6fa89a7dd",
    "Summon_Adept": "532be426bda5"
@@ -11789,7 +11789,7 @@
   },
   "Epic.Melee_Psionic_Mastery": {
    "Mental_Blast": "5b141fe4ce15",
-   "Psionic_Lance": "0b52789995bb",
+   "Psionic_Lance": "6c55e3cdbb5d",
    "Psychic_Scream": "a6c141b398c0",
    "Harmonic_Mind": "9d20cc424d76",
    "Psionic_Nexus": "80bc81c7a42d"
@@ -11810,7 +11810,7 @@
   },
   "Epic.Stalker_Soul_Mastery": {
    "Dark_Blast": "ad09670c0183",
-   "Moonbeam": "28b4023d1ef0",
+   "Moonbeam": "c342782bc978",
    "Shadow_Meld": "0d36eeb02876",
    "Soul_Storm": "708bab0495cf",
    "Summon_Widow": "1490e9ba529e"
@@ -11963,9 +11963,9 @@
    "Energy_Flight": "1e76492c751a",
    "Cosmic_Balance": "6a69c8c7ad42",
    "Combat_Flight": "ae4f6216bbd5",
-   "Shadow_Step": "18a55e7a1b5e",
+   "Shadow_Step": "ca82d083ccf8",
    "Dark_Sustenance": "fa22db00837c",
-   "Shadow_Recall": "18042d9081e6",
+   "Shadow_Recall": "947899c48eac",
    "Bright_Nova_Bolt": "4f0170b89b47",
    "Bright_Nova_Blast": "c0ef6c9abf86",
    "Bright_Nova_Scatter": "0d9fffae2f22",
@@ -12055,7 +12055,7 @@
    "Cloak_of_Darkness": "0f47c203db39",
    "Cloak_of_Fear": "ea85ed4a434f",
    "Oppressive_Gloom": "e470e33e04ba",
-   "Soul_Transfer": "8b65fffe0624"
+   "Soul_Transfer": "7c302360503f"
   },
   "Tanker_Defense.Electric_Armor": {
    "Charged_Armor": "bada8ab3b416",
@@ -12088,7 +12088,7 @@
    "Plasma_Sheild": "7f9a7760d063",
    "Burn": "91c2082b589f",
    "Fiery_Embrace": "f80cc7b43653",
-   "Rise_of_the_Phoenix": "e5acd79abea2"
+   "Rise_of_the_Phoenix": "efbfee19b1cc"
   },
   "Tanker_Defense.Ice_Armor": {
    "Ice_Armor": "430c20137d58",
@@ -12117,19 +12117,19 @@
    "Psychic_Wall": "79104b51419f",
    "Psionic_Shield": "6209d4ab5be7",
    "Impenetrable_Mind": "1c636e3beb14",
-   "Consume_Psyche": "9a67dd9e2eed",
+   "Consume_Psyche": "07d09006c13f",
    "Impose_Presence": "966af8988d17",
    "Fortify_Mind": "949a961ae5a4",
    "Precognition": "c35c79438f17",
    "Aura_of_Insanity": "235f5387058e",
-   "Memento_Mori": "186724e49e70"
+   "Memento_Mori": "418cf7e2b9fd"
   },
   "Tanker_Defense.Radiation_Armor": {
    "Alpha_Barrier": "053d377c7d7b",
    "Gamma_Boost": "51f1b44a28ce",
    "Proton_Armor": "a90a3cc520c6",
    "Fallout_Shelter": "8e53e8551a7c",
-   "Radiation_Therapy": "871c84c85c11",
+   "Radiation_Therapy": "1c614ad289b0",
    "Beta_Decay": "3872985e08a5",
    "Particle_Shielding": "536ba624601c",
    "Ground_Zero": "cd991b17021c",
@@ -12143,7 +12143,7 @@
    "Integration": "18c4f7c29fb6",
    "Resist_Disorientation": "7e8dbdd5c71f",
    "Instant_Healing": "e618d32a7d76",
-   "Dull_Pain": "a7cf8124509d",
+   "Dull_Pain": "633d74ba272b",
    "Moment_of_Glory": "eeb7ccae7db7"
   },
   "Tanker_Defense.Shield_Defense": {
@@ -12198,7 +12198,7 @@
    "Rise_to_the_Challenge": "0c0dc4bcd044",
    "Quick_Recovery": "31bea18ba96e",
    "Heightened_Senses": "e45a5f22b452",
-   "Resurgence": "94ea3f46f489",
+   "Resurgence": "99a4fa60c52d",
    "Strength_of_Will": "93a20ba176bb"
   },
   "Tanker_Melee.Battle_Axe": {
@@ -12277,7 +12277,7 @@
    "Total_Focus": "69ec358f11b0",
    "Build_Up": "b2c700df1209",
    "Stun": "b9f36f8c3f75",
-   "Energy_Transfer": "8cdb8bea5dfc"
+   "Energy_Transfer": "9aee2114abd7"
   },
   "Tanker_Melee.Fiery_Melee": {
    "Scorch": "4e63ebb69e3d",
@@ -12363,7 +12363,7 @@
    "Taunt": "19357f9c1e33",
    "Vicious_Slash": "fd0f5c87cb7c",
    "Blood_Thirst": "1a18a4b752b8",
-   "Rending_Flurry": "3cf53f24e80a",
+   "Rending_Flurry": "8df6bf0707a1",
    "Hemorrhage": "5644767a9201",
    "Savage_Leap": "c2875a238d99"
   },
@@ -12437,15 +12437,15 @@
    "Foot_Stomp": "eabe5dc51d2f"
   },
   "Tanker_Melee.Titan_Weapons": {
-   "Defensive_Sweep": "1ffa12873cef",
-   "Crushing_Blow": "e9ca1fc6262a",
-   "Sweeping_Strike": "225cb0f70e91",
+   "Defensive_Sweep": "d8b2f69d9605",
+   "Crushing_Blow": "c39346d71dc9",
+   "Sweeping_Strike": "9fd5aaa4514e",
    "Taunt": "6d056dca78f9",
    "Follow_Through": "8fbb8677f413",
    "Build_Up": "477cdc23a94e",
-   "Shatter_Armor": "3062d180116e",
+   "Shatter_Armor": "f2820600f633",
    "Whirling_Slice": "31660a0ed258",
-   "Arc_of_Destruction": "254744f5e1d3"
+   "Arc_of_Destruction": "155cc2c67d61"
   },
   "Tanker_Melee.War_Mace": {
    "Bash": "428db16773a2",
@@ -12526,7 +12526,7 @@
    "Spring_Attack": "b8dacb85d9b0"
   },
   "Pool.Medicine": {
-   "Aid_Other": "044ead1eedd0",
+   "Aid_Other": "339c6d536eff",
    "Stimulant": "c5899496ca58",
    "Aid_Self": "15f4bcb07954",
    "Resuscitate": "e25ad6ee2f64",
@@ -12557,9 +12557,9 @@
    "Burnout": "d6bb51d902e6"
   },
   "Pool.Teleportation": {
-   "Recall_Friend": "d9c3f2827394",
+   "Recall_Friend": "3b723b4bae75",
    "Teleport_Foe": "eb0dcddb245c",
-   "Teleport": "6362623787e5",
+   "Teleport": "4ff19988cd1d",
    "Team_Teleport": "9954be3e88c6",
    "Long_Range_Teleport": "1015e9955b76"
   },
@@ -12576,7 +12576,7 @@
    "Cryo_Freeze_Ray": "b242a3a30769",
    "Sleep_Grenade": "34f9986453a8",
    "Surveillance": "b08ffd6c7ad4",
-   "LRM_Rocket": "43d6c31d3aba"
+   "LRM_Rocket": "823436a95648"
   },
   "Epic.Dark_Mastery": {
    "Oppressive_Gloom": "5ae7df4ac270",
@@ -12853,7 +12853,7 @@
   },
   "Epic.Scrapper_Ice_Mastery": {
    "Ice_Bolt": "86c9c5865c9e",
-   "Frozen_Spear": "dd5a942cbb0d",
+   "Frozen_Spear": "6606b5bdb919",
    "Shiver": "8cee4ff9557b",
    "Frigid_Wind": "b82c344d316b",
    "Ice_Elemental": "198d2660884c"
@@ -12916,7 +12916,7 @@
   },
   "Epic.Stalker_Mace_Mastery": {
    "Mace_Blast": "761d77a7c75f",
-   "Mace_Beam": "560a9e16c0d6",
+   "Mace_Beam": "150f308c728c",
    "Disruptor_Blast": "5741b4e492d6",
    "Web_Cocoon": "d55b452d4a40",
    "Summon_Spiderlings": "87ea212660d6"
@@ -12986,7 +12986,7 @@
   },
   "Epic.Stalker_Mu_Mastery": {
    "Mu_Bolts": "c5ab4dba87d6",
-   "Zapp": "e289b897c0d6",
+   "Zapp": "e11418389eab",
    "Ball_Lightning": "d07bcb45feaf",
    "Electric_Shackles": "e0a0a5ee7c10",
    "Summon_Adept": "769ff4dd4d8e"
@@ -13063,7 +13063,7 @@
   },
   "Epic.Melee_Psionic_Mastery": {
    "Mental_Blast": "4d83304207d7",
-   "Psionic_Lance": "3edd5f9e2237",
+   "Psionic_Lance": "342d6681f539",
    "Psychic_Scream": "92419960c701",
    "Harmonic_Mind": "f1942dce58bf",
    "Psionic_Nexus": "3c2c017ba00a"
@@ -13084,7 +13084,7 @@
   },
   "Epic.Stalker_Soul_Mastery": {
    "Dark_Blast": "d0bd627aea47",
-   "Moonbeam": "f1cd695d5b69",
+   "Moonbeam": "39e010a81437",
    "Shadow_Meld": "8311f25de1dd",
    "Soul_Storm": "4d9c1fcc601e",
    "Summon_Widow": "d95d2c48fcda"
@@ -13237,9 +13237,9 @@
    "Energy_Flight": "2dceb39de031",
    "Cosmic_Balance": "18bd4cdf3a94",
    "Combat_Flight": "4c1f1851e538",
-   "Shadow_Step": "30e63aa4b347",
+   "Shadow_Step": "74b7bc2d02c3",
    "Dark_Sustenance": "c33e68efbf53",
-   "Shadow_Recall": "5fefb8e0b1a1",
+   "Shadow_Recall": "2b54b7217a1a",
    "Bright_Nova_Bolt": "a96f37f3ebf8",
    "Bright_Nova_Blast": "77f3d26db00f",
    "Bright_Nova_Scatter": "52a2b59b3e63",
@@ -13308,12 +13308,12 @@
   "Arachnos_Soldiers.Arachnos_Soldier": {
    "Single_Shot": "9bbb3b78ed84",
    "Pummel": "c91b882e4614",
-   "Burst": "977761e582ef",
-   "WS_Wide_Area_Web_Grenade": "04d8016959e6",
-   "Heavy_Burst": "bb8ff3b0a06f",
+   "Burst": "103a44bd4628",
+   "WS_Wide_Area_Web_Grenade": "3d7bd303ecc2",
+   "Heavy_Burst": "4cf35151a4d4",
    "Bayonet": "304f25c8a9c9",
-   "Venom_Grenade": "aa2fca08913c",
-   "Frag_Grenade": "72a1148ee3f1"
+   "Venom_Grenade": "639f6d958129",
+   "Frag_Grenade": "1354ca889403"
   },
   "Arachnos_Soldiers.Bane_Spider_Soldier": {
    "BS_Bash": "9fc1275450dc",
@@ -13429,7 +13429,7 @@
    "Spring_Attack": "a87a3ef3c486"
   },
   "Pool.Medicine": {
-   "Aid_Other": "ee4ec684496e",
+   "Aid_Other": "0b896e7e9ab7",
    "Stimulant": "889835d749cf",
    "Aid_Self": "7d016c77c7f1",
    "Resuscitate": "ff74c2fe1c16",
@@ -13460,9 +13460,9 @@
    "Burnout": "9b10627e0dbe"
   },
   "Pool.Teleportation": {
-   "Recall_Friend": "f048f7aa8ece",
+   "Recall_Friend": "c4bcb3acc998",
    "Teleport_Foe": "ff6c9e81ebaa",
-   "Teleport": "0d556f0bc932",
+   "Teleport": "705ddbbbeb4a",
    "Team_Teleport": "18e1a158d66f",
    "Long_Range_Teleport": "98d442b62478"
   },
@@ -13479,7 +13479,7 @@
    "Cryo_Freeze_Ray": "a8ec060e516e",
    "Sleep_Grenade": "2fe54fc18ea9",
    "Surveillance": "b1dfd80f8b25",
-   "LRM_Rocket": "a180f1914539"
+   "LRM_Rocket": "fc94476b2f41"
   },
   "Epic.Dark_Mastery": {
    "Oppressive_Gloom": "bb18ce98bd9b",
@@ -13756,7 +13756,7 @@
   },
   "Epic.Scrapper_Ice_Mastery": {
    "Ice_Bolt": "615f8d977b21",
-   "Frozen_Spear": "d51dcfd9f79a",
+   "Frozen_Spear": "a3942e3ee7c8",
    "Shiver": "9aab327b0438",
    "Frigid_Wind": "624edd2b8909",
    "Ice_Elemental": "592d76c66ebc"
@@ -13819,7 +13819,7 @@
   },
   "Epic.Stalker_Mace_Mastery": {
    "Mace_Blast": "afe089868828",
-   "Mace_Beam": "5c75408b2171",
+   "Mace_Beam": "dfdf7e0be116",
    "Disruptor_Blast": "7c7794053a84",
    "Web_Cocoon": "c03a32396c24",
    "Summon_Spiderlings": "7c5e1cfb25df"
@@ -13889,7 +13889,7 @@
   },
   "Epic.Stalker_Mu_Mastery": {
    "Mu_Bolts": "cc10a924de83",
-   "Zapp": "fdc7b3848dcf",
+   "Zapp": "897da5ea97a3",
    "Ball_Lightning": "ee2ac6e65938",
    "Electric_Shackles": "0abd956e5e94",
    "Summon_Adept": "41d063f8a9b7"
@@ -13966,7 +13966,7 @@
   },
   "Epic.Melee_Psionic_Mastery": {
    "Mental_Blast": "222449427eb4",
-   "Psionic_Lance": "9c9bc14b68eb",
+   "Psionic_Lance": "ea279278af9b",
    "Psychic_Scream": "ec90fe086dfb",
    "Harmonic_Mind": "6c7e4ad9f24a",
    "Psionic_Nexus": "5193e8337aca"
@@ -13987,7 +13987,7 @@
   },
   "Epic.Stalker_Soul_Mastery": {
    "Dark_Blast": "9b2e19ffd160",
-   "Moonbeam": "7ee2cb20ecca",
+   "Moonbeam": "f4b9b0ce7a48",
    "Shadow_Meld": "88e4c575f0d4",
    "Soul_Storm": "0bc9e67c8ba9",
    "Summon_Widow": "e032d7fca64c"
@@ -14140,9 +14140,9 @@
    "Energy_Flight": "e9eac361b774",
    "Cosmic_Balance": "cb528537579d",
    "Combat_Flight": "87cdecbff706",
-   "Shadow_Step": "175a3f90bbf1",
+   "Shadow_Step": "04d23d117a34",
    "Dark_Sustenance": "88704c1231ba",
-   "Shadow_Recall": "892f1149eb22",
+   "Shadow_Recall": "45fdf7ea5f1c",
    "Bright_Nova_Bolt": "2fee6de372fa",
    "Bright_Nova_Blast": "fb4f29c50e5b",
    "Bright_Nova_Scatter": "638b9392bf64",
@@ -14332,7 +14332,7 @@
    "Spring_Attack": "33b9c510d3de"
   },
   "Pool.Medicine": {
-   "Aid_Other": "83b9a8f80760",
+   "Aid_Other": "a11b09ffee7e",
    "Stimulant": "9112fd6dd383",
    "Aid_Self": "73a304172aa4",
    "Resuscitate": "36321aabdea2",
@@ -14363,9 +14363,9 @@
    "Burnout": "f8c75e7f0ea5"
   },
   "Pool.Teleportation": {
-   "Recall_Friend": "377e0d0e3676",
+   "Recall_Friend": "cf3a7d6f42a3",
    "Teleport_Foe": "afea5f10f05b",
-   "Teleport": "e81139d5360e",
+   "Teleport": "6838fe540483",
    "Team_Teleport": "79b364866763",
    "Long_Range_Teleport": "43f19b16a143"
   },
@@ -14382,7 +14382,7 @@
    "Cryo_Freeze_Ray": "ce28bf0cd667",
    "Sleep_Grenade": "faf4c41d0628",
    "Surveillance": "735b8f33ab5d",
-   "LRM_Rocket": "b377b53a4105"
+   "LRM_Rocket": "613e1eeebecb"
   },
   "Epic.Dark_Mastery": {
    "Oppressive_Gloom": "cd2ad6421c83",
@@ -14659,7 +14659,7 @@
   },
   "Epic.Scrapper_Ice_Mastery": {
    "Ice_Bolt": "2ecdc1c4b2c9",
-   "Frozen_Spear": "ea6da0623830",
+   "Frozen_Spear": "7c782268fdfb",
    "Shiver": "fab492330370",
    "Frigid_Wind": "5a02e448eaa8",
    "Ice_Elemental": "c909747db34c"
@@ -14722,7 +14722,7 @@
   },
   "Epic.Stalker_Mace_Mastery": {
    "Mace_Blast": "1cc16d73bc2f",
-   "Mace_Beam": "fb1196445e07",
+   "Mace_Beam": "2bf5ac603d2a",
    "Disruptor_Blast": "00dd6be9ac66",
    "Web_Cocoon": "38ada6ac8122",
    "Summon_Spiderlings": "533abf2a4716"
@@ -14792,7 +14792,7 @@
   },
   "Epic.Stalker_Mu_Mastery": {
    "Mu_Bolts": "ec5644b9ce25",
-   "Zapp": "aaa7e3469888",
+   "Zapp": "f6496e083467",
    "Ball_Lightning": "4748dcf0cb08",
    "Electric_Shackles": "9c8b3af37de7",
    "Summon_Adept": "e8e03ac5b2c5"
@@ -14869,7 +14869,7 @@
   },
   "Epic.Melee_Psionic_Mastery": {
    "Mental_Blast": "29423a4960dc",
-   "Psionic_Lance": "c1d1ef28b555",
+   "Psionic_Lance": "ae639048aafa",
    "Psychic_Scream": "191b499dcf88",
    "Harmonic_Mind": "1be012bc4532",
    "Psionic_Nexus": "59a32507e15f"
@@ -14890,7 +14890,7 @@
   },
   "Epic.Stalker_Soul_Mastery": {
    "Dark_Blast": "6a225a024735",
-   "Moonbeam": "eebb083560ee",
+   "Moonbeam": "f81e35b0bea4",
    "Shadow_Meld": "13257fa02bb0",
    "Soul_Storm": "cd70c8517511",
    "Summon_Widow": "315f86169e73"
@@ -15043,9 +15043,9 @@
    "Energy_Flight": "3c802e70fc56",
    "Cosmic_Balance": "03f27cd9d337",
    "Combat_Flight": "e22b0640089e",
-   "Shadow_Step": "8772d9615b2b",
+   "Shadow_Step": "1ce38c294956",
    "Dark_Sustenance": "cb2f294cb898",
-   "Shadow_Recall": "7da329964329",
+   "Shadow_Recall": "12a807c7a34c",
    "Bright_Nova_Bolt": "dc90b3eb108e",
    "Bright_Nova_Blast": "89de8fc8b46d",
    "Bright_Nova_Scatter": "598285774447",
@@ -15112,8 +15112,8 @@
  },
  "Class_Peacebringer": {
   "Peacebringer_Offensive.Luminous_Blast": {
-   "Gleaming_Bolt": "75277ac90f9c",
-   "Glinting_Eye": "9d00a4834672",
+   "Gleaming_Bolt": "d7b0ad24bc24",
+   "Glinting_Eye": "f9f4f5ce33d5",
    "Gleaming_Blast": "9c6662a8e494",
    "Bright_Nova": "49a6f3692437",
    "Bright_Nova_Bolt": "f205fa7f05c8",
@@ -15223,7 +15223,7 @@
    "Spring_Attack": "3673e55563a8"
   },
   "Pool.Medicine": {
-   "Aid_Other": "b74adfb355aa",
+   "Aid_Other": "0d8806941634",
    "Stimulant": "eda287b34fe1",
    "Aid_Self": "0763888f86a3",
    "Resuscitate": "fa2931662168",
@@ -15254,9 +15254,9 @@
    "Burnout": "3b9acb1ff56a"
   },
   "Pool.Teleportation": {
-   "Recall_Friend": "21f87af394b3",
+   "Recall_Friend": "75b0dbfa1743",
    "Teleport_Foe": "d3549e372ca5",
-   "Teleport": "c79e1eb17405",
+   "Teleport": "1ef0d13f94c6",
    "Team_Teleport": "71366e4fd8c9",
    "Long_Range_Teleport": "6b2969da2b0a"
   },
@@ -15273,7 +15273,7 @@
    "Cryo_Freeze_Ray": "b18d9e2bd8bd",
    "Sleep_Grenade": "460af68a6532",
    "Surveillance": "3c92bd793ec5",
-   "LRM_Rocket": "f0ba5e022a80"
+   "LRM_Rocket": "13db13227427"
   },
   "Epic.Dark_Mastery": {
    "Oppressive_Gloom": "0becf9b4b458",
@@ -15550,7 +15550,7 @@
   },
   "Epic.Scrapper_Ice_Mastery": {
    "Ice_Bolt": "9f8455e55ecd",
-   "Frozen_Spear": "33894314dbd9",
+   "Frozen_Spear": "26c5a89e7fe0",
    "Shiver": "ef657736892f",
    "Frigid_Wind": "dc8057ce79d4",
    "Ice_Elemental": "37f6785bb6d2"
@@ -15613,7 +15613,7 @@
   },
   "Epic.Stalker_Mace_Mastery": {
    "Mace_Blast": "e2d5f1304ed5",
-   "Mace_Beam": "031051190a39",
+   "Mace_Beam": "ed15e375a0b3",
    "Disruptor_Blast": "e0a6b7b8d563",
    "Web_Cocoon": "c9728f7f62bb",
    "Summon_Spiderlings": "2f7c34c5e502"
@@ -15683,7 +15683,7 @@
   },
   "Epic.Stalker_Mu_Mastery": {
    "Mu_Bolts": "ad6e00d05684",
-   "Zapp": "d58c4275c851",
+   "Zapp": "b0be9fa0a20c",
    "Ball_Lightning": "3d5633b03b8e",
    "Electric_Shackles": "b6ea679fd890",
    "Summon_Adept": "ee397b617283"
@@ -15760,7 +15760,7 @@
   },
   "Epic.Melee_Psionic_Mastery": {
    "Mental_Blast": "8fc89006c425",
-   "Psionic_Lance": "0837040789bc",
+   "Psionic_Lance": "e35ad8f6eb51",
    "Psychic_Scream": "3998274c7d13",
    "Harmonic_Mind": "6b23e75c7c08",
    "Psionic_Nexus": "d5c8307427bd"
@@ -15781,7 +15781,7 @@
   },
   "Epic.Stalker_Soul_Mastery": {
    "Dark_Blast": "8650ef0e59b8",
-   "Moonbeam": "d8978b998473",
+   "Moonbeam": "12140748defb",
    "Shadow_Meld": "b6ed079116e7",
    "Soul_Storm": "5a8cc8d97587",
    "Summon_Widow": "3e29e3b76879"
@@ -15934,9 +15934,9 @@
    "Energy_Flight": "1e53a754eac9",
    "Cosmic_Balance": "e4eb038f95a5",
    "Combat_Flight": "c8c61fa59b16",
-   "Shadow_Step": "7ef6027f8bb1",
+   "Shadow_Step": "f83d2d54decd",
    "Dark_Sustenance": "8756139d4a22",
-   "Shadow_Recall": "65f9a65cc04a",
+   "Shadow_Recall": "3828c49c7e3f",
    "Bright_Nova_Bolt": "7c674c85632b",
    "Bright_Nova_Blast": "0c1088bef18b",
    "Bright_Nova_Scatter": "49960c5509f1",
@@ -16003,8 +16003,8 @@
  },
  "Class_Warshade": {
   "Warshade_Offensive.Umbral_Blast": {
-   "Shadow_Bolt": "f716bee484b8",
-   "Ebon_Eye": "6d0252f7de39",
+   "Shadow_Bolt": "f0c13d08ba43",
+   "Ebon_Eye": "dc4b931aa36c",
    "Gravimetric_Snare": "496448abb25c",
    "Dark_Nova": "cb4dab9def4a",
    "Dark_Nova_Bolt": "a0e37a787042",
@@ -16024,11 +16024,11 @@
   },
   "Warshade_Defensive.Umbral_Aura": {
    "Absorption": "d6345e3ff70c",
-   "Shadow_Step": "c2ce8f7c4a84",
+   "Shadow_Step": "7bec5a904233",
    "Gravity_Shield": "0c13cd360554",
    "Orbiting_Death": "cb2034687be8",
    "Penumbral_Shield": "7e68fc224c1f",
-   "Shadow_Recall": "d917f719ea08",
+   "Shadow_Recall": "8e8f3953c9f5",
    "Shadow_Cloak": "1a3ff86ca4d0",
    "Twilight_Shield": "a34d37cdb354",
    "Black_Dwarf": "3c246221b342",
@@ -16113,7 +16113,7 @@
    "Spring_Attack": "f414c76e67b2"
   },
   "Pool.Medicine": {
-   "Aid_Other": "8815b4d41157",
+   "Aid_Other": "13d9b1dfd99e",
    "Stimulant": "9a4e0fd035a2",
    "Aid_Self": "6737dd232ffa",
    "Resuscitate": "652825c573a8",
@@ -16144,9 +16144,9 @@
    "Burnout": "39bbe03d3b4b"
   },
   "Pool.Teleportation": {
-   "Recall_Friend": "196c2f183f5b",
+   "Recall_Friend": "a7491328fdb4",
    "Teleport_Foe": "6142ea141876",
-   "Teleport": "9d304dfa1dd4",
+   "Teleport": "4a94f4be16b3",
    "Team_Teleport": "471a231a05d6",
    "Long_Range_Teleport": "8e08dbab2f05"
   },
@@ -16163,7 +16163,7 @@
    "Cryo_Freeze_Ray": "06651bda969f",
    "Sleep_Grenade": "246b79140ecf",
    "Surveillance": "8a3ecd922667",
-   "LRM_Rocket": "ad385e6760fc"
+   "LRM_Rocket": "d05a7a3665ab"
   },
   "Epic.Dark_Mastery": {
    "Oppressive_Gloom": "f7c09c669027",
@@ -16440,7 +16440,7 @@
   },
   "Epic.Scrapper_Ice_Mastery": {
    "Ice_Bolt": "e9ccb71ea20d",
-   "Frozen_Spear": "61515763231f",
+   "Frozen_Spear": "8085ed6444c6",
    "Shiver": "598c913a0bcc",
    "Frigid_Wind": "21ddb66e3894",
    "Ice_Elemental": "2ff096d0ea53"
@@ -16503,7 +16503,7 @@
   },
   "Epic.Stalker_Mace_Mastery": {
    "Mace_Blast": "2942c44e992e",
-   "Mace_Beam": "e00f6626b448",
+   "Mace_Beam": "32c9ec725ccb",
    "Disruptor_Blast": "b6f4abe97805",
    "Web_Cocoon": "044e1e8ef261",
    "Summon_Spiderlings": "10272c265136"
@@ -16573,7 +16573,7 @@
   },
   "Epic.Stalker_Mu_Mastery": {
    "Mu_Bolts": "37df1d5137a6",
-   "Zapp": "97de574efd75",
+   "Zapp": "cf540273a9ad",
    "Ball_Lightning": "bc51b0d8977c",
    "Electric_Shackles": "567e8c74831c",
    "Summon_Adept": "c56a6434df5e"
@@ -16650,7 +16650,7 @@
   },
   "Epic.Melee_Psionic_Mastery": {
    "Mental_Blast": "4aae1dfe979d",
-   "Psionic_Lance": "75d98efe565b",
+   "Psionic_Lance": "8fa43f4ff0e1",
    "Psychic_Scream": "306366437f4c",
    "Harmonic_Mind": "7bd726341143",
    "Psionic_Nexus": "fe872dd0db86"
@@ -16671,7 +16671,7 @@
   },
   "Epic.Stalker_Soul_Mastery": {
    "Dark_Blast": "30648e470cbd",
-   "Moonbeam": "bd40b2d7fb6d",
+   "Moonbeam": "867c8eb41866",
    "Shadow_Meld": "fd6580e41bc2",
    "Soul_Storm": "f0c9cc5582b3",
    "Summon_Widow": "05095f54bcbf"
@@ -16824,9 +16824,9 @@
    "Energy_Flight": "67511fda5599",
    "Cosmic_Balance": "2ca214c012d1",
    "Combat_Flight": "367261cf0fa8",
-   "Shadow_Step": "08827beff3bb",
+   "Shadow_Step": "7bec5a904233",
    "Dark_Sustenance": "3e284b0479aa",
-   "Shadow_Recall": "ee61b32074ca",
+   "Shadow_Recall": "8e8f3953c9f5",
    "Bright_Nova_Bolt": "3624d6434856",
    "Bright_Nova_Blast": "35511985ae79",
    "Bright_Nova_Scatter": "8e79943cd224",
