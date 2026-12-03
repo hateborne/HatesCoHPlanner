@@ -391,24 +391,35 @@ def _origins(health) -> list:
 
 
 def load(force=False, verbose=True) -> LiveData:
-    """Decode with a pickle cache under pipeline/.cache (one per server) keyed by input and decoder hashes."""
+    """Decode with a pickle cache in config.CACHE_DIR, one file per server, client and decoder (the newest few kept)."""
     fp = _fingerprint()
-    cache = config.CACHE_FILE
+    # one file per decoder and client, so worktrees on different branches don't overwrite each other's
+    key = hashlib.sha1(repr((CACHE_VERSION, sorted(fp.items()))).encode()).hexdigest()[:12]
+    cache = config.CACHE_DIR / f"{config.CACHE_STEM}-{key}.pickle"
     if cache.exists() and not force:
+        cached = None
         try:
             with open(cache, "rb") as f:
                 ver, cfp, data = pickle.load(f)
             if ver == CACHE_VERSION and cfp == fp:
-                if verbose:
-                    print("using cached live decode", flush=True)
-                return data
+                cached = data
         except Exception:  # noqa: BLE001 -- stale/corrupt cache, just redecode
             pass
+        if cached is not None:
+            if verbose:
+                print("using cached live decode", flush=True)
+            try:
+                os.utime(cache)  # the newest-used files are the ones prune_cache keeps
+            except OSError:
+                pass
+            config.prune_cache(config.CACHE_STEM, cache)
+            return cached
     data = decode_all(verbose)
     data.fingerprint = fp
     out = config.out_path(cache)
-    tmp = out.with_name(out.name + ".tmp")
+    tmp = config.temp_path(out)
     with open(tmp, "wb") as f:
         pickle.dump((CACHE_VERSION, fp, data), f, protocol=pickle.HIGHEST_PROTOCOL)
-    os.replace(tmp, out)
+    config.replace_file(tmp, out)
+    config.prune_cache(config.CACHE_STEM, out)
     return data

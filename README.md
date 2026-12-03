@@ -121,7 +121,8 @@ also fails if an asset class ends up smaller than `public/assets/manifest.json` 
 missing MidsReborn folder only adds a warning to the report (the newest existing `mids-map.json`
 is carried forward, possibly stale). Re-running with no game change produces no file changes.
 The decode cache (`pipeline/.cache`) is keyed by the sha1 of the client files and the decoder
-source.
+source. Git worktrees share the main checkout's cache (`COH_CACHE` names another folder), and one
+without its own `pipeline/paths.local.json` reads the main checkout's.
 
 Engine notes: `docs/game-rules.md` (pick, auto-grant and slot rules) and `docs/exemplar-rules.md`
 (exemplar rules, pending review).
