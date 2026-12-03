@@ -62,6 +62,7 @@ src/
       core.ts                FinderBase: the build read once, and the quick totals change of a re-slot
       score.ts               Scorer: a re-slot's worth, gutted powers, needs
       candidates.ts          which sets and pieces may be offered; piece kinds; wanted-bonus options
+      setcosts.ts            how dear each set is, for the cost tie-break (SET_COST, RARITY_COST)
       search.ts              searchSwaps / findSwaps: the ranked swaps, legal ones only
       warnings.ts            what a swap costs that the player should see
       pending.ts             kept swaps and the build they make (applySwaps, keepSwap)
@@ -629,8 +630,13 @@ screens are described under "Set finder (screens)" below. The parts:
   or attuned. A single piece is offered only for a unique piece's global. At 50 a Superior set
   stands in for its plain version. With a wanted bonus, a swap counts only when the stat rises
   under its cap through a bonus of the asked depth that the swap newly earns and the rule of five
-  still counts. The best count per power and set is kept, the list is sorted, and what the game
-  would refuse (`enhRefusal`) on the build with every kept swap and the new one in is dropped.
+  still counts. A swap's score loses a little for what its new pieces cost (`costPenalty`): per
+  piece, `COST_STEP` times the log of `costOf`, a relative figure per set (on Homecoming the set's
+  own in `SET_COST`, the cheapest way to get a level 50 piece, or buying it for an attuned piece;
+  else, and on every other server, its rarity's in `RARITY_COST`). Six pieces of the dearest set
+  lose about 0.1: enough to order two swaps worth about the same, never to hide a better one. The
+  best count per power and set is kept, the list is sorted, and what the game would refuse
+  (`enhRefusal`) on the build with every kept swap and the new one in is dropped.
   `searchSwaps` is a generator that yields after each power, so a screen can spread the work.
 - **Kept swaps** (`pending.ts`): a list beside the build, one per power; the build the planner
   holds is never changed by a search. A search given kept swaps ranks against the build with them
