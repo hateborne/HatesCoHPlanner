@@ -18,6 +18,7 @@ import type { BuildEntry, BuildRules } from '../rules.ts';
 import { earnedBonuses, RULE_OF_FIVE } from '../boostsetbonus.ts';
 import {
   computeTotals,
+  DEFENSE_SOFT_CAP,
   lineCap,
   runningLines,
   totalsState,
@@ -27,9 +28,8 @@ import {
 } from '../totals.ts';
 import { addLines, BonusVecs, type Vec } from './bonusvector.ts';
 
-// Defense past this buys nothing against an enemy of the character's level: its base chance to hit
-// is 50%, and the final chance never goes under 5% (CalcToHit, character_combat.c)
-export const DEFENSE_SOFT_CAP = 0.45;
+// the defense soft cap (0.45); defined in the totals engine, re-exported for the finder's callers
+export { DEFENSE_SOFT_CAP };
 
 /** One bonus a power's slots earn. */
 export interface BonusRef {

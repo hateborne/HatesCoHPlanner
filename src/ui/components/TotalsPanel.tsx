@@ -2,7 +2,14 @@ import { memo, useState, type ReactElement, type ReactNode } from 'react';
 import type { GameData } from '../../data/gamedata.ts';
 import { isRec } from '../../data/guards.ts';
 import type { PetEntry } from '../../engine/petcards.ts';
-import { MEZ, type ChanceSource, type BoostSetBonusFigure, type TotalsLine, type Totals } from '../../engine/totals.ts';
+import {
+  atDefenseSoftCap,
+  MEZ,
+  type ChanceSource,
+  type BoostSetBonusFigure,
+  type TotalsLine,
+  type Totals,
+} from '../../engine/totals.ts';
 import { LOCAL_STORAGE, tryStorage } from '../../io/storage.ts';
 import { useCombat, toggleOutOfCombat } from '../../state/combat.ts';
 import type { Skin } from '../skin/skin.ts';
@@ -70,7 +77,7 @@ interface RowProps {
   value: ReactNode; // collapsed value (the set finder marks a figure at its cap inside it)
   openValue?: ReactNode; // header value while expanded (default: value)
   tone?: number; // signed distance from the neutral value; undefined = never colored
-  over?: string; // the uncapped value when it is past the cap: shown as "cap (actual)"
+  over?: string; // the uncapped value when it is past the cap: shown as "cap (actual)"; a defense at its soft cap: "soft cap"
   line?: TotalsLine;
   formatValue?: (value: number) => string; // source value format (default sourceDefault)
   detail?: ReactNode; // expanded content in place of the source list
@@ -358,6 +365,10 @@ export const TotalsPanel = memo(function TotalsPanel({
   };
   /** @return The uncapped percentage of a line past its cap, else undefined. */
   const overPct = (k: string, add = 0) => (capped(k) ? percentText(add + lineOf(k)!.value) : undefined);
+  // a defense line has no hard cap: one at the soft cap is marked (the cap's colour and a
+  // "(soft cap)" note) and its value is never cut, as defense past it still counts against a foe
+  // with more to-hit
+  const atSoftCap = (k: string) => k.startsWith('def.') && atDefenseSoftCap(v(k));
   const attribNames = gd.core.attribNames;
   /** @return A row, or null when it reads zero and only nonzero rows show. */
   const row = (zero: number, props: RowProps & { key?: string }): ReactElement | null => {
@@ -573,9 +584,9 @@ export const TotalsPanel = memo(function TotalsPanel({
             label: nice(attribNames.Defense[i]?.dn ?? ''),
             value: percentText(v(k)),
             tone: v(k),
-            over: overPct(k),
+            over: overPct(k) ?? (atSoftCap(k) ? 'soft cap' : undefined),
             line: lineOf(k),
-            cap: capped(k),
+            cap: capped(k) || atSoftCap(k),
           });
         }),
       )}

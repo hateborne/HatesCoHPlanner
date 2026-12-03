@@ -5,6 +5,7 @@ import { damageBoost } from '../../engine/boost.ts';
 import { powerStrength } from '../../engine/enhance.ts';
 import { INFO_LABEL_COLOR, powerInfo, type InfoRow, type PowerInfo, type Seg } from '../../engine/powerinfo.ts';
 import type { BuildEntry, BuildRules } from '../../engine/rules.ts';
+import { computeTotals } from '../../engine/totals.ts';
 import { useCombat } from '../../state/combat.ts';
 import { TOOLTIP_PX } from './PowerTooltip.tsx';
 import { percentText } from '../format.ts';
@@ -99,12 +100,17 @@ export function AdvancedInfo({ gd, at, entry, level, rules }: AdvancedInfoProps)
   const files = useInfoFiles(gd);
   const outOfCombat = useCombat((s) => s.outOfCombat);
   const boost = useMemo(() => damageBoost(gd, rules, level, outOfCombat), [gd, rules, level, outOfCombat]);
+  // the build's global recharge (uncapped): the recharge row notes slotting wasted past the cap
+  const globalRecharge = useMemo(
+    () => computeTotals(gd, rules, rules.build, level, outOfCombat).lines.get('rech')?.value ?? 0,
+    [gd, rules, level, outOfCombat],
+  );
   const info = useMemo(() => {
     void files; // read through gd: recomputed when the pets or info file arrives
     const enhs = entry.slots.filter((s) => s.level <= level).map((s) => s.enh);
     const strength = powerStrength(gd, at, entry.power, enhs, level).post;
-    return powerInfo(gd, at, entry.power, level, strength, undefined, boost);
-  }, [gd, at, entry, level, files, boost]);
+    return powerInfo(gd, at, entry.power, level, strength, /*runAs=*/ undefined, boost, globalRecharge);
+  }, [gd, at, entry, level, files, boost, globalRecharge]);
   return <InfoBlocks info={info} bonus />;
 }
 
