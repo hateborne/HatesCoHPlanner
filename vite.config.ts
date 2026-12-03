@@ -212,9 +212,33 @@ export default defineConfig({
   // The dev server answers for any file of the checkout by its path, and with --host (the
   // vite-dev-lan launch entry, for testing on a phone) every device on the network can ask. So it
   // refuses what must never leave the machine: this machine's paths, the owner's reference
-  // screenshots, anything named *.local. The list replaces Vite's own, so that is repeated first.
+  // screenshots, anything named *.local, and the local folders .gitignore keeps out (the local
+  // build check's digests, the pipeline's cache, test results and screenshots, Python's caches and
+  // environment, which hold this machine's paths). The list replaces Vite's own, so that is
+  // repeated first.
   server: {
-    fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/IGNORE/**', '*.local', '*.local.*'] },
+    fs: {
+      deny: [
+        '.env',
+        '.env.*',
+        '*.{crt,pem}',
+        '**/.git/**',
+        '**/IGNORE/**',
+        '*.local',
+        '*.local.*',
+        '**/.localbuilds/**',
+        '**/pipeline/.cache/**',
+        '**/test-results/**',
+        '**/playwright-report/**',
+        '**/blob-report/**',
+        '**/.screens/**',
+        '**/coverage/**',
+        '**/.ruff_cache/**',
+        '**/.venv/**',
+        '**/__pycache__/**',
+        '*.pyc',
+      ],
+    },
   },
   // brotli-wasm locates its .wasm relative to its own module; pre-bundling breaks that in dev.
   optimizeDeps: { exclude: ['brotli-wasm'] },
