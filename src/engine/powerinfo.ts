@@ -42,6 +42,9 @@ export { MAX_TICKS, tickCount } from './powerinfo/templates.ts';
  * @param boost The build's damage boosts (damageBoost): the tag modes its running powers raise
  *   count in the damage, and the damage rows and damage lines read the boosted damage in place of
  *   the enhanced one; none: neither.
+ * @param globalRecharge The build's global recharge (the totals' 'rech' line value, uncapped), when
+ *   the caller has the build: the recharge row then notes any of this power's own recharge
+ *   enhancement wasted past the recharge strength cap. Left out: no note (no build, or a pet's power).
  */
 export function powerInfo(
   gd: GameData,
@@ -51,6 +54,7 @@ export function powerInfo(
   strength: Map<number, number> | null,
   runAs?: RunAs,
   boost?: DamageBoost,
+  globalRecharge?: number,
 ): PowerInfo {
   const runs = shownPower(gd, power);
   const infoRun = makeInfoRun(gd, at, runs, level, strength, runAs, boost);
@@ -65,7 +69,7 @@ export function powerInfo(
   const damage = totalDamage(infoRun, runs, all, own, 0, 0);
 
   // the figures (power_AddBaseStats) and the numbers behind them
-  const { numbers, figures } = powerFigures(infoRun, all, damage);
+  const { numbers, figures } = powerFigures(infoRun, all, damage, globalRecharge);
 
   // the target table (power_AddTargetInfo)
   const target = targetRows(infoRun);

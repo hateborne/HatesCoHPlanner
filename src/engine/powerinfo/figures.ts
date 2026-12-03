@@ -3,6 +3,7 @@
  * endurance, accuracy, interrupt and available level, and the numbers they are written from.
  */
 import { affectsSelf } from '../effects.ts';
+import { lineCap, rechargeWaste } from '../totals.ts';
 import { ASPECT } from './attribs.ts';
 import { expectedHits, type Damage } from './damage.ts';
 import { TEXT, f2, prettyDuration } from './markup.ts';
@@ -37,20 +38,31 @@ function healOf(infoRun: InfoRun, all: readonly Tmpl[]): BaseAndEnhanced {
   return { base: healBase, enhanced: healEnhanced };
 }
 
+// the colour of the recharge wall note: the totals' colour for a figure at its cap (the palette's ATTENTION)
+const CAP_NOTE_COLOR = '#ffd24a';
+// wasted recharge under this (0.05%) would read "+0.0%": no note
+const WASTE_SHOWN = 0.0005;
+
+/** @return A strength as a percentage with one decimal (0.45 -> "45.0"). */
+const trimPercent = (strength: number): string => (strength * 100).toFixed(1);
+
 /**
  * power_AddBaseStats: a power's figures rows and the numbers behind them.
  *
  * @param infoRun The power info's shared state.
  * @param all The power's templates.
  * @param damage Its damage totals (totalDamage).
+ * @param globalRecharge The build's global recharge (the totals' 'rech' line, uncapped), when the
+ *   caller has the build: the recharge row then notes what the wall wastes; left out: no note.
  * @return The numbers and the rows.
  */
 export function powerFigures(
   infoRun: InfoRun,
   all: readonly Tmpl[],
   damage: Damage,
+  globalRecharge?: number,
 ): { numbers: PowerNumbers; figures: InfoRow[] } {
-  const { gd, power, boost, O, showBoth, strengthAt } = infoRun;
+  const { gd, at, power, level, runAs, boost, O, showBoth, strengthAt } = infoRun;
   const { base: damageBase, total: damageTotal, boosted: damageBoosted } = damage;
   const rechargeStrength = strengthAt(O['RechargeTime']);
   const enhancedRecharge = power.rech !== undefined ? (power.rech ?? 0) / (1 + rechargeStrength) : 0;
@@ -100,13 +112,25 @@ export function powerFigures(
   }
   if (timed) {
     figures.push(row(TEXT.activationTime, `<color #ffffff>${prettyDuration(cast)}`));
-    figures.push(
-      row(
-        TEXT.rechargeTime,
-        `<color #ffffff>${pair(showBoth, enhancedRecharge, baseRecharge, prettyDuration)}`,
-        bonusOf(showBoth, rechargeStrength, enhancedRecharge, baseRecharge),
-      ),
+    const rechargeRow = row(
+      TEXT.rechargeTime,
+      `<color #ffffff>${pair(showBoth, enhancedRecharge, baseRecharge, prettyDuration)}`,
+      bonusOf(showBoth, rechargeStrength, enhancedRecharge, baseRecharge),
     );
+    // the planner's own note (not the client's): the power's own recharge enhancement that the
+    // recharge strength cap leaves no room for, beside the build's global recharge
+    if (globalRecharge !== undefined && showBoth && !runAs && baseRecharge > 0) {
+      const cap = lineCap(at, 'rech', level);
+      const waste = cap !== undefined ? rechargeWaste(rechargeStrength, globalRecharge, cap) : null;
+      if (waste && waste.wasted > WASTE_SHOWN) {
+        rechargeRow.value.push({
+          text: `  [+${(waste.cap * 100).toFixed(0)}% recharge cap: +${trimPercent(waste.wasted)}% of this power's +${trimPercent(rechargeStrength)}% recharge enhancement does nothing]`,
+          color: CAP_NOTE_COLOR,
+          italic: true,
+        });
+      }
+    }
+    figures.push(rechargeRow);
     if (baseEndurance) {
       if (power.type === 'Toggle') {
         const ap = power.ap || 1;

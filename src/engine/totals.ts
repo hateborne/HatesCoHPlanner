@@ -708,6 +708,15 @@ export function runningLines(
  */
 export type ClassTables = Pick<Archetype, 'base' | 'min' | 'max' | 'maxMax' | 'strMax' | 'resMax'>;
 
+// Defense past this buys nothing against an enemy of the character's level: its base chance to hit
+// is 50% and the final chance never goes under 5% (CalcToHit, character_combat.c). It is a soft
+// cap: defense above it still counts against a foe with a to-hit buff or of a higher level, so the
+// totals never cut a defense value to it; they only mark that it has been reached.
+export const DEFENSE_SOFT_CAP = 0.45;
+
+/** @return Whether a defense value has reached the soft cap (within a float's rounding). */
+export const atDefenseSoftCap = (defense: number): boolean => defense >= DEFENSE_SOFT_CAP - 1e-6;
+
 /**
  * The archetype's cap on a totals line, for the lines that have one: damage resistance, damage
  * and recharge.
@@ -724,6 +733,34 @@ export function lineCap(tables: ClassTables, key: string, level: number): number
   if (dd) return GameData.attribAt(tables.strMax, `DamageType${dd[1]}`, level, 5) - 1;
   if (key === 'rech') return GameData.attribAt(tables.strMax, 'RechargeTime', level, 5) - 1;
   return undefined;
+}
+
+/** A power's recharge enhancement measured against the recharge strength cap. */
+export interface RechargeWaste {
+  cap: number; // the archetype's recharge strength cap as a bonus (0-based: 4 = +400%)
+  combined: number; // this power's own recharge (after ED) plus the build's global recharge
+  wasted: number; // how much of this power's own recharge enhancement does nothing (0.45 = +45%; 0 when none)
+}
+
+/**
+ * How much of a power's own recharge enhancement is thrown away at the recharge strength cap.
+ *
+ * The game makes a power's recharge strength from the character's (the global recharge, not yet
+ * clamped for a player) plus the power's own slotted recharge after ED, then clamps the sum to
+ * the class's RechargeTime strength cap (character_AccrueBoosts, character_mods.c: AggregateStrength
+ * then ClampStrength; lineCap 'rech'). Recharge past the cap changes nothing, so any of the power's
+ * own recharge enhancement above the room the global recharge leaves (cap - global) is wasted.
+ *
+ * @param localRecharge The power's own recharge enhancement strength after ED (0.95 = +95%).
+ * @param globalRecharge The build's global recharge (totals 'rech' line value, uncapped; 0.7 = +70%).
+ * @param cap The recharge strength cap as a bonus (lineCap(at, 'rech', level), e.g. 4 = +400%).
+ * @return The wall figures, or null when the power has no recharge enhancement that could be wasted.
+ */
+export function rechargeWaste(localRecharge: number, globalRecharge: number, cap: number): RechargeWaste | null {
+  if (!(localRecharge > 0)) return null;
+  const combined = localRecharge + globalRecharge;
+  const room = Math.max(0, cap - globalRecharge); // local recharge that still shortens the cooldown
+  return { cap, combined, wasted: Math.max(0, localRecharge - room) };
 }
 
 /** Totals lines being summed: each made on first use, every contribution kept as a source. */
