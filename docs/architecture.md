@@ -943,6 +943,24 @@ is mirrored into the address bar as `#b=<share code>` with `history.replaceState
 a copied address brings back exactly that build. The tab title names a named build
 ("HCP: <name>", `src/state/tabtitle.ts`), so a bookmark carries the name too.
 
+**Shorter share codes: an experiment, not shipped.** A test-only prototype (November 23, 2026,
+never merged) packed the same fields as `src/io/share.ts` in bits and measured four savings, one
+after another, on five forum builds from `tests/fixtures/builds/`:
+
+- Exp-Golomb numbers instead of bytes;
+- levels derived from the level schedule and the slot before (an IO level predicted from the last);
+- a power named by its power set and place in it, and an enhancement by a per-build table of sets
+  and its piece letter;
+- the game version as its place in `versions.json`.
+
+The codes of the time were 635-675 characters. Packing in bits alone made them 576-610, deriving
+the levels 424-464, the set tables 335-383, and the version index 330-378 (42-49% shorter).
+Deflate on top of the bits saved nothing, and came out a few characters longer. Every step kept the
+owner's requirement: one build gives one code, and the short code and the full `#b=` code open the
+same build and turn into each other exactly. Nothing of it is in the planner. A shorter code would
+have to be a new form beside today's, which must keep opening as it does (AGENTS.md, "In
+production: links never break").
+
 **Store and screens.** `src/state/store.ts` (zustand) holds the game data, the build and the
 level-up flow. The flow is a wizard from level 1 to 50, or one level reopened from the overview
 (`mode: 'edit'`, Cancel restores the original). A Respec build (New Build's Build Type,
