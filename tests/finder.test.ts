@@ -694,6 +694,12 @@ describe('finder: budget searches', () => {
     // a seasonal set is bought whole: no recipe, no salvage
     const winter = gd.boostSets.find((s) => setRarity(s)?.kind === 'winter')!;
     expect(dearSalvage(gd, recipes, winter, { boost: winter.slots[0]![0]! })).toBe(0);
+    // with the recipes read, a rare set's piece they have no recipe for is bought whole too: only
+    // with no recipes to read is it guessed
+    const attuned = boostNamed('Boosts.Attuned_Luck_of_the_Gambler_F.Attuned_Luck_of_the_Gambler_F');
+    expect(recipes.recipes[attuned.p.n]).toBeUndefined();
+    expect(dearSalvage(gd, recipes, attuned.boostSet, { boost: attuned.p.id })).toBe(0);
+    expect(dearSalvage(gd, null, attuned.boostSet, { boost: attuned.p.id })).toBe(1);
   });
 
   it('leaves salvage out of a search that is not a budget one', () => {
@@ -1056,6 +1062,11 @@ describe('finder: swaps into a build', () => {
     expect(computeTotals(gd, rules, build, 49, 'travel', totalsState(gd, rules, build, 49, 'travel'))).toEqual(travel);
     expect(computeTotals(gd, rules, build, 49, 'travel', totalsState(gd, rules, build, 49))).toEqual(travel);
     expect(computeTotals(gd, rules, build, 49, false, totalsState(gd, rules, build, 49, 'travel'))).toEqual(at50);
+    // and one made for another build
+    const other = corruptor();
+    expect(computeTotals(gd, rules, build, 49, false, totalsState(gd, new BuildRules(gd, other), other, 49))).toEqual(
+      at50,
+    );
   });
 
   it('never searches on from a kept swap whose enhancements the game data lacks', async () => {

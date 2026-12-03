@@ -7,6 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { checkRecipes, loadRecipes, OWN_PAGE_MARK, RECIPES_FOLDER, type RecipeData } from '../src/data/recipes.ts';
+import { STALLED_MS, Watch } from '../src/data/watch.ts';
 import { enhLevelRange } from '../src/engine/enhance.ts';
 import type { Swap } from '../src/engine/finder/pending.ts';
 import {
@@ -147,6 +148,32 @@ describe('recipe file', () => {
       await expect(loadRecipes('/x/data/', 'down')).rejects.toThrow(/did not load/);
       // another version's file under this version's name
       await expect(loadRecipes('/x/data/', 'other')).rejects.toThrow(/not in a form/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('gives a web page up that stops arriving, as any other download', async () => {
+    const watch = new Watch();
+    // a page whose body never ends; giving the download up fails it, as a browser's own does
+    const body = new ReadableStream<Uint8Array>({
+      // sends a little of the page, then nothing more until the download is given up
+      start(to) {
+        to.enqueue(new TextEncoder().encode('<html><body>Sign in'));
+        watch.signal.addEventListener('abort', () => to.error(new DOMException('given up', 'AbortError')));
+      },
+    });
+    vi.stubGlobal(
+      'fetch',
+      async () => new Response(body, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } }),
+    );
+    try {
+      const loading = loadRecipes('/x/data/', 'i28p4', watch);
+      await new Promise((r) => setTimeout(r, 20));
+      // the watch hears it, so it can go quiet and be given up
+      expect(watch.quietIn(STALLED_MS)).toBeLessThan(Infinity);
+      watch.cancel();
+      await expect(loading).rejects.toThrow();
     } finally {
       vi.unstubAllGlobals();
     }
@@ -431,5 +458,21 @@ describe('shopping list in the browser', () => {
     broken = true;
     expect(readShopping('homecoming')).toEqual([]);
     expect(writeShopping('homecoming', [item(LOTG, 49)])).toBe(false);
+  });
+
+  it('never writes over a list stored in a later form, which it reads as no list', () => {
+    const later = JSON.stringify({
+      v: 2,
+      lists: { homecoming: [[LOTG, 49, 0, 'more']], thunderspy: [[5, 20, 1, 'x']] },
+    });
+    store.set(SHOPPING_KEY, later);
+    expect(readShopping('homecoming')).toEqual([]);
+    expect(writeShopping('homecoming', [item(LOTG, 49)])).toBe(false);
+    expect(writeShopping('homecoming', [])).toBe(false);
+    expect(store.get(SHOPPING_KEY)).toBe(later);
+    // text that is no list at all is still written over
+    store.set(SHOPPING_KEY, 'not a list');
+    expect(writeShopping('homecoming', [item(LOTG, 49)])).toBe(true);
+    expect(readShopping('homecoming')).toEqual([item(LOTG, 49)]);
   });
 });

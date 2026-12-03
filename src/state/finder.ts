@@ -69,6 +69,8 @@ function giveUpWhenStalled(watch: Watch): () => void {
 // what waits for the page's next turn (afterTurn), and the channel that brings it round
 const turns: (() => void)[] = [];
 let turnPort: MessagePort | null = null;
+// what waits on a slowed timer while the tab is hidden: run as soon as the tab shows again
+const sleeping = new Set<() => void>();
 
 /**
  * Run something once the page has had its turn (input, drawing), as soon as it has.
@@ -76,18 +78,24 @@ let turnPort: MessagePort | null = null;
  * A timer of zero is not that: browsers hold a timer set from inside a timer back to 4 ms after a
  * few rounds, so a search cut into slices spent as long waiting as working. A message to oneself
  * comes round as soon as the page is free. A tab that is not showing keeps to timers, which the
- * browser slows there on purpose: nobody is waiting for the list. Without a window (tests) a
- * timer does too.
+ * browser slows there on purpose: nobody is waiting for the list. What waits on one is run as soon
+ * as the tab shows again (wakeSleeping), not when the slowed timer at last comes round. Without a
+ * window (tests) a timer does too.
  *
  * @param run What to run.
  */
 function afterTurn(run: () => void): void {
-  if (
-    typeof window === 'undefined' ||
-    typeof MessageChannel !== 'function' ||
-    (typeof document !== 'undefined' && document.visibilityState === 'hidden')
-  ) {
+  if (typeof window === 'undefined' || typeof MessageChannel !== 'function') {
     setTimeout(run, 0);
+    return;
+  }
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+    // runs once: by the timer, or by the tab showing again, whichever comes first
+    const once = (): void => {
+      if (sleeping.delete(once)) run();
+    };
+    sleeping.add(once);
+    setTimeout(once, 0);
     return;
   }
   if (!turnPort) {
@@ -98,6 +106,12 @@ function afterTurn(run: () => void): void {
   turns.push(run);
   turnPort.postMessage(null);
 }
+
+// the tab shows again: what waited on a slowed timer gets the page's next turn instead
+const wakeSleeping = (): void => {
+  if (document.visibilityState === 'hidden') return;
+  for (const run of [...sleeping]) afterTurn(run);
+};
 
 /** The set finder's store. */
 export interface FinderStore {
@@ -208,6 +222,11 @@ export function swapId(s: Swap): string {
 }
 
 const EMPTY_QUERY: FinderQuery = { goals: [], tags: [], extra: [] };
+// what a budget search says when it went by each set's rarity
+const GUESSED_NOTE =
+  "The recipes haven't downloaded, so this budget search went by each set's rarity. Search again to try once more.";
+// what a search that threw says
+const FAILED_NOTE = "The search couldn't finish. Press Search to try again.";
 
 // each search, link request and download gets a number; a newer one makes the older give up
 let searchRun = 0;
@@ -223,6 +242,9 @@ let recipesStop: (() => void) | null = null;
 let running: FinderQuery | null = null;
 // the recipe download under way, if any
 let recipesWait: Promise<void> | null = null;
+// when the budget search the player started stops waiting for the recipes (performance.now()), while
+// it waits: a ranking that replaces it (a kept swap changed) waits out the same time, no longer
+let recipesDeadline: number | null = null;
 
 export const useFinder = create<FinderStore>((set, get) => {
   /** Work out the new-build link again (the kept swaps changed). */
@@ -328,10 +350,14 @@ export const useFinder = create<FinderStore>((set, get) => {
     recipesWatch = watch;
     recipesStop = stop;
     set({ recipes: null, recipesFor: versionId, recipesLoading: true, recipesMissing: false, recipesFailed: null });
+    const approximate = !!gd.core.manifest.approximate;
     const wait = loadRecipes(dataRoot(server, import.meta.env.BASE_URL), versionId, watch)
       .then((recipes) => {
         stop();
         if (run !== recipesRun) return;
+        // only an approximate version has none (its client files are gone): for any other, the
+        // answer was not the site's (a network's filter), so it is asked for again next time
+        if (!recipes && !approximate) throw new Error(`the site gave no recipes for ${versionId}`);
         recipesWatch = null;
         // none for this version (an approximate one): not asked for again, the list names enhancements only
         set({ recipes, recipesLoading: false, recipesMissing: !recipes });
@@ -353,6 +379,19 @@ export const useFinder = create<FinderStore>((set, get) => {
   };
 
   /**
+   * Wait for the recipe download under way, and for any download that replaces it meanwhile (one
+   * that stalled, asked for afresh): the waiting ends when the recipes are here or known not to be
+   * coming, not when a download given up for a fresh one ends.
+   *
+   * @return A promise that settles then.
+   */
+  const recipesSettled = (): Promise<void> => {
+    const now = recipesWait;
+    if (!now) return Promise.resolve();
+    return now.then(() => (recipesWait && recipesWait !== now ? recipesSettled() : undefined));
+  };
+
+  /**
    * Rank the swaps for a search, in slices, against the build with the kept swaps in.
    *
    * The list on screen stays as it is until this one is whole: `searched` and `searchedKept` name
@@ -362,8 +401,10 @@ export const useFinder = create<FinderStore>((set, get) => {
    * A budget search reads the salvage each piece's recipe takes, so a search the player started
    * waits for the recipes first, for RECIPES_WAIT_MS at most. When they can't be had in that time
    * it still runs, the salvage guessed from each set's rarity, and says so. Ranking the list again
-   * after a kept swap changed never waits and never asks again: it goes by the recipes as they
-   * stand, so a download that failed or stalled does not hold up every tick of a box.
+   * after a kept swap changed never asks again, and waits only for what is left of the wait of a
+   * search the player started that is still waiting: otherwise it goes by the recipes as they
+   * stand, so a download that failed or stalled does not hold up every tick of a box. It leaves
+   * the note shown alone (a let-go swap's, the shopping list's): only Search clears it.
    *
    * @param query The search to rank for.
    * @param retry The player started this search (Search was pressed): wait for the recipes, and
@@ -378,7 +419,7 @@ export const useFinder = create<FinderStore>((set, get) => {
     let steps: Generator<number, FinderResult, void> | undefined;
     let guessed = false;
     running = query;
-    set({ progress: 0, note: null });
+    set(retry ? { progress: 0, note: null } : { progress: 0 });
     // the progress shown is in whole percents: the state is only touched when that changes
     let shown = 0;
     /**
@@ -410,6 +451,8 @@ export const useFinder = create<FinderStore>((set, get) => {
         const result = step.value;
         running = null;
         const left = result.stale.length ? get().kept.filter((k) => !result.stale.includes(k.key)) : get().kept;
+        // the kept swaps that no longer fit the build, said rather than let go unseen
+        const dropped = get().kept.length - left.length;
         const ids = new Set([...left, ...result.swaps].map(swapId));
         set({
           result,
@@ -419,10 +462,16 @@ export const useFinder = create<FinderStore>((set, get) => {
           kept: left,
           selected: ids.has(get().selected ?? '') ? get().selected : null,
         });
-        if (guessed)
-          set({
-            note: "The recipes haven't downloaded, so this budget search went by each set's rarity. Search again to try once more.",
-          });
+        const notes = [
+          dropped
+            ? `${dropped === 1 ? 'A kept swap' : `${dropped} kept swaps`} no longer fitted the build, so ${dropped === 1 ? 'it was' : 'they were'} let go.`
+            : null,
+          guessed ? GUESSED_NOTE : null,
+        ].filter((n): n is string => !!n);
+        if (notes.length) set({ note: notes.join(' ') });
+        // (a list ranked again once the recipes came no longer went by rarity, and a search that
+        // failed before has now finished)
+        else if (get().note === GUESSED_NOTE || get().note === FAILED_NOTE) set({ note: null });
         if (left.length !== kept.length) {
           // (the list is in: whatever goes wrong from here on is not the search's failure)
           try {
@@ -436,13 +485,20 @@ export const useFinder = create<FinderStore>((set, get) => {
         // never leave the panel saying "Searching": say it stopped, details in the console
         console.warn('set finder: the search failed', e);
         running = null;
-        set({ progress: null, note: "The search couldn't finish. Press Search to try again." });
+        set({ progress: null, note: FAILED_NOTE });
       }
     };
-    // only a budget search the player started waits for the recipes
-    if (!query.budget || !retry) {
+    // a budget search the player started waits for the recipes; one that replaces it while it
+    // waits (a kept swap changed) waits out what is left of that wait
+    const waiting = query.budget && !retry && recipesDeadline !== null && recipesWait;
+    if (!query.budget || !(retry || waiting)) {
+      recipesDeadline = null;
       afterTurn(slice);
       return;
+    }
+    if (retry) {
+      void wantRecipes(/*afresh=*/ true);
+      recipesDeadline = performance.now() + RECIPES_WAIT_MS;
     }
     // the first slice runs once: when the recipes are here or not coming, or the wait runs out
     let started = false;
@@ -451,10 +507,12 @@ export const useFinder = create<FinderStore>((set, get) => {
       if (started) return;
       started = true;
       clearTimeout(timer);
+      // (a ranking that replaced this one is still waiting out the same time)
+      if (run === searchRun) recipesDeadline = null;
       slice();
     };
-    const timer = setTimeout(start, RECIPES_WAIT_MS);
-    void wantRecipes(/*afresh=*/ true).then(start);
+    const timer = setTimeout(start, retry ? RECIPES_WAIT_MS : Math.max(0, (recipesDeadline ?? 0) - performance.now()));
+    void recipesSettled().then(start);
   };
 
   /**
@@ -500,7 +558,7 @@ export const useFinder = create<FinderStore>((set, get) => {
      * builds are told why without a download), and the problem, if any, is set.
      */
     prepare() {
-      const { gd, build, serverId } = useStore.getState();
+      const { gd, build } = useStore.getState();
       if (!gd || !build) return;
       const known = get().buildStatistics;
       if (known) {
@@ -519,7 +577,8 @@ export const useFinder = create<FinderStore>((set, get) => {
         statisticsAsk = null;
         set({ loading: false });
       }
-      const server = serverById(serverId);
+      // (the server the build's data is for, not the one New Build has picked)
+      const server = serverById(gd.serverId);
       // another server's builds are told so without a download
       if (!server || gd.serverId !== DEFAULT_SERVER) {
         set({ problem: finderProblem(gd, null) });
@@ -575,6 +634,7 @@ export const useFinder = create<FinderStore>((set, get) => {
     stopSearch() {
       searchRun++;
       running = null;
+      recipesDeadline = null;
       if (get().progress !== null) set({ progress: null });
     },
 
@@ -676,9 +736,18 @@ export const useFinder = create<FinderStore>((set, get) => {
         set({ note: 'Your kept swaps changed while the question was up, so nothing was applied.' });
         return;
       }
+      // the build is made first: if that fails, nothing has changed, the shopping list included
+      let next: Build;
+      try {
+        next = applySwaps(build, kept);
+      } catch (e) {
+        console.warn('set finder: the kept swaps were not applied', e);
+        set({ note: "Your kept swaps couldn't be applied. Your build is as it was." });
+        return;
+      }
       const warning = settle();
       closeSetFinder();
-      main.setBuild(applySwaps(build, kept));
+      main.setBuild(next);
       // the pane is closed and its note went with the build: said where the player still sees it
       if (warning) main.notify(warning);
     },
@@ -796,6 +865,7 @@ const unsubscribe = useStore.subscribe((s) => {
   searchRun++;
   linkRun++;
   running = null;
+  recipesDeadline = null;
   useFinder.setState({
     searched: null,
     searchedKept: null,
@@ -830,10 +900,12 @@ const onStorage = (e: StorageEvent): void => shoppingChangedElsewhere(e.key);
 // (tests run without a window)
 const listening = typeof window !== 'undefined' && typeof window.addEventListener === 'function';
 if (listening) window.addEventListener('storage', onStorage);
+if (listening && typeof document !== 'undefined') document.addEventListener('visibilitychange', wakeSleeping);
 // a dev server swapping this module in again must not leave the old one listening too
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
     unsubscribe();
     if (listening) window.removeEventListener('storage', onStorage);
+    if (listening && typeof document !== 'undefined') document.removeEventListener('visibilitychange', wakeSleeping);
   });
 }

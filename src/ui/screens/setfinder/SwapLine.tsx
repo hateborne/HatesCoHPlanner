@@ -39,7 +39,8 @@ export function SwapLine({ gd, swap, phone }: SwapLineProps) {
         </span>{' '}
         {/* the power stands out as the set does: its icon, then its name as large, in white; "into" stays small.
             The icon is the planner's own size, not a client one: as tall as the line's text (17px desktop, 20px phone) and its leading */}
-        <span style={{ whiteSpace: 'nowrap' }}>
+        {/* kept together on one line where it fits; wrapped where even a line of its own is too narrow (a long name on a phone) */}
+        <span style={{ display: 'inline-block', maxWidth: '100%' }}>
           <span style={{ color: MUTED_TEXT, fontSize: phone ? 15 : 13 }}>into</span>{' '}
           {/* an icon file that is not there leaves its room empty, never a broken picture */}
           {power ? (

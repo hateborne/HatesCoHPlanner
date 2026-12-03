@@ -96,7 +96,9 @@ function useCopyHovered(gd: GameData, recipes: RecipeData | null, onCopied: (nam
     let name = '';
     return listenCopy(
       () => {
-        const over = useHover.getState().shop;
+        // (only while the pointer is still on one: a ring taken away under a resting pointer, by
+        // Clear list from the keyboard, leaves no mouseleave behind)
+        const over = document.querySelector('[data-shop-hover]:hover') ? useHover.getState().shop : null;
         const text = over ? itemSearch(gd, recipes, over).join('\n') : '';
         if (!over || !text) return null;
         name = gd.powerById.get(over.boost)?.dn ?? 'this enhancement';
@@ -174,6 +176,7 @@ const SetBar = memo(function SetBar({ gd, skin, group, phone, width }: SetBarPro
           // a box of no size around the ring, to grey out an owned piece without moving it
           <div
             key={shopBoost.index}
+            data-shop-hover
             className="abs"
             style={{
               left: 0,
@@ -318,6 +321,7 @@ function NeedRow({ gd, row, phone, recipe }: NeedRowProps) {
   return (
     <div
       data-testid={`shop:row:${row.key}`}
+      data-shop-hover={over ? true : undefined}
       // a recipe's or an enhancement's row is that enhancement for the copy keys (a recipe's level is shown 1-based)
       onMouseEnter={over ? () => hoverShop(over) : undefined}
       onMouseLeave={over ? () => hoverShop(null) : undefined}

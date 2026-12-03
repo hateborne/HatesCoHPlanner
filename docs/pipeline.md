@@ -235,7 +235,9 @@ shopping list then names enhancements only.
 The set finder ranks enhancement sets with statistics taken from community builds, not with
 hand-tuned lists. `npm run research` makes them. It runs on the owner's machine only: it reads a
 folder of builds named by the `HCP_BUILD_CORPUS` environment variable (folders and files, separated
-like `PATH` entries) and is skipped when that is unset. It is not part of `npm test`.
+like `PATH` entries) and is skipped when that is unset. It is not part of `npm test`. A link
+found inside those folders (a symbolic link, a junction) is not followed; the folders and files the
+setting names are read whatever they are.
 
 What it reads: `.mbd` files, and Mids share codes (`|MBD;`, `|MxDz;`) inside `.mxd` / `.txt` files
 and saved `.html` pages. Every build goes through the planner's own importer (`parseMidsText`,
@@ -256,7 +258,9 @@ What it writes (both committed through a pull request, never edited by hand):
   warning, repair and rule issue counted. Review it before the finder's weights change.
 
 Nothing about the builds themselves leaves the machine: no file names, build names or paths, only
-counts and medians. An import fault the report turns up is fixed in its own pull request.
+counts and medians. The report's text from an import (a failure's reason, a warning of no known
+kind, a repair) has what it names in brackets and its numbers taken out (`scrubbed`), and a planner
+fault is named by its kind only; its message goes to the run's console. An import fault the report turns up is fixed in its own pull request.
 
 The one file serves every Homecoming game version (`finderProblem`, `src/engine/finder/search.ts`):
 it is keyed by internal names, so a new patch does not switch the finder off and nothing has to be

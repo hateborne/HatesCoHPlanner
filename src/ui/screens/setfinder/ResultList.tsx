@@ -1,5 +1,5 @@
 /** The set finder's lists of swaps: the kept ones and the results, their rows and their order. */
-import { memo, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { memo, useEffect, useMemo, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { GameData } from '../../../data/gamedata.ts';
 import { warningText } from '../../../engine/finder/labels.ts';
@@ -7,6 +7,7 @@ import { queryProblem } from '../../../engine/finder/query.ts';
 import type { RankedSwap } from '../../../engine/finder/search.ts';
 import { bySet, sortSwaps } from '../../../engine/finder/view.ts';
 import { swapId, useFinder } from '../../../state/finder.ts';
+import { toggleUnfolded, useFinderOpen } from '../../../state/finderopen.ts';
 import { TitleText } from '../../components/GameText.tsx';
 import { Sprite } from '../../components/Sprite.tsx';
 import { useHover } from '../../hover.ts';
@@ -46,8 +47,11 @@ const ResultRow = memo(function ResultRow({ gd, swap, kept, selected, phone, bus
   const show = () => onSelect(id);
   // phones have no pointer to hover with: a tap would leave a hover behind that never clears.
   // The hover is taken off when the pointer leaves the lists (ResultList), not each row: between
-  // two rows the panel keeps showing the last one instead of working out the summary in passing
-  const hover = phone ? {} : { onMouseEnter: () => useHover.setState({ swap: id }) };
+  // two rows the panel keeps showing the last one instead of working out the summary in passing.
+  // A touch screen given the desktop layout (a wide tablet) taps too: only a mouse points
+  const hover = phone
+    ? {}
+    : { onPointerEnter: (e: PointerEvent) => void (e.pointerType === 'mouse' && useHover.setState({ swap: id })) };
   return (
     <div
       data-testid={`finder:swap:${id}`}
@@ -232,7 +236,7 @@ export function ResultList({ gd, phone, hasSlots }: ResultListProps) {
       searchedKept: s.searchedKept,
     })),
   );
-  const [more, setMore] = useState<ReadonlySet<number>>(new Set());
+  const more = useFinderOpen((s) => s.unfolded);
   const keptIds = useMemo(() => new Set(kept.map(swapId)), [kept]);
   // a kept swap shows under Kept only (a list not ranked again since it was kept still holds it)
   const found = useMemo(
@@ -276,7 +280,7 @@ export function ResultList({ gd, phone, hasSlots }: ResultListProps) {
     );
   };
   // shows or hides a set's further swaps in the list
-  const fold = (set: number) => setMore(new Set(more.has(set) ? [...more].filter((x) => x !== set) : [...more, set]));
+  const fold = toggleUnfolded;
   const small: CSSProperties = { fontSize: phone ? 16 : 13 };
   let results: ReactNode;
   if (!result) {
@@ -309,12 +313,12 @@ export function ResultList({ gd, phone, hasSlots }: ResultListProps) {
             {...pressKeys(() => fold(g.set))}
             style={{ ...small, color: MUTED_TEXT, cursor: 'pointer', padding: phone ? '8px 46px' : '0 38px 4px' }}
           >
-            {more.has(g.set) ? 'Hide' : 'Show'} {g.others.length}
+            {more.includes(g.set) ? 'Hide' : 'Show'} {g.others.length}
             {' other '}
             {g.others.length === 1 ? 'placement' : 'placements'}
           </div>
         ) : null}
-        {more.has(g.set) ? <div style={{ marginLeft: phone ? 16 : 24 }}>{g.others.map(row)}</div> : null}
+        {more.includes(g.set) ? <div style={{ marginLeft: phone ? 16 : 24 }}>{g.others.map(row)}</div> : null}
       </div>
     ));
   }

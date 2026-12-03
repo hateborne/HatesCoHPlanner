@@ -662,9 +662,10 @@ screens are described under "Set finder (screens)" below. The parts:
   the set cost above (`costPenalty`), which every search has. A budget search leaves out PvP,
   purple and archetype sets and attuned pieces, whatever the query holds (`setWanted`,
   `searchSwaps`); seasonal sets stay in when asked for (`BUDGET_TAG`), as anyone can earn them,
-  and take no salvage. The form says the same: ticking Budget unticks every other set option and
-  turns all of them off but Seasonal. With no recipe to read (a game version without a recipe
-  file, a failed download) a rare set's piece counts one and any other none. The pieces of a set
+  and take no salvage. The form says the same: ticking Budget unticks every other set option but
+  Seasonal and turns them off. With no recipes to read (a game version without a recipe file, a
+  failed download) a rare set's piece counts one and any other none; with them, a piece they have
+  no recipe for at its level is bought whole and counts none. The pieces of a set
   are ordered with the same charge, so a piece that needs dear salvage is placed only when it
   adds more than the swap would pay for it (nothing for the one a full set has let off). With a
   wanted bonus every swap that gives it is listed, as in any search, so the charge can take one
@@ -674,7 +675,9 @@ screens are described under "Set finder (screens)" below. The parts:
   in; a power that has one is searched from its own slots, so a new swap replaces the kept one.
   A swap records the power's slots as it found them (`before`): one made for another build, or
   before the player changed that power's slots, is left out and named in the result (`stale`);
-  so is one that places a piece the game data lacks. `applySwaps` copies the build once for all
+  so is one that places a piece the game data lacks, and one the game would refuse with the other
+  kept swaps (`refusedSwaps`, looked at again until it takes what is left). The store says so in
+  its note. `applySwaps` copies the build once for all
   the swaps (`setEnhs` in `actions.ts`), not once a piece.
 - **Gains and losses** (`diff.ts`): for a hovered swap or the summary, `buildDiff` compares two
   full totals and the changed powers' own numbers (`slottedNumbers`: damage, heal, accuracy,
@@ -727,14 +730,18 @@ like the enhancement picker (the whole screen on phones, with Search / Results /
   again; the list names every piece as an enhancement), so "Loading" never stands for good. A
   search runs the engine's generator in slices of about 12 ms, each on the page's next turn
   (`afterTurn`: a message the page sends itself, since browsers hold chained timers back to 4 ms;
-  a tab that is not showing keeps to timers, which the browser slows there on purpose), so the
-  page keeps responding, and a newer search makes an older one give up; so does closing the pane.
+  a tab that is not showing keeps to timers, which the browser slows there on purpose, and what
+  waits on one runs as soon as the tab shows again), so the page keeps responding, and a newer
+  search makes an older one give up; so does closing the pane.
   A budget search reads the game version's recipe file (`wantRecipes`, the download the shopping
   list uses; no other search asks for it): ticking Budget starts the download, and a search the
   player starts waits for it, for `RECIPES_WAIT_MS` (10 s) at most; when the download fails or
   takes longer the search still runs, the salvage guessed from each set's rarity, and a red line
-  says so. Only Search asks again for a download that failed or stalled: a list ranked again
-  after a kept swap never waits, and goes by the recipes as they stand. Keeping or letting go
+  says so. It waits for the download that settles it: one given up meanwhile for a fresh one
+  (the list opened, Budget ticked again) passes the wait on (`recipesSettled`). Only Search asks
+  again for a download that failed or stalled: a list ranked again after a kept swap goes by the
+  recipes as they stand, and waits only for what is left of the wait of a search the player
+  started that is still waiting (`recipesDeadline`). Keeping or letting go
   of a swap ranks the list again (`rerank`), for the search the list was made with, or the one
   being worked on while a search runs; with no list yet, nothing is ranked. The form may have
   changed since, even to one that can't be searched, and only Search takes the form. A list
@@ -746,7 +753,8 @@ like the enhancement picker (the whole screen on phones, with Search / Results /
   had taken it out), and the note names them: only the swaps the game refuses go
   (`refusedSwaps`), whatever order they were kept in, and what is left is looked at again until
   the game takes it all. A refusal, a search that failed (details in the console; the pane never stays "Searching"), or a link that could not be
-  written shows as a red line in the pane (`note`). Any change to the build (an edit, another
+  written shows as a red line in the pane (`note`). Search clears it; a list ranked again after a
+  kept swap changed leaves it, so the line that names the swaps let go with another stays. Any change to the build (an edit, another
   build, the swaps applied) clears the results and the kept swaps: they belonged to the build as
   it was. The form is kept, less what the new build's lists can't show (`fitQuery`; a bonus the
   new list names by another key of the same kind is carried over to that key, and picked powers
@@ -814,8 +822,9 @@ like the enhancement picker (the whole screen on phones, with Search / Results /
   Dmg/Rech"), everything else on one last line ("IO: Rech, Lockdown: Acc/Rech"). A proc's row has a tooltip saying which figure is
   its rate and which its damage a minute.
 - **Applying.** "Apply to this build" asks first (`askConfirm`, naming how many enhancements are
-  replaced), then `setBuild`; if the kept swaps changed while the question was up, or the game
-  would not take them together, nothing is applied and the note says so. "Open as new build" is a plain link to the share link the store
+  replaced), then makes the new build, and only then puts the pieces on the shopping list and
+  calls `setBuild`; if the kept swaps changed while the question was up, or the game would not
+  take them together, or the build could not be made, nothing is applied and the note says so. "Open as new build" is a plain link to the share link the store
   wrote (`target="_blank"`, the player's own click, an address the code built), so the build in
   hand is left alone and no pop-up blocker is involved.
 - **Phones** have no hover text, so a long press stands in for it (`pressText`, `hover.ts`): on a
@@ -823,8 +832,13 @@ like the enhancement picker (the whole screen on phones, with Search / Results /
   name and what a tap does, on a set's bar what a tap does. The pane draws its own
   `PhoneTooltipLayer` for these; the overview's is under the pane and is not drawn once the pane
   is (`panelDrawn` in `finderopen.ts`), except while powers are picked on the overview. While the
-  pane's code downloads the overview is still the screen in view, so it keeps its own. A tap
-  beside the phone's pane does not close it (the pane fills the screen but for a strip under it).
+  pane's code downloads the overview is still the screen in view, so it keeps its own (the pane
+  says it is drawn before its first frame is painted, `useLayoutEffect`). A tap beside the
+  phone's pane does not close it (the pane fills the screen but for a strip under it). On desktop
+  a click beside the pane closes it only when the press began there: one that began in the pane
+  (dragging a scroll bar, selecting text) and ends beside it does not. Which sets show their other
+  placements ("Show N other placements") is kept while the pane is open (`unfolded` in
+  `finderopen.ts`), so a phone's tabs and picking powers do not fold them again.
 - Another server's build gets a plain sentence instead of a search (`finderProblem`). Every
   Homecoming game version is searched with the one statistics file. It is keyed by internal names,
   and a search reads only each archetype's stat values and the needs of the archetype and its two
@@ -846,6 +860,10 @@ like the enhancement picker (the whole screen on phones, with Search / Results /
   the right click, and a phone's long press, for itself (`Stage.tsx`). A link dragged to the
   browser's tab bar opens the build without adding to the list: the page can't tell that from a
   drag that is dropped nowhere.
+  - A list stored in a later form than this release writes (its "v" past 1, a newer release in
+    another tab) reads as no list and is never written over: the write is refused as one the
+    browser refused, so no server's list is lost. A release that changes the stored form raises
+    "v".
   - Tabs share the stored list. A change made in another tab is shown at once (the `storage`
     event, `shoppingChangedElsewhere`), and marking a piece reads the stored list first: what
     another tab added is kept, and when the list is no longer the one shown, nothing is marked and
@@ -868,8 +886,11 @@ like the enhancement picker (the whole screen on phones, with Search / Results /
     lists every piece that way and is not asked for again; after a download that failed, the next
     opening (or budget search) asks again. A web page for an answer is "no recipe file" when it is
     the site's own (`OWN_PAGE_MARK`: a dev server or a local preview answers any address with it);
-    any other page is a failed download (a network's sign-in page). The site itself answers 404
-    for a file it lacks. A recipe's
+    any other page is a failed download (a network's sign-in page), read through the watch like
+    any file (`heardText`), so one that stops arriving is given up. The site itself answers 404
+    for a file it lacks; "no recipe file" for any version but an approximate one is a failed
+    download (a network's filter answers 404 too), asked for again next time. The overview's copy
+    keys do the same: such a copy goes without recipes and the next one asks again. A recipe's
     row shows its set's round icon alone, an enhancement's row the framed piece.
   - Desktop only: the auction house lines (`auctionLines`) join names with commas into lines of at
     most 128 characters, the search box's limit; the search lists every item whose name holds one
@@ -1277,7 +1298,7 @@ level-up screens): add a step there before changing that screen.
   alignment), links the wiki, comes up once each time the screen opens, and the pool's power is
   then taken as any other. The shared driver presses OK on that note wherever a walk meets it.
   `setfinder.spec.ts` uses the set finder on an imported build: a budget search (ticking Budget
-  unticks the other set options and turns all but Seasonal off; the recipes must download, and
+  unticks and turns off the other set options but keeps Seasonal; the recipes must download, and
   swaps must be listed), then a search for one priority without it, the first swap looked at and
   kept, the shopping list (a set marked owned; auction house lines on the desktop only; the
   recipes must have loaded), "Open as new build" in a new tab, "Apply to this build", then the

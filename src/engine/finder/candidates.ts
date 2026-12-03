@@ -107,8 +107,11 @@ export function costOf(gd: GameData, boostSet: BoostSet, attuned: boolean): numb
  * @return The count.
  */
 export function dearSalvage(gd: GameData, recipes: RecipeData | null, boostSet: BoostSet, enh: SlottedEnh): number {
-  const made = recipes ? recipeOf(gd, recipes, { boost: enh.boost, level: enh.ioLevel ?? null, owned: false }) : null;
-  if (made) return made.salvage.filter((i) => recipes!.salvage[i]![1] >= DEAR_SALVAGE).length;
+  if (recipes) {
+    // the file has no recipe for it at that level: it is bought whole, as the shopping list lists it
+    const made = recipeOf(gd, recipes, { boost: enh.boost, level: enh.ioLevel ?? null, owned: false });
+    return made ? made.salvage.filter((i) => recipes.salvage[i]![1] >= DEAR_SALVAGE).length : 0;
+  }
   // UNCONFIRMED default
   return setRarity(boostSet)?.kind === 'rare' ? 1 : 0;
 }

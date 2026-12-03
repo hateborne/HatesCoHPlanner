@@ -77,6 +77,7 @@ let noRecipes = false;
 let told: string[] = [];
 
 beforeEach(async () => {
+  delete gd.core.manifest.approximate;
   fetched = [];
   answer = true;
   hook.fail = false;
@@ -154,6 +155,72 @@ function noAnswer(init: RequestInit | undefined, given: () => void): Promise<nev
       reject(new DOMException('given up', 'AbortError'));
     });
   });
+}
+
+/** Mark the game version approximate: the site has no recipes for it, and a 404 says so. */
+function approximate(): void {
+  gd.core.manifest.approximate = { base: 'i28p4', patch: 'i28p4', midsDb: 'test', from: 'test' };
+}
+
+/**
+ * A one-enhancement swap into the named power's slot, ranked with nothing.
+ *
+ * @param rules The build's rules.
+ * @param name The power's full name.
+ * @param set The set's internal name.
+ * @param slot The slot's index in the power.
+ * @param enh The enhancement placed.
+ * @return The swap.
+ */
+function handSwap(
+  rules: BuildRules,
+  name: string,
+  set: string,
+  slot: number,
+  enh: { boost: number; ioLevel?: number },
+): RankedSwap {
+  const e = rules.entries().find((x) => x.power.n === name)!;
+  return {
+    key: e.key,
+    power: e.power.id,
+    freeLevel: e.level,
+    set: gd.boostSets.find((s) => s.n === set)!.id,
+    count: 1,
+    boosts: [{ slot, enh }],
+    before: slotIds(e.slots),
+    score: 0,
+    lines: [],
+    warnings: [],
+    displaced: [],
+  };
+}
+
+/**
+ * Two swaps of the Dominator build: one takes a unique enhancement out of Aria of Stasis, the other
+ * puts it into Hymn of Dissonance, so the second only fits with the first.
+ *
+ * @param rules The build's rules.
+ * @return The swap out, the swap in, and the unique enhancement's id.
+ */
+function uniquePair(rules: BuildRules): { out: RankedSwap; into: RankedSwap; unique: number } {
+  const unique = pid(
+    gd,
+    'Boosts.Superior_Attuned_Superior_Dominating_Grasp_E.Superior_Attuned_Superior_Dominating_Grasp_E',
+  );
+  const out = handSwap(rules, 'Dominator_Control.Symphony_Control.Aria_of_Stasis', 'Annihilation', 0, {
+    boost: pid(gd, 'Boosts.Crafted_Annihilation_A.Crafted_Annihilation_A'),
+    ioLevel: 49,
+  });
+  const into = handSwap(
+    rules,
+    'Dominator_Control.Symphony_Control.Hymn_of_Dissonance',
+    'Superior_Dominating_Grasp',
+    3,
+    {
+      boost: unique,
+    },
+  );
+  return { out, into, unique };
 }
 
 /** Prepare the finder and run one search for recharge. */
@@ -585,7 +652,9 @@ describe('finder store', () => {
     } finally {
       warn.mockRestore();
     }
-    // a game version with no recipe file: the same search, with nothing to say (there is nothing to try again)
+    // a game version with no recipe file (an approximate one): the same search, with nothing to say
+    // (there is nothing to try again)
+    approximate();
     noRecipes = true;
     useFinder.setState({ recipes: null, recipesFor: null });
     vi.stubGlobal('fetch', real);
@@ -594,6 +663,108 @@ describe('finder store', () => {
     await until(() => useFinder.getState().progress === null && useFinder.getState().recipesMissing);
     expect(useFinder.getState().result!.swaps.length).toBeGreaterThan(0);
     expect(useFinder.getState().note).toBeNull();
+  });
+
+  it('keeps the note of a swap let go with another once the list is ranked again', async () => {
+    await searched();
+    const { out, into } = uniquePair(new BuildRules(gd, useStore.getState().build!));
+    useFinder.getState().keep(out);
+    await until(() => useFinder.getState().progress === null);
+    useFinder.getState().keep(into);
+    await until(() => useFinder.getState().progress === null);
+    expect(useFinder.getState().kept).toEqual([out, into]);
+    useFinder.getState().drop(out.key);
+    expect(useFinder.getState().progress).not.toBeNull();
+    await until(() => useFinder.getState().progress === null);
+    expect(useFinder.getState()).toMatchObject({ kept: [], searchedKept: [] });
+    expect(useFinder.getState().note).toMatch(/only fitted with the swap you let go/);
+    // Search starts a new step: the note goes
+    useFinder.getState().search();
+    await until(() => useFinder.getState().progress === null);
+    expect(useFinder.getState().note).toBeNull();
+  });
+
+  it('searches on from kept swaps only while the game takes them together', async () => {
+    useFinder.getState().prepare();
+    await until(() => !!useFinder.getState().buildStatistics);
+    const build = useStore.getState().build!;
+    const { out, into } = uniquePair(new BuildRules(gd, build));
+    const input = {
+      gd,
+      buildStatistics: useFinder.getState().buildStatistics!,
+      build,
+      query: { goals: [{ goal: 'recharge' as const, importance: 'high' as const }], tags: [], extra: [] },
+    };
+    // the swap that needs the unique enhancement taken out goes; with the one that takes it out, both stay
+    const alone = findSwaps({ ...input, kept: [into] });
+    expect(alone.stale).toEqual([into.key]);
+    expect(alone.swaps.length).toBeGreaterThan(0);
+    expect(findSwaps({ ...input, kept: [into, out] }).stale).toEqual([]);
+  });
+
+  it('says so when a search lets kept swaps go that no longer match the build', async () => {
+    await searched();
+    const first = useFinder.getState().result!.swaps[0]!;
+    // kept for slots the power no longer holds as they were
+    useFinder.setState({ kept: [{ ...first, before: first.before.map(() => -1) }] });
+    useFinder.getState().search();
+    await until(() => useFinder.getState().progress === null);
+    expect(useFinder.getState().kept).toEqual([]);
+    expect(useFinder.getState().note).toMatch(/^A kept swap no longer fitted the build, so it was let go\.$/);
+  });
+
+  it('waits for the recipes asked for afresh while a budget search waits, not the download given up', async () => {
+    await searched();
+    // the first recipe download stalls; the one asked for afresh answers
+    let asks = 0;
+    const real = fetch;
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+      if (!url.includes('/recipes/')) return real(url);
+      asks++;
+      return asks === 1 ? noAnswer(init, () => undefined) : real(url);
+    });
+    useFinder.getState().setQuery({ budget: true });
+    useFinder.getState().search();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(useFinder.getState()).toMatchObject({ progress: 0, recipesLoading: true });
+    // nothing has arrived for a while: the list opening asks afresh
+    const later = performance.now() + 60_000;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => later);
+    try {
+      useFinder.getState().openShopping();
+    } finally {
+      clock.mockRestore();
+    }
+    expect(asks).toBe(2);
+    await until(() => useFinder.getState().progress === null && useFinder.getState().searched?.budget === true);
+    // it ranked with the recipes, not by rarity
+    expect(useFinder.getState().recipes).not.toBeNull();
+    expect(useFinder.getState().note).toBeNull();
+  });
+
+  it('waits out the recipe wait when a kept swap is let go while a budget search waits', async () => {
+    await searched();
+    const first = useFinder.getState().result!.swaps[0]!;
+    useFinder.getState().keep(first);
+    await until(() => useFinder.getState().progress === null);
+    let release: (() => void) | undefined;
+    const real = fetch;
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (url.includes('/recipes/')) await new Promise<void>((r) => (release = r));
+      return real(url);
+    });
+    useFinder.getState().setQuery({ budget: true });
+    useFinder.getState().search();
+    await until(() => !!release);
+    useFinder.getState().drop(first.key);
+    await new Promise((r) => setTimeout(r, 50));
+    // still waiting for the recipes, not ranked by rarity
+    expect(useFinder.getState().progress).toBe(0);
+    expect(useFinder.getState().searched?.budget).toBeUndefined();
+    release!();
+    await until(() => useFinder.getState().progress === null && useFinder.getState().searched?.budget === true);
+    expect(useFinder.getState()).toMatchObject({ kept: [], searchedKept: [], note: null });
+    expect(useFinder.getState().recipes).not.toBeNull();
   });
 
   it('says so when a search fails, and searches again after', async () => {
@@ -679,7 +850,7 @@ describe('finder store', () => {
     const build = useStore.getState().build!;
     const rules = new BuildRules(gd, build);
     /**
-     * A one-enhancement swap into the named power's slot, ranked with nothing.
+     * A one-enhancement swap into the named power's slot of this build (handSwap).
      *
      * @param name The power's full name.
      * @param set The set's internal name.
@@ -687,34 +858,10 @@ describe('finder store', () => {
      * @param enh The enhancement placed.
      * @return The swap.
      */
-    const swap = (name: string, set: string, slot: number, enh: { boost: number; ioLevel?: number }): RankedSwap => {
-      const e = rules.entries().find((x) => x.power.n === name)!;
-      return {
-        key: e.key,
-        power: e.power.id,
-        freeLevel: e.level,
-        set: gd.boostSets.find((s) => s.n === set)!.id,
-        count: 1,
-        boosts: [{ slot, enh }],
-        before: slotIds(e.slots),
-        score: 0,
-        lines: [],
-        warnings: [],
-        displaced: [],
-      };
-    };
+    const swap = (name: string, set: string, slot: number, enh: { boost: number; ioLevel?: number }): RankedSwap =>
+      handSwap(rules, name, set, slot, enh);
     // Aria of Stasis holds a unique archetype enhancement: one swap takes it out, the other puts it into another power
-    const unique = pid(
-      gd,
-      'Boosts.Superior_Attuned_Superior_Dominating_Grasp_E.Superior_Attuned_Superior_Dominating_Grasp_E',
-    );
-    const out = swap('Dominator_Control.Symphony_Control.Aria_of_Stasis', 'Annihilation', 0, {
-      boost: pid(gd, 'Boosts.Crafted_Annihilation_A.Crafted_Annihilation_A'),
-      ioLevel: 49,
-    });
-    const into = swap('Dominator_Control.Symphony_Control.Hymn_of_Dissonance', 'Superior_Dominating_Grasp', 3, {
-      boost: unique,
-    });
+    const { out, into, unique } = uniquePair(rules);
     expect(build.picks.find((p) => p?.power === out.power)!.slots[0]!.enh?.boost).toBe(unique);
     expect(swapsLegal(gd, build, [out])).toBe(true);
     expect(swapsLegal(gd, build, [into])).toBe(false);
@@ -918,12 +1065,34 @@ describe('finder store: shopping list', () => {
   });
 
   it('goes without recipes when the game version has none, without asking for them again', async () => {
+    approximate();
     noRecipes = true;
     useFinder.getState().openShopping();
     await until(() => !useFinder.getState().recipesLoading);
     expect(useFinder.getState()).toMatchObject({ recipes: null, recipesMissing: true });
     useFinder.getState().openShopping();
     expect(fetched).toHaveLength(1);
+  });
+
+  it("asks again for a version's recipes answered as missing, when it is not an approximate version", async () => {
+    // (a network's filter that answers 404 for what it blocks: not the site's answer)
+    noRecipes = true;
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      useFinder.getState().openShopping();
+      await until(() => !useFinder.getState().recipesLoading);
+      expect(useFinder.getState()).toMatchObject({
+        recipes: null,
+        recipesMissing: false,
+        recipesFailed: gd.core.manifest.dataVersion,
+      });
+      noRecipes = false;
+      useFinder.getState().openShopping();
+      await until(() => !!useFinder.getState().recipes);
+      expect(fetched.filter((u) => u.includes('/recipes/'))).toHaveLength(2);
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it('asks for the recipes again after a download that failed', async () => {

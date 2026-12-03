@@ -5,7 +5,7 @@
  * the salvage a boost's recipe takes): no link, saved build or loader does, and a build opens the
  * same whether the file is there or not.
  */
-import { heard } from './packed.ts';
+import { heard, heardText } from './packed.ts';
 import { ask, Watch } from './watch.ts';
 
 /** Folder beside a server's version folders holding each version's recipes (recipes/<version>.json). */
@@ -124,9 +124,8 @@ export async function loadRecipes(
     return null;
   }
   if (answer.ok && /^text\/html/i.test(answer.headers?.get('content-type') ?? '')) {
-    // (read in one go, where the watch can't hear it)
-    watch.unheard(url);
-    const page = await answer.text().finally(() => watch.end(url));
+    // (read through the watch: a page that stops arriving is given up like any other download)
+    const page = await heardText(answer, watch, url);
     if (page.includes(OWN_PAGE_MARK)) return null;
     throw new Error(`the recipes of ${versionId} did not load (a web page that is not the site's came back)`);
   }

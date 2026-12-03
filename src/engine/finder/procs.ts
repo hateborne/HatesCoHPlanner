@@ -60,7 +60,8 @@ export function areaFactor(power: Power): number {
  * @return The chance, 0..1.
  */
 export function procChance(ppm: number, power: Power, boost: Power, slottedRecharge: number): number {
-  const time = power.type === 'Click' ? slottedRecharge + (power.cast ?? 0) : (boost.ap ?? BOOST_PERIOD);
+  // (an activation period of 0 is none: the game's own period stands)
+  const time = power.type === 'Click' ? slottedRecharge + (power.cast ?? 0) : boost.ap || BOOST_PERIOD;
   const chance = (ppm * time) / (60 * areaFactor(power));
   return clamp(chance, CHANCE_FLOOR + CHANCE_FLOOR_PER_PPM * ppm, CHANCE_CEILING);
 }
@@ -155,7 +156,7 @@ export function procFigures(
     for (const proc of damageProcs(gd, boost)) {
       const chance = procChance(proc.ppm, power, boost, numbers.recharge.enhanced);
       const uses =
-        60 / (click ? Math.max(MIN_CYCLE, numbers.rechargeGlobal + (power.cast ?? 0)) : (boost.ap ?? BOOST_PERIOD));
+        60 / (click ? Math.max(MIN_CYCLE, numbers.rechargeGlobal + (power.cast ?? 0)) : boost.ap || BOOST_PERIOD);
       const perMin = chance * uses;
       for (const h of proc.hits)
         out.push({

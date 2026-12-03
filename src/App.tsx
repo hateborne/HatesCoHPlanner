@@ -141,8 +141,9 @@ function FinderPanel({ skin }: FinderPanelProps) {
       live = false;
     };
   }, [Panel]);
-  // the overview keeps its own long-press tooltip until this panel covers it
-  useEffect(() => {
+  // the overview keeps its own long-press tooltip until this panel covers it (said before the
+  // panel's first frame is painted: the two never show at once)
+  useLayoutEffect(() => {
     if (!Panel) return;
     setPanelDrawn(/*panelDrawn=*/ true);
     return () => setPanelDrawn(/*panelDrawn=*/ false);

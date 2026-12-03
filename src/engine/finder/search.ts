@@ -266,8 +266,17 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
       k.boosts.every((p) => gd.powerById.has(p.enh.boost))
     );
   };
-  const kept = (input.kept ?? []).filter(fits);
-  const stale = (input.kept ?? []).filter((k) => !fits(k)).map((k) => k.key);
+  let kept = (input.kept ?? []).filter(fits);
+  // and only while the game takes it with the others (a kept swap is checked when it is kept; this
+  // holds the search to that however the list came to be): what it refuses goes, and what that
+  // leaves is looked at again
+  for (
+    let refused = refusedSwaps(gd, build, kept, ownRules);
+    refused.length;
+    refused = refusedSwaps(gd, build, kept, ownRules)
+  )
+    kept = kept.filter((k) => !refused.includes(k));
+  const stale = (input.kept ?? []).filter((k) => !kept.includes(k)).map((k) => k.key);
   const keptKeys = new Set(kept.map((k) => k.key));
   const pending = applySwaps(build, kept);
   const rules = kept.length ? ownRules.reslotted(pending) : ownRules;
@@ -417,12 +426,17 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
     boostSet: BoostSet,
   ): Found | undefined => {
     // the set's pieces the power holds in slots it has at the build's last level: letter -> slot
-    // (a piece in a later slot earns nothing yet; the game still refuses a second copy of it)
+    // (a piece in a later slot earns nothing yet; the game still refuses a second copy of it). A
+    // piece held twice (a build flagged red) counts once, and neither slot is taken for the swap.
     const have = new Map<number, number>();
+    const held = new Set<number>();
     for (const i of usable) {
       const enh = from[i]!.enh;
       const ref = enh ? gd.boostSetOf.get(enh.boost) : undefined;
-      if (ref && ref.boostSet.id === boostSet.id) have.set(ref.letter, i);
+      if (ref && ref.boostSet.id === boostSet.id) {
+        have.set(ref.letter, i);
+        held.add(i);
+      }
     }
     const probe: BuildEntry = { ...entry, slots: from };
     const tester = rulesFor(entry.key);
@@ -435,7 +449,6 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
       if (tester.slotRefusal(probe, -1, boost, enh.ioLevel) !== null) continue;
       offers.push({ letter, enh, kind: kindOf(boost), dear: budget ? dearSalvage(gd, recipes, boostSet, enh) : 0 });
     }
-    const held = new Set(have.values());
     const free = order.filter((i) => !held.has(i));
     const most = Math.min(offers.length, free.length, hi - have.size);
     if (most < 1) return undefined;
@@ -464,7 +477,8 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
         const i = free[j]!;
         if (from[i]!.enh) displaced.push(from[i]!);
         slots[i] = { level: from[i]!.level, enh: o.enh };
-        boosts.push({ slot: i, enh: o.enh });
+        // (a copy each: every count of every pair shares its offers)
+        boosts.push({ slot: i, enh: { ...o.enh } });
       });
       const scored = scorer.score(entry, now, base.state(entry, slots));
       if (q.main) {
@@ -520,6 +534,8 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
     if (boostSets.length) {
       const now = base.state(entry, entry.slots);
       const order = removalOrder(entry, from, usable, now);
+      // (a power with many slots takes a while to order: the page gets its turn before the sets)
+      yield (POWERS_SHARE * entryIndex) / entries.length;
       for (let setIndex = 0; setIndex < boostSets.length; setIndex++) {
         const f = bestOf(entry, from, usable, order, now, boostSets[setIndex]!);
         if (f) found.push(f);

@@ -12,6 +12,9 @@ interface FinderOpen {
   panelDrawn: boolean; // the panel is drawn over the overview (not yet while its code downloads)
   picking: boolean; // the pane is out of the way while the player clicks the powers to consider on the overview
   chosenPowers: PowerPick[]; // the powers picked so far
+  // the sets whose other placements show in the lists ("Show N other placements"): kept while the
+  // panel is open, whichever phone tab shows and while powers are picked
+  unfolded: number[];
 }
 
 export const useFinderOpen = create<FinderOpen>(() => ({
@@ -19,6 +22,7 @@ export const useFinderOpen = create<FinderOpen>(() => ({
   panelDrawn: false,
   picking: false,
   chosenPowers: [],
+  unfolded: [],
 }));
 
 /**
@@ -37,7 +41,19 @@ export function openSetFinder(): void {
 
 /** Close the set finder's pane; its search and kept swaps stay until the build changes. */
 export function closeSetFinder(): void {
-  useFinderOpen.setState({ panelOpen: false, picking: false, chosenPowers: [] });
+  useFinderOpen.setState({ panelOpen: false, picking: false, chosenPowers: [], unfolded: [] });
+}
+
+/**
+ * Show a set's other placements in the lists, or hide them.
+ *
+ * @param setId The set's id.
+ */
+export function toggleUnfolded(setId: number): void {
+  const { unfolded } = useFinderOpen.getState();
+  useFinderOpen.setState({
+    unfolded: unfolded.includes(setId) ? unfolded.filter((x) => x !== setId) : [...unfolded, setId],
+  });
 }
 
 /**

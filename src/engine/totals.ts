@@ -564,6 +564,7 @@ export interface TotalsState {
   entries: BuildEntry[]; // the powers owned at the level
   isOn: (entry: BuildEntry) => boolean; // whether a power counts as running
   outOfCombat: CombatState; // the combat state it was made for
+  build: Build; // the build it was made for
   memo?: TotalsMemo; // set by a caller that reads the state many times (the set finder's runningLines calls)
 }
 
@@ -617,7 +618,7 @@ export function totalsState(
 
   // a slotted piece's own effects work at the character's real level, which exemplaring leaves alone
   const xpLevel = build.exemplar !== undefined && level === build.exemplar ? (build.endLevel ?? 49) : level;
-  return { level, xpLevel, ctx, entries, isOn, outOfCombat };
+  return { level, xpLevel, ctx, entries, isOn, outOfCombat, build };
 }
 
 /**
@@ -861,7 +862,7 @@ export interface ToggleCost {
  * @param outOfCombat The combat state (totalsState): in combat by default, out of it for the
  *   Out of Combat switch, or travelling for the set finder.
  * @param given The totals state of that build at that level and combat state, when the caller has
- *   it already (totalsState); one made for another level or combat state is passed over.
+ *   it already (totalsState); one made for another build, level or combat state is passed over.
  * @return The totals.
  */
 export function computeTotals(
@@ -881,7 +882,7 @@ export function computeTotals(
   const defenseName = (i: number) => defenseNameOf(gd, i);
 
   const state =
-    given && given.level === level && given.outOfCombat === outOfCombat
+    given && given.level === level && given.outOfCombat === outOfCombat && given.build === build
       ? given
       : totalsState(gd, rules, build, level, outOfCombat);
   const { ctx, entries, isOn } = state;

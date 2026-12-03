@@ -4,7 +4,7 @@
  * Everything read here is data from outside: file names and contents are never repeated in what
  * the research writes, only counted.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { lstatSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { delimiter, extname, join } from 'node:path';
 import { IMPORT_LIMITS } from '../src/io/limits.ts';
 
@@ -86,12 +86,23 @@ export function shareCodes(text: string): string[] {
   return headerStarts.map((start, i) => text.slice(start, headerStarts[i + 1] ?? text.length));
 }
 
-/** @return Every file under a folder (or the file itself), in name order. */
-function filesUnder(path: string): string[] {
+/**
+ * Every file under a folder (or the file itself), in name order.
+ *
+ * A link found inside the folder (a symbolic link, a junction) is not followed: it could lead out
+ * of the folder the setting names, or round in a circle. The folders and files the setting names
+ * themselves are read whatever they are.
+ *
+ * @param path The folder or file.
+ * @param named Whether the setting names this path itself.
+ * @return The files.
+ */
+function filesUnder(path: string, named = true): string[] {
+  if (!named && lstatSync(path).isSymbolicLink()) return [];
   if (!statSync(path).isDirectory()) return [path];
   return readdirSync(path)
     .sort()
-    .flatMap((name) => filesUnder(join(path, name)));
+    .flatMap((name) => filesUnder(join(path, name), /*named=*/ false));
 }
 
 /**
@@ -106,7 +117,7 @@ function filesUnder(path: string): string[] {
 export function readCorpus(paths: string[]): { items: CorpusItem[]; skips: CorpusSkips } {
   const items: CorpusItem[] = [];
   const skips: CorpusSkips = { tooBig: 0, noCode: 0, otherFiles: 0 };
-  for (const file of paths.flatMap(filesUnder)) {
+  for (const file of paths.flatMap((path) => filesUnder(path))) {
     const ext = extname(file).toLowerCase();
     const page = ext === '.html' || ext === '.htm';
     if (ext !== '.mbd' && ext !== '.mxd' && ext !== '.txt' && !page) {

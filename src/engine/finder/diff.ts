@@ -225,8 +225,10 @@ export function buildDiff(
      * @param y The figure after.
      * @param lowerIsBetter Whether a lower figure is the better one.
      */
-    const row = (key: string, label: string, x: number, y: number, lowerIsBetter = false) =>
-      own.push({ key, label, before: x, after: y, lowerIsBetter });
+    const row = (key: string, label: string, x: number, y: number, lowerIsBetter = false) => {
+      // (a figure that is no number, such as a power that never recharges, is not shown)
+      if (Number.isFinite(x) && Number.isFinite(y)) own.push({ key, label, before: x, after: y, lowerIsBetter });
+    };
     if (changed) {
       if (a.damage.base) row('damage', 'Average damage', a.damage.enhanced, b.damage.enhanced);
       if (a.heal.base) row('heal', 'Heal', a.heal.enhanced, b.heal.enhanced);

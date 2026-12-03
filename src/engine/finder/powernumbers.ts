@@ -40,5 +40,7 @@ export function slottedNumbers(
   const strength = powerStrength(gd, at, power, usable, level).post;
   const numbers = powerInfo(gd, at, power, level, strength).numbers;
   const own = strength.get(gd.attribByName.get('RechargeTime') ?? 360) ?? 0;
-  return { ...numbers, rechargeGlobal: numbers.recharge.base / (1 + own + globalRecharge) };
+  const speed = 1 + own + globalRecharge;
+  // (slowed to nothing or past it: the power never recharges, never a negative time)
+  return { ...numbers, rechargeGlobal: speed > 0 ? numbers.recharge.base / speed : Infinity };
 }

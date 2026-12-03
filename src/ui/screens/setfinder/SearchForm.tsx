@@ -228,7 +228,12 @@ export function SearchForm({ skin, sections, groups, phone }: SearchFormProps) {
         title="Rank swaps lower for the rarest salvage their recipes need"
         phone={phone}
         checked={!!query.budget}
-        onChange={(on) => setQuery(on ? { budget: true, tags: [], attuned: false } : { budget: false })}
+        // (the set types a budget search can't take are let go; Seasonal, which it can, stays as ticked)
+        onChange={(on) =>
+          setQuery(
+            on ? { budget: true, tags: query.tags.filter((x) => x === BUDGET_TAG), attuned: false } : { budget: false },
+          )
+        }
       />
 
       {heading('Set bonus wanted')}

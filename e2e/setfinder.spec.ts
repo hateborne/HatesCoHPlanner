@@ -156,7 +156,7 @@ test('a set is found, kept, listed for shopping and applied', async ({ page, con
   await expect(search).toBeEnabled();
   const first = page.locator('[data-testid^="finder:swap:"]').first();
   // a budget search downloads the recipes first (the page's policy must let it), then lists swaps
-  // ticking Budget unticks the other set options and turns all but Seasonal off
+  // ticking Budget unticks the other set options and turns them off; Seasonal, which a budget search takes, stays
   const budget = me.id('finder:budget');
   const others = ['finder:tag:pvp', 'finder:tag:purple', 'finder:tag:archetype', 'finder:attuned'].map((id) =>
     me.id(id),
@@ -174,7 +174,7 @@ test('a set is found, kept, listed for shopping and applied', async ({ page, con
     await expect(box).not.toBeChecked();
     await expect(box).toBeDisabled();
   }
-  await expect(seasonal).not.toBeChecked();
+  await expect(seasonal).toBeChecked();
   await expect(seasonal).toBeEnabled();
   await me.press(search);
   expect((await recipesAsked).ok()).toBe(true);
@@ -187,6 +187,9 @@ test('a set is found, kept, listed for shopping and applied', async ({ page, con
     await expect(box).toBeEnabled();
     await expect(box).not.toBeChecked();
   }
+  // (Seasonal is let go by hand, so the search without Budget lists what it did before)
+  await me.press(seasonal);
+  await expect(seasonal).not.toBeChecked();
   await expect(me.id('finder:outofdate')).toHaveCount(me.phone ? 0 : 1); // the phone shows it on its list
   await me.press(search); // a phone moves to its Results tab
 

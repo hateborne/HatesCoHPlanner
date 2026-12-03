@@ -689,7 +689,13 @@ describe('finder: picking powers on the overview', () => {
     expect(useFinderOpen.getState().chosenPowers).toHaveLength(2);
     startPickingPowers([]);
     closeSetFinder();
-    expect(useFinderOpen.getState()).toEqual({ panelOpen: false, picking: false, chosenPowers: [], panelDrawn: false });
+    expect(useFinderOpen.getState()).toEqual({
+      panelOpen: false,
+      picking: false,
+      chosenPowers: [],
+      panelDrawn: false,
+      unfolded: [],
+    });
   });
 });
 
