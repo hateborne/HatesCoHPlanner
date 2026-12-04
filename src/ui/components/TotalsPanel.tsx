@@ -18,6 +18,7 @@ import { CapWarning } from './CapWarning.tsx';
 import { SwitchBox } from './CheckBar.tsx';
 import { TitleText } from './GameText.tsx';
 import { PetRow } from './PetCard.tsx';
+import { useStage } from './Stage.tsx';
 import { percentText } from '../format.ts';
 import { ATTENTION, BAD, PLAIN_TEXT } from '../skin/palette.ts';
 
@@ -277,6 +278,13 @@ const COMBAT_SW = HEADING_PX + 2; // the Out of Combat switch: the heading's tex
 export const COMBAT_ROW = HEADING_LINE; // the Out of Combat switch's line, above the scrolling totals
 // the gap between that line and the scrolling totals: a section heading's top margin, kept while they scroll
 export const COMBAT_GAP = 8;
+// on a phone the cap warning is twice the size, so a finger can tap it, and the line grows with it
+const PHONE_WARNING_GROW = 2;
+// on a phone the switch and its label are 1.5 times the size
+const PHONE_SWITCH_GROW = 1.5;
+
+/** @return The Out of Combat switch's line height before the totals' zoom: twice COMBAT_ROW on a phone. */
+export const combatRow = (phone: boolean) => COMBAT_ROW * (phone ? PHONE_WARNING_GROW : 1);
 
 /** The props of CombatSwitch. */
 interface CombatSwitchProps {
@@ -292,25 +300,45 @@ interface CombatSwitchProps {
  * The Out of Combat switch: off (in combat), the totals leave out what a fight stops (Hide's and
  * Stealth's extra defense, a travel power's speed); on, they count it. A power at its recharge cap
  * puts a warning at the line's left end (CapWarning). Drawn on the stage at the
- * top right of the totals' box, above their scrolling area (which starts `COMBAT_ROW * scale`
- * lower), so it never scrolls and no row passes under it.
+ * top right of the totals' box, above their scrolling area (which starts `combatRow(phone) * scale`
+ * lower), so it never scrolls and no row passes under it. On a phone the warning is drawn twice the
+ * size and the switch 1.5 times, so a finger can tap them.
  */
-export function CombatSwitch({ skin, left, top, width, scale = 1, capped }: CombatSwitchProps) {
+export function CombatSwitch({ skin, left, top, width, scale: textScale = 1, capped }: CombatSwitchProps) {
   const on = useCombat((s) => s.outOfCombat);
+  const { phone } = useStage();
+  const warningScale = textScale * (phone ? PHONE_WARNING_GROW : 1);
+  const switchScale = textScale * (phone ? PHONE_SWITCH_GROW : 1);
   return (
     <div
       className="abs"
-      style={{ left, top, width, height: COMBAT_ROW * scale, display: 'flex', justifyContent: 'flex-end', zIndex: 2 }}
+      style={{
+        left,
+        top,
+        width,
+        height: combatRow(phone) * textScale,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'flex-end',
+        zIndex: 2,
+      }}
     >
       {capped?.length ? (
         <div style={{ marginRight: 'auto', display: 'flex', alignItems: 'center' }}>
-          <CapWarning skin={skin} capped={capped} scale={scale} size={COMBAT_SW} />
+          <CapWarning
+            skin={skin}
+            capped={capped}
+            scale={warningScale}
+            size={COMBAT_SW}
+            tipWidth={width}
+            tipText={15 * textScale}
+          />
         </div>
       ) : null}
       <label
         className="body-text"
         style={{
-          zoom: scale,
+          zoom: switchScale,
           height: COMBAT_ROW,
           display: 'inline-flex',
           alignItems: 'center',

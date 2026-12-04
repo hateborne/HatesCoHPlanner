@@ -33,7 +33,7 @@ import { LockFlash } from '../components/LockFlash.tsx';
 import { PetPanelLayer, usePetCards } from '../components/PetCard.tsx';
 import { petPowerDefault } from '../../engine/pettotals.ts';
 import { useStage } from '../components/Stage.tsx';
-import { COMBAT_GAP, COMBAT_ROW, CombatSwitch, TotalsPanel } from '../components/TotalsPanel.tsx';
+import { COMBAT_GAP, COMBAT_ROW, CombatSwitch, combatRow, TotalsPanel } from '../components/TotalsPanel.tsx';
 import { S, SY, TOP_LABEL_RIGHT, vy } from '../skin/metrics.ts';
 import { icon, type Skin } from '../skin/skin.ts';
 import { play } from '../sound.ts';
@@ -898,9 +898,9 @@ export function Overview({ skin }: OverviewProps) {
             <GameScroll
               skin={skin}
               left={P.x + 16}
-              top={P.y + 10 + (COMBAT_ROW + COMBAT_GAP) * TOTALS_ZOOM}
+              top={P.y + 10 + (combatRow(true) + COMBAT_GAP) * TOTALS_ZOOM}
               width={P.w - 32}
-              height={P.h - 24 - (COMBAT_ROW + COMBAT_GAP) * TOTALS_ZOOM}
+              height={P.h - 24 - (combatRow(true) + COMBAT_GAP) * TOTALS_ZOOM}
               barX={P.x + P.w}
             >
               {/* a little larger text than the desktop panel; its spacing keeps it readable */}

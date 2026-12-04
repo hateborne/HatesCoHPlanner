@@ -9,7 +9,7 @@ import { TitleText } from './GameText.tsx';
 import { PetPanelLayer, usePetCards } from './PetCard.tsx';
 import { skinOf } from '../../engine/build.ts';
 import { SKINS } from '../skin/skin.ts';
-import { COMBAT_GAP, COMBAT_ROW, CombatSwitch, TotalsPanel } from './TotalsPanel.tsx';
+import { COMBAT_GAP, CombatSwitch, combatRow, TotalsPanel } from './TotalsPanel.tsx';
 import { phoneGeometry } from './Phone.tsx';
 import { useStage } from './Stage.tsx';
 import { pressKeys } from '../press.ts';
@@ -99,9 +99,9 @@ export function SideTotals({ skin }: SideTotalsProps) {
             className="abs scroll-y"
             style={{
               left: 18,
-              top: 8 + (COMBAT_ROW + COMBAT_GAP) * zoom,
+              top: 8 + (combatRow(stage.phone) + COMBAT_GAP) * zoom,
               width: panel.w - 30,
-              height: panel.h - 20 - (COMBAT_ROW + COMBAT_GAP) * zoom,
+              height: panel.h - 20 - (combatRow(stage.phone) + COMBAT_GAP) * zoom,
             }}
           >
             {/* phones: a little larger text than the desktop pane; its spacing keeps it readable */}
