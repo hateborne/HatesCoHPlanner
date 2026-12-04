@@ -30,6 +30,10 @@ export interface HoverState {
   // set finder's shopping list: the enhancement under the pointer (its id, its 0-based level),
   // which the copy keys copy the search for
   shop: { boost: number; level: number | null } | null;
+  // set finder's gains and losses: the piece under the pointer that a swap takes out or puts in,
+  // given as a power with the slots it would have then (the enhancement tooltip), and the point (stage px)
+  finderEnh: { entry: BuildEntry; slot: number; x: number; y: number } | null;
+  capWarning: boolean; // the totals' recharge cap warning is under the pointer (its tooltip shows)
 }
 
 /**
@@ -59,6 +63,8 @@ const EMPTY: HoverState = {
   petPower: null,
   boostSetTooltip: null,
   shop: null,
+  finderEnh: null,
+  capWarning: false,
 };
 
 export const useHover = create<HoverState>(() => EMPTY);

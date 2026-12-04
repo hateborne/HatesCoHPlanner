@@ -5,10 +5,21 @@
  * info's recharge row notes it when the caller passes the build's global recharge. Beside it, the
  * defense soft cap the totals mark.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { importMidsText } from '../src/io/mids.ts';
 import { powerInfo, segText } from '../src/engine/powerinfo.ts';
-import { atDefenseSoftCap, DEFENSE_SOFT_CAP, lineCap, rechargeWaste } from '../src/engine/totals.ts';
-import { loadData } from './helpers/data.ts';
+import { BuildRules } from '../src/engine/rules.ts';
+import {
+  atDefenseSoftCap,
+  computeTotals,
+  DEFENSE_SOFT_CAP,
+  lineCap,
+  strengthCapped,
+  rechargeWaste,
+} from '../src/engine/totals.ts';
+import { loadData, loadMidsMapFile } from './helpers/data.ts';
 
 const gd = loadData();
 const at = gd.archetypeByName.get('class_controller')!;
@@ -50,30 +61,28 @@ describe('powerInfo recharge-wall flag', () => {
 
   it('flags wasted recharge slotting when global + local passes the wall', () => {
     const info = powerInfo(gd, at, power, 49, localRecharge, undefined, undefined, 3.5);
-    expect(rechargeRow(info)).toContain(
-      "[+400% recharge cap: +45.0% of this power's +95.0% recharge enhancement does nothing]",
-    );
+    expect(rechargeRow(info)).toContain('[45.0% over cap]');
   });
 
   it('does not flag when the combined strength stays under the wall', () => {
     const info = powerInfo(gd, at, power, 49, localRecharge, undefined, undefined, 0.5);
-    expect(rechargeRow(info)).not.toContain('recharge cap');
+    expect(rechargeRow(info)).not.toContain('over cap');
   });
 
   it('does not flag without the build context (no global recharge passed)', () => {
     const info = powerInfo(gd, at, power, 49, localRecharge);
-    expect(rechargeRow(info)).not.toContain('recharge cap');
+    expect(rechargeRow(info)).not.toContain('over cap');
   });
 
   it('does not flag an unenhanced (base-only) power even with global recharge', () => {
     const info = powerInfo(gd, at, power, 49, null, undefined, undefined, 5);
-    expect(rechargeRow(info)).not.toContain('recharge cap');
+    expect(rechargeRow(info)).not.toContain('over cap');
   });
 
   it('does not note a pet running the power (its class has its own cap and recharge)', () => {
     const run = { classKey: 'Class_Minion_Pets', creator: 'Class_Controller' };
     const info = powerInfo(gd, at, power, 49, localRecharge, run, undefined, 5);
-    expect(rechargeRow(info)).not.toContain('recharge cap');
+    expect(rechargeRow(info)).not.toContain('over cap');
   });
 });
 
@@ -85,5 +94,66 @@ describe('the defense soft cap', () => {
     expect(atDefenseSoftCap(0.6)).toBe(true);
     expect(atDefenseSoftCap(0.449)).toBe(false);
     expect(atDefenseSoftCap(0)).toBe(false);
+  });
+});
+
+describe('strengthCapped', () => {
+  it('lists the powers whose own recharge plus the global recharge reaches the cap, most wasted first', async () => {
+    const text = readFileSync(
+      join(process.cwd(), 'tests', 'fixtures', 'builds', 'symphony-dark-dominator.txt'),
+      'utf-8',
+    );
+    const build = (await importMidsText(gd, loadMidsMapFile(gd.core.manifest.dataVersion), text)).build;
+    const rules = new BuildRules(gd, build);
+    const totals = computeTotals(gd, rules, build, 49);
+    // the build as it is stays under the cap
+    expect(strengthCapped(gd, rules, totals, 49)).toEqual([]);
+    // with the global recharge pushed to the cap's edge, every power slotted for recharge reaches it
+    const pushed = { ...totals, lines: new Map(totals.lines) };
+    pushed.lines.set('rech', { ...totals.lines.get('rech')!, value: 3.9 });
+    const capped = strengthCapped(gd, rules, pushed, 49);
+    expect(capped.length).toBeGreaterThan(0);
+    expect(capped.every((c) => c.stat === 'rech')).toBe(true);
+    for (const c of capped) {
+      expect(c.waste.cap).toBe(lineCap(rules.at, 'rech', 49));
+      // a power with none of its own recharge enhancement wastes nothing, so it isn't listed
+      expect(c.local).toBeGreaterThan(0);
+      expect(c.waste.wasted).toBeCloseTo(Math.max(0, c.local - 0.1), 6);
+    }
+    for (let i = 1; i < capped.length; i++)
+      expect(capped[i - 1]!.waste.wasted).toBeGreaterThanOrEqual(capped[i]!.waste.wasted);
+  });
+
+  it('lists the attacks whose own damage plus the global damage reaches the damage cap, after recharge', async () => {
+    const text = readFileSync(
+      join(process.cwd(), 'tests', 'fixtures', 'builds', 'symphony-dark-dominator.txt'),
+      'utf-8',
+    );
+    const build = (await importMidsText(gd, loadMidsMapFile(gd.core.manifest.dataVersion), text)).build;
+    const rules = new BuildRules(gd, build);
+    const totals = computeTotals(gd, rules, build, 49);
+    // every damage type's global bonus at the cap: each attack slotted for damage wastes all of it
+    const pushed = { ...totals, lines: new Map(totals.lines) };
+    const dmgKeys: string[] = [];
+    for (let type = 0; type < 20; type++) {
+      const key = `dmg.${String(type).padStart(2, '0')}`;
+      const cap = lineCap(rules.at, key, 49);
+      if (cap === undefined) continue;
+      dmgKeys.push(key);
+      pushed.lines.set(key, { key, label: key, value: cap, capped: cap, sources: [] });
+    }
+    pushed.lines.set('rech', { ...totals.lines.get('rech')!, value: 3.9 });
+    const capped = strengthCapped(gd, rules, pushed, 49);
+    const dmg = capped.filter((c) => c.stat === 'dmg');
+    expect(dmg.length).toBeGreaterThan(0);
+    // recharge first, then damage
+    expect(capped.findIndex((c) => c.stat === 'dmg')).toBe(capped.length - dmg.length);
+    for (const c of dmg) {
+      expect(c.power.type).not.toBe('Auto');
+      // the global damage alone is at the cap: only attacks with their own damage enhancement are listed
+      expect(c.local).toBeGreaterThan(0);
+      expect(c.waste.wasted).toBeCloseTo(c.local, 6);
+    }
+    for (let i = 1; i < dmg.length; i++) expect(dmg[i - 1]!.waste.wasted).toBeGreaterThanOrEqual(dmg[i]!.waste.wasted);
   });
 });

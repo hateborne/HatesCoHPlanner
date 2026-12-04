@@ -46,10 +46,25 @@ UI_PREFIXES = (
 )
 # Single UI textures, matched exactly (a prefix would also take their unused "..a" variants):
 # the sparks electric_display (uiFx.c) draws on a newly added enhancement slot, and the invention
-# tutorial's badge, the owner's pick for the set finder's button.
-UI_FILES = frozenset(f"gui/hud/common/special_effects/enhnc_spark0{i}" for i in (1, 2, 3)) | {
-    "gui/icons/badges/badge_invention_tutorial"
-}
+# tutorial's badge, the owner's pick for the set finder's button; and the character creator's colour
+# palette (drawColorRing and drawCostumeFrame, uiCostume.c), for the set finder's priority colours.
+COLOR_PANEL = "gui/creation/hybridui/charectercreationui/"
+UI_FILES = (
+    frozenset(f"gui/hud/common/special_effects/enhnc_spark0{i}" for i in (1, 2, 3))
+    | {"gui/icons/badges/badge_invention_tutorial"}
+    | {
+        COLOR_PANEL + name
+        for name in (
+            "costume_color_ring_background_square",
+            "costume_color_selected_3d_square",
+            "costume_color_selected_square",
+            "colorbase_top_0",
+            "colorbase_mid_0",
+            "colorframe_top_0",
+            "colorframe_mid_0",
+        )
+    }
+)
 FONT_FILES = ["REDCIRCL.ttf", "Paragon City Italic.ttf", "mont_demibold.TTF", "mont_hvbold.TTF"]
 FONT_DIR = config.FONTS_DIR  # vendored in the repo (pipeline/inputs/fonts); these never change
 # Front-end sounds the level-up screens play (sndPlay in uiLevelPower.c / uiLevelSpec.c /

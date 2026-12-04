@@ -124,7 +124,7 @@ export function powerFigures(
       const waste = cap !== undefined ? rechargeWaste(rechargeStrength, globalRecharge, cap) : null;
       if (waste && waste.wasted > WASTE_SHOWN) {
         rechargeRow.value.push({
-          text: `  [+${(waste.cap * 100).toFixed(0)}% recharge cap: +${trimPercent(waste.wasted)}% of this power's +${trimPercent(rechargeStrength)}% recharge enhancement does nothing]`,
+          text: `  [${trimPercent(waste.wasted)}% over cap]`,
           color: CAP_NOTE_COLOR,
           italic: true,
         });

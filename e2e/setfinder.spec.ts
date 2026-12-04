@@ -136,11 +136,13 @@ test('a set is found, kept, listed for shopping and applied', async ({ page, con
   const before = await me.importBuild(readFileSync(join(process.cwd(), 'tests', 'fixtures', 'builds', FILE), 'utf-8'));
   expect(before.dataVersion).toBe(gd.core.manifest.dataVersion);
 
-  // Search is off until a priority is picked, and says why
+  // Search is off until a priority is picked, and says why: under the form on a phone, in the
+  // results pane on the desktop
   await openFinder(me);
   const search = me.id('finder:search');
   await expect(search).toBeDisabled();
-  await expect(me.id('finder:invalid')).toBeVisible();
+  if (me.phone) await expect(me.id('finder:invalid')).toBeVisible();
+  else await expect(page.getByText('Pick at least one priority.')).toBeVisible();
   // a phone has no hover text: a long press on a tick box shows its hint, and ticks nothing
   if (me.phone) {
     const attuned = me.id('finder:attuned');
@@ -153,6 +155,7 @@ test('a set is found, kept, listed for shopping and applied', async ({ page, con
   await me.id('finder:goal:0').selectOption('recharge');
   await me.id('finder:importance:0').selectOption('high');
   await expect(me.id('finder:invalid')).toHaveCount(0);
+  await expect(page.getByText('Pick at least one priority.')).toHaveCount(0);
   await expect(search).toBeEnabled();
   const first = page.locator('[data-testid^="finder:swap:"]').first();
   // a budget search downloads the recipes first (the page's policy must let it), then lists swaps

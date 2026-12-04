@@ -10,6 +10,7 @@ import {
   type Depth,
   type GoalId,
   type Importance,
+  type PowerPick,
   type SetTag,
 } from '../../../engine/finder/query.ts';
 import { BUDGET_TAG } from '../../../engine/finder/candidates.ts';
@@ -17,6 +18,7 @@ import type { LineSection } from '../../../engine/finder/view.ts';
 import { useFinder } from '../../../state/finder.ts';
 import { startPickingPowers } from '../../../state/finderopen.ts';
 import { TitleText } from '../../components/GameText.tsx';
+import { ColorBox } from './PriorityColor.tsx';
 import { pressText } from '../../hover.ts';
 import { longPress } from '../../press.ts';
 import type { Skin } from '../../skin/skin.ts';
@@ -40,7 +42,7 @@ const DEPTHS: { id: Depth; name: string }[] = [
   { id: '4-6', name: '4-6 pieces' },
 ];
 
-// the set type box's two entries that are not set types: go pick the powers, and "N powers selected"
+// the set type box's two entries that are not set types: go pick the powers, and "( Use the N selected powers )"
 const CHOOSE_POWERS = '__pick';
 const POWERS_CHOSEN = '__picked';
 
@@ -87,21 +89,37 @@ function Tick({ label, checked, onChange, testId, title, phone, disabled }: Tick
   );
 }
 
+/** The powers picked on the overview that the build can still search, for the set type box. */
+export interface ChosenPowers {
+  picks: PowerPick[]; // in the order picked
+  columns: string[][]; // their names by the overview's column: primary, secondary, the rest
+}
+
 /** The props of SearchForm. */
 interface SearchFormProps {
   skin: Skin; // the skin of the form's drop-downs
   sections: LineSection[]; // the totals lines to choose from, by section
   groups: string[]; // the set types offered in the set type box
+  chosen: ChosenPowers; // the powers picked (kept while another set type is searched)
   phone: boolean; // the phone layout: taller controls and larger text
 }
 
-/** The search form: priorities, kinds of sets, the wanted bonus and the additional ones, set type. */
-export function SearchForm({ skin, sections, groups, phone }: SearchFormProps) {
+/**
+ * The search form: priorities (each with the colour its stats take in the gains and losses, and
+ * their glow), kinds of sets, the wanted bonus and the additional ones, set type.
+ */
+export function SearchForm({ skin, sections, groups, chosen, phone }: SearchFormProps) {
   const { query, setQuery } = useFinder(useShallow((s) => ({ query: s.query, setQuery: s.setQuery })));
-  /** The set type box changed: a set type, every set type, or off to the overview to pick the powers to consider. */
+  const count = chosen.picks.length;
+  /**
+   * The set type box changed: a set type, every set type, the powers picked, or off to the overview to
+   * pick them. The powers picked are kept while a set type is searched, until a reset.
+   */
   const setType = (value: string) => {
-    if (value === CHOOSE_POWERS) startPickingPowers(query.powers ?? []);
-    else if (value !== POWERS_CHOSEN) setQuery({ groups: value ? [value] : undefined, powers: undefined });
+    if (value === CHOOSE_POWERS) startPickingPowers(chosen.picks);
+    else if (value === POWERS_CHOSEN) {
+      if (count) setQuery({ powers: chosen.picks, groups: undefined });
+    } else setQuery({ groups: value ? [value] : undefined, powers: undefined });
   };
   const select: CSSProperties = {
     fontFamily: "'Montreal'",
@@ -185,11 +203,13 @@ export function SearchForm({ skin, sections, groups, phone }: SearchFormProps) {
                 </option>
               ))}
             </select>
+            {/* 15% under the drop-downs' height, centred on them */}
+            <ColorBox row={i} size={Math.round((phone ? 48 : 34) * 0.85)} skin={skin} phone={phone} />
           </div>
         );
       })}
-      {/* why Search is off, where a phone can read it too */}
-      {invalid ? (
+      {/* why Search is off, on the phone only: the desktop's results pane says it */}
+      {invalid && phone ? (
         <div data-testid="finder:invalid" style={{ color: ATTENTION, fontSize: phone ? 16 : 13 }}>
           {invalid}
         </div>
@@ -197,7 +217,7 @@ export function SearchForm({ skin, sections, groups, phone }: SearchFormProps) {
 
       {heading('Sets to look at')}
       <div style={{ color: MUTED_TEXT, fontSize: phone ? 16 : 13, marginBottom: 4 }}>
-        Uncommon and rare sets always. Add:
+        Uncommon and rare sets always enabled.
       </div>
       <div>
         {TAGS.map((t) => (
@@ -296,34 +316,54 @@ export function SearchForm({ skin, sections, groups, phone }: SearchFormProps) {
         <select
           data-testid="finder:group"
           aria-label="Set type"
-          value={query.powers ? POWERS_CHOSEN : (query.groups?.[0] ?? '')}
+          // the powers picked, while any of them is still on the build (fitQuery trims a stale search)
+          value={query.powers && count ? POWERS_CHOSEN : (query.groups?.[0] ?? '')}
           onChange={(e) => setType(e.target.value)}
           style={{ ...select, flex: 1 }}
         >
-          <option value={CHOOSE_POWERS} style={option}>
-            Select powers...
+          {/* any set type first, then the powers to use (in angle brackets: not a set type), then the set types A to Z */}
+          <option value="" style={option}>
+            Any set type
           </option>
-          {query.powers ? (
+          <option value={CHOOSE_POWERS} style={option}>
+            {count ? `< Change selected powers (${count}) >` : '< Select powers to use >'}
+          </option>
+          {count ? (
             <option value={POWERS_CHOSEN} style={option}>
-              {query.powers.length} {query.powers.length === 1 ? 'power' : 'powers'} selected
+              {`( Use the ${count} selected ${count === 1 ? 'power' : 'powers'} )`}
             </option>
           ) : null}
-          <option value="" style={option}>
-            Every set type your powers take
-          </option>
-          {groups.map((g) => (
-            <option key={g} value={g} style={option}>
-              {g}
-            </option>
-          ))}
+          {[...groups]
+            .sort((a, b) => a.localeCompare(b))
+            .map((g) => (
+              <option key={g} value={g} style={option}>
+                {g}
+              </option>
+            ))}
         </select>
       </div>
-      {/* a set type and picked powers take each other's place: said where the powers would be lost */}
-      {query.powers ? (
-        <div data-testid="finder:powersnote" style={{ color: MUTED_TEXT, fontSize: phone ? 16 : 13 }}>
-          Only the {query.powers.length === 1 ? 'power' : `${query.powers.length} powers`}
-          {' you picked '}
-          {query.powers.length === 1 ? 'is' : 'are'} searched. Choosing a set type searches every power again.
+      {/* the powers searched, in the overview's columns: primary, secondary, the rest */}
+      {query.powers && count ? (
+        <div
+          data-testid="finder:powersnote"
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, 1fr)',
+            columnGap: 8,
+            // set in a little from the box, and a little under it
+            paddingLeft: phone ? 20 : 16,
+            marginTop: 4,
+            color: MUTED_TEXT,
+            fontSize: phone ? 16 : 13,
+          }}
+        >
+          {chosen.columns.map((names, i) => (
+            <div key={i} data-testid={`finder:powers:${i}`}>
+              {names.map((n, k) => (
+                <div key={k}>{n}</div>
+              ))}
+            </div>
+          ))}
         </div>
       ) : null}
     </div>

@@ -1,4 +1,4 @@
-import { memo, useState, type ReactElement, type ReactNode } from 'react';
+import { memo, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import type { GameData } from '../../data/gamedata.ts';
 import { isRec } from '../../data/guards.ts';
 import type { PetEntry } from '../../engine/petcards.ts';
@@ -7,12 +7,14 @@ import {
   MEZ,
   type ChanceSource,
   type BoostSetBonusFigure,
+  type CappedPower,
   type TotalsLine,
   type Totals,
 } from '../../engine/totals.ts';
 import { LOCAL_STORAGE, tryStorage } from '../../io/storage.ts';
 import { useCombat, toggleOutOfCombat } from '../../state/combat.ts';
 import type { Skin } from '../skin/skin.ts';
+import { CapWarning } from './CapWarning.tsx';
 import { SwitchBox } from './CheckBar.tsx';
 import { TitleText } from './GameText.tsx';
 import { PetRow } from './PetCard.tsx';
@@ -71,9 +73,14 @@ function chanceText(c: ChanceSource, percent: boolean): string {
 }
 const MARK_W = 20; // the +/- column (a little wider than the + so it never touches the label)
 
+// a glowing label's blurred copy: laid over the label's own place, under its letters, not hit by the pointer
+const HALO: CSSProperties = { position: 'absolute', inset: 0, pointerEvents: 'none', userSelect: 'none' };
+
 /** The props of a totals row: its label, its collapsed and expanded values, and where its sources come from. */
 interface RowProps {
   label: string;
+  labelStyle?: CSSProperties; // the label's own colour (the set finder's lines its search names)
+  labelGlow?: boolean; // the label glows in that colour: blurred copies behind it, its letters left sharp
   value: ReactNode; // collapsed value (the set finder marks a figure at its cap inside it)
   openValue?: ReactNode; // header value while expanded (default: value)
   tone?: number; // signed distance from the neutral value; undefined = never colored
@@ -104,6 +111,8 @@ export function TotalsRow(props: RowProps) {
  */
 function Row({
   label,
+  labelStyle,
+  labelGlow,
   value,
   openValue,
   tone,
@@ -122,6 +131,7 @@ function Row({
   return (
     <div>
       <div
+        className="stat-row"
         onClick={() => has && setRowOpen(!rowOpen)}
         style={{
           display: 'flex',
@@ -137,7 +147,20 @@ function Row({
           {noMark ? null : (
             <span style={{ width: MARK_W, flex: 'none', textAlign: 'center' }}>{has ? (rowOpen ? '-' : '+') : ''}</span>
           )}
-          <span>{label}</span>
+          {labelGlow ? (
+            // two blurred copies (near and far) behind the label, so the glow never covers its letters
+            <span style={{ position: 'relative', display: 'inline-block' }}>
+              <span aria-hidden style={{ ...labelStyle, ...HALO, filter: 'blur(6px)' }}>
+                {label}
+              </span>
+              <span aria-hidden style={{ ...labelStyle, ...HALO, filter: 'blur(2px)' }}>
+                {label}
+              </span>
+              <span style={{ ...labelStyle, position: 'relative' }}>{label}</span>
+            </span>
+          ) : (
+            <span style={labelStyle}>{label}</span>
+          )}
         </span>
         <span style={{ color: toneColor(tone, plain), textAlign: wrapRight ? 'right' : undefined }}>
           {rowOpen ? (openValue ?? value) : value}
@@ -252,6 +275,8 @@ const LINE = 1.3; // the panel's line height
 const HEADING_LINE = HEADING_PX * LINE; // a section heading's line
 const COMBAT_SW = HEADING_PX + 2; // the Out of Combat switch: the heading's text plus the switch's outline
 export const COMBAT_ROW = HEADING_LINE; // the Out of Combat switch's line, above the scrolling totals
+// the gap between that line and the scrolling totals: a section heading's top margin, kept while they scroll
+export const COMBAT_GAP = 8;
 
 /** The props of CombatSwitch. */
 interface CombatSwitchProps {
@@ -260,21 +285,28 @@ interface CombatSwitchProps {
   top: number; // the stage y of its line's top
   width: number; // its line's width; the switch sits at the right end
   scale?: number; // the totals' text zoom (the phone's larger text), 1 by default
+  capped?: readonly CappedPower[]; // powers at their recharge or damage cap: a warning at the line's left end (CapWarning)
 }
 
 /**
  * The Out of Combat switch: off (in combat), the totals leave out what a fight stops (Hide's and
- * Stealth's extra defense, a travel power's speed); on, they count it. Drawn on the stage at the
+ * Stealth's extra defense, a travel power's speed); on, they count it. A power at its recharge cap
+ * puts a warning at the line's left end (CapWarning). Drawn on the stage at the
  * top right of the totals' box, above their scrolling area (which starts `COMBAT_ROW * scale`
  * lower), so it never scrolls and no row passes under it.
  */
-export function CombatSwitch({ skin, left, top, width, scale = 1 }: CombatSwitchProps) {
+export function CombatSwitch({ skin, left, top, width, scale = 1, capped }: CombatSwitchProps) {
   const on = useCombat((s) => s.outOfCombat);
   return (
     <div
       className="abs"
       style={{ left, top, width, height: COMBAT_ROW * scale, display: 'flex', justifyContent: 'flex-end', zIndex: 2 }}
     >
+      {capped?.length ? (
+        <div style={{ marginRight: 'auto', display: 'flex', alignItems: 'center' }}>
+          <CapWarning skin={skin} capped={capped} scale={scale} size={COMBAT_SW} />
+        </div>
+      ) : null}
       <label
         className="body-text"
         style={{
@@ -317,6 +349,7 @@ interface TotalsPanelProps {
   lead?: LeadSection; // a section ahead of the rest (the pet pane's Powers)
   nonZero?: boolean; // show only the rows whose value isn't zero, and no section left empty (a pet's stats)
   memory?: SectionMemory; // where the section state is remembered (default: the build's totals')
+  underSwitch?: boolean; // under the Out of Combat switch, whose gap (COMBAT_GAP) stands in for the first heading's top margin
 }
 
 /**
@@ -341,6 +374,7 @@ export const TotalsPanel = memo(function TotalsPanel({
   lead,
   nonZero,
   memory,
+  underSwitch,
 }: TotalsPanelProps) {
   const mem = memory ?? { key: OPEN_KEY, fallback: OPEN_DEFAULT };
   const [openSections, setOpenSections] = useState(() => readOpen(mem.key, mem.fallback));
@@ -465,7 +499,10 @@ export const TotalsPanel = memo(function TotalsPanel({
   const hasSets = totals.setGroups.length > 0 || totals.bonusesOver5 > 0;
 
   return (
-    <div className="body-text" style={{ width, fontSize: 16, lineHeight: LINE, position: 'relative' }}>
+    <div
+      className="body-text"
+      style={{ width, fontSize: 16, lineHeight: LINE, position: 'relative', marginTop: underSwitch ? -COMBAT_GAP : 0 }}
+    >
       {lead ? section(lead.id, lead.title, lead.body) : null}
       {section('base', 'Base', () => [
         row(totals.hpMax, {

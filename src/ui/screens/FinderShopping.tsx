@@ -124,7 +124,7 @@ interface SetBarProps {
 /**
  * One set on the list, drawn like a power on the build overview: a bar with the set's name, then
  * its pieces. Clicking the bar marks every piece owned (or none, when all are); clicking a piece
- * marks that one. An owned piece is greyed out. Phones have no hover text: a long press names an
+ * marks that one. A set with one piece has it in the bar's ring. An owned piece is greyed out. Phones have no hover text: a long press names an
  * enhancement and says what a tap does.
  */
 const SetBar = memo(function SetBar({ gd, skin, group, phone, width }: SetBarProps) {
@@ -136,8 +136,11 @@ const SetBar = memo(function SetBar({ gd, skin, group, phone, width }: SetBarPro
   const step = ring + 6;
   const barX = Math.round(22 * scale) + 4; // the check box's center
   const barW = phone ? width - barX - 12 : 400;
-  const ringsX = phone ? 4 : barX + barW + 26;
-  const ringsY = phone ? barH : (barH - step) / 2;
+  // a set with one piece on the list: the piece's ring takes the place of the bar's check box, as a
+  // click on either does the same
+  const single = group.boosts.length === 1;
+  const ringsX = single ? barX - step / 2 : phone ? 4 : barX + barW + 26;
+  const ringsY = single ? (barH - step) / 2 : phone ? barH : (barH - step) / 2;
   const perRow = Math.max(1, Math.floor((width - ringsX) / step));
   // what a hint calls a press of the bar or of an enhancement
   const press = phone ? 'tap' : 'click';
@@ -145,7 +148,7 @@ const SetBar = memo(function SetBar({ gd, skin, group, phone, width }: SetBarPro
     ? `You have all of these: ${press} to mark them as still needed`
     : `${phone ? 'Tap' : 'Click'} to mark every piece as owned`;
   const rows = Math.ceil(group.boosts.length / perRow);
-  const height = (phone ? barH + rows * step : Math.max(barH, ringsY + rows * step)) + 8;
+  const height = (phone && !single ? barH + rows * step : Math.max(barH, ringsY + rows * step)) + 8;
   return (
     <div data-testid={`shop:set:${group.boostSet.id}`} style={{ position: 'relative', height }}>
       <CheckBar
@@ -183,6 +186,9 @@ const SetBar = memo(function SetBar({ gd, skin, group, phone, width }: SetBarPro
               top: 0,
               width: 0,
               height: 0,
+              // a lone piece sits in the bar's ring: drawn over the bar's own check box, whose
+              // layers go up to z 16 (CheckBox)
+              zIndex: single ? 20 : undefined,
               opacity: shopBoost.item.owned ? 0.35 : 1,
               filter: shopBoost.item.owned ? 'grayscale(1)' : undefined,
             }}

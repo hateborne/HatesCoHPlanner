@@ -10,7 +10,16 @@ import { setRarity } from '../src/engine/enhance.ts';
 import { boostFor, boostKind, DEAR_SALVAGE, dearSalvage, enhFor } from '../src/engine/finder/candidates.ts';
 import { DEFENSE_SOFT_CAP, FinderBase } from '../src/engine/finder/core.ts';
 import { buildDiff } from '../src/engine/finder/diff.ts';
-import { BASELINE, CHANNELS, groupFor, LOSS_WEIGHT, MAIN_WEIGHT, weightsFor } from '../src/engine/finder/goals.ts';
+import {
+  BASELINE,
+  CHANNELS,
+  groupFor,
+  LOSS_WEIGHT,
+  MAIN_WEIGHT,
+  namesLine,
+  NAMED_BONUS,
+  weightsFor,
+} from '../src/engine/finder/goals.ts';
 import {
   applySwap,
   applySwaps,
@@ -35,6 +44,7 @@ import {
   refusedSwaps,
   searchSwaps,
   swapsLegal,
+  uniqueClashes,
   type RankedSwap,
 } from '../src/engine/finder/search.ts';
 import { powerInfo, segText } from '../src/engine/powerinfo.ts';
@@ -984,7 +994,33 @@ describe('finder: swaps together', () => {
     // which of them the game refuses: both hold the one unique enhancement, so both
     expect(refusedSwaps(gd, build, [shield, flames])).toEqual([shield, flames]);
     expect(refusedSwaps(gd, build, [shield])).toEqual([]);
+    // the one kept, the other clashes with it: letting it go makes room
+    expect(uniqueClashes(gd, build, [flames], shield, rules)).toEqual([flames.key]);
+    expect(uniqueClashes(gd, build, [], shield, rules)).toEqual([]);
+    // a kept swap of the same power is replaced, not clashed with
+    expect(uniqueClashes(gd, build, [{ ...flames, key: shield.key }], shield, rules)).toEqual([]);
   });
+
+  it('still lists a swap that takes a unique piece a kept swap places, as one that clashes', () => {
+    const build = brute();
+    const piece = boost('Crafted_Steadfast_Protection_B');
+    const q = query({ goals: [{ goal: 'defense', importance: 'critical' }] });
+    // whether a swap places the unique piece
+    const places = (s: Swap) => s.boosts.some((p) => p.enh.boost === piece);
+    const first = findSwaps({ gd, buildStatistics, build, query: q, limit: 200 }).swaps.filter(places);
+    expect(first.length).toBeGreaterThan(1);
+    const kept = first[0]!;
+    const again = findSwaps({ gd, buildStatistics, build, kept: [kept], query: q, limit: 200 }).swaps;
+    const clashing = again.filter((s) => s.key !== kept.key && places(s));
+    expect(clashing.length).toBeGreaterThan(0);
+    for (const s of clashing) {
+      expect(swapsLegal(gd, build, [kept, s])).toBe(false);
+      expect(uniqueClashes(gd, build, [kept], s)).toEqual([kept.key]);
+    }
+    // every other result fits with the kept swap, as before
+    for (const s of again.filter((x) => !clashing.includes(x) && x.key !== kept.key))
+      expect(swapsLegal(gd, build, [kept, s]), setOf(s).n).toBe(true);
+  }, 60000);
 
   it('names the swaps the game refuses, whatever order they come in', async () => {
     const build = await dominator();
@@ -1165,5 +1201,31 @@ describe('finder: gains and losses', () => {
     expect(d.powers[0]!.gains.includes(recharge)).toBe(recharge.after < recharge.before);
     // nothing changed: nothing listed
     expect(buildDiff(gd, rules, build)).toEqual({ gains: [], losses: [], powers: [] });
+  });
+});
+
+describe('finder: the lines a search names', () => {
+  it('names the stats a priority is chiefly made of, and the wanted and preferred bonuses', () => {
+    const q = query({
+      goals: [
+        { goal: 'aoeDamage', importance: 'medium' },
+        { goal: 'defense', importance: 'high' },
+      ],
+    });
+    // each line names the row of the priority it belongs to
+    expect(namesLine(gd, q, 'def.03')).toBe(1);
+    expect(namesLine(gd, q, 'dmg.00')).toBe(0);
+    // Area damage counts recharge and accuracy at half: not what it is chiefly made of
+    expect(namesLine(gd, q, 'rech')).toBeNull();
+    expect(namesLine(gd, q, 'acc')).toBeNull();
+    expect(namesLine(gd, q, 'res.00')).toBeNull();
+    expect(namesLine(gd, query({ goals: [], main: { lineKey: 'rech', depth: 'any' } }), 'rech')).toBe(NAMED_BONUS);
+    expect(namesLine(gd, query({ goals: [], extra: ['recov'] }), 'recov')).toBe(NAMED_BONUS);
+    // a priority names a line before a bonus does; an emptied row keeps the rows below in place
+    const both = query({ goals: [{ importance: 'low' }, { goal: 'defense', importance: 'low' }], extra: ['def.03'] });
+    expect(namesLine(gd, both, 'def.03')).toBe(1);
+    // a goal made of equal parts names every one of them
+    const moving = query({ goals: [{ goal: 'movement', importance: 'low' }] });
+    for (const key of ['run', 'fly', 'jumpspd', 'jumph']) expect(namesLine(gd, moving, key)).toBe(0);
   });
 });

@@ -809,6 +809,84 @@ export function rechargeWaste(localRecharge: number, globalRecharge: number, cap
   return { cap, combined, wasted: Math.max(0, localRecharge - room) };
 }
 
+// the least waste a power is listed for at a cap: under a tenth of a percent rounds away
+export const WASTE_LISTED = 0.0005;
+
+/** A power whose recharge or damage reaches its strength cap. */
+export interface CappedPower {
+  key: string; // the power's entry key
+  power: Power; // the power
+  stat: 'rech' | 'dmg'; // the cap reached: recharge, or damage (of the type it deals that is nearest it)
+  local: number; // its own enhancement of that stat after ED (0.95 = +95%)
+  waste: RechargeWaste; // the cap, the combined strength and what is wasted
+}
+
+/** @return The damage types (indexes, 0 = Smashing) a power's own effects deal to others, procs and pets left out. */
+function ownDamageTypes(gd: GameData, power: Power): number[] {
+  const first = gd.attribByName.get('DamageType00') ?? 0;
+  const hp = gd.attribByName.get('HitPoints') ?? 80;
+  const heal = gd.attribByName.get('DamageType07');
+  const out = new Set<number>();
+  for (const effects of [power.eff, power.act])
+    for (const attribMod of eachAttribMod(effects))
+      if (attribMod.asp === 'Absolute' && attribMod.tg !== 'Caster')
+        for (const attrib of attribMod.a)
+          if (attrib >= first && attrib < hp && attrib !== heal) out.add((attrib - first) / 4);
+  return [...out];
+}
+
+/**
+ * The powers of a build whose own recharge or damage enhancement plus the build's global bonus
+ * reaches the strength cap (rechargeWaste: the game clamps damage strength the same way, per
+ * damage type), recharge first, each most wasted first.
+ *
+ * Powers with no recharge time (passives, a power that never recharges) are left out of the
+ * recharge list; powers whose own effects deal no damage (pets' and procs' damage aside), of the
+ * damage list. A power dealing several types is measured on the one nearest its cap.
+ *
+ * @param gd Game data.
+ * @param rules Rules view of the build.
+ * @param totals The build's totals at the level (its 'rech' and 'dmg.NN' lines are the global bonuses, uncapped).
+ * @param level 0-based level the totals were worked out at.
+ * @return The powers at or past a cap.
+ */
+export function strengthCapped(gd: GameData, rules: BuildRules, totals: Totals, level: number): CappedPower[] {
+  const rechCap = lineCap(rules.at, 'rech', level);
+  const rechAttrib = gd.attribByName.get('RechargeTime');
+  const first = gd.attribByName.get('DamageType00') ?? 0;
+  const globalRech = totals.lines.get('rech')?.value ?? 0;
+  const rech: CappedPower[] = [];
+  const dmg: CappedPower[] = [];
+  // at the cap counts too: one more point of global bonus would be wasted there; a power with none of
+  // its own enhancement wastes nothing, even where the global bonus alone reaches the cap
+  const reaches = (waste: RechargeWaste | null, local: number): waste is RechargeWaste =>
+    !!waste && local > 0 && waste.combined >= waste.cap - WASTE_LISTED;
+  for (const entry of rules.entries()) {
+    const power = entry.power;
+    if (entry.level > level || power.type === 'Auto') continue;
+    const enhs = entry.slots.filter((slot) => slot.level <= level).map((slot) => slot.enh);
+    const post = powerStrength(gd, rules.at, power, enhs, level).post;
+    if (rechCap !== undefined && rechAttrib !== undefined && (power.rech ?? 0) > 0) {
+      const local = post.get(rechAttrib) ?? 0;
+      const waste = rechargeWaste(local, globalRech, rechCap);
+      if (reaches(waste, local)) rech.push({ key: entry.key, power, stat: 'rech', local, waste });
+    }
+    let nearest: CappedPower | null = null;
+    for (const type of ownDamageTypes(gd, power)) {
+      const key = `dmg.${String(type).padStart(2, '0')}`;
+      const cap = lineCap(rules.at, key, level);
+      const local = post.get(first + type * 4) ?? 0;
+      const waste = cap === undefined ? null : rechargeWaste(local, totals.lines.get(key)?.value ?? 0, cap);
+      if (reaches(waste, local) && (!nearest || waste.wasted > nearest.waste.wasted))
+        nearest = { key: entry.key, power, stat: 'dmg', local, waste };
+    }
+    if (nearest) dmg.push(nearest);
+  }
+  // most wasted first
+  const order = (a: CappedPower, b: CappedPower) => b.waste.wasted - a.waste.wasted;
+  return [...rech.sort(order), ...dmg.sort(order)];
+}
+
 /** Totals lines being summed: each made on first use, every contribution kept as a source. */
 export interface LineBook {
   lines: Map<string, TotalsLine>;

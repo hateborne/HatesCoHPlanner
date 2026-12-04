@@ -4,10 +4,12 @@ import { useShallow } from 'zustand/react/shallow';
 import type { GameData } from '../../../data/gamedata.ts';
 import { warningText } from '../../../engine/finder/labels.ts';
 import { queryProblem } from '../../../engine/finder/query.ts';
-import type { RankedSwap } from '../../../engine/finder/search.ts';
+import { uniqueClashes, type RankedSwap } from '../../../engine/finder/search.ts';
+import { BuildRules } from '../../../engine/rules.ts';
 import { bySet, sortSwaps } from '../../../engine/finder/view.ts';
 import { swapId, useFinder } from '../../../state/finder.ts';
 import { toggleUnfolded, useFinderOpen } from '../../../state/finderopen.ts';
+import { useStore } from '../../../state/store.ts';
 import { TitleText } from '../../components/GameText.tsx';
 import { Sprite } from '../../components/Sprite.tsx';
 import { useHover } from '../../hover.ts';
@@ -23,10 +25,11 @@ interface ResultRowProps {
   gd: GameData; // game data (names, icons)
   swap: RankedSwap; // the swap the row shows
   kept: boolean; // it is one of the kept swaps
+  clashes: boolean; // it takes a unique piece a kept swap of another power places (uniqueClashes)
   selected: boolean; // its gains and losses are the ones shown
   phone: boolean; // the phone layout
   busy: boolean; // a search is running: the list is on its way out
-  onKeep: (swap: RankedSwap, kept: boolean) => void; // keep it, or let it go when kept
+  onKeep: (swap: RankedSwap, kept: boolean, clashes: boolean) => void; // keep it, or let it go when kept
   onSelect: (id: string) => void; // show its gains and losses, or stop showing them
 }
 
@@ -37,7 +40,17 @@ interface ResultRowProps {
  * Drawn again only when what it is given changes (its handlers are the same ones every time), so
  * a click on one row doesn't draw the whole list again.
  */
-const ResultRow = memo(function ResultRow({ gd, swap, kept, selected, phone, busy, onKeep, onSelect }: ResultRowProps) {
+const ResultRow = memo(function ResultRow({
+  gd,
+  swap,
+  kept,
+  clashes,
+  selected,
+  phone,
+  busy,
+  onKeep,
+  onSelect,
+}: ResultRowProps) {
   const id = swapId(swap);
   const name = `${gd.boostSetById.get(swap.set)?.dn ?? 'Set'} into ${gd.powerById.get(swap.power)?.dn ?? 'a power'}`;
   const warned = swap.warnings.length
@@ -67,19 +80,41 @@ const ResultRow = memo(function ResultRow({ gd, swap, kept, selected, phone, bus
         borderRadius: 10,
         border: `2px solid ${selected ? CHOSEN : 'transparent'}`,
         background: selected ? 'rgba(0,217,25,0.15)' : 'transparent',
+        // one that clashes with a kept swap is greyed out; its box shows a dash
+        filter: clashes ? 'grayscale(1)' : undefined,
+        opacity: clashes ? 0.55 : undefined,
       }}
     >
       <input
         type="checkbox"
         data-testid={`finder:keep:${id}`}
         data-keep={id}
-        aria-label={kept ? `Kept: ${name}. Untick to let it go` : `Keep ${name}`}
-        title={kept ? 'Kept: untick to let it go' : 'Keep this swap'}
+        aria-label={
+          kept
+            ? `Kept: ${name}. Untick to let it go`
+            : clashes
+              ? `${name} takes a unique enhancement a kept swap places. Press to take this one instead`
+              : `Keep ${name}`
+        }
+        title={
+          kept
+            ? 'Kept: untick to let it go'
+            : clashes
+              ? 'A kept swap places a unique enhancement this one takes: click to take this one instead'
+              : 'Keep this swap'
+        }
         checked={kept}
+        // the dash: the browser clears it on a click, so it is set again on every draw and change
+        ref={(box) => {
+          if (box) box.indeterminate = clashes && !kept;
+        }}
         // while the list is being ranked again, what it offers may no longer fit
         disabled={busy && !kept}
         onClick={(e) => e.stopPropagation()}
-        onChange={() => onKeep(swap, kept)}
+        onChange={(e) => {
+          e.currentTarget.indeterminate = clashes && !kept;
+          onKeep(swap, kept, clashes);
+        }}
         style={{ flexShrink: 0, width: phone ? 28 : 20, height: phone ? 28 : 20, margin: 0 }}
       />
       {/* the keyboard's way to the row: Enter on it shows the swap, as a click anywhere on the row
@@ -109,10 +144,18 @@ const ResultRow = memo(function ResultRow({ gd, swap, kept, selected, phone, bus
  *
  * @param s The swap.
  * @param isKept Whether it is kept now (it is then let go).
+ * @param clashes Whether it takes a unique piece a kept swap places: the player is asked first.
  */
-function toggleKept(s: RankedSwap, isKept: boolean): void {
+function toggleKept(s: RankedSwap, isKept: boolean, clashes: boolean): void {
   const finder = useFinder.getState();
   const before = finder.kept;
+  if (!isKept && clashes) {
+    // asked first; the row moves (and its hover clears) when the list is ranked again
+    void finder.keepInstead(s).then(() => {
+      if (useFinder.getState().kept !== before) useHover.setState({ swap: null });
+    });
+    return;
+  }
   const id = swapId(s);
   const box = document.activeElement instanceof HTMLElement && document.activeElement.dataset.keep === id;
   if (isKept) finder.drop(s.key);
@@ -237,6 +280,7 @@ export function ResultList({ gd, phone, hasSlots }: ResultListProps) {
     })),
   );
   const more = useFinderOpen((s) => s.unfolded);
+  const build = useStore((s) => s.build);
   const keptIds = useMemo(() => new Set(kept.map(swapId)), [kept]);
   // a kept swap shows under Kept only (a list not ranked again since it was kept still holds it)
   const found = useMemo(
@@ -249,6 +293,14 @@ export function ResultList({ gd, phone, hasSlots }: ResultListProps) {
     [gd, result, keptIds, sort],
   );
   const sets = useMemo(() => bySet(found), [found]);
+  // the results that take a unique piece a kept swap places (worked out once for the list and the kept swaps)
+  const clashing = useMemo(() => {
+    const ids = new Set<string>();
+    if (!build || !kept.length) return ids;
+    const rules = new BuildRules(gd, build);
+    for (const s of found) if (uniqueClashes(gd, build, kept, s, rules).length) ids.add(swapId(s));
+    return ids;
+  }, [gd, build, kept, found]);
   const keptShown = useMemo(() => sortSwaps(gd, kept, sort), [gd, kept, sort]);
   // a list ranked again has other rows under the pointer: the hover on a row of the old one goes
   useEffect(() => {
@@ -271,6 +323,7 @@ export function ResultList({ gd, phone, hasSlots }: ResultListProps) {
         gd={gd}
         swap={s}
         kept={keptIds.has(id)}
+        clashes={clashing.has(id)}
         selected={selected === id}
         phone={phone}
         busy={busy}

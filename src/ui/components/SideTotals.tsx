@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { BuildRules } from '../../engine/rules.ts';
-import { computeTotals } from '../../engine/totals.ts';
+import { computeTotals, strengthCapped } from '../../engine/totals.ts';
 import { previewBuild, stepsOf, useStore } from '../../state/store.ts';
 import type { Skin } from '../skin/skin.ts';
 import { MenuFrame } from './Chrome.tsx';
@@ -9,7 +9,7 @@ import { TitleText } from './GameText.tsx';
 import { PetPanelLayer, usePetCards } from './PetCard.tsx';
 import { skinOf } from '../../engine/build.ts';
 import { SKINS } from '../skin/skin.ts';
-import { COMBAT_ROW, CombatSwitch, TotalsPanel } from './TotalsPanel.tsx';
+import { COMBAT_GAP, COMBAT_ROW, CombatSwitch, TotalsPanel } from './TotalsPanel.tsx';
 import { phoneGeometry } from './Phone.tsx';
 import { useStage } from './Stage.tsx';
 import { pressKeys } from '../press.ts';
@@ -47,6 +47,11 @@ export function SideTotals({ skin }: SideTotalsProps) {
   const totals = useMemo(
     () => (preview && gd ? computeTotals(gd, preview.rules, preview.build, preview.stepLevel, outOfCombat) : null),
     [preview, gd, outOfCombat],
+  );
+  // the powers at their recharge cap, at the step's level
+  const capped = useMemo(
+    () => (preview && gd && totals ? strengthCapped(gd, preview.rules, totals, preview.stepLevel) : []),
+    [preview, gd, totals],
   );
   const pets = usePetCards(gd, preview?.rules ?? null, preview?.build ?? null, preview?.stepLevel ?? 49);
   if (!gd) return null;
@@ -89,14 +94,14 @@ export function SideTotals({ skin }: SideTotalsProps) {
       {totalsOpen && totals ? (
         <div className="abs" style={{ right: tab.w, top: panel.top, width: panel.w, height: panel.h, zIndex: 60 }}>
           <MenuFrame x={0} y={0} w={panel.w} h={panel.h} skin={skin} style={{ background: skin.panel }} />
-          <CombatSwitch skin={skin} left={18} top={8} width={panel.w - 50} scale={zoom} />
+          <CombatSwitch skin={skin} left={18} top={8} width={panel.w - 50} scale={zoom} capped={capped} />
           <div
             className="abs scroll-y"
             style={{
               left: 18,
-              top: 8 + COMBAT_ROW * zoom,
+              top: 8 + (COMBAT_ROW + COMBAT_GAP) * zoom,
               width: panel.w - 30,
-              height: panel.h - 20 - COMBAT_ROW * zoom,
+              height: panel.h - 20 - (COMBAT_ROW + COMBAT_GAP) * zoom,
             }}
           >
             {/* phones: a little larger text than the desktop pane; its spacing keeps it readable */}

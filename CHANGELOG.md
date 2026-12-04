@@ -12,6 +12,8 @@ in plain words. The full notes of every release are on the repository's GitHub R
 
 ### Changed
 
+- Pointing at a line of the totals now lights it up, so its value is easy to follow across the panel.
+- A warning triangle now appears at the top left of the totals when a power's recharge or damage reaches its cap; point at it (or press and hold on a phone) to see each such power and how far over the cap it is.
 - In the totals, a defense that has reached 45% is now marked "(soft cap)", and a power's advanced tooltip says when part of its own recharge enhancement does nothing because the build is at the recharge cap.
 - When two set swaps in the set finder are about as good, the one whose set is cheaper to buy or craft now comes first; before, only the set's rarity decided.
 - Changing a power from the build overview can no longer take away a power that a later pick needs (such as Evasive Maneuvers without a second Flight power): that choice is greyed out, naming the pick to change first.

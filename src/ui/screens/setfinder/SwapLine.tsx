@@ -14,6 +14,7 @@ interface SwapLineProps {
   gd: GameData; // the game data
   swap: Swap; // the swap whose set, power and pieces are drawn
   phone: boolean; // the phone layout: larger text and icons
+  pieces?: boolean; // draw the pieces under the line (default true; the gains and losses pane draws its own)
 }
 
 /**
@@ -21,19 +22,20 @@ interface SwapLineProps {
  * one line, the pieces as small icons under it. An enhancement's name is its hover text; phones have
  * no hover, so a long press lists them.
  */
-export function SwapLine({ gd, swap, phone }: SwapLineProps) {
+export function SwapLine({ gd, swap, phone, pieces = true }: SwapLineProps) {
   const boostSet = gd.boostSetById.get(swap.set);
   const [lo, hi] = boostSet ? setLevelRange(boostSet) : [0, 0];
   const power = gd.powerById.get(swap.power);
   const names = swap.boosts.map((b) => gd.powerById.get(b.enh.boost)?.dn ?? 'An enhancement').join('\n');
   return (
-    <div {...longPress(phone ? pressText(names) : undefined)} style={{ minWidth: 0 }}>
+    <div {...longPress(phone && pieces ? pressText(names) : undefined)} style={{ minWidth: 0 }}>
       {/* one line where there is room: the set, its pieces, its levels, the power it goes into */}
       <div style={{ fontSize: phone ? 20 : 17, lineHeight: 1.2 }}>
         <span style={{ color: PLAIN_TEXT, ...rarityStyle(boostSet ? setRarity(boostSet) : undefined) }}>
           {boostSet?.dn ?? 'Unknown set'}
         </span>{' '}
-        <span style={{ color: '#fff' }}>x{swap.count}</span>{' '}
+        {/* the pieces the swap places, not the set's pieces the power ends up with */}
+        <span style={{ color: '#fff' }}>x{swap.boosts.length}</span>{' '}
         <span style={{ color: MUTED_TEXT, fontSize: phone ? 15 : 13 }}>
           ({lo + 1}-{hi + 1})
         </span>{' '}
@@ -62,16 +64,18 @@ export function SwapLine({ gd, swap, phone }: SwapLineProps) {
           <span style={{ color: '#fff', fontWeight: 700 }}>{power?.dn ?? 'a power'}</span>
         </span>
       </div>
-      <div style={{ display: 'flex', gap: 2, marginTop: 2 }}>
-        {swap.boosts.map((swapBoost) => {
-          const boost = gd.powerById.get(swapBoost.enh.boost);
-          return boost ? (
-            <div key={swapBoost.slot} title={boost.dn} style={{ flexShrink: 0 }}>
-              <BoostIcon gd={gd} boost={boost} size={phone ? 34 : 28} lazy />
-            </div>
-          ) : null;
-        })}
-      </div>
+      {pieces ? (
+        <div style={{ display: 'flex', gap: 2, marginTop: 2 }}>
+          {swap.boosts.map((swapBoost) => {
+            const boost = gd.powerById.get(swapBoost.enh.boost);
+            return boost ? (
+              <div key={swapBoost.slot} title={boost.dn} style={{ flexShrink: 0 }}>
+                <BoostIcon gd={gd} boost={boost} size={phone ? 34 : 28} lazy />
+              </div>
+            ) : null;
+          })}
+        </div>
+      ) : null}
     </div>
   );
 }

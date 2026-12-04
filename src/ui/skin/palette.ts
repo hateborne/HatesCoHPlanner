@@ -25,3 +25,17 @@ export const CHOSEN = '#00d919';
 export const TOOLTIP_DIVIDER = '#6d7fd8';
 // the dim over the stage behind a dialog (the confirm dialog, the server list, the pet panel)
 export const BACKDROP_DIM = 'rgba(0,0,0,0.55)';
+// The Set Rarity line's colours (PowerTooltip's rarityStyle), chosen by the owner from the Homecoming
+// wiki's rarity icons, and the event sets' (their icon's centre to outer ring). A pair is a gradient
+// written left to right. The game's own tooltip doesn't name the rarity, so none of this is ported.
+export const RARITY_COLORS = {
+  uncommon: '#dcb600',
+  rare: '#fc7337',
+  veryRare: '#a85df3',
+  pvp: ['#6b8cf0', '#f04a32'], // the icon's blue left half to its red right half, lightened
+  archetype: '#f0b480',
+  winter: ['#d4eafc', '#f0c070'], // snowflake (a little bluer) to the border's gold
+  superiorWinter: ['#d4eafc', '#ca7dde'],
+  summerBlockbuster: ['#fef002', '#e16e64'],
+  springEventWedding: ['#ffd5d4', '#fa2b29'],
+} as const;

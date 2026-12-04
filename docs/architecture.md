@@ -113,8 +113,9 @@ src/
   ui/
     screens/                 Setup (New Build), ChooseNewPower, ChoosePoolSet,
                              AddEnhancementSlot, Overview, EnhancementPicker, BuildMenu,
-                             SetFinder (the set finder's pane, loaded on demand) and
-                             FinderShopping (its shopping list)
+                             SetFinder (the set finder's pane, loaded on demand),
+                             FinderShopping (its shopping list) and FinderPicking (the overview's
+                             totals box while its powers are picked)
       overview/              the overview's parts: geometry.ts (its columns, rows and sizes),
                              PickGuard, LevelLog, LevelOrb, OverviewTooltips
       setfinder/             the set finder's parts: SearchForm, SearchButton, ResultList,
@@ -763,25 +764,36 @@ like the enhancement picker (the whole screen on phones, with Search / Results /
   the build no longer has in the same place are dropped). The lists' order (`sort`) is kept too.
 - **Priorities.** Three rows of native selects. A goal another row holds is still offered, tinted
   and named with its row ("Defense (priority 2)"): picking it moves it.
-- **Powers to consider.** "Select powers..." at the top of the Set type box puts the pane out of
+- **Powers to consider.** "< Select powers to use >" (in the Set type box, under "Any set type"; "< Change selected
+  powers (N) >" once powers are picked) puts the pane out of
   the way (`finderopen.ts`: `picking`, `chosenPowers`; the pane stays mounted, so a search is not
-  lost) and shows "Select Powers to Consider" in a box drawn like the slot screen's Slots
-  Available (red until a power is picked, then green) with Done beside it: over the Origin /
-  Alignment and Continue Leveling buttons on desktop, in the place of New Build and Save / Share
-  on phones. On the overview a click on the bar of a power a set can go into picks it or lets it
-  go (a gold ring marks it); any other bar is refused (`flashLocked`, "Takes No Sets", with that
-  refusal's sound alone). Nothing else on the overview answers meanwhile (`PickGuard` in
+  lost). On desktop the overview's totals box shows, in place of the totals, "Select Powers to
+  Consider", the powers picked so far (each with its icon, in the order picked) and Done, pulsing
+  like the options window's Apply Now (`InfoButton`'s `pulse`) (`PowersToConsider`,
+  `FinderPicking.tsx`, outside the pane's code); the rest of the stage, outside the power sets and
+  the totals box, is blurred and takes neither hover nor click (`PickingBlur`). On phones a box drawn like
+  the slot screen's Slots Available (red until a power is picked, then green) with Done beside it
+  takes the place of New Build and Save / Share (`ChoosePowers`, `chooseBox` in
+  `finderchoose.ts`), and the Totals tab lists the powers picked. Picking again lists the powers
+  already picked. On the overview a click on the bar of a power a set can go into picks it or lets
+  it go (a picked bar is lit half again as bright with its skin's glow around its shape: sapphire,
+  a bright red or amber, CheckBar's `glow`); any other bar is refused (`flashLocked`, "Takes No Sets", with that refusal's sound
+  alone). Nothing else on the overview answers meanwhile (`PickGuard` in
   `src/ui/screens/overview/PickGuard.tsx`: a click, a right click, Enter or Space reaches only
-  the power bars and the phone's row of tabs), since a changed build drops the finder's kept swaps and results and
-  another screen would leave the picking behind: the level orbs, the title's rename, New Build,
-  Save / Share, Origin / Alignment, the slot rings, the on/off switches, the exclusive toggles'
-  boxes and the pet pane's switches do nothing, and the phone's menu stays shut and says why
-  (`Settings.tsx`). Done takes the keyboard's focus as the pane goes, the box is read out with
-  the count of picked powers, and each bar's text says what a press does. Scrolling, hover texts and long presses stay.
-  The build's name stops short of the box (`chooseBox`, `finderchoose.ts`). Done or Escape brings the pane back with the picked
-  powers as the search's `powers` (none picked: every power again); the box then reads "N powers
-  selected" with a line under it saying only those are searched, and picking a set type or every
-  set type clears them. Closing the pane ends the picking, and so does any change to the build.
+  the power bars, the phone's row of tabs and the list of picked powers with its Done), since a
+  changed build drops the finder's kept swaps and results and another screen would leave the
+  picking behind: the level orbs, the title's rename, New Build, Save / Share, Origin / Alignment,
+  the slot rings, the on/off switches, the exclusive toggles' boxes and the pet pane's switches do
+  nothing, and the phone's menu stays shut and says why (`Settings.tsx`). Done takes the
+  keyboard's focus as the pane goes, the box is read out with the count of picked powers, and each
+  bar's text says what a press does. Scrolling, hover texts and long presses stay. Done or Escape
+  (`finishPicking`; the pane takes the powers as `pickingDone` comes back) brings the pane back
+  with the picked powers as the search's `powers` (none picked: every power again); the box then
+  reads "( Use the N selected powers )" with the powers' names under it in the overview's three columns
+  (primary, secondary, the rest). Picking a set type or every set type searches every power again
+  but keeps the powers picked (`chosenPowers`), offered as "( Use the N selected powers )" until Reset or a
+  reload; closing the pane keeps them too, and the pane offers only those the build still has.
+  Closing the pane ends the picking, and so does any change to the build.
 - **Lists.** The kept swaps come first, each with its box ticked (untick to let it go), then the
   results: each set shows its best placement, the others folded under it. A row is the set, its
   piece count, its levels and "into <power>" on one line, with the pieces' icons under it. The label at the top
@@ -1319,7 +1331,7 @@ level-up screens): add a step there before changing that screen.
   `phonepicker.spec.ts` (phone only) long presses a slotted power (its info shows the slotted
   bonuses), then in the enhancement picker reaches the last category in the scrolling row, long presses a
   set's name (its bonuses close without closing the picker) and a piece (ticks Select several).
-  `finder.spec.ts` opens the set finder on an imported build: "Select powers..." leaves an
+  `finder.spec.ts` opens the set finder on an imported build: "< Select powers to use >" leaves an
   overview where only the power bars (and the phone's tabs) answer, a bar picks its power and
   Done brings the pane back kept to it; on the desktop, Ctrl+C over a slot puts that
   enhancement's recipe and salvage on the clipboard.

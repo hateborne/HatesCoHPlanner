@@ -1,9 +1,10 @@
 /**
  * The set finder's two ways into the build overview, on the desktop and the phone layout.
  *
- * 1. "Select powers..." puts the pane out of the way so the powers to consider are picked on the
+ * 1. "< Select powers to use >" puts the pane out of the way so the powers to consider are picked on the
  *    overview: nothing there answers meanwhile but the power bars (and the phone's tabs), a bar's
- *    press picks its power, and Done brings the pane back with the picked power as its search.
+ *    press picks its power, and Done brings the pane back with the picked power as its search; the
+ *    power picked is kept while another set type is searched.
  * 2. Desktop: the copy keys over a slotted enhancement copy the auction house search for that one
  *    enhancement, its recipe and that recipe's salvage (phones have no hover).
  */
@@ -50,7 +51,10 @@ test('set finder: powers are picked on a still overview, and the copy keys copy 
     await expect(page.getByText('Finish selecting powers first: press Done.').first()).toBeVisible();
     await expect(page.getByText('Set Finder', { exact: true })).toHaveCount(0);
   } else {
-    await page.getByRole('button', { name: 'New Build', exact: true }).click();
+    // the blur over all but the power sets and the totals box takes the clicks there (forced: the
+    // button under it is clicked through the blur, as a player's click would land)
+    await expect(me.id('finder:picking:blur')).toBeVisible();
+    await page.getByRole('button', { name: 'New Build', exact: true }).click({ force: true });
     await page.getByRole('button', { name: 'Origin / Alignment', exact: true }).click({ force: true });
     await page.locator('[data-testid^="ring:"]').first().click();
   }
@@ -60,7 +64,7 @@ test('set finder: powers are picked on a still overview, and the copy keys copy 
   expect(await me.build()).toEqual(before);
 
   // a bar picks its power and lets it go again
-  const chosen = page.locator('[data-testid^="chosen:"]');
+  const chosen = page.locator('[data-testid^="bar:"][data-glow]');
   await me.press(bars.first());
   await expect(chosen).toHaveCount(1);
   await me.press(bars.first());
@@ -74,11 +78,24 @@ test('set finder: powers are picked on a still overview, and the copy keys copy 
     await me.press(me.id('tab:Primary'));
     await expect(chosen).toHaveCount(1);
   }
+  // the totals box (a phone's Totals tab) lists the power picked
+  if (me.phone) await me.press(me.id('tab:Totals'));
+  const considered = page.locator('[data-testid^="considered:"]');
+  await expect(considered).toHaveCount(1);
+  const name = (await considered.innerText()).trim();
+  if (me.phone) await me.press(me.id('tab:Primary'));
 
   // Done: the pane is back, kept to the one power
   await me.press(box);
   await expect(box).toHaveCount(0);
-  await expect(me.id('finder:powersnote')).toContainText('Only the power you picked is searched.');
+  await expect(me.id('finder:powersnote')).toContainText(name);
+  const group = me.id('finder:group');
+  await expect(group.locator('option[value="__pick"]')).toHaveText('< Change selected powers (1) >');
+  // another set type searches every power again, and the power picked is kept for later
+  await group.selectOption('');
+  await expect(me.id('finder:powersnote')).toHaveCount(0);
+  await group.selectOption('__picked');
+  await expect(me.id('finder:powersnote')).toContainText(name);
   expect(await me.build()).toEqual(before);
   await me.press(me.id('finder:close'));
   await expect(me.id('finder:group')).toHaveCount(0);

@@ -33,7 +33,7 @@ import {
   wheelStep,
   type WheelLatch,
 } from '../floating.ts';
-import { MUTED_TEXT, TOOLTIP_DIVIDER } from '../skin/palette.ts';
+import { MUTED_TEXT, RARITY_COLORS, TOOLTIP_DIVIDER } from '../skin/palette.ts';
 import type { Point } from '../stagelayout.ts';
 
 /**
@@ -503,29 +503,27 @@ const gradientText = (from: string, to: string): CSSProperties => ({
   color: 'transparent',
 });
 
-// The Set Rarity line's colours, chosen by the owner from the Homecoming wiki's rarity icons. The
-// game's own tooltip doesn't name the rarity (only the icon border shows it), so none of this is
-// ported from the client.
+// The Set Rarity line's colours (RARITY_COLORS)
 const RARITY_STYLE: Record<Exclude<RarityKind, 'event'>, CSSProperties> = {
-  uncommon: { color: '#dcb600' },
-  rare: { color: '#fc7337' },
-  veryRare: { color: '#a85df3' },
-  pvp: gradientText('#6b8cf0', '#f04a32'), // the icon's blue left half to its red right half, lightened
-  archetype: { color: '#f0b480' },
+  uncommon: { color: RARITY_COLORS.uncommon },
+  rare: { color: RARITY_COLORS.rare },
+  veryRare: { color: RARITY_COLORS.veryRare },
+  pvp: gradientText(...RARITY_COLORS.pvp),
+  archetype: { color: RARITY_COLORS.archetype },
   // a brighter Archetype Origin colour with a glow in the base colour, in the regular face: the
   // heavy one under the glow was hard to read
   superiorArchetype: {
     fontFamily: "'Montreal'",
     color: '#ffe2c6',
-    textShadow: '1px 0 #f0b480, -1px 0 #f0b480, 0 1px #f0b480, 0 -1px #f0b480',
+    textShadow: `1px 0 ${RARITY_COLORS.archetype}, -1px 0 ${RARITY_COLORS.archetype}, 0 1px ${RARITY_COLORS.archetype}, 0 -1px ${RARITY_COLORS.archetype}`,
   },
-  winter: gradientText('#d4eafc', '#f0c070'), // snowflake (a little bluer) to the border's gold
-  superiorWinter: gradientText('#d4eafc', '#ca7dde'),
+  winter: gradientText(...RARITY_COLORS.winter),
+  superiorWinter: gradientText(...RARITY_COLORS.superiorWinter),
 };
 // event sets: the event's name in its icon's centre-to-outer-ring colours
 const EVENT_STYLE: Record<string, CSSProperties> = {
-  'Summer Blockbuster': gradientText('#fef002', '#e16e64'),
-  'Spring Event Wedding': gradientText('#ffd5d4', '#fa2b29'),
+  'Summer Blockbuster': gradientText(...RARITY_COLORS.summerBlockbuster),
+  'Spring Event Wedding': gradientText(...RARITY_COLORS.springEventWedding),
 };
 
 /**

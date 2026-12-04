@@ -15,6 +15,7 @@ import { loadRecipes, type RecipeData } from '../data/recipes.ts';
 import { dataRoot, DEFAULT_SERVER, serverById } from '../data/servers.ts';
 import { STALLED_MS, Watch } from '../data/watch.ts';
 import type { Build } from '../engine/build.ts';
+import { lowerShortName } from '../engine/enhance.ts';
 import { applySwaps, type Swap } from '../engine/finder/pending.ts';
 import type { FinderQuery } from '../engine/finder/query.ts';
 import {
@@ -22,6 +23,7 @@ import {
   refusedSwaps,
   searchSwaps,
   swapsLegal,
+  uniqueClashes,
   type FinderResult,
   type RankedSwap,
 } from '../engine/finder/search.ts';
@@ -155,6 +157,8 @@ export interface FinderStore {
   prepare(): void;
   /** Change part of the search. */
   setQuery(patch: Partial<FinderQuery>): void;
+  /** Clear the form's search (the list shown and the kept swaps stay). */
+  resetQuery(): void;
   /** Search with the form's query, against the build with the kept swaps in. */
   search(): void;
   /** Give up the running search (the pane closed). The list it would have replaced stays, marked out of date. */
@@ -168,6 +172,11 @@ export interface FinderStore {
    * runs: the list is on its way out.
    */
   keep(swap: RankedSwap): void;
+  /**
+   * Keep a swap that takes a unique piece kept swaps of other powers place, after the player agrees
+   * to let those go (uniqueClashes), and rank the list again.
+   */
+  keepInstead(swap: RankedSwap): Promise<void>;
   /** Let a power's kept swap go and rank the list again. */
   drop(key: string): void;
   /**
@@ -625,6 +634,12 @@ export const useFinder = create<FinderStore>((set, get) => {
       if (get().query.budget && !was.budget) void wantRecipes(/*afresh=*/ true);
     },
 
+    // empties the form's search, and forgets the powers picked
+    resetQuery() {
+      set({ query: EMPTY_QUERY });
+      useFinderOpen.setState({ chosenPowers: [] });
+    },
+
     // ranks swaps for the form's search as it is now
     search() {
       rank(get().query, /*retry=*/ true);
@@ -664,6 +679,68 @@ export const useFinder = create<FinderStore>((set, get) => {
         return;
       }
       set({ kept, selected: null, note: null });
+      pruneOwned();
+      relink();
+      rerank();
+    },
+
+    /**
+     * Keep a swap in place of the kept swaps it takes a unique piece from, after the player agrees.
+     *
+     * The question names each kept swap and the piece; nothing changes when the player says no, or
+     * when the build, the kept swaps or the search moved on while the question was up.
+     */
+    async keepInstead(swap) {
+      const main = useStore.getState();
+      const { gd, build } = main;
+      if (!gd || !build || get().progress !== null) return;
+      const before = get().kept;
+      const clashes = uniqueClashes(gd, build, before, swap);
+      if (!clashes.length) {
+        get().keep(swap);
+        return;
+      }
+      const clashing = before.filter((k) => clashes.includes(k.key));
+      // the unique pieces this swap places that each clashing swap places too
+      const lines = clashing.map((k) => {
+        const theirs = new Set(
+          k.boosts
+            .map((p) => gd.powerById.get(p.enh.boost))
+            .flatMap((b) => (b?.slr?.length ? [lowerShortName(b)] : [])),
+        );
+        const shared = swap.boosts
+          .map((p) => gd.powerById.get(p.enh.boost))
+          .flatMap((b) => (b && theirs.has(lowerShortName(b)) ? [b.dn] : []));
+        return `${gd.powerById.get(k.power)?.dn ?? 'A power'} will pick up ${shared.join(' and ') || 'a unique piece'} as part of a kept swap.`;
+      });
+      const ok = await main.askConfirm({
+        title: 'Unique enhancement',
+        text: `${lines.join('\n')}\nDo you wish to cancel ${clashing.length === 1 ? 'that swap' : 'those swaps'} and instead take this one?`,
+        okLabel: 'Yes',
+        cancelLabel: 'No',
+      });
+      if (!ok || useStore.getState().build !== build || get().kept !== before || get().progress !== null) return;
+      let kept = [...before.filter((k) => k.key !== swap.key && !clashes.includes(k.key)), swap];
+      // a kept swap that only fitted with one let go goes too (as drop does)
+      const rules = new BuildRules(gd, build);
+      const gone: string[] = [];
+      for (
+        let refused = refusedSwaps(gd, build, kept, rules);
+        refused.length;
+        refused = refusedSwaps(gd, build, kept, rules)
+      ) {
+        for (const k of refused)
+          gone.push(`${gd.boostSetById.get(k.set)?.dn ?? 'A set'} into ${gd.powerById.get(k.power)?.dn ?? 'a power'}`);
+        kept = kept.filter((k) => !refused.includes(k));
+      }
+      if (!kept.includes(swap)) {
+        set({ note: 'That swap no longer fits with the swaps you kept. Search again for a list that does.' });
+        return;
+      }
+      const note = gone.length
+        ? `${gone.join(', ')} only fitted with the swap you let go, so ${gone.length === 1 ? 'it was' : 'they were'} let go too.`
+        : null;
+      set({ kept, selected: null, note });
       pruneOwned();
       relink();
       rerank();
@@ -878,9 +955,9 @@ const unsubscribe = useStore.subscribe((s) => {
     shopOwned: {},
     settled: [],
   });
-  // powers being picked on the overview were the old build's
-  if (useFinderOpen.getState().picking || useFinderOpen.getState().chosenPowers.length)
-    useFinderOpen.setState({ picking: false, chosenPowers: [] });
+  // picking ends with the build it was on; the powers picked stay (the pane keeps those the build
+  // still has: fitQuery, chosenOf)
+  if (useFinderOpen.getState().picking) useFinderOpen.setState({ picking: false });
   if (!s.build) closeSetFinder();
 });
 /**

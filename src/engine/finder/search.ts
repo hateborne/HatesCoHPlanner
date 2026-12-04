@@ -14,7 +14,8 @@ import type { RecipeData } from '../../data/recipes.ts';
 import { DEFAULT_SERVER } from '../../data/servers.ts';
 import type { BoostSet, Power } from '../../data/types.ts';
 import type { Build, Slot, SlottedEnh } from '../build.ts';
-import { canSlot } from '../enhance.ts';
+import { canSlot, lowerShortName } from '../enhance.ts';
+import { setEnhs } from '../actions.ts';
 import { BuildRules, type BuildEntry } from '../rules.ts';
 import {
   costOf,
@@ -187,6 +188,56 @@ export function swapsLegal(
 }
 
 /**
+ * @return Whether a piece is unique in the build (its slot requirements count the pieces slotted
+ *   anywhere: a globally unique piece, an archetype or winter piece).
+ */
+function uniquePiece(boost: Power | undefined): boost is Power {
+  return !!boost?.slr?.length;
+}
+
+/**
+ * The kept swaps a swap would take a unique piece from.
+ *
+ * A unique piece may be in one power of the build at a time. When a kept swap of another power
+ * places a unique piece this swap places too, the two can't both be kept; letting that kept swap
+ * go would make room for this one.
+ *
+ * @param gd Game data.
+ * @param build The build as the planner holds it.
+ * @param kept The kept swaps.
+ * @param swap The swap (a result, not one of the kept).
+ * @param rules The build's rules, when the caller has them already.
+ * @return The entry keys of the kept swaps it clashes with; none when it fits with them, or when
+ *   the game would still refuse it with those let go.
+ */
+export function uniqueClashes(
+  gd: GameData,
+  build: Build,
+  kept: readonly Swap[],
+  swap: Swap,
+  rules: BuildRules = new BuildRules(gd, build),
+): string[] {
+  const names = new Set(
+    swap.boosts
+      .map((p) => gd.powerById.get(p.enh.boost))
+      .filter(uniquePiece)
+      .map(lowerShortName),
+  );
+  if (!names.size) return [];
+  const others = kept.filter((k) => k.key !== swap.key);
+  const clashing = others.filter((k) =>
+    k.boosts.some((p) => {
+      const boost = gd.powerById.get(p.enh.boost);
+      return uniquePiece(boost) && names.has(lowerShortName(boost));
+    }),
+  );
+  if (!clashing.length || swapsLegal(gd, build, [...others, swap], rules)) return [];
+  return swapsLegal(gd, build, [...others.filter((k) => !clashing.includes(k)), swap], rules)
+    ? clashing.map((k) => k.key)
+    : [];
+}
+
+/**
  * Put an item into a ranked list at its place among the items still to come.
  *
  * @param list The list, best first by `byRank` from `after` on; changed in place.
@@ -324,28 +375,31 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
     if (base.last >= 49 && superior && setWanted(superior, q)) return false;
     return !q.main || mainsOf(boostSet).length > 0;
   };
-  // the rules a power's offers are tested against: for a power with a kept swap, the build with
-  // every other kept swap in and this power as it was, since a new swap replaces the kept one
+  // the rules a power's offers are tested against: the build with every other kept swap in and
+  // this power as it was (a new swap replaces its kept one), less the unique pieces those kept swaps
+  // place: a result that takes one of them is still offered, as one that clashes (uniqueClashes)
   const probes = new Map<string, BuildRules>();
+  const placesUnique = kept.some((k) => k.boosts.some((p) => uniquePiece(gd.powerById.get(p.enh.boost))));
   /**
    * The rules to test a power's offers against.
    *
    * @param key The power's entry key.
-   * @return The build's rules, or the probe rules when the power has a kept swap.
+   * @return The build's rules, or the probe rules when the power has a kept swap or a kept swap places a unique piece.
    */
   const rulesFor = (key: string): BuildRules => {
-    if (!keptKeys.has(key)) return rules;
-    let probe = probes.get(key);
-    if (!probe)
-      probes.set(
-        key,
-        (probe = ownRules.reslotted(
-          applySwaps(
-            build,
-            kept.filter((k) => k.key !== key),
-          ),
-        )),
+    if (!keptKeys.has(key) && !placesUnique) return rules;
+    // every power without a kept swap is tested against the same build
+    const at = keptKeys.has(key) ? key : '';
+    let probe = probes.get(at);
+    if (!probe) {
+      const others = kept.filter((k) => k.key !== key);
+      const freed = others.flatMap((k) =>
+        k.boosts
+          .filter((p) => uniquePiece(gd.powerById.get(p.enh.boost)))
+          .map((p) => ({ key: k.key, slot: p.slot, enh: undefined, freeLevel: k.freeLevel })),
       );
+      probes.set(at, (probe = ownRules.reslotted(setEnhs(applySwaps(build, others), freed))));
+    }
     return probe;
   };
   // a slot with its enhancement taken out, level kept
@@ -575,7 +629,8 @@ export function* searchSwaps(input: FinderInput): Generator<number, FinderResult
       boosts: f.boosts,
       before: f.before,
     };
-    if (legal(swap)) {
+    // one that only takes a unique piece a kept swap places is listed too: the player may let that one go for it
+    if (legal(swap) || uniqueClashes(gd, build, kept, swap, ownRules).length) {
       swaps.push({
         ...swap,
         score: f.score,

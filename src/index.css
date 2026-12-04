@@ -130,6 +130,16 @@ button {
   display: inline;
 }
 
+/* a stat's row in the totals and the set finder: label and value lit gently under the pointer, as
+   the pet rows' names are (a drop-shadow, so a gradient label keeps its letters); phones have no hover */
+@media (hover: hover) {
+  .stat-row:hover {
+    background: rgba(143, 214, 255, 0.08);
+  }
+  .stat-row:hover > span {
+    filter: brightness(1.15) drop-shadow(0 0 3px rgba(143, 214, 255, 0.6));
+  }
+}
 /* the totals' pet rows: the name glows under the pointer (a click opens the pet's pane) */
 .pet-row:hover .pet-name {
   color: #ffffff;
@@ -632,4 +642,175 @@ button {
 .switch-box:has(> input:focus-visible) {
   outline: 2px solid var(--menu-border);
   outline-offset: 2px;
+}
+
+/* InfoButton's pulse, the options window's Apply Now (uiOptions.c): sin(2pi t) over one second, in
+   24 steps; above zero the untinted art shows over the tinted at that much, below it the tinted art
+   darkens by it. Without motion the button stays as it is. */
+.pulse-light {
+  opacity: 0;
+  animation: pulse-light 1s linear infinite;
+}
+.pulse-dark {
+  animation: pulse-dark 1s linear infinite;
+}
+@keyframes pulse-light {
+  0% {
+    opacity: 0;
+  }
+  4.167% {
+    opacity: 0.259;
+  }
+  8.333% {
+    opacity: 0.5;
+  }
+  12.5% {
+    opacity: 0.707;
+  }
+  16.667% {
+    opacity: 0.866;
+  }
+  20.833% {
+    opacity: 0.966;
+  }
+  25% {
+    opacity: 1;
+  }
+  29.167% {
+    opacity: 0.966;
+  }
+  33.333% {
+    opacity: 0.866;
+  }
+  37.5% {
+    opacity: 0.707;
+  }
+  41.667% {
+    opacity: 0.5;
+  }
+  45.833% {
+    opacity: 0.259;
+  }
+  50% {
+    opacity: 0;
+  }
+  54.167% {
+    opacity: 0;
+  }
+  58.333% {
+    opacity: 0;
+  }
+  62.5% {
+    opacity: 0;
+  }
+  66.667% {
+    opacity: 0;
+  }
+  70.833% {
+    opacity: 0;
+  }
+  75% {
+    opacity: 0;
+  }
+  79.167% {
+    opacity: 0;
+  }
+  83.333% {
+    opacity: 0;
+  }
+  87.5% {
+    opacity: 0;
+  }
+  91.667% {
+    opacity: 0;
+  }
+  95.833% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes pulse-dark {
+  0% {
+    filter: brightness(1);
+  }
+  4.167% {
+    filter: brightness(1);
+  }
+  8.333% {
+    filter: brightness(1);
+  }
+  12.5% {
+    filter: brightness(1);
+  }
+  16.667% {
+    filter: brightness(1);
+  }
+  20.833% {
+    filter: brightness(1);
+  }
+  25% {
+    filter: brightness(1);
+  }
+  29.167% {
+    filter: brightness(1);
+  }
+  33.333% {
+    filter: brightness(1);
+  }
+  37.5% {
+    filter: brightness(1);
+  }
+  41.667% {
+    filter: brightness(1);
+  }
+  45.833% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1);
+  }
+  54.167% {
+    filter: brightness(0.741);
+  }
+  58.333% {
+    filter: brightness(0.5);
+  }
+  62.5% {
+    filter: brightness(0.293);
+  }
+  66.667% {
+    filter: brightness(0.134);
+  }
+  70.833% {
+    filter: brightness(0.034);
+  }
+  75% {
+    filter: brightness(0);
+  }
+  79.167% {
+    filter: brightness(0.034);
+  }
+  83.333% {
+    filter: brightness(0.134);
+  }
+  87.5% {
+    filter: brightness(0.293);
+  }
+  91.667% {
+    filter: brightness(0.5);
+  }
+  95.833% {
+    filter: brightness(0.741);
+  }
+  100% {
+    filter: brightness(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse-light,
+  .pulse-dark {
+    animation: none;
+  }
 }

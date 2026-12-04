@@ -1,5 +1,5 @@
 /** The menu bar pill (drawMenuBar) and the standard info button (drawStdButton). */
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { FONTS, getDevPx, S, SY, snap, textWidth, vx, vy } from '../../skin/metrics.ts';
 import { CLR_HIGH, CLR_SHADOW, ui, type Skin } from '../../skin/skin.ts';
 import { pressKeys } from '../../press.ts';
@@ -236,6 +236,7 @@ interface InfoButtonProps {
   skin?: Skin; // the skin whose color it takes (none: the hero blue)
   w?: number; // its width in stage px (default: the level screens' 120 virtual px)
   h?: number; // its height in stage px (default: the level screens' 30 virtual px)
+  pulse?: boolean; // pulses like the options window's Apply Now while changes wait on it
 }
 
 /**
@@ -244,8 +245,11 @@ interface InfoButtonProps {
  * game_12 text at s centered in white at 75% (100% on hover, 27% locked; shrunk to fit drawnW - 5).
  * Defaults are the level screens' 120x30 virtual buttons.
  */
-export function InfoButton({ x, y, text, onClick, disabled, skin, w = vx(120), h = vy(30) }: InfoButtonProps) {
+export function InfoButton({ x, y, text, onClick, disabled, skin, w = vx(120), h = vy(30), pulse }: InfoButtonProps) {
   useFontsReady();
+  const pulsing = !!pulse && !disabled;
+  // the pulse keeps to the clock (the client reads it each frame): the animation starts where this second is
+  const [pulseDelay] = useState(() => `${-(Date.now() % 1000)}ms`);
   const [hover, setHover] = useState(false);
   const [down, setDown] = useState(false);
   const lit = hover && !disabled;
@@ -267,47 +271,43 @@ export function InfoButton({ x, y, text, onClick, disabled, skin, w = vx(120), h
     ) * press;
   const directory = 'hud/common/select_buttons/genericbutton';
   const pressState = lit && down ? 'press' : 'rest';
-  /**
-   * One third of the generic button (drop shadow, meat, shadow and highlight sprites) in its press state.
-   *
-   * @param side Which third: left cap, middle or right cap.
-   * @param px0 Left edge of the third, in stage px.
-   * @param pw Width of the third, in stage px.
-   * @return The sprites for that third.
-   */
-  const part = (side: 'l' | 'mid' | 'r', px0: number, pw: number) => (
-    <>
-      <Sprite
-        source={ui(`${directory}_${pressState}_${side}_dropshadow`, skin)}
-        x={px0}
-        y={0}
-        w={pw}
-        h={drawnH}
-        z={0}
-        tint={drop}
-      />
-      <Sprite
-        source={ui(`${directory}_${pressState}_${side}_meat`, skin)}
-        x={px0}
-        y={0}
-        w={pw}
-        h={drawnH}
-        z={1}
-        tint={color}
-      />
-      <Sprite
-        source={ui(`${directory}_${pressState}_${side}_shadow`, skin)}
-        x={px0}
-        y={0}
-        w={pw}
-        h={drawnH}
-        z={2}
-        tint={color}
-      />
-      <Sprite source={ui(`${directory}_${pressState}_${side}_highlight`, skin)} x={px0} y={0} w={pw} h={drawnH} z={2} />
-    </>
-  );
   const cap = 24 * scale;
+  // the button's thirds: left cap, middle, right cap (left edge and width, stage px)
+  const thirds: ['l' | 'mid' | 'r', number, number][] = [
+    ['l', 0, cap],
+    ['mid', cap, Math.max(0, drawnW - 2 * cap)],
+    ['r', drawnW - cap, cap],
+  ];
+  /**
+   * One kind of the generic button's sprites (drop shadow, meat, shadow or highlight), for each third.
+   *
+   * @param kind The sprites' kind.
+   * @param z Their stacking order.
+   * @param tint Their tint (none: as drawn).
+   * @return The three sprites.
+   */
+  const sprites = (kind: 'dropshadow' | 'meat' | 'shadow' | 'highlight', z: number, tint?: string) =>
+    thirds.map(([side, px0, pw]) => (
+      <Sprite
+        key={`${kind}:${side}`}
+        source={ui(`${directory}_${pressState}_${side}_${kind}`, skin)}
+        x={px0}
+        y={0}
+        w={pw}
+        h={drawnH}
+        z={z}
+        tint={tint}
+      />
+    ));
+  // the layer that holds the pulse's tinted or untinted meat and shadow (over the drop shadows, under the highlights)
+  const layer: CSSProperties = {
+    left: 0,
+    top: 0,
+    width: drawnW,
+    height: drawnH,
+    zIndex: 1,
+    animationDelay: pulseDelay,
+  };
   return (
     <div
       className="abs"
@@ -329,9 +329,28 @@ export function InfoButton({ x, y, text, onClick, disabled, skin, w = vx(120), h
         zIndex: 12,
       }}
     >
-      {part('l', 0, cap)}
-      {part('mid', cap, Math.max(0, drawnW - 2 * cap))}
-      {part('r', drawnW - cap, cap)}
+      {sprites('dropshadow', 0, drop)}
+      {pulsing ? (
+        <>
+          {/* the Apply Now pulse (uiOptions.c): the skin colour runs to white and back, then to black
+              and back, each second. Toward white the tint's c + (255 - c)k is the untinted art laid
+              over the tinted at k; toward black c(1 + s) is the tinted art's brightness. */}
+          <div className="abs pulse-dark" style={layer}>
+            {sprites('meat', 1, color)}
+            {sprites('shadow', 2, color)}
+          </div>
+          <div className="abs pulse-light" style={layer}>
+            {sprites('meat', 1, `rgba(255,255,255,${a})`)}
+            {sprites('shadow', 2, `rgba(255,255,255,${a})`)}
+          </div>
+        </>
+      ) : (
+        <>
+          {sprites('meat', 1, color)}
+          {sprites('shadow', 2, color)}
+        </>
+      )}
+      {sprites('highlight', 2)}
       <GameText
         font="game_12"
         scale={textScale}
