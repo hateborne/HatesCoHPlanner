@@ -21,6 +21,26 @@ export const ALLOWED = [
       'lint (eslint .) and CI run none of them, and nothing of it ships. The fixed 7.1.2 was published ' +
       '2026-11-29: it goes into the lockfile once it is two weeks old (2026-12-13), and this entry goes.',
   },
+  {
+    id: 'GHSA-m6qr-m48x-3xhh',
+    package: 'cross-spawn',
+    added: '2026-12-04',
+    why:
+      'Windows argument injection, in the same ESLint-only cross-spawn (7.0.6) as GHSA-ghv9-86vm-4v8m: only ' +
+      "ESLint's --init, --mcp, --inspect-config and --env-info commands spawn with it, which npm run lint and " +
+      'CI never run, and nothing of it ships. Fixed from 7.1.0 (2026-11-28), so by the same 7.1.2 that goes ' +
+      'into the lockfile on 2026-12-13, when this entry goes too.',
+  },
+  {
+    id: 'GHSA-w3gc-668g-rf8f',
+    package: 'cross-spawn',
+    added: '2026-12-04',
+    why:
+      'Windows command injection, in the same ESLint-only cross-spawn (7.0.6) as GHSA-ghv9-86vm-4v8m: only ' +
+      "ESLint's --init, --mcp, --inspect-config and --env-info commands spawn with it, which npm run lint and " +
+      'CI never run, and nothing of it ships. Fixed from 7.1.1 (2026-11-28), so by the same 7.1.2 that goes ' +
+      'into the lockfile on 2026-12-13, when this entry goes too.',
+  },
 ];
 
 // the severities that fail the check

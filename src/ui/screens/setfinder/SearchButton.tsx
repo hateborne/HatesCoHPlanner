@@ -1,6 +1,7 @@
-/** The set finder's Search button, and its label that says how far a running search is. */
+/** The set finder's Search and Reset buttons, and the Search label that says how far a running search is. */
 import { queryProblem } from '../../../engine/finder/query.ts';
 import { useFinder } from '../../../state/finder.ts';
+import { usePriorityColors } from '../../../state/findercolors.ts';
 
 /** The props of SearchLabel. */
 interface SearchLabelProps {
@@ -31,6 +32,31 @@ export function SearchButton({ width, onSearch }: SearchButtonProps) {
       onClick={onSearch}
     >
       <SearchLabel idle="Search" />
+    </button>
+  );
+}
+
+/** The props of ResetButton. */
+interface ResetButtonProps {
+  width: number | string; // the button's CSS width
+}
+
+/** The Reset button: empties the search form and puts the priorities' colours and glow back as they came. */
+export function ResetButton({ width }: ResetButtonProps) {
+  // empties the form and puts the colours back
+  const reset = () => {
+    useFinder.getState().resetQuery();
+    usePriorityColors.getState().reset();
+  };
+  return (
+    <button
+      data-testid="finder:reset"
+      className="info-button"
+      title="Clear the search and put the priorities' colours back"
+      style={{ position: 'static', width }}
+      onClick={reset}
+    >
+      Reset
     </button>
   );
 }

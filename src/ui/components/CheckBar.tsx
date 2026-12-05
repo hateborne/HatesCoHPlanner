@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { fitScale, FONTS, getDevPx, S, snap } from '../skin/metrics.ts';
-import { CLR_CBLOW, CLR_CRDS, CLR_SHADOW, ui, type ElementColors, type Skin } from '../skin/skin.ts';
+import { CLR_CBLOW, CLR_CRDS, CLR_SHADOW, ui, type ElementColors, type Skin, type SkinName } from '../skin/skin.ts';
 import { longPress, pressKeys, touchPress } from '../press.ts';
 import { play } from '../sound.ts';
 import { GameText, useFontsReady } from './GameText.tsx';
@@ -37,9 +37,30 @@ interface CheckBarProps {
   onHover?: (on: boolean, anchor?: DOMRect) => void; // anchor: the bar's outline (window px) when the pointer enters
   title?: string;
   testId?: string; // data-testid for the browser tests (e2e/)
+  glow?: boolean; // planner extra: the bar lit half again as bright with its skin's glow around its shape (the set finder's picked powers)
 }
 
 const CHECKBOX_W = 38;
+// the picked bar's glow by skin: its colour, and the tight and wide shadows' radii (before the bar's
+// scale, ~1.46 on the overview: 3px and 9px there); the villain's red is brighter and wider, to
+// stand out on red bars
+const PICK_GLOW: Record<SkinName, { color: string; near: number; far: number }> = {
+  hero: { color: 'rgb(40, 110, 255)', near: 2, far: 6 }, // sapphire
+  villain: { color: 'rgb(255, 40, 40)', near: 2.75, far: 9.5 },
+  praetorian: { color: 'rgb(255, 165, 0)', near: 2, far: 6 }, // amber
+};
+
+/**
+ * The CSS filter of a picked bar: half again as bright, with its skin's tight and wide glow.
+ *
+ * @param skin The skin the bar is drawn in.
+ * @param s The bar's scale.
+ * @return The filter.
+ */
+function pickGlow(skin: SkinName, s: number): string {
+  const { color, near, far } = PICK_GLOW[skin];
+  return `brightness(1.5) drop-shadow(0 0 ${near * s}px ${color}) drop-shadow(0 0 ${far * s}px ${color})`;
+}
 
 /** brightenColor(c, 60) from uiUtilMenu.c. */
 function brighten(c: string, amt: number): string {
@@ -85,6 +106,7 @@ export function CheckBar(props: CheckBarProps) {
     onHover,
     title,
     testId,
+    glow,
   } = props;
   useFontsReady();
   const { phone } = useStage();
@@ -272,6 +294,8 @@ export function CheckBar(props: CheckBarProps) {
         top: boxTop - hitPad,
         width: snap(x + w) - boxLeft,
         height: snap(y + 19 * s) - boxTop + 2 * hitPad,
+        // the glow follows the drawn bar's own outline (a box around it would not line up)
+        filter: glow ? pickGlow(skin.name, s) : undefined,
       }}
       {...pressKeys(press, onRightClick, text)}
       {...longPress(onLongPress)}
@@ -297,6 +321,7 @@ export function CheckBar(props: CheckBarProps) {
       }
       title={title}
       data-testid={testId}
+      data-glow={glow ? '' : undefined}
     >
       <div className="layer" style={{ left: 0, top: hitPad, width: 0, height: 0 }}>
         {noBox ? (

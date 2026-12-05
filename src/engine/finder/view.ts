@@ -229,7 +229,7 @@ export function nextSort(sort: FinderSort): FinderSort {
  * Swaps in a list's order.
  *
  * Default leaves them as ranked. By power: the name of the power each goes into, A to Z (or Z to
- * A). By slots: the pieces of the set each power ends up holding (the list's "x4"), fewest first
+ * A). By slots: the pieces each swap places (the list's "x4"), fewest first
  * (or most first). Swaps that tie keep
  * their rank order, in either direction.
  *
@@ -243,7 +243,10 @@ export function sortSwaps<T extends RankedSwap>(gd: GameData, swaps: readonly T[
   const sign = sort.descending ? -1 : 1;
   // the display name of the power a swap goes into
   const name = (s: T) => gd.powerById.get(s.power)?.dn ?? '';
-  const cmp = sort.by === 'power' ? (a: T, b: T) => name(a).localeCompare(name(b)) : (a: T, b: T) => a.count - b.count;
+  const cmp =
+    sort.by === 'power'
+      ? (a: T, b: T) => name(a).localeCompare(name(b))
+      : (a: T, b: T) => a.boosts.length - b.boosts.length;
   return swaps
     .map((s, i) => ({ s, i }))
     .sort((a, b) => sign * cmp(a.s, b.s) || a.i - b.i)

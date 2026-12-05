@@ -35,6 +35,20 @@ export default defineConfig({
     // and the error note of a failed test (test-results/) and records no trace.
     trace: CHECK ? 'off' : 'retain-on-failure',
     screenshot: 'only-on-failure',
+    // the planner's own Sound and Music switches start off (the owner's rule for test runs); a test
+    // that checks a sound plays turns Sound on for itself (its own storageState, or the Sound switch)
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: `http://localhost:${PORT}`,
+          localStorage: [
+            { name: 'hcp.muted', value: '1' },
+            { name: 'hcp.music', value: '0' },
+          ],
+        },
+      ],
+    },
   },
   projects: [
     // the desktop stage (2000 x 1125) at a common monitor size

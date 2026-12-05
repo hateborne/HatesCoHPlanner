@@ -6,7 +6,7 @@ import type { Build } from '../../engine/build.ts';
 import { boostPog, enhLevelLabel } from '../../engine/enhance.ts';
 import { setEnh, setExclusive, setOn, setPetOn } from '../../engine/actions.ts';
 import { BuildRules, buildPairProblem, type BuildEntry } from '../../engine/rules.ts';
-import { computeTotals, defaultOn, defaultsOf, exclusiveGroups } from '../../engine/totals.ts';
+import { computeTotals, defaultOn, defaultsOf, exclusiveGroups, strengthCapped } from '../../engine/totals.ts';
 import { openSetFinder, toggleChosenPower, useFinderOpen } from '../../state/finderopen.ts';
 import { respecUnfinished, useStore } from '../../state/store.ts';
 import { CheckBar, OnSwitch } from '../components/CheckBar.tsx';
@@ -33,20 +33,20 @@ import { LockFlash } from '../components/LockFlash.tsx';
 import { PetPanelLayer, usePetCards } from '../components/PetCard.tsx';
 import { petPowerDefault } from '../../engine/pettotals.ts';
 import { useStage } from '../components/Stage.tsx';
-import { COMBAT_ROW, CombatSwitch, TotalsPanel } from '../components/TotalsPanel.tsx';
+import { COMBAT_GAP, COMBAT_ROW, CombatSwitch, combatRow, TotalsPanel } from '../components/TotalsPanel.tsx';
 import { S, SY, TOP_LABEL_RIGHT, vy } from '../skin/metrics.ts';
 import { icon, type Skin } from '../skin/skin.ts';
 import { play } from '../sound.ts';
 import type { PowerSetGroup } from '../powersetgroup.ts';
 import { EnhancementPicker } from './EnhancementPicker.tsx';
-import { chooseBox } from './finderchoose.ts';
+import { PickingBlur, PowersToConsider } from './FinderPicking.tsx';
 import { useCopyHoveredSlot } from '../copyenh.ts';
 import { useEscape } from '../escape.ts';
 import { clearHover, useFreshHover, useHover } from '../hover.ts';
 import { longPress, pressKeys } from '../press.ts';
 import { Backdrop } from '../components/Backdrop.tsx';
 import { useCombat } from '../../state/combat.ts';
-import { ATTENTION, ISSUE } from '../skin/palette.ts';
+import { ISSUE } from '../skin/palette.ts';
 import type { Point, ScrollBarPlace, ViewRect } from '../stagelayout.ts';
 import {
   COLUMNS,
@@ -148,6 +148,12 @@ export function Overview({ skin }: OverviewProps) {
   const totals = useMemo(
     () => (gd && build && rules ? computeTotals(gd, rules, build, undefined, outOfCombat) : null),
     [gd, build, rules, outOfCombat],
+  );
+  // the powers at their recharge cap, at the totals' level (computeTotals' default)
+  const capped = useMemo(
+    () =>
+      gd && build && rules && totals ? strengthCapped(gd, rules, totals, build.exemplar ?? build.endLevel ?? 49) : [],
+    [gd, build, rules, totals],
   );
   // the pets the build makes, at the totals' level (computeTotals' default)
   const pets = usePetCards(gd, rules, build, build ? (build.exemplar ?? build.endLevel ?? 49) : 49);
@@ -306,27 +312,6 @@ export function Overview({ skin }: OverviewProps) {
           entry.level <= rules.lastLevel() &&
           entry.slots.some((s) => s.level <= rules.lastLevel());
         const isChosen = picking && chosenPowers.some((x) => x.key === entry.key && x.power === entry.power.id);
-        if (isChosen) {
-          items.push(
-            <div
-              key={`${entry.key}:picked`}
-              data-testid={`chosen:${entry.key}`}
-              className="abs"
-              style={{
-                left: g.barCx - 19 * S,
-                top: y - 16 * S,
-                width: barW + 17 * S,
-                height: 32 * S,
-                borderRadius: 16 * S,
-                zIndex: 21,
-                pointerEvents: 'none',
-                border: `2px solid ${ATTENTION}`,
-                boxShadow: `0 0 10px ${ATTENTION}, inset 0 0 8px rgba(255, 210, 74, 0.6)`,
-                boxSizing: 'border-box',
-              }}
-            />,
-          );
-        }
         if (entry.source === 'pick') {
           // picked at the hovered orb's level: the bar lit half-white (LockFlash's shape)
           items.push(
@@ -356,7 +341,8 @@ export function Overview({ skin }: OverviewProps) {
             text={lockFlash?.key === entry.key ? lockFlash.label : entry.power.dn}
             state={flagged.length ? 'unselectable' : on ? 'selected' : 'standard'}
             icon={icon('powers', entry.power.icon || 'power_missing')}
-            // while picking, the bar says what a press does (the gold ring is a picture only)
+            glow={isChosen}
+            // while picking, the bar says what a press does (its glow is a picture only)
             title={
               picking
                 ? !pickable
@@ -887,20 +873,39 @@ export function Overview({ skin }: OverviewProps) {
             groups(COLUMNS[tab]!.column),
             tab,
           )
+        ) : picking ? (
+          // the set finder's powers are picked: the tab lists them in place of the totals
+          <PowersToConsider
+            gd={gd}
+            skin={skin}
+            left={P.x + 16}
+            top={P.y + 10}
+            width={P.w - 32}
+            height={P.h - 20}
+            barX={P.x + P.w}
+            zoom={TOTALS_ZOOM}
+          />
         ) : (
           <>
-            <CombatSwitch skin={skin} left={P.x + 16} top={P.y + 10} width={P.w - 50} scale={TOTALS_ZOOM} />
+            <CombatSwitch
+              skin={skin}
+              left={P.x + 16}
+              top={P.y + 10}
+              width={P.w - 50}
+              scale={TOTALS_ZOOM}
+              capped={capped}
+            />
             <GameScroll
               skin={skin}
               left={P.x + 16}
-              top={P.y + 10 + COMBAT_ROW * TOTALS_ZOOM}
+              top={P.y + 10 + (combatRow(true) + COMBAT_GAP) * TOTALS_ZOOM}
               width={P.w - 32}
-              height={P.h - 24 - COMBAT_ROW * TOTALS_ZOOM}
+              height={P.h - 24 - (combatRow(true) + COMBAT_GAP) * TOTALS_ZOOM}
               barX={P.x + P.w}
             >
               {/* a little larger text than the desktop panel; its spacing keeps it readable */}
               <div style={{ zoom: TOTALS_ZOOM }}>
-                <TotalsPanel gd={gd} totals={totals} width={(P.w - 50) / TOTALS_ZOOM} pets={pets} />
+                <TotalsPanel gd={gd} totals={totals} width={(P.w - 50) / TOTALS_ZOOM} pets={pets} underSwitch />
               </div>
             </GameScroll>
           </>
@@ -918,10 +923,8 @@ export function Overview({ skin }: OverviewProps) {
     );
   }
 
-  // the name stops just short of the Origin / Alignment button (two half-size lines past it), or of
-  // the set finder's box over it while its powers are picked
-  const titleEnd =
-    Math.min(oaCenter(stage.w / 2, OA_W) - OA_W / 2, picking ? chooseBox(stage).x : Infinity) - TITLE_GAP;
+  // the name stops just short of the Origin / Alignment button (two half-size lines past it)
+  const titleEnd = oaCenter(stage.w / 2, OA_W) - OA_W / 2 - TITLE_GAP;
   return (
     <PickGuard on={picking}>
       <TitleBar skin={skin} text={title} limit={titleEnd} edit={rename} alt={pairInvalid ? INVALID_TITLE : undefined} />
@@ -966,24 +969,51 @@ export function Overview({ skin }: OverviewProps) {
       ))}
       {COLUMNS.map((c) => desktopPanel(c))}
       <MenuFrame x={1503} y={TOP} w={464} h={H} skin={skin} />
-      {/* a patch move's changes sit above the totals until dismissed */}
-      <PatchNotesBox skin={skin} x={1521} y={TOP + 16} w={420} />
-      {/* the Out of Combat switch at the box's top right (under any patch notes), the totals below it */}
-      <CombatSwitch skin={skin} left={1515} top={TOP + 12 + notesH} width={420} />
-      <GameScroll
-        skin={skin}
-        left={1515}
-        top={TOP + 12 + notesH + COMBAT_ROW}
-        width={444}
-        height={H - 30 - notesH - COMBAT_ROW}
-        barX={1503 + 464}
-      >
-        <TotalsPanel gd={gd} totals={totals} width={420} pets={pets} />
-      </GameScroll>
+      {picking ? (
+        // the set finder's powers are picked: the box lists them in place of the totals
+        <PowersToConsider
+          gd={gd}
+          skin={skin}
+          left={1515}
+          top={TOP + 12}
+          width={420}
+          height={H - 30}
+          barX={1503 + 464}
+          main
+        />
+      ) : (
+        <>
+          {/* a patch move's changes sit above the totals until dismissed */}
+          <PatchNotesBox skin={skin} x={1521} y={TOP + 16} w={420} />
+          {/* the Out of Combat switch at the box's top right (under any patch notes), the totals below it */}
+          <CombatSwitch skin={skin} left={1515} top={TOP + 12 + notesH} width={420} capped={capped} />
+          <GameScroll
+            skin={skin}
+            left={1515}
+            top={TOP + 12 + notesH + COMBAT_ROW + COMBAT_GAP}
+            width={444}
+            height={H - 30 - notesH - COMBAT_ROW - COMBAT_GAP}
+            barX={1503 + 464}
+          >
+            <TotalsPanel gd={gd} totals={totals} width={420} pets={pets} underSwitch />
+          </GameScroll>
+        </>
+      )}
       <OverviewTooltips gd={gd} skin={skin} build={build} rules={rules} end={end} />
       <PetPanelLayer gd={gd} skin={skin} entries={pets} build={build} onSwitch={switchPet} />
       <NextButton skin={skin} direction="left" text="New Build" onClick={toSetup} />
       <NextButton skin={skin} direction="right" text="Save / Share" onClick={() => setMenu(true)} />
+      {/* while powers are picked, all but the power sets and the totals box is blurred */}
+      {picking ? (
+        <PickingBlur
+          clear={[...COLUMNS.map((c) => c.x), 1503].map((x, i) => ({
+            x: x - 3,
+            y: TOP - 3,
+            w: (i < COLUMNS.length ? COLUMNS[i]!.w : 464) + 6,
+            h: H + 6,
+          }))}
+        />
+      ) : null}
       {picker_}
     </PickGuard>
   );

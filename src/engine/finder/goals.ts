@@ -94,6 +94,43 @@ const GOAL_DEFINITIONS: Record<GoalId | 'utility', GoalDefinition> = {
   utility: { lineWeights: {}, channels: { 'other.output': 1 } },
 };
 
+/**
+ * @return The name a goal knows a stat by: its family ('def', 'res'), the stat itself ('rech'),
+ *   'dmg' or 'heal' for a damage bonus, or undefined for one no goal reads (a cap line).
+ */
+function goalStatName(gd: GameData, key: string): string | undefined {
+  const family = familyOf(key);
+  if (family === 'dmg') return damageKind(gd, key);
+  return family === 'max' ? undefined : family === key ? key : family;
+}
+
+// namesLine's answer for a line the search names only as its wanted or an also-preferred bonus
+export const NAMED_BONUS = -1;
+
+/**
+ * Which part of a search names a totals line: the first priority row it is chiefly made of (the
+ * stats with the priority's largest part: damage for Area damage, not the recharge it also counts
+ * at half), else the wanted bonus or one of the bonuses the search also prefers.
+ *
+ * @param gd Game data (which damage lines are healing).
+ * @param q The search.
+ * @param key The line's key ('rech', 'def.03').
+ * @return The priority's row (its index in q.goals), NAMED_BONUS, or null when the search doesn't name it.
+ */
+export function namesLine(gd: GameData, q: FinderQuery, key: string): number | null {
+  const name = goalStatName(gd, key);
+  if (name) {
+    const row = q.goals.findIndex((g) => {
+      if (!g.goal) return false;
+      const parts = GOAL_DEFINITIONS[g.goal].lineWeights;
+      const most = Math.max(0, ...Object.values(parts));
+      return most > 0 && (parts[name] ?? 0) >= most;
+    });
+    if (row >= 0) return row;
+  }
+  return q.main?.lineKey === key || q.extra.includes(key) ? NAMED_BONUS : null;
+}
+
 /** What a search's goals make each stat and channel worth. */
 export interface Weights {
   lineWorth: Map<string, number>; // stat key -> worth of one unit gained
@@ -190,11 +227,7 @@ export function weightsFor(gd: GameData, buildStatistics: FinderStatistics, clas
   }
 
   // the name a goal knows each stat by, and how many stats share one bonus
-  const weightKey = (key: string): string | undefined => {
-    const family = familyOf(key);
-    if (family === 'dmg') return damageKind(gd, key);
-    return family === 'max' ? undefined : family === key ? key : family;
-  };
+  const weightKey = (key: string): string | undefined => goalStatName(gd, key);
   const inFamily = new Map<string, number>();
   for (const key of unit.keys()) {
     const g = weightKey(key);

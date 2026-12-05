@@ -4,10 +4,11 @@ import { useShallow } from 'zustand/react/shallow';
 import type { GameData } from '../../../data/gamedata.ts';
 import type { Build } from '../../../engine/build.ts';
 import { damageTypesDealt } from '../../../engine/finder/dealt.ts';
+import { namesLine } from '../../../engine/finder/goals.ts';
 import { buildDiff } from '../../../engine/finder/diff.ts';
-import { replacedLines, warningText } from '../../../engine/finder/labels.ts';
+import { warningText } from '../../../engine/finder/labels.ts';
 import { applySwaps } from '../../../engine/finder/pending.ts';
-import type { RankedSwap } from '../../../engine/finder/search.ts';
+import { uniqueClashes, type RankedSwap } from '../../../engine/finder/search.ts';
 import { sortSwaps } from '../../../engine/finder/view.ts';
 import type { BuildRules } from '../../../engine/rules.ts';
 import { computeTotals, type Totals } from '../../../engine/totals.ts';
@@ -19,6 +20,7 @@ import { ATTENTION, MUTED_TEXT, PLAIN_TEXT } from '../../skin/palette.ts';
 import { Diff } from './Diff.tsx';
 import { Note } from './Note.tsx';
 import { SwapLine } from './SwapLine.tsx';
+import { SwapPieces } from './SwapPieces.tsx';
 
 /** The props of KeptLine. */
 interface KeptLineProps {
@@ -63,9 +65,11 @@ interface DetailProps {
 export function Detail({ gd, build, rules, skin, phone, summary, width }: DetailProps) {
   // phones have no hover: only a tap selects
   const hovered = useHover((h) => (phone ? null : h.swap));
-  const { result, kept, selected, sort } = useFinder(
-    useShallow((s) => ({ result: s.result, kept: s.kept, selected: s.selected, sort: s.sort })),
+  const { result, kept, selected, sort, searched } = useFinder(
+    useShallow((s) => ({ result: s.result, kept: s.kept, selected: s.selected, sort: s.sort, searched: s.searched })),
   );
+  // the lines the last search named: they lead the gains and losses
+  const named = useMemo(() => (searched ? (key: string) => namesLine(gd, searched, key) : undefined), [gd, searched]);
   const shown = useMemo(() => {
     if (summary) return null;
     const all = [...kept, ...(result?.swaps ?? [])];
@@ -105,11 +109,14 @@ export function Detail({ gd, build, rules, skin, phone, summary, width }: Detail
   const diff = useMemo(() => {
     if (!shown) return kept.length ? buildDiff(gd, rules, applySwaps(build, kept), dealt) : null;
     const others = kept.filter((k) => k.key !== shown.key);
-    const after = applySwaps(build, [...others, shown]);
-    // a kept swap: what it adds to the others; a result: what it would change on top of the kept ones
+    // a kept swap: what it adds to the others
     if (kept.some((k) => swapId(k) === swapId(shown))) {
-      return buildDiff(gd, rules.reslotted(applySwaps(build, others)), after, dealt);
+      return buildDiff(gd, rules.reslotted(applySwaps(build, others)), applySwaps(build, [...others, shown]), dealt);
     }
+    // a result: what it would change on top of the kept ones; one that clashes over a unique piece,
+    // what taking it instead of the kept swaps it clashes with would change
+    const clashes = uniqueClashes(gd, build, kept, shown, rules);
+    const after = applySwaps(build, [...others.filter((k) => !clashes.includes(k.key)), shown]);
     const side = keptSide();
     return buildDiff(gd, side.rules, after, dealt, side.totals);
   }, [gd, build, rules, kept, shown, dealt, keptSide]);
@@ -125,21 +132,10 @@ export function Detail({ gd, build, rules, skin, phone, summary, width }: Detail
   if (shown) {
     return (
       <div ref={top} className="body-text" style={text}>
-        <SwapLine gd={gd} swap={shown} phone={phone} />
-        {shown.displaced.length ? (
-          // what it takes out, in short: a whole set as its count, part of one by its pieces
-          <div
-            data-testid="finder:replaces"
-            style={{ marginTop: 6, fontSize: phone ? 16 : 13, display: 'flex', gap: 6 }}
-          >
-            <span style={{ color: MUTED_TEXT, flex: 'none' }}>Replaces</span>
-            <div style={{ color: PLAIN_TEXT }}>
-              {replacedLines(gd, shown.displaced).map((line, i) => (
-                <div key={i}>{line}</div>
-              ))}
-            </div>
-          </div>
-        ) : (
+        <SwapLine gd={gd} swap={shown} phone={phone} pieces={false} />
+        <SwapPieces gd={gd} rules={rules} swap={shown} phone={phone} />
+        {/* the pieces row has no arrow when nothing is taken out: say so */}
+        {shown.displaced.length ? null : (
           <div style={{ color: MUTED_TEXT, marginTop: 6, fontSize: phone ? 16 : 13 }}>Goes into empty slots.</div>
         )}
         {shown.warnings.map((w, i) => (
@@ -148,7 +144,9 @@ export function Detail({ gd, build, rules, skin, phone, summary, width }: Detail
           </div>
         ))}
         {/* keyed by the swap: a fold opened for one starts closed for the next */}
-        {diff ? <Diff key={swapId(shown)} gd={gd} diff={diff} skin={skin} phone={phone} width={width} /> : null}
+        {diff ? (
+          <Diff key={swapId(shown)} gd={gd} diff={diff} skin={skin} phone={phone} width={width} named={named} />
+        ) : null}
       </div>
     );
   }
@@ -171,7 +169,7 @@ export function Detail({ gd, build, rules, skin, phone, summary, width }: Detail
         {kept.length > 1 ? ', together' : ''}
       </TitleText>
       {summary ? sortSwaps(gd, kept, sort).map((k) => <KeptLine key={k.key} gd={gd} swap={k} />) : null}
-      {diff ? <Diff gd={gd} diff={diff} skin={skin} phone={phone} width={width} /> : null}
+      {diff ? <Diff gd={gd} diff={diff} skin={skin} phone={phone} width={width} named={named} /> : null}
     </div>
   );
 }

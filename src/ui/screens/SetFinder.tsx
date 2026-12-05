@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { bonusChoices, fitQuery, pickablePowers, setGroupsOf } from '../../engine/finder/view.ts';
 import { BuildRules } from '../../engine/rules.ts';
 import { readShopping } from '../../io/shopping.ts';
 import { swapId, useFinder } from '../../state/finder.ts';
-import { closeSetFinder, stopChoosingPowers, useFinderOpen } from '../../state/finderopen.ts';
+import { closeSetFinder, finishPicking, useFinderOpen } from '../../state/finderopen.ts';
 import { useStore } from '../../state/store.ts';
 import { MenuFrame, SetTitle } from '../components/Chrome.tsx';
 import { FINDER_NAME } from '../components/FinderIcon.tsx';
@@ -18,8 +18,9 @@ import type { Skin } from '../skin/skin.ts';
 import { ChoosePowers } from './setfinder/ChoosePowers.tsx';
 import { Detail } from './setfinder/Detail.tsx';
 import { ResultList } from './setfinder/ResultList.tsx';
-import { SearchButton } from './setfinder/SearchButton.tsx';
-import { SearchForm } from './setfinder/SearchForm.tsx';
+import { ResetButton, SearchButton } from './setfinder/SearchButton.tsx';
+import { SearchForm, type ChosenPowers } from './setfinder/SearchForm.tsx';
+import { PieceTooltip } from './setfinder/SwapPieces.tsx';
 import { DesktopShopping, PhoneShopping } from './setfinder/Shopping.tsx';
 
 /** Hear the browser's storage change (another tab wrote), for useSyncExternalStore. */
@@ -28,6 +29,8 @@ function onStorage(listener: () => void): () => void {
   return () => window.removeEventListener('storage', listener);
 }
 
+// room a scroll area keeps beside its content for a glow (a label's on the left, a colour box's on the right; stage px)
+const GLOW_ROOM = 14;
 const PHONE_TABS = ['Search', 'Results', 'Kept', 'List'];
 const LIST_TAB = 3;
 
@@ -53,7 +56,10 @@ function KeepSelectedButton({ width }: KeepSelectedButtonProps) {
       className="info-button"
       style={{ position: 'static', width }}
       disabled={!chosen || (busy && !isKept)}
-      onClick={() => chosen && (isKept ? useFinder.getState().drop(chosen.key) : useFinder.getState().keep(chosen))}
+      // (a swap that clashes with a kept one over a unique piece asks first: keepInstead)
+      onClick={() =>
+        chosen && (isKept ? useFinder.getState().drop(chosen.key) : void useFinder.getState().keepInstead(chosen))
+      }
     >
       {isKept ? 'Let it go' : 'Keep this swap'}
     </button>
@@ -117,16 +123,19 @@ export default function SetFinder({ skin }: SetFinderProps) {
   }, [listShown, openShopping, gd]);
   // out of the way while the player clicks the powers to consider on the overview
   const picking = useFinderOpen((s) => s.picking);
-  /** Bring the pane back with the powers picked on the overview (none picked: every power again). */
-  const donePicking = () => {
+  const pickingDone = useFinderOpen((s) => s.pickingDone);
+  // Done (here, or in the overview's totals box): the search takes the powers picked on the overview
+  // (none picked: every power again), before the pane is drawn again
+  useLayoutEffect(() => {
+    if (!pickingDone) return;
     const chosenPowers = useFinderOpen.getState().chosenPowers;
     if (chosenPowers.length) setQuery({ powers: chosenPowers, groups: undefined });
     else if (useFinder.getState().query.powers) setQuery({ powers: undefined });
-    stopChoosingPowers();
-  };
+    useFinderOpen.setState({ pickingDone: false });
+  }, [pickingDone, setQuery]);
   // Escape closes the pane; from the desktop's shopping list it goes back to the search first, and
   // from picking powers back to the pane
-  useEscape(() => (picking ? donePicking() : shopping && !phone ? showShopping(false) : closeSetFinder()));
+  useEscape(() => (picking ? finishPicking() : shopping && !phone ? showShopping(false) : closeSetFinder()));
   useFreshHover();
   // the statistics, and whether the finder can work on this build at all
   useEffect(() => prepare(), [prepare, gd, build?.dataVersion]);
@@ -142,6 +151,18 @@ export default function SetFinder({ skin }: SetFinderProps) {
     () => (rules ? pickablePowers(rules.entries(), (p) => rules.slottable(p), rules.lastLevel()) : []),
     [rules],
   );
+  // the powers picked that this build can still search, and their names by the overview's column
+  const chosenPowers = useFinderOpen(useShallow((s) => s.chosenPowers));
+  const chosen = useMemo((): ChosenPowers => {
+    const picks = chosenPowers.filter((x) => pickable.some((y) => y.key === x.key && y.power === x.power));
+    const columns: string[][] = [[], [], []];
+    if (gd && rules)
+      for (const p of picks) {
+        const ref = gd.setOfPower.get(p.power);
+        columns[ref ? rules.column(ref.powerSet) : 2]!.push(gd.power(p.power).dn);
+      }
+    return { picks, columns };
+  }, [chosenPowers, pickable, gd, rules]);
   // the shopping list has something to show: a kept swap's pieces, or what the browser keeps from
   // swaps applied before (read again when the kept swaps or the list shown change)
   // and when another tab of the planner saves its list, which the browser tells with a storage event)
@@ -172,7 +193,7 @@ export default function SetFinder({ skin }: SetFinderProps) {
   // desktop: the lists' scrolling panel, wound back when a new search starts
   const listPanel = useRef<HTMLDivElement>(null);
   if (!gd || !build || !rules) return null;
-  if (picking) return <ChoosePowers skin={skin} onDone={donePicking} />;
+  if (picking) return <ChoosePowers skin={skin} />;
 
   // starts the search; a phone then moves to the results tab
   const runSearch = () => {
@@ -298,10 +319,21 @@ export default function SetFinder({ skin }: SetFinderProps) {
             disabled={PHONE_TABS.map((_, i) => i === LIST_TAB && !canShop && tab !== LIST_TAB)}
             testId="finder:tabs"
           />
-          {/* each tab scrolls for itself: one's place is not the next one's */}
-          <div key={tab} className="abs scroll-y" style={{ left: 16, top, width: W - 32, height: listH }}>
+          {/* each tab scrolls for itself: one's place is not the next one's; GLOW_ROOM for the Kept tab's labels */}
+          <div
+            key={tab}
+            className="abs scroll-y"
+            style={{
+              left: 16 - GLOW_ROOM,
+              paddingLeft: GLOW_ROOM,
+              paddingRight: tab === 0 ? GLOW_ROOM : 0, // the colour boxes' glow at the form's right edge
+              top,
+              width: W - 32,
+              height: listH,
+            }}
+          >
             {tab === 0 ? (
-              <SearchForm skin={skin} sections={sections} groups={groups} phone />
+              <SearchForm skin={skin} sections={sections} groups={groups} chosen={chosen} phone />
             ) : tab === 1 ? (
               <ResultList gd={gd} phone hasSlots={hasSlots} />
             ) : tab === LIST_TAB ? (
@@ -315,7 +347,14 @@ export default function SetFinder({ skin }: SetFinderProps) {
               <MenuFrame x={10} y={top + listH + 8} w={W - 20} h={room - listH - 8} skin={skin} />
               <div
                 className="abs scroll-y"
-                style={{ left: 22, top: top + listH + 18, width: W - 44, height: room - listH - 28 }}
+                // GLOW_ROOM more on the left, padded, so a glowing label isn't cut at its first letter
+                style={{
+                  left: 22 - GLOW_ROOM,
+                  paddingLeft: GLOW_ROOM,
+                  top: top + listH + 18,
+                  width: W - 44,
+                  height: room - listH - 28,
+                }}
               >
                 <Detail gd={gd} build={build} rules={rules} skin={skin} phone summary={false} width={W - 44 - 12} />
               </div>
@@ -327,7 +366,8 @@ export default function SetFinder({ skin }: SetFinderProps) {
           >
             {tab === 0 ? (
               <>
-                <SearchButton width={buttonW * 2} onSearch={runSearch} />
+                <SearchButton width={buttonW} onSearch={runSearch} />
+                <ResetButton width={buttonW} />
                 {closeButton(buttonW)}
               </>
             ) : tab === 1 ? (
@@ -415,8 +455,12 @@ export default function SetFinder({ skin }: SetFinderProps) {
       <div onClick={(e) => e.stopPropagation()}>
         <MenuFrame x={F.x} y={F.y} w={F.w} h={F.h} r25 style={{ background: skin.panel }} skin={skin} />
         <SetTitle x={F.x + 40} y={F.y + 20} size={34} width={F.w - 80} text={FINDER_NAME} skin={skin} />
-        <div className="abs scroll-y" style={{ left: form.x, top: panelY, width: form.w, height: panelH }}>
-          <SearchForm skin={skin} sections={sections} groups={groups} phone={false} />
+        {/* GLOW_ROOM more on the right, padded, so a glowing colour box isn't cut at its edge */}
+        <div
+          className="abs scroll-y"
+          style={{ left: form.x, top: panelY, width: form.w, paddingRight: GLOW_ROOM, height: panelH }}
+        >
+          <SearchForm skin={skin} sections={sections} groups={groups} chosen={chosen} phone={false} />
         </div>
         <MenuFrame x={list.x} y={panelY} w={list.w} h={panelH} skin={skin} />
         <div
@@ -429,7 +473,14 @@ export default function SetFinder({ skin }: SetFinderProps) {
         <MenuFrame x={det.x} y={panelY} w={det.w} h={panelH} skin={skin} />
         <div
           className="abs scroll-y"
-          style={{ left: det.x + 18, top: panelY + 14, width: det.w - 36, height: panelH - 28 }}
+          // GLOW_ROOM more on the left, padded, so a glowing label isn't cut at its first letter
+          style={{
+            left: det.x + 18 - GLOW_ROOM,
+            paddingLeft: GLOW_ROOM,
+            top: panelY + 14,
+            width: det.w - 36,
+            height: panelH - 28,
+          }}
         >
           <Detail
             gd={gd}
@@ -443,9 +494,10 @@ export default function SetFinder({ skin }: SetFinderProps) {
         </div>
         <div
           className="abs"
-          style={{ left: form.x, top: buttonY, width: form.w, display: 'flex', justifyContent: 'center' }}
+          style={{ left: form.x, top: buttonY, width: form.w, display: 'flex', justifyContent: 'center', gap: 14 }}
         >
           <SearchButton width={220} onSearch={runSearch} />
+          <ResetButton width={130} />
         </div>
         <div
           className="abs"
@@ -472,6 +524,7 @@ export default function SetFinder({ skin }: SetFinderProps) {
           {applyButtons(210)}
           {closeButton(120)}
         </div>
+        <PieceTooltip gd={gd} skin={skin} at={gd.archetype(build.at)} level={rules.lastLevel()} />
       </div>
     </div>
   );

@@ -29,10 +29,11 @@ import {
   closeSetFinder,
   openSetFinder,
   startPickingPowers,
-  stopChoosingPowers,
+  finishPicking,
   toggleChosenPower,
   useFinderOpen,
 } from '../src/state/finderopen.ts';
+import { useFinder } from '../src/state/finder.ts';
 import { computeTotals } from '../src/engine/totals.ts';
 import { importMidsText } from '../src/io/mids.ts';
 import { loadData, loadMidsMapFile, pid, sid, withHenchmen } from './helpers/data.ts';
@@ -579,7 +580,7 @@ describe('finder: the order of the lists', () => {
    * @return The partial swap, cast to a ranked swap.
    */
   const swap = (name: string, boostCount: number, score: number) =>
-    ({ power: powerNamed(name).id, count: boostCount, score }) as unknown as RankedSwap;
+    ({ power: powerNamed(name).id, boosts: Array.from({ length: boostCount }), score }) as unknown as RankedSwap;
   const ranked = [
     swap('Tanker_Melee.Fiery_Melee.Scorch', 3, 9),
     swap('Tanker_Defense.Fiery_Aura.Fire_Shield', 2, 8),
@@ -672,7 +673,7 @@ describe('finder: powers to consider', () => {
 });
 
 describe('finder: picking powers on the overview', () => {
-  it('picks and lets go, keeps what was picked when the pane comes back, and forgets it when the pane closes', () => {
+  it('picks and lets go, keeps what was picked when the pane comes back or closes, and forgets it on a reset', () => {
     const a = { key: 'pick:0', power: 11 };
     const b = { key: 'pick:3', power: 12 };
     openSetFinder();
@@ -684,15 +685,19 @@ describe('finder: picking powers on the overview', () => {
     // the same key with another power is another pick
     toggleChosenPower({ key: 'pick:3', power: 99 });
     expect(useFinderOpen.getState().chosenPowers).toHaveLength(2);
-    stopChoosingPowers();
-    expect(useFinderOpen.getState()).toMatchObject({ panelOpen: true, picking: false });
+    finishPicking();
+    expect(useFinderOpen.getState()).toMatchObject({ panelOpen: true, picking: false, pickingDone: true });
     expect(useFinderOpen.getState().chosenPowers).toHaveLength(2);
-    startPickingPowers([]);
+    startPickingPowers(useFinderOpen.getState().chosenPowers);
     closeSetFinder();
+    expect(useFinderOpen.getState()).toMatchObject({ panelOpen: false, picking: false });
+    expect(useFinderOpen.getState().chosenPowers).toHaveLength(2);
+    useFinder.getState().resetQuery();
     expect(useFinderOpen.getState()).toEqual({
       panelOpen: false,
       picking: false,
       chosenPowers: [],
+      pickingDone: false,
       panelDrawn: false,
       unfolded: [],
     });

@@ -1,14 +1,18 @@
 /** The set finder's gains and losses of a change: its figures, written as the totals pane writes them, and their rows. */
 import { useState, type CSSProperties } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import type { GameData } from '../../../data/gamedata.ts';
 import type { BuildDiff, DiffRow } from '../../../engine/finder/diff.ts';
 import { lineAmount, lineLabel } from '../../../engine/finder/labels.ts';
 import { CheckBar } from '../../components/CheckBar.tsx';
 import { TitleText } from '../../components/GameText.tsx';
 import { MPH, TotalsRow } from '../../components/TotalsPanel.tsx';
+import { NAMED_BONUS } from '../../../engine/finder/goals.ts';
+import { shownColors, usePriorityColors } from '../../../state/findercolors.ts';
 import { pressKeys } from '../../press.ts';
+import { textColorStyle } from '../../skin/textcolors.ts';
 import { icon, type Skin } from '../../skin/skin.ts';
-import { ATTENTION, MUTED_TEXT, PLAIN_TEXT } from '../../skin/palette.ts';
+import { ATTENTION, MUTED_TEXT } from '../../skin/palette.ts';
 
 // what the purple figure means, for its tooltip
 const SOFT_CAP_TITLE = 'At the 45% defense soft cap: more only helps against enemies with extra chance to hit.';
@@ -16,6 +20,18 @@ const SOFT_CAP_TITLE = 'At the 45% defense soft cap: more only helps against ene
 const PROC_TITLE =
   'In brackets: how often the proc fires a minute, per target hit, with the power used whenever it is ready. The figures: its damage a minute, before and after.';
 
+// the label of a line only the wanted or an also-preferred bonus names: white
+const BONUS_LABEL = '#ffffff';
+// the name over a power the change reaches only from afar: bold and white, after the power's icon
+const AFAR_HEADING: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 6,
+  color: '#ffffff',
+  fontWeight: 'bold',
+  letterSpacing: 0.4,
+  marginBottom: 1,
+};
 // the totals pane's own names where they differ from the lines' labels
 const PANEL_LABEL: Record<string, string> = { endrdx: 'End Discount', stealth: 'Stealth (PvE)' };
 
@@ -146,10 +162,19 @@ interface DiffRowsProps {
   rows: DiffRow[]; // the rows of one side
   gain: boolean; // the side is the gains (true) or the losses (false)
   ofPower: boolean; // the rows are a power's own figures, not the totals'
+  named?: (key: string) => number | null; // which part of the search names a totals line (namesLine)
 }
 
-/** Rows of one side of the gains and losses, laid out like the totals pane. */
-function DiffRows({ gd, rows, gain, ofPower }: DiffRowsProps) {
+/**
+ * Rows of one side of the gains and losses, laid out like the totals pane. The lines the search
+ * names come first, by priority row then the bonuses, each label in its priority's colour (white for
+ * a bonus), glowing where the player switched its glow on, so what was asked for is seen first.
+ */
+function DiffRows({ gd, rows, gain, ofPower, named }: DiffRowsProps) {
+  // the colour under the pointer in a priority's palette shows here until it leaves
+  const picked = usePriorityColors(useShallow((c) => ({ colors: c.colors, preview: c.preview, glows: c.glows })));
+  const colors = shownColors(picked);
+  const glows = picked.glows;
   // the damage bonuses of types the build's powers don't deal are folded into one row
   const [unusedOpen, setUnusedOpen] = useState(false);
   /**
@@ -160,10 +185,16 @@ function DiffRows({ gd, rows, gain, ofPower }: DiffRowsProps) {
    */
   const row = (r: DiffRow) => (
     // a proc's row carries two figures: say which is which
-    <div key={r.key} title={ofPower && r.key.startsWith('proc:') ? PROC_TITLE : undefined}>
+    <div
+      key={r.key}
+      title={ofPower && r.key.startsWith('proc:') ? PROC_TITLE : undefined}
+      data-named={namer(r) ?? undefined}
+    >
       <TotalsRow
         // a line of a family ("def.03") is named by the totals with its type alone
         label={ofPower ? r.label : (PANEL_LABEL[r.key] ?? (r.key.includes('.') ? lineLabel(gd, r.key) : r.label))}
+        labelStyle={labelStyle(r)}
+        labelGlow={glowing(r)}
         value={<RowValue r={r} ofPower={ofPower} />}
         tone={gain ? 1 : -1}
         noMark
@@ -171,13 +202,37 @@ function DiffRows({ gd, rows, gain, ofPower }: DiffRowsProps) {
       />
     </div>
   );
+  // the part of the search that names a row (never a power's own figure, nor an unused damage type)
+  const namer = (r: DiffRow) => (ofPower || r.unused ? null : (named?.(r.key) ?? null));
+  // a named row's label: its priority's colour, a bonus's white
+  const labelStyle = (r: DiffRow): CSSProperties | undefined => {
+    const by = namer(r);
+    if (by === null) return undefined;
+    return textColorStyle(by === NAMED_BONUS ? BONUS_LABEL : (colors[by] ?? BONUS_LABEL));
+  };
+  // whether a named row's label glows: its priority's glow is on (a bonus never glows)
+  const glowing = (r: DiffRow): boolean => {
+    const by = namer(r);
+    return by !== null && by !== NAMED_BONUS && (glows[by] ?? false);
+  };
+  // the named rows by priority row, the bonuses last (NAMED_BONUS sorts after every row)
+  const order = (r: DiffRow) => {
+    const by = namer(r)!;
+    return by === NAMED_BONUS ? Number.MAX_SAFE_INTEGER : by;
+  };
+  // whether some part of the search names the row
+  const isNamed = (r: DiffRow) => namer(r) !== null;
   const unused = rows.filter((r) => r.unused);
   const values = new Set(unused.map((r) => rowText(r, ofPower)));
   // shows or hides the folded Unused Damage rows
   const fold = () => setUnusedOpen(!unusedOpen);
   return (
     <>
-      {rows.filter((r) => !r.unused).map(row)}
+      {rows
+        .filter(isNamed)
+        .sort((a, b) => order(a) - order(b))
+        .map(row)}
+      {rows.filter((r) => !r.unused && !isNamed(r)).map(row)}
       {unused.length ? (
         <>
           {/* of no use to this build: greyed, so it draws no eye */}
@@ -250,6 +305,7 @@ interface DiffProps {
   skin: Skin; // the skin of the power bars
   phone: boolean; // the phone layout
   width: number; // the room the rows have (stage px)
+  named?: (key: string) => number | null; // which part of the search names a totals line (namesLine): listed first, in its colour
 }
 
 /**
@@ -257,9 +313,10 @@ interface DiffProps {
  * with its own figures (the better ones, then the worse), then the totals' net gains and net losses. A
  * power the change only reaches from afar (its procs fire more or less often with the build's
  * recharge) comes under the gains or the losses, with its name over its rows. A row whose change
- * is too small to show in its figures is left out (shownDiff).
+ * is too small to show in its figures is left out (shownDiff). The totals' lines the search names
+ * lead their side.
  */
-export function Diff({ gd, diff: all, skin, phone, width }: DiffProps) {
+export function Diff({ gd, diff: all, skin, phone, width, named }: DiffProps) {
   const diff = shownDiff(all);
   const active = diff.powers.filter((p) => p.slotted && (p.gains.length || p.losses.length));
   const others = diff.powers.filter((p) => !p.slotted);
@@ -270,16 +327,41 @@ export function Diff({ gd, diff: all, skin, phone, width }: DiffProps) {
     !others.some((p) => p.gains.length || p.losses.length)
   )
     return <div className="description-text">No change in the totals.</div>;
-  // one side's rows for the powers the swap does not slot into, under each power's name
+  const iconPx = phone ? 24 : 20;
+  /**
+   * One side's rows for the powers the swap does not slot into, each power's rows indented under
+   * its icon and name.
+   *
+   * @param side The gains or the losses.
+   * @return Each such power's heading and rows.
+   */
   const afar = (side: 'gains' | 'losses') =>
     others
       .filter((p) => p[side].length)
-      .map((p) => (
-        <div key={p.key} style={{ marginTop: 6 }}>
-          <div style={{ color: PLAIN_TEXT }}>{gd.power(p.power).dn}</div>
-          <DiffRows gd={gd} rows={p[side]} gain={side === 'gains'} ofPower />
-        </div>
-      ));
+      .map((p) => {
+        const power = gd.power(p.power);
+        return (
+          <div key={p.key} style={{ marginTop: 6 }}>
+            <div data-testid={`finder:afar:${p.power}`} style={AFAR_HEADING}>
+              <div
+                className="sprite"
+                style={{
+                  position: 'static',
+                  flex: 'none',
+                  width: iconPx,
+                  height: iconPx,
+                  backgroundImage: `url(${icon('powers', power.icon || 'power_missing')})`,
+                }}
+              />
+              {power.dn}
+            </div>
+            {/* indented past the icon, so the rows read as the power's */}
+            <div style={{ paddingLeft: iconPx + 6 }}>
+              <DiffRows gd={gd} rows={p[side]} gain={side === 'gains'} ofPower />
+            </div>
+          </div>
+        );
+      });
   // "None." when a side has no rows at all
   const none = (side: 'gains' | 'losses') =>
     diff[side].length || others.some((p) => p[side].length) ? null : <div style={{ color: MUTED_TEXT }}>None.</div>;
@@ -299,13 +381,13 @@ export function Diff({ gd, diff: all, skin, phone, width }: DiffProps) {
       <TitleText style={{ fontSize: 18, marginTop: 12 }}>Net Gains</TitleText>
       <div data-testid="finder:gains">
         {none('gains')}
-        <DiffRows gd={gd} rows={diff.gains} gain ofPower={false} />
+        <DiffRows gd={gd} rows={diff.gains} gain ofPower={false} named={named} />
         {afar('gains')}
       </div>
       <TitleText style={{ fontSize: 18, marginTop: 14 }}>Net Losses</TitleText>
       <div data-testid="finder:losses">
         {none('losses')}
-        <DiffRows gd={gd} rows={diff.losses} gain={false} ofPower={false} />
+        <DiffRows gd={gd} rows={diff.losses} gain={false} ofPower={false} named={named} />
         {afar('losses')}
       </div>
     </>
