@@ -5,6 +5,8 @@ in plain words. The full notes of every release are on the repository's GitHub R
 
 ## Unreleased
 
+## v1.5.0 - December 5, 2026
+
 ### New
 
 - Set Finder, for Homecoming builds: choose what matters to you and it ranks the enhancement sets your build could slot, shows what each swap gains and loses, and makes a shopping list of the recipes and salvage.
