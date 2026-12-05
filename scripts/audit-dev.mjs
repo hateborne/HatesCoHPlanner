@@ -31,6 +31,16 @@ export const ALLOWED = [
       'CI never run, and nothing of it ships. Fixed from 7.1.0 (2026-11-28), so by the same 7.1.2 that goes ' +
       'into the lockfile on 2026-12-13, when this entry goes too.',
   },
+  {
+    id: 'GHSA-w3gc-668g-rf8f',
+    package: 'cross-spawn',
+    added: '2026-12-04',
+    why:
+      'Windows command injection, in the same ESLint-only cross-spawn (7.0.6) as GHSA-ghv9-86vm-4v8m: only ' +
+      "ESLint's --init, --mcp, --inspect-config and --env-info commands spawn with it, which npm run lint and " +
+      'CI never run, and nothing of it ships. Fixed from 7.1.1 (2026-11-28), so by the same 7.1.2 that goes ' +
+      'into the lockfile on 2026-12-13, when this entry goes too.',
+  },
 ];
 
 // the severities that fail the check
