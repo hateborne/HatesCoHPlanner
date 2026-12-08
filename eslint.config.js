@@ -18,4 +18,24 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
     },
   },
+  {
+    // the Planner API runs in Node: its type check has the browser's types only for the site code it
+    // imports, so the browser's own objects are refused here
+    files: ['api/**/*.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...[
+          'window',
+          'document',
+          'location',
+          'history',
+          'navigator',
+          'localStorage',
+          'sessionStorage',
+          'indexedDB',
+        ].map((name) => ({ name, message: 'The Planner API runs in Node, which has no browser.' })),
+      ],
+    },
+  },
 );

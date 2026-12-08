@@ -36,6 +36,8 @@ src/
     combat.ts                in combat or out of it: each version's power events, a fight's events,
                              the suppressions it starts (combatHooks; the Out of Combat switch)
     schedule.ts              pick / slot / pool / epic level schedules
+    levelup.ts               where leveling or a respec goes on from a build alone (continueTarget,
+                             respecUnfinished), and a step's slot levels (spreadSlots)
     enhance.ts               enhancement values, ED, origin and set validity, set rarity, help text
     boostsetbonus.ts, totals.ts  set bonuses (rule of 5) and the totals panel
     powerinfo.ts             detailed power numbers (base vs enhanced): powerInfo, which runs the parts
@@ -102,7 +104,7 @@ src/
     store/                   its parts that need no store: types, switches (the browser
                              settings), remembered (the build the browser keeps), downloads (the
                              version lists and game data, once per page), buildserver (the server
-                             a build or share code opens on), levelflow (the level-up steps)
+                             a build or share code opens on), levelflow (the level-up flow's steps)
   state/finder.ts            the set finder's store: statistics, search, results, kept swaps,
                              the shopping list
   state/finderopen.ts        whether its pane is open (apart, so the engine loads on demand)
@@ -137,7 +139,12 @@ src/
     stagelayout.ts           which layout a window gets and its stage size (pure)
     escape.ts                Escape-key stack (useEscape)
     sound.ts                 game UI sounds and menu music (both off until switched on; see below)
-tests/                       vitest; tests/helpers/data.ts loads public/data like the site does
+api/                         the Planner API (see "Planner API" below)
+  datafolder.ts              DataFolder: a site's game data read from disk, checked like the site
+                             checks it, the versions in use kept
+  openbuild.ts               openShareCode: a share code opened as the site opens its link
+  problems.ts                what is wrong with a request, in words for a field (not an address)
+tests/                       vitest; tests/helpers/data.ts loads public/data through DataFolder
   fixtures/builds/           forum builds (Mids data chunks, .mbd files) the browser tests recreate
   fixtures/golden/           the golden numbers: recorded builds and the engine's figures for them,
                              per server and game version (see "Golden numbers" below)
@@ -1113,6 +1120,39 @@ has no such column, nor one whose enhancements change no number.
   right side for a scrollbar that floats over the text) so its text doesn't rewrap (`Floating` and `useTallWheel` in
   `src/ui/components/PowerTooltip.tsx`; `floatingRoom`, `routeWheel` and `scrollRoom` in
   `src/ui/floating.ts`). The phone's long-press tooltip scrolls by touch.
+
+## Planner API
+
+A web API on the site's own domain (`docs/hosting.md`) for tools, AI tools above all, to open, level,
+edit and read builds. It is being built in phases; nothing of it is served yet. Phase 1 is the core
+it stands on, in `api/` and run by Node: the planner's own engine, with no copy of a rule.
+
+- **Game data from disk.** `DataFolder` (`api/datafolder.ts`) reads a site's `data/` folder: a
+  server's `versions.json` through `checkVersions` (`src/data/versions.ts`, the same checks
+  `loadVersions` runs), and a version's data files with its pseudo-pet and power-info extras files,
+  as the site loads them. It reads only a server in `SERVERS` (its id in any case, as an address is
+  read) and a version its index lists, so no name from outside becomes a path. It keeps the
+  versions in use, the least recently used dropped past its limit, and reads an index again when
+  its file changes (a published version's files never do). The tests read `public/` through it
+  (`tests/helpers/data.ts`).
+- **A share code opens as its link does.** `openShareCode` (`api/openbuild.ts`) follows the site's
+  load flow (`load` in `src/state/store.ts`): the server the caller names (required, as a link's
+  address names it), `decodeShare`, `shareServer` (a code made on another server's data is refused,
+  in words about the request's server rather than a link's address: `api/problems.ts`),
+  the code's own game version through `resolveVersion` (the site's note when it has gone), then
+  `checkBuild` against that version. The recorded corpus opens through it as the builds each release
+  held (`tests/openbuild.test.ts`).
+- **A code with no picks opens.** The site refuses a link with no power picked yet; the API accepts
+  it, since a new build is that until its first step and the API levels it step by step from a code
+  alone. `checkBuild` refuses it only for having no picks, after every other check, so it is checked
+  again as if stopped at level 1, which keeps all `checkBuild` keeps, and the stop is taken off.
+- **The next step from a build alone.** `continueTarget` (`src/engine/levelup.ts`) finds where
+  leveling or a respec goes on, as Continue Leveling does, with no store.
+- **Node only.** Its type check (`tsconfig.api.json`) has the browser's types, which the site code
+  it imports needs, so ESLint refuses the browser's own objects (`location`, `window`, storage) in
+  `api/`. Site code that reads them (`shareLink`) can't be called from it.
+- **Not a release yet.** Until a pull request first serves it, `api/` and `tsconfig.api.json` are
+  not what the site is built from (`affectsSite`, `docs/releases.md`).
 
 ## Golden numbers
 

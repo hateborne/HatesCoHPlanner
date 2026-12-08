@@ -30,6 +30,10 @@ const NOT_THE_SITE = [
   /^(pipeline|tools|research)\//,
   /^scripts\//, // CI and deploy helpers
   /^hosting\//, // the web server settings and update script of the site's own domain
+  // the Planner API's own code and type check: nothing serves it yet (docs/architecture.md, "Planner API")
+  // @TODO take these out in the pull request that first serves the API (its first public release is a minor)
+  /^api\//,
+  /^tsconfig\.api\.json$/,
   /\.md$/i, // README, AGENTS, CLAUDE, CHANGELOG and other notes
   /^(\.gitignore|\.gitattributes|LICENSE|eslint\.config\.[cm]?[jt]s|playwright(\.built)?\.config\.[cm]?[jt]s|tsconfig\.e2e\.json)$/,
   // the formatters' settings, and the formatter commits `git blame` looks past
