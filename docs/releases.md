@@ -135,7 +135,8 @@ main's tip with the newest version's commit, file by file (`affectsSite` in
   number.
 - **Doesn't count:** `docs/` and every `.md` file outside `src/` and `public/`; `tests/` and `e2e/`
   with their configuration; `.github/` (CI and the deploy workflow); `scripts/`; `hosting/` (the web
-  server settings of the site's own domain); the pipeline's and
+  server settings of the site's own domain); `api/` and `tsconfig.api.json` (the Planner API, until it is
+  first served: `docs/architecture.md`); the pipeline's and
   the build research's own code, ids files and reports (`pipeline/`, `tools/`, `research/`: what
   they make lands in `public/`, which counts); `.claude/`; the lint configuration, `.gitignore`, `.gitattributes`, `LICENSE`;
   the formatters' settings (`.prettierrc.json`, `.prettierignore`, `ruff.toml`) and `.git-blame-ignore-revs`.
