@@ -1,14 +1,22 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactElement } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { DEFAULT_SERVER } from '../../data/servers.ts';
 import type { Power } from '../../data/types.ts';
 import type { Build } from '../../engine/build.ts';
 import { boostPog, enhLevelLabel } from '../../engine/enhance.ts';
-import { setEnh, setExclusive, setOn, setPetOn } from '../../engine/actions.ts';
+import {
+  moveSlotTo,
+  moveTargets,
+  RESPEC_UNFINISHED,
+  setEnh,
+  setExclusive,
+  setOn,
+  setPetOn,
+} from '../../engine/actions.ts';
 import { BuildRules, buildPairProblem, type BuildEntry } from '../../engine/rules.ts';
 import { computeTotals, defaultOn, defaultsOf, exclusiveGroups, strengthCapped } from '../../engine/totals.ts';
 import { openSetFinder, toggleChosenPower, useFinderOpen } from '../../state/finderopen.ts';
-import { respecUnfinished, useStore } from '../../state/store.ts';
+import { moveQuestion, respecUnfinished, useStore } from '../../state/store.ts';
 import { CheckBar, OnSwitch } from '../components/CheckBar.tsx';
 import { FINDER_NAME, FinderIcon } from '../components/FinderIcon.tsx';
 import {
@@ -63,6 +71,17 @@ import { LevelLog, LOG_RESERVE } from './overview/LevelLog.tsx';
 import { LevelOrb, OrbLight } from './overview/LevelOrb.tsx';
 import { OverviewTooltips } from './overview/OverviewTooltips.tsx';
 import { PickGuard } from './overview/PickGuard.tsx';
+import {
+  cancelSlotDrag,
+  DragSource,
+  DraggedRing,
+  DropMarker,
+  endOfDrag,
+  flashLanded,
+  LandFlash,
+  startSlotDrag,
+  useSlotDrag,
+} from './overview/SlotDrag.tsx';
 
 // the title's warning for a build whose power sets can't go together (buildPairProblem), in the
 // issues' red
@@ -76,6 +95,13 @@ interface OverviewProps {
   skin: Skin; // the skin the screen is drawn in
 }
 
+// what a power's bar flashes when a dragged slot can't go on it (BuildRules.slotBlock's refusals)
+const DROP_REFUSALS: Record<string, string> = {
+  Full: 'Full!',
+  'Not owned yet': 'Slot Levels Too Low!',
+  'No Slots': 'No Slots!',
+};
+
 /**
  * Build overview: the level strip (reopen any level's in-game screen), every power drawn the way
  * the Add an Enhancement Slot / Enhancement Management screens draw them (set frames, power
@@ -84,7 +110,8 @@ interface OverviewProps {
  * Planner extras: each bar's floating switch counts the power in the totals (the bar turns green
  * while it counts), exclusive granted toggles (Bio Armor's Adaptations, Dual Pistols' ammo,
  * Staff Fighting's forms) get one drop-down on the granting power's bar, a ring click picks an
- * enhancement and a right-click clears it.
+ * enhancement and a right-click clears it; on the desktop a bought slot is dragged to another
+ * power (a phone's picker has Move Slot instead).
  */
 export function Overview({ skin }: OverviewProps) {
   // only the fields drawn here: a store change elsewhere (Shift, a notice) must not redraw the screen
@@ -94,12 +121,17 @@ export function Overview({ skin }: OverviewProps) {
     steps,
     editPick,
     editSlots,
+    moveSlot,
+    pickerAgain,
+    pickerReopened,
     toSetup,
     setBuild,
     setMenu,
     continueLeveling,
     lockFlash,
     flashLocked,
+    askConfirm,
+    notify,
   } = useStore(
     useShallow((s) => ({
       gd: s.gd,
@@ -107,12 +139,17 @@ export function Overview({ skin }: OverviewProps) {
       steps: s.steps,
       editPick: s.editPick,
       editSlots: s.editSlots,
+      moveSlot: s.moveSlot,
+      pickerAgain: s.pickerAgain,
+      pickerReopened: s.pickerReopened,
       toSetup: s.toSetup,
       setBuild: s.setBuild,
       setMenu: s.setMenu,
       continueLeveling: s.continueLeveling,
       lockFlash: s.lockFlash,
       flashLocked: s.flashLocked,
+      askConfirm: s.askConfirm,
+      notify: s.notify,
     })),
   );
   // for the room it takes: the list itself is drawn by PatchNotesBox / PatchNotesBar
@@ -120,7 +157,10 @@ export function Overview({ skin }: OverviewProps) {
   const notesH = notes ? patchNotesHeight(notes.lines) : 0;
   // the enhancement picker, with the build it was opened on: a build opened over it (a share link
   // pasted into the address) closes it, since its power and slot belong to the build before
-  const [opened, setPicker] = useState<{ entry: BuildEntry; slot: number; on: Build } | null>(null);
+  // (touch: opened by a finger, so it offers Move Slot, a finger's way to move the slot)
+  const [opened, setPicker] = useState<{ entry: BuildEntry; slot: number; on: Build; touch?: boolean } | null>(null);
+  // the last press on a ring: a finger's opens a picker with Move Slot
+  const lastPress = useRef('mouse');
   const picker = opened && opened.on === build ? opened : null;
   useEffect(() => {
     if (opened && opened.on !== build) setPicker(null);
@@ -144,6 +184,57 @@ export function Overview({ skin }: OverviewProps) {
   const stage = useStage();
   const { phone } = stage;
   const rules = useMemo(() => (gd && build ? new BuildRules(gd, build) : null), [gd, build]);
+  // the powers glowing while a slot is dragged: the ones that can take it (start and end of a drag only)
+  const dragTargets = useSlotDrag((d) => d.drag?.targets);
+  /** @return The entries a bought slot of an entry can be dragged to (moveSlotTo allows it). */
+  const slotTargets = (key: string, slot: number): string[] => (gd && build ? moveTargets(gd, build, key, slot) : []);
+  // a build changed under a drag (a link opened, another tab), or the overview gone: the drag ends
+  // where it started, never dropped on the new build
+  useEffect(() => cancelSlotDrag, [build]);
+  /**
+   * Drop a dragged slot on a power: moved there with its enhancement, asking first when that power
+   * can't take the enhancement; a power that can't take the slot flashes why.
+   *
+   * @param from The entry the slot was dragged from.
+   * @param slot Its ring there.
+   * @param toKey The entry it was let go over (null: none).
+   * @param toRing The ring of it let go over, whose place the slot takes (absent: its bar, so last).
+   */
+  const dropSlot = async (from: BuildEntry, slot: number, toKey: string | null, toRing?: number) => {
+    // the build the drag began on, still the one shown (a drop never writes over another)
+    if (!gd || !build || !rules || !toKey || toKey === from.key || useStore.getState().build !== build) return;
+    const to = rules.entries().find((e) => e.key === toKey);
+    if (!to) return;
+    const moved = moveSlotTo(gd, build, from.key, slot, toKey, toRing);
+    if ('block' in moved && moved.block === RESPEC_UNFINISHED) {
+      notify('Choose every power first: use Continue Respec');
+      return;
+    }
+    if ('block' in moved) {
+      flashLocked(toKey, DROP_REFUSALS[moved.block] ?? `${moved.block}!`);
+      return;
+    }
+    if (moved.enh && moved.refusal) {
+      const ok = await askConfirm({
+        ...moveQuestion(gd, { from, fromSlot: slot, to, toSlot: moved.slot }, moved.enh, moved.refusal),
+        okLabel: 'OK',
+      });
+      // Cancel leaves it where it was, and so does a build changed meanwhile
+      if (!ok || useStore.getState().build !== build) return;
+    }
+    // as the slot screen places a slot: its sound, and the crackle on the ring it lands in
+    play('powerselect2');
+    setBuild(moved.build);
+    flashLanded(toKey, moved.slot);
+  };
+  // Cancel on a moved slot's screen: the picker it was moved from, open again on the build as it was
+  useEffect(() => {
+    if (!pickerAgain || !rules || !build) return;
+    const entry = rules.entries().find((e) => e.key === pickerAgain.key);
+    // its Move Slot was a finger's (or a phone's): the picker opens with it again
+    if (entry && entry.slots[pickerAgain.slot]) setPicker({ entry, slot: pickerAgain.slot, on: build, touch: true });
+    pickerReopened();
+  }, [pickerAgain, rules, build, pickerReopened]);
   const outOfCombat = useCombat((s) => s.outOfCombat);
   const totals = useMemo(
     () => (gd && build && rules ? computeTotals(gd, rules, build, undefined, outOfCombat) : null),
@@ -223,7 +314,7 @@ export function Overview({ skin }: OverviewProps) {
    * @param anchor The bar's outline in window px, when entering.
    */
   const hoverOn = (entry: BuildEntry, on: boolean, anchor?: DOMRect) => {
-    if (phone) return;
+    if (phone || useSlotDrag.getState().drag) return;
     useHover.setState((h) => ({
       blink: entry.source !== 'pick' ? h.blink : on ? entry.level : h.blink === entry.level ? null : h.blink,
       tooltip: on
@@ -341,7 +432,7 @@ export function Overview({ skin }: OverviewProps) {
             text={lockFlash?.key === entry.key ? lockFlash.label : entry.power.dn}
             state={flagged.length ? 'unselectable' : on ? 'selected' : 'standard'}
             icon={icon('powers', entry.power.icon || 'power_missing')}
-            glow={isChosen}
+            glow={isChosen || !!dragTargets?.includes(entry.key)}
             // while picking, the bar says what a press does (its glow is a picture only)
             title={
               picking
@@ -484,6 +575,18 @@ export function Overview({ skin }: OverviewProps) {
             </div>,
           );
         }
+        // desktop: where a slot dragged onto this power would land
+        if (!phone)
+          items.push(
+            <DropMarker
+              key={`${entry.key}:drop`}
+              entryKey={entry.key}
+              slots={entry.slots.length}
+              ringAt={(i) => g.ringX + (i + 1) * g.ringStep}
+              y={y + g.ringDy}
+              size={g.ring}
+            />,
+          );
         entry.slots.forEach((slot, i) => {
           const boost = slot.enh ? gd.powerById.get(slot.enh.boost) : undefined;
           // a slot placed at a level (or a pick's own first slot) belongs to that level's orb
@@ -504,6 +607,36 @@ export function Overview({ skin }: OverviewProps) {
                 }}
               />,
             );
+            // desktop: the slot being dragged pulses where it is; one dropped here crackles
+            if (!phone)
+              items.push(
+                <LandFlash
+                  key={`${entry.key}:${i}:landed`}
+                  entryKey={entry.key}
+                  slot={i}
+                  x={g.ringX + (i + 1) * g.ringStep}
+                  y={y + g.ringDy}
+                  size={g.ring}
+                  skin={skin}
+                />,
+              );
+            if (!phone)
+              items.push(
+                <DragSource
+                  key={`${entry.key}:${i}:drag`}
+                  entryKey={entry.key}
+                  slot={i}
+                  style={{
+                    left: g.ringX + (i + 1) * g.ringStep - g.ring / 2 - 2,
+                    top: y + g.ringDy - g.ring / 2 - 2,
+                    width: g.ring + 4,
+                    height: g.ring + 4,
+                    borderRadius: '50%',
+                    boxSizing: 'border-box',
+                    zIndex: 10,
+                  }}
+                />,
+              );
           }
           items.push(
             <SlotRing
@@ -523,6 +656,8 @@ export function Overview({ skin }: OverviewProps) {
                 phone
                   ? undefined
                   : (h) =>
+                      // no tooltip or orb blink while a slot is dragged over the rings
+                      !useSlotDrag.getState().drag &&
                       useHover.setState((state) => ({
                         // the enhancement's tooltip (filled slots), and the orb of the slot's level blinks
                         ringTooltip:
@@ -534,7 +669,30 @@ export function Overview({ skin }: OverviewProps) {
                         blink: h ? orbLevel : state.blink === orbLevel ? null : state.blink,
                       }))
               }
-              onClick={() => (picking ? undefined : setPicker({ entry, slot: i, on: build }))}
+              onClick={() =>
+                picking || endOfDrag()
+                  ? undefined
+                  : setPicker({ entry, slot: i, on: build, touch: lastPress.current === 'touch' })
+              }
+              // desktop: a bought slot is dragged to another power by a mouse or pen (a finger's picker
+              // has Move Slot)
+              onPointerDown={(e) => {
+                lastPress.current = e.pointerType;
+                if (!phone && !picking && i >= 1)
+                  startSlotDrag(e, {
+                    stage,
+                    key: entry.key,
+                    slot: i,
+                    look: {
+                      enhIcon: boost ? icon('enh', boost.icon) : undefined,
+                      frames: boost?.bf,
+                      pog: boost ? boostPog(gd, boost) : undefined,
+                      size: g.ring,
+                    },
+                    targets: () => slotTargets(entry.key, i),
+                    onDrop: (toKey, toRing) => void dropSlot(entry, i, toKey, toRing),
+                  });
+              }}
               onLongPress={
                 g.phone
                   ? (pt) =>
@@ -822,6 +980,16 @@ export function Overview({ skin }: OverviewProps) {
       refusal={(b) => rules?.slotRefusal(picker.entry, picker.slot, b) ?? null}
       lastLevel={rules?.lastLevel() ?? 49}
       onClose={() => setPicker(null)}
+      // a finger's way to move a slot (a mouse or pen drags it); the power's own slot never moves
+      moveButton={phone || !!picker.touch}
+      onMoveSlot={
+        (phone || picker.touch) && picker.slot >= 1
+          ? () => {
+              setPicker(null);
+              moveSlot(picker.entry.key, picker.slot);
+            }
+          : undefined
+      }
       checkPlace={(placed) => {
         // the build with every piece in, each piece judged in its slot as the game would (enhRefusal)
         const after = placed.reduce((b, x) => setEnh(b, picker.entry.key, x.slot, x.enh, picker.entry.level), build);
@@ -1015,6 +1183,7 @@ export function Overview({ skin }: OverviewProps) {
         />
       ) : null}
       {picker_}
+      {phone ? null : <DraggedRing skin={skin} />}
     </PickGuard>
   );
 }

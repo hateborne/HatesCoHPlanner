@@ -224,6 +224,9 @@ export function startingSets(gd: GameData, category: string, at: Archetype): Pow
     .filter((s) => s.p.some((p, i) => s.av[i] === 0 && evalRequirement(gd.power(p).br, ctx)));
 }
 
+// enhRefusal's reason when the power takes no enhancement of that type, whatever the origin
+export const NOT_THIS_POWER = "This power can't take it";
+
 /**
  * The rules view of one build: its entries, what each pick may offer, slots, and the issues it breaks.
  * Read-only; a changed build gets a new instance (reslotted() for a slot change).
@@ -816,7 +819,7 @@ export class BuildRules {
     if (!canSlot(gd, entry.power, boost, originIndex)) {
       return gd.core.origins.some((_, i) => canSlot(gd, entry.power, boost, i))
         ? 'Not for this origin'
-        : "This power can't take it";
+        : NOT_THIS_POWER;
     }
     return this.valueRefusal(enh, boost) ?? this.slotRefusal(entry, slot, boost, enh.ioLevel);
   }

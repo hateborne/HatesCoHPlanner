@@ -109,6 +109,7 @@ interface SlotRingProps {
   onRightClick?: () => void; // called on a right click (not on a long touch)
   onLongPress?: (pt: Point) => void; // called with the press point on a long press (touch)
   onHover?: (on: boolean) => void; // called with true when the pointer enters it and false when it leaves
+  onPointerDown?: (e: React.PointerEvent) => void; // a press on it (the overview's slot drag starts here)
   title?: string; // its hover title and accessible name (default "Enhancement slot")
   skin?: Skin; // the skin whose ring textures it uses
   testId?: string; // data-testid for the browser tests (e2e/)
@@ -137,6 +138,7 @@ export function SlotRing({
   onRightClick,
   onLongPress,
   onHover,
+  onPointerDown,
   title,
   skin,
   testId,
@@ -152,6 +154,7 @@ export function SlotRing({
       title={title}
       data-testid={testId}
       onClick={onClick}
+      onPointerDown={onPointerDown}
       onMouseEnter={onHover ? () => onHover(true) : undefined}
       onMouseLeave={onHover ? () => onHover(false) : undefined}
       onContextMenu={

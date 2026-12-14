@@ -145,6 +145,8 @@ interface Props {
   // why several pieces can't go in together as placed (the game's refusal for one of them), or null
   checkPlace?: (p: Placement[]) => string | null;
   onClose: () => void;
+  moveButton?: boolean; // shows Move Slot: phones, and a touch on the desktop layout (a mouse or pen drags instead)
+  onMoveSlot?: () => void; // Move Slot: the slot goes to another power (absent: greyed, no slot to give up)
 }
 
 // the level switch's hover text
@@ -204,6 +206,8 @@ export function EnhancementPicker({
   onPlace,
   checkPlace,
   onClose,
+  moveButton = false,
+  onMoveSlot,
 }: Props) {
   const { atCap, setAtCap } = useStore(useShallow((s) => ({ atCap: s.enhAtCap, setAtCap: s.setEnhAtCap })));
   const current = entry.slots[slot]?.enh;
@@ -647,7 +651,7 @@ export function EnhancementPicker({
       det: [10, detY, W - 20, detH],
       detIn: [22, detY + 10, W - 44],
       buttonY,
-      buttonW: Math.min(140, (W - 60) / 3),
+      buttonW: Math.min(140, (W - 60) / 4),
     };
   };
   const G = phone
@@ -666,6 +670,11 @@ export function EnhancementPicker({
   const [tabX, tabY, tabStep, tabW] = G.tab as [number, number, number, number];
   const [listX, listY, listW, listH] = G.list as [number, number, number, number];
   const [detailX, detailY, detailW, detailH] = G.det as [number, number, number, number];
+  // the desktop's four buttons (a touch's Move Slot) narrow a little and reach just past the details frame
+  const fourOnDesktop = moveButton && !phone;
+  const buttonW = fourOnDesktop ? 104 : G.buttonW;
+  const rowGap = fourOnDesktop ? 10 : 14;
+  const rowW = fourOnDesktop ? 4 * buttonW + 3 * rowGap : detailW;
   const [innerX, innerY, innerW] = G.detIn as [number, number, number];
   // the top right: the level switch (and on phones Select several), the title left of it
   const SWITCH_W = phone ? 250 : 440;
@@ -1092,23 +1101,32 @@ export function EnhancementPicker({
             {placeError}
           </div>
         ) : null}
-        {/* equal-width buttons with equal gaps, centered under the details frame */}
+        {/* equal-width buttons with equal gaps, centered under the details frame (Move Slot only for a
+            finger: a mouse or pen drags the slot on the overview instead) */}
         <div
           className="abs"
-          style={{ left: detailX, top: G.buttonY, width: detailW, display: 'flex', justifyContent: 'center', gap: 14 }}
+          style={{
+            left: detailX + (detailW - rowW) / 2,
+            top: G.buttonY,
+            width: rowW,
+            display: 'flex',
+            justifyContent: 'center',
+            gap: rowGap,
+          }}
         >
           {(
             [
               ['Remove', () => onPlace([{ slot, enh: undefined }]), !current],
+              ...(moveButton ? ([['Move Slot', () => onMoveSlot?.(), !onMoveSlot]] as const) : []),
               ['Cancel', onClose, false],
               ['Place', place, !chosenEnhs.length],
             ] as const
           ).map(([label, act, off]) => (
             <button
               key={label}
-              data-testid={`picker:${label.toLowerCase()}`}
+              data-testid={`picker:${label.toLowerCase().replace(' ', '-')}`}
               className="info-button"
-              style={{ position: 'static', width: G.buttonW, padding: 0 }}
+              style={{ position: 'static', width: buttonW, padding: 0 }}
               onClick={act}
               disabled={off}
             >

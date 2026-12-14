@@ -614,8 +614,26 @@ export function addSlot(build: Build, key: string, level: number, freeLevel: num
  * @return The build with the respec's empty slots booked again (the same build when nothing moves).
  */
 export function rebookRespecSlots(gd: GameData, build: Build): Build {
+  return rebookTracking(gd, build).build;
+}
+
+/**
+ * Book a Respec build's slots within its respec again (rebookRespecSlots), following one ring there.
+ *
+ * @param gd Game data.
+ * @param build The build.
+ * @param track The ring to follow: its entry and its index before.
+ * @return The build booked again, and the followed ring's index after (its index before when
+ *   nothing moved it).
+ */
+function rebookTracking(
+  gd: GameData,
+  build: Build,
+  track?: { key: string; slot: number },
+): { build: Build; slot: number } {
+  const unmoved = { build, slot: track?.slot ?? -1 };
   const top = build.respecTo;
-  if (top === undefined) return build;
+  if (top === undefined) return unmoved;
   // an empty slot the respec may re-book: not the power's first slot, at or below the respec level
   const movable = (slot: Slot, i: number) => i > 0 && slot.level <= top && !slot.enh;
   const held: { key: string; owned: number; level: number }[] = [];
@@ -632,7 +650,7 @@ export function rebookRespecSlots(gd: GameData, build: Build): Build {
     held.map((h) => h.owned),
     top,
   );
-  if (levels.every((lv, k) => lv === held[k]!.level)) return build;
+  if (levels.every((lv, k) => lv === held[k]!.level)) return unmoved;
   const byKey = new Map<string, { was: number[]; now: number[] }>();
   held.forEach((h, k) => {
     const v = byKey.get(h.key) ?? { was: [], now: [] };
@@ -641,6 +659,7 @@ export function rebookRespecSlots(gd: GameData, build: Build): Build {
     byKey.set(h.key, v);
   });
   const updated = cloneBuild(build);
+  let slot = unmoved.slot;
   for (const [key, { was, now }] of byKey) {
     now.sort((x, y) => x - y);
     // a power whose empty slots keep the same levels is left exactly as it is
@@ -648,13 +667,16 @@ export function rebookRespecSlots(gd: GameData, build: Build): Build {
     const ref = slotsFor(updated, key);
     if (!ref) continue;
     let j = 0;
-    const moved = ref.slots.map((s, i) => (movable(s, i) ? { ...s, level: now[j++]! } : s));
+    // each slot with its index before, so a followed ring is found again after a re-sort
+    const moved = ref.slots.map((s, i) => ({ s: movable(s, i) ? { ...s, level: now[j++]! } : s, i }));
     // bought slots stay in level order: re-sorted only when a new level breaks it (an empty slot
     // moving past a locked one), so a slotted ring moves place only then
-    const sorted = moved.slice(1).every((s, i, all) => !i || all[i - 1]!.level <= s.level);
-    ref.set(sorted ? moved : [moved[0]!, ...moved.slice(1).sort((x, y) => x.level - y.level)]);
+    const sorted = moved.slice(1).every((m, i, all) => !i || all[i - 1]!.s.level <= m.s.level);
+    const order = sorted ? moved : [moved[0]!, ...moved.slice(1).sort((x, y) => x.s.level - y.s.level)];
+    ref.set(order.map((m) => m.s));
+    if (track?.key === key) slot = order.findIndex((m) => m.i === track.slot);
   }
-  return updated;
+  return { build: updated, slot };
 }
 
 /** Remove one bought slot (index >= 1) from an entry. */
@@ -675,6 +697,176 @@ export function removeSlotAtLevel(build: Build, key: string, level: number): Bui
     if (ref.slots[i]?.level === level) return removeSlot(build, key, i);
   }
   return build;
+}
+
+/** A slot taken off a power to place on another (takeSlot). */
+export interface TakenSlot {
+  build: Build; // the build without the slot
+  level: number; // 0-based level of the slot taken
+  enh?: SlottedEnh; // the enhancement it held, if any
+}
+
+/**
+ * Take one bought slot off a power, with its enhancement, to place on another.
+ *
+ * The slot keeps its level, and every other slot of the power stays as it was. The power's own slot
+ * (ring 0) never moves: the game gives it with the power and removes only bought ones.
+ *
+ * @param build The build (left as it is).
+ * @param key The entry's key.
+ * @param slotIndex The slot's ring there (a bought one: 1 or more).
+ * @return The build without the slot, its level and its enhancement, or null when the ring isn't a
+ *   bought one.
+ */
+export function takeSlot(build: Build, key: string, slotIndex: number): TakenSlot | null {
+  // read from a copy: slotsFor makes a granted power's slot list when it has none
+  const slot = slotIndex >= 1 ? slotsFor(cloneBuild(build), key)?.slots[slotIndex] : undefined;
+  if (!slot) return null;
+  const without = removeSlot(build, key, slotIndex);
+  return slot.enh ? { build: without, level: slot.level, enh: slot.enh } : { build: without, level: slot.level };
+}
+
+/**
+ * Move one ring's enhancement to another ring of the same power, the pieces between closing up; every
+ * slot keeps its level.
+ *
+ * The game keeps no level for a slot and adds a bought slot after the others (power_AddBoostSlot);
+ * the planner keeps each power's slots in level order, so a slot placed by position moves its piece,
+ * not its level.
+ *
+ * @param build The build (left as it is).
+ * @param key The entry's key.
+ * @param from The ring whose piece moves (a bought one: 1 or more).
+ * @param to The ring it goes to (a bought one).
+ * @return The build with the pieces moved (the same build when nothing moves).
+ */
+export function shiftPiece(build: Build, key: string, from: number, to: number): Build {
+  if (from === to || from < 1 || to < 1) return build;
+  const updated = cloneBuild(build);
+  const ref = slotsFor(updated, key);
+  if (!ref || from >= ref.slots.length || to >= ref.slots.length) return build;
+  const pieces = ref.slots.map((s) => s.enh);
+  const [piece] = pieces.splice(from, 1);
+  pieces.splice(to, 0, piece);
+  ref.set(ref.slots.map((s, i) => (pieces[i] ? { level: s.level, enh: pieces[i] } : { level: s.level })));
+  return updated;
+}
+
+// moveSlotTo's refusal for a respec's slot while some power of the respec is still to choose
+export const RESPEC_UNFINISHED = 'Respec unfinished';
+
+/** A slot dragged from one power to another (moveSlotTo). */
+export interface SlotMove {
+  build: Build; // the build with the slot moved, its enhancement in it when the new power takes it
+  enh?: SlottedEnh; // the enhancement the slot held
+  slot: number; // the slot's ring on the new power
+  refusal: string | null; // why the new power can't take that enhancement (the slot went empty), or null
+}
+
+/**
+ * Move one bought slot, at its own level, to another power (the desktop overview's drag).
+ *
+ * The slot keeps its level, so outside a respec it can only go on a power owned by then; a power
+ * already full, or one that takes no enhancements, refuses it too (BuildRules.slotBlock, as the
+ * slot screen does). Its enhancement goes with it when the new power can take it (enhRefusal);
+ * otherwise the slot goes empty and the reason is returned, for the caller to ask first. Within a
+ * Respec build's respec the empty slots are booked again (rebookRespecSlots), as after its slot
+ * screen. The slot takes the place of the ring it was dropped on, or goes last (where the game adds a
+ * slot) when dropped on the power itself: its piece moves there, the slots keep their level order
+ * (shiftPiece).
+ *
+ * @param gd Game data.
+ * @param build The build (left as it is).
+ * @param fromKey The entry the slot is on.
+ * @param slotIndex The slot's ring there (a bought one: 1 or more).
+ * @param toKey The entry it goes to.
+ * @param toRing The ring there it was dropped on (absent: the power itself, so it goes last).
+ * @return The move, or the refusal ('Full', 'Not owned yet', RESPEC_UNFINISHED, ...) when the slot
+ *   can't go there.
+ */
+export function moveSlotTo(
+  gd: GameData,
+  build: Build,
+  fromKey: string,
+  slotIndex: number,
+  toKey: string,
+  toRing?: number,
+): SlotMove | { block: string } {
+  const taken = takeForMove(gd, build, fromKey, slotIndex);
+  if ('block' in taken) return taken;
+  const { slot, rules } = taken;
+  if (fromKey === toKey) return { block: 'Same power' };
+  const target = rules.entries().find((e) => e.key === toKey);
+  const block = target ? rules.slotBlock(target, slot.level) : 'Not owned yet';
+  if (block || !target) return { block: block ?? 'Not owned yet' };
+  let moved = addSlot(slot.build, toKey, slot.level, target.level);
+  // the slot just added: addSlot puts it after the others of its level
+  const placed = new BuildRules(gd, moved).entries().find((e) => e.key === toKey)!;
+  let at = -1;
+  placed.slots.forEach((s, i) => {
+    if (i > 0 && s.level === slot.level) at = i;
+  });
+  // where it was dropped: that ring's place, or last
+  const last = placed.slots.length - 1;
+  const place = toRing === undefined ? last : Math.min(Math.max(toRing, 1), last);
+  moved = shiftPiece(moved, toKey, at, place);
+  at = place;
+  const after = new BuildRules(gd, moved);
+  const entry = after.entries().find((e) => e.key === toKey)!;
+  const refusal = slot.enh ? after.enhRefusal(entry, at, slot.enh) : null;
+  if (slot.enh && !refusal) moved = setEnh(moved, toKey, at, slot.enh, placed.level);
+  // booking the respec's empty slots again can re-sort the new power's rings: the slot is followed
+  if (build.respecTo !== undefined && slot.level <= build.respecTo)
+    ({ build: moved, slot: at } = rebookTracking(gd, moved, { key: toKey, slot: at }));
+  return slot.enh ? { build: moved, enh: slot.enh, slot: at, refusal } : { build: moved, slot: at, refusal };
+}
+
+/**
+ * Take a bought slot off its power for a move, refusing what moveSlotTo refuses whatever the new power.
+ *
+ * @param gd Game data.
+ * @param build The build (left as it is).
+ * @param fromKey The entry the slot is on.
+ * @param slotIndex The slot's ring there.
+ * @return The slot taken, with the rules of the build without it, or the refusal.
+ */
+function takeForMove(
+  gd: GameData,
+  build: Build,
+  fromKey: string,
+  slotIndex: number,
+): { slot: TakenSlot; rules: BuildRules } | { block: string } {
+  const slot = takeSlot(build, fromKey, slotIndex);
+  if (!slot) return { block: 'Same power' };
+  // a respec places its slots once every power of it is chosen (the store's editSlots says the same)
+  const end = build.respecTo;
+  if (
+    end !== undefined &&
+    slot.level <= end &&
+    build.picks.some((p, i) => !p && (gd.core.schedule.power[i] ?? 99) <= end)
+  )
+    return { block: RESPEC_UNFINISHED };
+  return { slot, rules: new BuildRules(gd, slot.build) };
+}
+
+/**
+ * The powers a bought slot can be dragged to: the ones moveSlotTo takes it on, worked out over one
+ * look at the build without the slot (the drag's glowing bars).
+ *
+ * @param gd Game data.
+ * @param build The build.
+ * @param fromKey The entry the slot is on.
+ * @param slotIndex The slot's ring there.
+ * @return The entries' keys.
+ */
+export function moveTargets(gd: GameData, build: Build, fromKey: string, slotIndex: number): string[] {
+  const taken = takeForMove(gd, build, fromKey, slotIndex);
+  if ('block' in taken) return [];
+  const { slot, rules } = taken;
+  return rules
+    .entries()
+    .filter((e) => e.key !== fromKey && rules.slotBlock(e, slot.level) === null)
+    .map((e) => e.key);
 }
 
 /**
