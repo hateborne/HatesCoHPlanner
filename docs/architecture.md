@@ -1033,6 +1033,45 @@ Finish with freed slots no power can take asks first. Advanced Respec ignores a 
 `AUTO_GAP_MS` of the last one it moved on from (`autoAdvanceReady`), so a double-click doesn't also
 take a power on the next screen.
 
+**Moving a slot.** The power's own slot (ring 0) never moves: the game gives it with the power and
+removes only bought slots. A bought slot moves itself, at its own level, however it is moved, and
+every other slot of the power stays as it was. Where it shows on the new power is a position: the
+game keeps no level for a slot and adds a bought slot after the others (`power_AddBoostSlot`), but
+the planner keeps each power's slots in level order, so the piece moves instead (`shiftPiece`: one
+ring's piece to another ring, the pieces between closing up, every slot keeping its level). A slot
+dropped on a ring takes that ring's place; one dropped on the power's bar, or placed from the phone's
+Move Slot, goes last. Which pieces an Exemplar level keeps can change with it.
+
+On the desktop a bought slot is dragged on the overview by a mouse or pen (`SlotDrag.tsx` in
+`src/ui/screens/overview/`: the drag's own small store, so the pointer redraws only the ring under
+it; `moveSlotTo` in `src/engine/actions.ts` makes the move). A power that can take it
+(`BuildRules.slotBlock`: owned by that level outside a respec, not full) glows while it is dragged,
+and one that can't flashes why on its bar when it is let go there. The ring dragged from pulses
+(`DragSource`), a pulsing upright bar on the power under the pointer shows where the slot would land
+(`DropMarker`: before the ring under the pointer, or after the last ring over the bar), and no
+hover box shows while it is dragged. A slot that lands plays the slot screen's sound and its
+electric crackle on the ring it lands in (`LandFlash`, the slot screen's `ElectricFlash`). Escape, a release over no power, a
+cancelled pointer or the window losing focus leaves it where it was. Its enhancement goes with it
+when the new power takes it (`enhRefusal`); otherwise the overview asks first and the slot goes empty. The
+question ("Move Slot Confirmation", `moveQuestion`) names both slots by power and ring number and the
+piece dropped; for a type the power doesn't take it gives both sides (`typeMismatch`: a set piece's
+set type against every set type the power takes, any other piece's enhancement types). Within a Respec build's respec
+the empty slots are booked again afterwards. A click without a drag still opens the picker.
+
+A finger doesn't drag: a picker opened by a touch (on a phone, or on the desktop layout of a touch
+screen) has a Move Slot button, greyed on the power's own ring. It takes the slot the picker was
+opened on off the power (`takeSlot` in `src/engine/actions.ts`, the store's `moveSlot`). The slot is
+placed on the same one-slot screen as a swap's freed slots (`LevelContext.freed`, with
+`LevelContext.moved` naming the power, the ring and the enhancement), which says Cancel, not Undo
+Swap: Cancel (or Escape) puts everything back and opens the picker again on that ring
+(`pickerAgain`). While the screen shows, the enhancement sits in the slot placed when that power
+takes it (`previewMove`, which `previewBuild` calls), so the totals count it. Finish
+(`finishMove`) keeps it there; when that power can't take it (`enhRefusal`), it asks first and the
+slot goes there empty. A slot no power can take asks before it is left unplaced, naming the
+enhancement. A respec's slot moved before its powers are all chosen is refused with the same
+notice as its level orb (`editSlots`). The enhancement goes in before a respec's slots are booked
+again, so the moved slot keeps its place.
+
 **Advanced Respec** is a browser setting (`advancedRespec`, localStorage `hcp.advancedRespec`),
 not part of the build: the tray's "Respec: Normal / Advanced" button (phones: the menu pane)
 switches it, and so does a second click on New Build's ticked Respec bar (a double-click switches

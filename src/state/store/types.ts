@@ -4,7 +4,7 @@
  */
 import type { GameData } from '../../data/gamedata.ts';
 import type { GameVersions } from '../../data/versions.ts';
-import type { Alignment, Build } from '../../engine/build.ts';
+import type { Alignment, Build, SlottedEnh } from '../../engine/build.ts';
 import type { LevelStep } from '../../engine/schedule.ts';
 
 /** The screen the stage shows: the loading and error screens, New Build (setup), a level-up step, or the overview. */
@@ -60,6 +60,9 @@ export interface LevelContext {
   freed?: boolean; // the slot screen after a power swap freed slots: `flow` holds one step with just those slots
   chain?: { freed: number[] }; // a later pick to choose again (a power taken earlier): the slots to place after it
   then?: number[]; // picks of the same level to reopen after this one (level 1's orb: its secondary pick)
+  // a slot moved from the picker (store.moveSlot): the power and ring it was opened on (Cancel opens
+  // the picker there again) and the enhancement that goes with it
+  moved?: { key: string; slot: number; enh?: SlottedEnh };
 }
 
 /**
@@ -224,11 +227,22 @@ export interface Store {
    */
   editPick(pickIndex: number, then?: number[]): void;
   editSlots(level: number): void;
+  /**
+   * Take a slot off a power and place it on another, on the slot screen (the picker's Move Slot).
+   *
+   * @param key The power's entry key.
+   * @param slotIndex The slot's ring there (a bought one: 1 or more).
+   */
+  moveSlot(key: string, slotIndex: number): void;
   stopHere(openMenu: boolean): void;
   continueLeveling(): void;
   setMuted(m: boolean): void;
   setMusicOn(on: boolean): void;
   menuOpen: boolean;
+  // the enhancement picker to open again on the overview (Cancel on a moved slot's screen), or null
+  pickerAgain: { key: string; slot: number } | null;
+  /** Mark the picker reopened (the overview opened it). */
+  pickerReopened(): void;
   setMenu(menuOpen: boolean): void;
   // Advanced Respec (browser setting): a Respec build's power picks advance on a click, and swaps
   // ask nothing

@@ -9,14 +9,16 @@ import {
   laterPick,
   moveLater,
   rebookRespecSlots,
+  setEnh,
   setPick,
+  shiftPiece,
   swapPick,
   takeEarlier,
   type SwapBoost,
 } from '../../engine/actions.ts';
-import { boostName } from '../../engine/enhance.ts';
-import { cloneBuild, type Build } from '../../engine/build.ts';
-import { BuildRules } from '../../engine/rules.ts';
+import { boostName, typeMismatch } from '../../engine/enhance.ts';
+import { cloneBuild, type Build, type SlottedEnh } from '../../engine/build.ts';
+import { BuildRules, type BuildEntry } from '../../engine/rules.ts';
 import { lowestFreeLevels, respecSteps, stepSlotLevels, type LevelStep } from '../../engine/schedule.ts';
 import type { LevelContext } from './types.ts';
 
@@ -52,10 +54,64 @@ function spreadSlots(step: LevelStep, owned: number[], taken: number[] = []): nu
   return lowestFreeLevels(free, owned, step.level);
 }
 
-/** Build with this level's pending choices applied (what the screens draw). */
-export function previewBuild(gd: GameData, steps: LevelStep[], l: LevelContext): Build {
+/** Where a moved slot's enhancement goes, and why it can't, if it can't (previewMove). */
+export interface MovePreview {
+  build: Build; // the slot screen's build, the enhancement in the slot placed when that power takes it
+  entry?: BuildEntry; // the power given the slot (absent while it is unplaced)
+  slot: number; // the slot placed there (-1 while unplaced)
+  refusal: string | null; // why that power can't take the enhancement (enhRefusal), or null
+}
+
+/**
+ * The build a moved slot's screen makes (store.moveSlot): the slot placed, its enhancement in it when
+ * the power given it can take it.
+ *
+ * The slot goes last on that power, where the game adds a slot: addSlot puts it after the others of
+ * its level, and its piece then moves to the last ring (shiftPiece), the slots keeping their levels.
+ *
+ * @param gd Game data.
+ * @param steps The leveling steps.
+ * @param l The slot screen.
+ * @return The build, the slot placed and the refusal.
+ */
+export function previewMove(gd: GameData, steps: LevelStep[], l: LevelContext): MovePreview {
+  const build = previewBuild(gd, steps, l, /*withMoved=*/ false);
+  const enh = l.moved?.enh;
+  const level = stepsOf(steps, l)[l.step]?.slotLevels?.[0];
+  const rules = new BuildRules(gd, build);
+  const entry = rules.entries().find((e) => e.key === l.pendingSlots[0]);
+  let slot = -1;
+  entry?.slots.forEach((s, i) => {
+    if (i > 0 && s.level === level) slot = i;
+  });
+  if (!entry || slot < 1) return { build, entry, slot, refusal: null };
+  const last = entry.slots.length - 1;
+  const shifted = shiftPiece(build, entry.key, slot, last);
+  if (!enh) return { build: shifted, entry, slot: last, refusal: null };
+  const after = new BuildRules(gd, shifted);
+  const placed = after.entries().find((e) => e.key === entry.key)!;
+  const refusal = after.enhRefusal(placed, last, enh);
+  return {
+    build: refusal ? shifted : setEnh(shifted, entry.key, last, enh, entry.level),
+    entry: placed,
+    slot: last,
+    refusal,
+  };
+}
+
+/**
+ * Build with this level's pending choices applied (what the screens draw).
+ *
+ * @param gd Game data.
+ * @param steps The leveling steps.
+ * @param l The screen.
+ * @param withMoved Whether a moved slot goes last with its enhancement (previewMove).
+ * @return The build.
+ */
+export function previewBuild(gd: GameData, steps: LevelStep[], l: LevelContext, withMoved = true): Build {
   const step = stepsOf(steps, l)[l.step];
   if (!step) return l.base;
+  if (withMoved && l.moved && l.sub === 'slots') return previewMove(gd, steps, l).build;
   if (l.sub === 'slots') {
     let build = l.base;
     const entries = new BuildRules(gd, build).entries();
@@ -220,6 +276,75 @@ export function offerAgain(
 export const LOCKED = 'Remove enhancements first';
 
 /**
+ * A slotted enhancement's name and its level label, as the questions name it.
+ *
+ * @param gd Game data.
+ * @param enh The enhancement.
+ * @return Its name ("Mako's Bite: Chance for Lethal Damage", "Invention: Damage") and its level
+ *   label ("50", "Attuned", "+2"; empty for none).
+ */
+export function enhLabel(gd: GameData, enh: SlottedEnh): { name: string; label: string } {
+  const boost = gd.powerById.get(enh.boost);
+  if (!boost) return { name: 'Unknown enhancement', label: '' };
+  const ref = gd.boostSetOf.get(boost.id);
+  // a set piece's name drops its set's ("Resistance"); others carry their kind ("Invention: Damage")
+  const name = ref ? `${ref.boostSet.dn}: ${boostName(boost, ref.boostSet.dn) || boost.dn}` : boost.dn;
+  const rel = enh.rel ?? 0;
+  const label = boost.bup
+    ? 'Attuned'
+    : boost.bie
+      ? enh.ioLevel !== undefined
+        ? String(enh.ioLevel + 1)
+        : ''
+      : rel > 0
+        ? `+${rel}`
+        : rel < 0
+          ? String(rel)
+          : '';
+  return { name, label };
+}
+
+/** A slot moved to a power that can't take its enhancement: the question's two ends (moveQuestion). */
+export interface MoveEnds {
+  from: BuildEntry; // the power the slot leaves
+  fromSlot: number; // its ring there
+  to: BuildEntry; // the power given the slot
+  toSlot: number; // its ring there
+}
+
+/**
+ * The question before a slot moves to a power that can't take its enhancement: which slot goes where,
+ * the enhancement dropped, and why (for a type the power doesn't take, both sides' types).
+ *
+ * @param gd Game data.
+ * @param ends The slot's ring before and after.
+ * @param enh The enhancement it holds.
+ * @param refusal Why the new power can't take it (enhRefusal).
+ * @return The question's title, text and highlighted names.
+ */
+export function moveQuestion(
+  gd: GameData,
+  ends: MoveEnds,
+  enh: SlottedEnh,
+  refusal: string,
+): { title: string; text: string; highlight: string[] } {
+  const { from, fromSlot, to, toSlot } = ends;
+  const { name, label } = enhLabel(gd, enh);
+  const boost = gd.powerById.get(enh.boost);
+  const types = boost ? typeMismatch(gd, to.power, boost) : null;
+  const why = types
+    ? `due to incompatible type ('${types.type}' does not match: ${types.accepted.join(', ') || 'none'})`
+    : `(${refusal})`;
+  return {
+    title: 'Move Slot Confirmation',
+    text:
+      `Moving ${from.power.dn} Slot (#${fromSlot + 1}) to ${to.power.dn} (#${toSlot + 1}).\n\n` +
+      `Enhancement "${name}"${label ? ` (${label})` : ''} will be dropped ${why}.`,
+    highlight: [from.power.dn, to.power.dn],
+  };
+}
+
+/**
  * How a power swap's question names an enhancement: "Unbreakable Guard: Resistance (50)",
  * "Invention: Recharge Reduction (50)", with the power it sits in when that isn't the pick itself
  * (a power the old one granted).
@@ -231,23 +356,7 @@ export const LOCKED = 'Remove enhancements first';
  * @return The line.
  */
 export function swapBoostLabel(gd: GameData, build: Build, swapBoost: SwapBoost, pickKey: string): string {
-  const boost = gd.powerById.get(swapBoost.enh.boost);
-  if (!boost) return 'Unknown enhancement';
-  const ref = gd.boostSetOf.get(boost.id);
-  // a set piece's name drops its set's ("Resistance"); others carry their kind ("Invention: Damage")
-  const name = ref ? `${ref.boostSet.dn}: ${boostName(boost, ref.boostSet.dn) || boost.dn}` : boost.dn;
-  const rel = swapBoost.enh.rel ?? 0;
-  const label = boost.bup
-    ? 'Attuned'
-    : boost.bie
-      ? swapBoost.enh.ioLevel !== undefined
-        ? String(swapBoost.enh.ioLevel + 1)
-        : ''
-      : rel > 0
-        ? `+${rel}`
-        : rel < 0
-          ? String(rel)
-          : '';
+  const { name, label } = enhLabel(gd, swapBoost.enh);
   const where =
     swapBoost.key === pickKey
       ? ''

@@ -5,7 +5,7 @@ import type { Power, PowerSet } from '../../data/types.ts';
 import type { Build } from '../../engine/build.ts';
 import { boostPog, enhLevelLabel } from '../../engine/enhance.ts';
 import { BuildRules, type BuildEntry } from '../../engine/rules.ts';
-import { previewBuild, stepsOf, useStore, useTooltipLevel } from '../../state/store.ts';
+import { previewBuild, stepsOf, swapBoostLabel, useStore, useTooltipLevel } from '../../state/store.ts';
 import { lowestFreeLevels, stepSlotLevels } from '../../engine/schedule.ts';
 import { useEscape } from '../escape.ts';
 import { useFreshHover, useHover } from '../hover.ts';
@@ -698,11 +698,35 @@ export function AddEnhancementSlot({ skin }: AddEnhancementSlotProps) {
       <SlotsAvailable count={remaining} {...rect} />
     );
   const finishText = respec && level.mode === 'wizard' ? 'Next' : 'Finish';
-  // a swap's freed slots: Cancel undoes the swap already confirmed
-  const backText = level.freed ? 'Undo Swap' : level.mode === 'edit' ? 'Cancel' : 'Back';
-  // Finish with freed slots no power here can take (Finish unlocks then): they'd be left unplaced, so ask
+  // a swap's freed slots: Cancel undoes the swap already confirmed (a moved slot's screen just cancels)
+  const backText = level.freed && !level.moved ? 'Undo Swap' : level.mode === 'edit' ? 'Cancel' : 'Back';
+  /**
+   * Finish, asking first when freed slots no power here can take would be left unplaced (Finish
+   * unlocks then); for a moved slot the question names the enhancement that goes with it.
+   */
   const finish = () => {
     if (!level.freed || remaining <= 0) return finishLevel();
+    // a moved slot: its enhancement goes too, so the question names it
+    const enh = level.moved?.enh;
+    const dropped = enh
+      ? swapBoostLabel(gd, level.orig, { key: level.moved!.key, slot: level.moved!.slot, enh }, level.moved!.key)
+      : null;
+    if (level.moved) {
+      void askConfirm({
+        title: 'Leave the slot unplaced?',
+        text: `The slot can't go on any power here and will be left unplaced${dropped ? ', and its enhancement removed:' : '. Finish anyway?'}`,
+        sections: dropped
+          ? [
+              { heading: '', lines: [dropped] },
+              { heading: 'Finish anyway?', lines: [] },
+            ]
+          : undefined,
+        okLabel: 'Finish',
+      }).then((ok) => {
+        if (ok && useStore.getState().level === level) finishLevel();
+      });
+      return;
+    }
     void askConfirm({
       title: 'Leave slots unplaced?',
       text: `${remaining} freed enhancement slot${remaining > 1 ? 's' : ''} can't go on any power here and will be left unplaced (the build shows ${remaining > 1 ? 'them' : 'it'} in red until placed). Finish anyway?`,

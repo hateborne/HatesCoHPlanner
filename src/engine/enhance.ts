@@ -109,6 +109,43 @@ export function canSlot(gd: GameData, power: Power, boost: Power, originIndex: n
   return originOk && typeOk;
 }
 
+/** Why a power takes no piece of a kind: the piece's type and the types the power takes (typeMismatch). */
+export interface TypeMismatch {
+  type: string; // the piece's type: its set's type ("Melee Damage"), else its enhancement type ("Damage")
+  accepted: string[]; // the power's types of the same kind, in name order (empty: it takes none)
+}
+
+/**
+ * Whether a power refuses a piece for its type, and the types on both sides when it does.
+ *
+ * A set piece goes only on a power its set lists (BoostSet.elig): the types compared are set types,
+ * the power's being every type of set it takes. Any other piece compares its enhancement types
+ * (Boost attribute names, "Enhance " left off) with the ones the power takes (power_IsValidBoost).
+ *
+ * @param gd Game data.
+ * @param power The power.
+ * @param boost The piece.
+ * @return The two sides, or null when the power takes the piece's type.
+ */
+export function typeMismatch(gd: GameData, power: Power, boost: Power): TypeMismatch | null {
+  const ref = gd.boostSetOf.get(boost.id);
+  if (ref) {
+    if (ref.boostSet.elig.includes(power.id)) return null;
+    const accepted = new Set(gd.boostSets.filter((x) => x.elig.includes(power.id)).map((x) => x.grp));
+    return { type: ref.boostSet.grp, accepted: [...accepted].sort((x, y) => x.localeCompare(y)) };
+  }
+  // an enhancement type's name, as the game lists it without its "Enhance " ("Damage")
+  const typeName = (v: number) => (gd.core.attribNames.Boost[v - ORIGIN_COUNT]?.dn ?? '').replace(/^Enhance /, '');
+  const pba = (power.maxB ?? 0) > 0 ? (power.ba ?? []) : [];
+  const types = (boost.ba ?? []).filter((v) => v >= ORIGIN_COUNT);
+  if (types.some((v) => pba.includes(v))) return null;
+  const accepted = new Set(pba.filter((v) => v >= ORIGIN_COUNT).map(typeName));
+  return {
+    type: types.map(typeName).join(' / '),
+    accepted: [...accepted].filter(Boolean).sort((x, y) => x.localeCompare(y)),
+  };
+}
+
 /** IO set rarity tiers, one per Enhancement Converter group. */
 export type RarityKind =
   'uncommon' | 'rare' | 'veryRare' | 'pvp' | 'archetype' | 'superiorArchetype' | 'winter' | 'superiorWinter' | 'event';

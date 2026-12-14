@@ -8,6 +8,7 @@ import { DescriptionTooltip, EnhTooltip, SlotTooltip, useShiftHint } from '../..
 import { AdvancedInfo } from '../../components/PowerInfoView.tsx';
 import type { Skin } from '../../skin/skin.ts';
 import { useHover } from '../../hover.ts';
+import { useSlotDrag } from './SlotDrag.tsx';
 
 /** The props of OverviewTooltips. */
 interface OverviewTooltipsProps {
@@ -23,6 +24,9 @@ export function OverviewTooltips({ gd, skin, build, rules, end }: OverviewToolti
   const { tooltip, ringTooltip } = useHover(useShallow((h) => ({ tooltip: h.tooltip, ringTooltip: h.ringTooltip })));
   const tooltipLevel = useTooltipLevel();
   const hint = useShiftHint();
+  // no hover box while a slot is dragged: the slot and where it lands are what to see
+  const dragging = useSlotDrag((s) => s.drag !== null);
+  if (dragging) return null;
   return (
     <>
       {ringTooltip && tooltipLevel !== 'off' ? (

@@ -24,6 +24,7 @@ import {
   swapBreaks,
   swapPick,
   takeEarlier,
+  takeSlot,
   type SwapBoost,
 } from '../engine/actions.ts';
 import { cleanName, cloneBuild, hasWork, newBuild, type Build } from '../engine/build.ts';
@@ -44,8 +45,10 @@ import {
   dropsEnhancements,
   inRespec,
   LOCKED,
+  moveQuestion,
   offerAgain,
   previewBuild,
+  previewMove,
   sameScreen,
   slotKeysAt,
   stepsOf,
@@ -93,7 +96,16 @@ export type {
 export { TOOLTIP_MODES, startsMuted, fromOtherTab } from './store/switches.ts';
 export { rememberedBuild } from './store/remembered.ts';
 export { shareServer } from './store/buildserver.ts';
-export { stepsOf, currentPick, previewBuild, continueTarget, respecUnfinished, inRespec } from './store/levelflow.ts';
+export {
+  stepsOf,
+  currentPick,
+  previewBuild,
+  continueTarget,
+  respecUnfinished,
+  inRespec,
+  moveQuestion,
+  swapBoostLabel,
+} from './store/levelflow.ts';
 
 /** What the server list answers when its resume button (continue the last build) is used. */
 export const CONTINUE_BUILD = ':continue';
@@ -257,28 +269,103 @@ async function finishSwap(gd: GameData, steps: LevelStep[], level: LevelContext)
  */
 function finishWith(orig: Build, build: Build, freed: number[], then?: number[]): void {
   if (freed.length) {
-    // one screen for the freed slots, each keeping its own level (previewBuild spreads them)
-    const levels = [...freed].sort((x, y) => x - y);
-    const step: LevelStep = { level: Math.max(...levels), picks: [], slots: levels.length, slotLevels: levels };
-    useStore.setState({
-      level: {
-        step: 0,
-        pickInStep: 0,
-        mode: 'edit',
-        sub: 'slots',
-        base: build,
-        orig,
-        pendingSlots: [],
-        flow: [step],
-        freed: true,
-        ...(then?.length ? { then } : {}),
-      },
-    });
+    freedSlotScreen(orig, build, freed, then?.length ? { then } : {});
     return;
   }
   persist(build);
   useStore.setState({ build, screenId: 'overview', level: undefined });
   openNext(then);
+}
+
+/**
+ * @return The store's state on leaving a level reopened from the overview: the build as it was, and
+ *   for a moved slot the picker it was moved from, open again.
+ */
+function leaveEdit(level: LevelContext): Partial<Store> {
+  const again = level.moved ? { key: level.moved.key, slot: level.moved.slot } : null;
+  return { screenId: 'overview', level: undefined, build: level.orig, pickerAgain: again };
+}
+
+// The notice when a respec's slots are changed before its powers are all chosen.
+const RESPEC_FIRST = 'Choose every power first: use Continue Respec';
+
+/**
+ * Open the slot screen for slots taken off the build (a swap's freed slots, a moved slot), each
+ * keeping its own level (previewBuild spreads them).
+ *
+ * @param orig The build before (Cancel on the slot screen restores it).
+ * @param build The build without the slots.
+ * @param freed The slots' levels, one per slot.
+ * @param extra More of the screen's state: the picks to reopen next, the slot moved.
+ */
+function freedSlotScreen(
+  orig: Build,
+  build: Build,
+  freed: number[],
+  extra: Pick<LevelContext, 'then' | 'moved'> = {},
+): void {
+  const levels = [...freed].sort((x, y) => x - y);
+  const step: LevelStep = { level: Math.max(...levels), picks: [], slots: levels.length, slotLevels: levels };
+  useStore.setState({
+    screenId: 'level',
+    level: {
+      step: 0,
+      pickInStep: 0,
+      mode: 'edit',
+      sub: 'slots',
+      base: build,
+      orig,
+      pendingSlots: [],
+      flow: [step],
+      freed: true,
+      ...extra,
+    },
+  });
+}
+
+/**
+ * Finish the slot screen of a moved slot (store.moveSlot): its enhancement goes into the slot where
+ * it was placed when that power can take it; otherwise the player is asked first, and the slot goes
+ * there empty.
+ *
+ * @param gd Game data.
+ * @param steps The leveling steps.
+ * @param level The slot screen, its slot placed.
+ */
+async function finishMove(gd: GameData, steps: LevelStep[], level: LevelContext): Promise<void> {
+  const { build: placed, entry, slot, refusal } = previewMove(gd, steps, level);
+  const enh = level.moved?.enh;
+  if (enh && entry && refusal) {
+    const from = new BuildRules(gd, level.orig).entries().find((e) => e.key === level.moved!.key);
+    const ok =
+      !!from &&
+      (await useStore.getState().askConfirm({
+        ...moveQuestion(gd, { from, fromSlot: level.moved!.slot, to: entry, toSlot: slot }, enh, refusal),
+        okLabel: 'OK',
+      }));
+    // Cancel (or a newer dialog) stays on the slot screen
+    if (!ok || !sameScreen(useStore.getState().level, level)) return;
+  }
+  // booked after the piece is in, so a respec's rebooking keeps the moved slot where it was placed
+  const build = booked(gd, steps, level, placed);
+  persist(build);
+  useStore.setState({ build, screenId: 'overview', level: undefined });
+}
+
+/**
+ * Whether a Respec build's level is still inside a respec whose powers aren't all chosen (its slots
+ * are placed once every power is: Continue Respec).
+ *
+ * @param gd Game data.
+ * @param build The build.
+ * @param level The slot level (0-based).
+ * @return True when the slots of that level can't be changed yet.
+ */
+function respecPowersMissing(gd: GameData, build: Build, level: number): boolean {
+  const end = build.respecTo;
+  return (
+    end !== undefined && level <= end && build.picks.some((p, i) => !p && (gd.core.schedule.power[i] ?? 99) <= end)
+  );
 }
 
 /**
@@ -480,6 +567,8 @@ export const useStore = create<Store>((set, get) => ({
   musicOn: readSwitch(MUSIC_KEY),
 
   menuOpen: false,
+  pickerAgain: null,
+  pickerReopened: () => set({ pickerAgain: null }),
   advancedRespec: readSwitch(ADVANCED_RESPEC_KEY),
   // sets the Advanced Respec browser setting and remembers it
   setAdvancedRespec(on) {
@@ -1132,6 +1221,10 @@ export const useStore = create<Store>((set, get) => ({
       void finishSwap(gd, steps, level);
       return;
     }
+    if (level.mode === 'edit' && level.moved) {
+      void finishMove(gd, steps, level);
+      return;
+    }
     const build = booked(gd, steps, level, previewBuild(gd, steps, level));
     persist(build);
     if (level.mode === 'edit') {
@@ -1196,7 +1289,7 @@ export const useStore = create<Store>((set, get) => ({
     const { gd, steps, level, build } = get();
     if (!gd || !level || !build) return;
     if (level.mode === 'edit') {
-      set({ screenId: 'overview', level: undefined, build: level.orig });
+      set(leaveEdit(level));
       return;
     }
     // previous position in the wizard
@@ -1259,7 +1352,7 @@ export const useStore = create<Store>((set, get) => ({
   // Cancel: a reopened level goes back to the overview as it was; in the wizard it is a step back
   cancelLevel() {
     const { level } = get();
-    if (level?.mode === 'edit') set({ screenId: 'overview', level: undefined, build: level.orig });
+    if (level?.mode === 'edit') set(leaveEdit(level));
     else get().backLevel();
   },
 
@@ -1307,13 +1400,8 @@ export const useStore = create<Store>((set, get) => ({
     const { gd, build, steps } = get();
     if (!gd || !build) return;
     // a respec places its slots after every power is chosen: until then, Continue Respec
-    const end = build.respecTo;
-    if (
-      end !== undefined &&
-      level <= end &&
-      build.picks.some((p, i) => !p && (gd.core.schedule.power[i] ?? 99) <= end)
-    ) {
-      get().notify('Choose every power first: use Continue Respec');
+    if (respecPowersMissing(gd, build, level)) {
+      get().notify(RESPEC_FIRST);
       return;
     }
     // the slots booked at that level, as leveling reopens them (a respec's may move to any power:
@@ -1326,6 +1414,28 @@ export const useStore = create<Store>((set, get) => ({
     set({
       screenId: 'level',
       level: { step, pickInStep: 0, mode: 'edit', sub: 'slots', base, orig: build, pendingSlots: pending },
+    });
+  },
+
+  /**
+   * Take a bought slot off a power, with its enhancement, and open the slot screen to place it.
+   *
+   * A respec's slot is refused (with a notice) until every power of the respec is chosen.
+   *
+   * @param key The power's entry key.
+   * @param slotIndex The slot's ring there (a bought one: 1 or more).
+   */
+  moveSlot(key, slotIndex) {
+    const { gd, build } = get();
+    if (!gd || !build) return;
+    const taken = takeSlot(build, key, slotIndex);
+    if (!taken) return;
+    if (respecPowersMissing(gd, build, taken.level)) {
+      get().notify(RESPEC_FIRST);
+      return;
+    }
+    freedSlotScreen(build, taken.build, [taken.level], {
+      moved: taken.enh ? { key, slot: slotIndex, enh: taken.enh } : { key, slot: slotIndex },
     });
   },
 
