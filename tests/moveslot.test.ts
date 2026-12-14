@@ -4,11 +4,12 @@
  * placed on the other power when that power can take it; otherwise the player is asked first.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { moveSlotTo, RESPEC_UNFINISHED, shiftPiece, takeSlot } from '../src/engine/actions.ts';
+import { moveSlotTo, moveTargets, RESPEC_UNFINISHED, shiftPiece, takeSlot } from '../src/engine/actions.ts';
 import { newBuild, type Build } from '../src/engine/build.ts';
 import { typeMismatch } from '../src/engine/enhance.ts';
+import { BuildRules } from '../src/engine/rules.ts';
 import { levelSteps } from '../src/engine/schedule.ts';
-import { previewBuild, useStore } from '../src/state/store.ts';
+import { moveQuestion, previewBuild, useStore } from '../src/state/store.ts';
 import { loadData, pid, sid } from './helpers/data.ts';
 
 const gd = loadData();
@@ -188,6 +189,69 @@ describe('dragging a slot to another power (moveSlotTo, the desktop)', () => {
     const before = JSON.stringify(build);
     moveSlotTo(gd, build, 'pick:0', 1, 'pick:2');
     expect(JSON.stringify(build)).toBe(before);
+  });
+
+  it("names the slot's ring after a respec's empty slots are booked again and re-sorted", () => {
+    // a respec up to the sixth power, every power of it chosen; Gleaming Blast holds an empty slot at S1
+    const build = { ...peacebringer(), respecTo: P[5]! };
+    const more = ['Glinting_Eye', 'Radiant_Strike', 'Incandescent_Strike'];
+    more.forEach((name, k) => {
+      const i = k + 3;
+      build.picks[i] = {
+        power: pid(gd, `Peacebringer_Offensive.Luminous_Blast.${name}`),
+        level: P[i]!,
+        slots: [{ level: P[i]! }],
+      };
+    });
+    build.picks[2]!.slots = [{ level: P[2]! }, { level: S1! }];
+    const moved = moveSlotTo(gd, build, 'pick:0', 1, 'pick:2');
+    if ('block' in moved) throw new Error(moved.block);
+    // dropped last, but Gleaming Bolt's empty S2 slot and Gleaming Blast's S1 one swap levels, so the
+    // moved slot sorts first
+    expect(moved.build.picks[2]!.slots).toEqual([
+      { level: P[2]! },
+      { level: S1, enh: { boost: RECHARGE_BOOST, ioLevel: 49 } },
+      { level: S2 },
+    ]);
+    expect(moved.slot).toBe(1);
+  });
+});
+
+describe('moveTargets (the powers glowing while a slot is dragged)', () => {
+  it('names exactly the powers moveSlotTo moves the slot to', () => {
+    const build = peacebringer();
+    const late = P.findIndex((l) => l > S1!);
+    build.picks[late] = {
+      power: pid(gd, 'Peacebringer_Offensive.Luminous_Blast.Incandescent_Strike'),
+      level: P[late]!,
+      slots: [{ level: P[late]! }],
+    };
+    for (const ring of [1, 2]) {
+      const each = new BuildRules(gd, build)
+        .entries()
+        .filter((e) => !('block' in moveSlotTo(gd, build, 'pick:0', ring, e.key)))
+        .map((e) => e.key);
+      expect(moveTargets(gd, build, 'pick:0', ring)).toEqual(each);
+    }
+    expect(moveTargets(gd, build, 'pick:0', 1)).toContain('pick:2');
+    expect(moveTargets(gd, build, 'pick:0', 1)).not.toContain(`pick:${late}`);
+    expect(moveTargets(gd, build, 'pick:0', 0)).toEqual([]);
+    expect(moveTargets(gd, { ...build, respecTo: 49 }, 'pick:0', 1)).toEqual([]);
+  });
+});
+
+describe('moveQuestion', () => {
+  it('names the type only when the type is the reason', () => {
+    const rules = new BuildRules(gd, damageOnRing1());
+    const [from, to] = ['pick:0', 'pick:1'].map((k) => rules.entries().find((e) => e.key === k)!);
+    const ends = { from: from!, fromSlot: 1, to: to!, toSlot: 1 };
+    const enh = { boost: DAMAGE_BOOST, ioLevel: 49 };
+    expect(moveQuestion(gd, ends, enh, "This power can't take it").text).toContain(
+      "due to incompatible type ('Damage'",
+    );
+    const other = moveQuestion(gd, ends, enh, 'Only one per build').text;
+    expect(other).toContain('will be dropped (Only one per build).');
+    expect(other).not.toContain('incompatible type');
   });
 });
 

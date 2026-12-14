@@ -18,7 +18,7 @@ import {
 } from '../../engine/actions.ts';
 import { boostName, typeMismatch } from '../../engine/enhance.ts';
 import { cloneBuild, type Build, type SlottedEnh } from '../../engine/build.ts';
-import { BuildRules, type BuildEntry } from '../../engine/rules.ts';
+import { BuildRules, NOT_THIS_POWER, type BuildEntry } from '../../engine/rules.ts';
 import { continueTarget, respecUnfinished, spreadSlots } from '../../engine/levelup.ts';
 import { stepSlotLevels, type LevelStep } from '../../engine/schedule.ts';
 import type { LevelContext } from './types.ts';
@@ -312,7 +312,8 @@ export function moveQuestion(
   const { from, fromSlot, to, toSlot } = ends;
   const { name, label } = enhLabel(gd, enh);
   const boost = gd.powerById.get(enh.boost);
-  const types = boost ? typeMismatch(gd, to.power, boost) : null;
+  // the type is named only when it is the reason (a unique piece already slotted is another)
+  const types = boost && refusal === NOT_THIS_POWER ? typeMismatch(gd, to.power, boost) : null;
   const why = types
     ? `due to incompatible type ('${types.type}' does not match: ${types.accepted.join(', ') || 'none'})`
     : `(${refusal})`;

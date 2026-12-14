@@ -4,7 +4,15 @@ import { DEFAULT_SERVER } from '../../data/servers.ts';
 import type { Power } from '../../data/types.ts';
 import type { Build } from '../../engine/build.ts';
 import { boostPog, enhLevelLabel } from '../../engine/enhance.ts';
-import { moveSlotTo, RESPEC_UNFINISHED, setEnh, setExclusive, setOn, setPetOn } from '../../engine/actions.ts';
+import {
+  moveSlotTo,
+  moveTargets,
+  RESPEC_UNFINISHED,
+  setEnh,
+  setExclusive,
+  setOn,
+  setPetOn,
+} from '../../engine/actions.ts';
 import { BuildRules, buildPairProblem, type BuildEntry } from '../../engine/rules.ts';
 import { computeTotals, defaultOn, defaultsOf, exclusiveGroups, strengthCapped } from '../../engine/totals.ts';
 import { openSetFinder, toggleChosenPower, useFinderOpen } from '../../state/finderopen.ts';
@@ -64,6 +72,7 @@ import { LevelOrb, OrbLight } from './overview/LevelOrb.tsx';
 import { OverviewTooltips } from './overview/OverviewTooltips.tsx';
 import { PickGuard } from './overview/PickGuard.tsx';
 import {
+  cancelSlotDrag,
   DragSource,
   DraggedRing,
   DropMarker,
@@ -178,13 +187,10 @@ export function Overview({ skin }: OverviewProps) {
   // the powers glowing while a slot is dragged: the ones that can take it (start and end of a drag only)
   const dragTargets = useSlotDrag((d) => d.drag?.targets);
   /** @return The entries a bought slot of an entry can be dragged to (moveSlotTo allows it). */
-  const slotTargets = (key: string, slot: number): string[] =>
-    gd && build && rules
-      ? rules
-          .entries()
-          .filter((e) => e.key !== key && !('block' in moveSlotTo(gd, build, key, slot, e.key)))
-          .map((e) => e.key)
-      : [];
+  const slotTargets = (key: string, slot: number): string[] => (gd && build ? moveTargets(gd, build, key, slot) : []);
+  // a build changed under a drag (a link opened, another tab), or the overview gone: the drag ends
+  // where it started, never dropped on the new build
+  useEffect(() => cancelSlotDrag, [build]);
   /**
    * Drop a dragged slot on a power: moved there with its enhancement, asking first when that power
    * can't take the enhancement; a power that can't take the slot flashes why.
@@ -195,7 +201,8 @@ export function Overview({ skin }: OverviewProps) {
    * @param toRing The ring of it let go over, whose place the slot takes (absent: its bar, so last).
    */
   const dropSlot = async (from: BuildEntry, slot: number, toKey: string | null, toRing?: number) => {
-    if (!gd || !build || !rules || !toKey || toKey === from.key) return;
+    // the build the drag began on, still the one shown (a drop never writes over another)
+    if (!gd || !build || !rules || !toKey || toKey === from.key || useStore.getState().build !== build) return;
     const to = rules.entries().find((e) => e.key === toKey);
     if (!to) return;
     const moved = moveSlotTo(gd, build, from.key, slot, toKey, toRing);
@@ -224,7 +231,8 @@ export function Overview({ skin }: OverviewProps) {
   useEffect(() => {
     if (!pickerAgain || !rules || !build) return;
     const entry = rules.entries().find((e) => e.key === pickerAgain.key);
-    if (entry && entry.slots[pickerAgain.slot]) setPicker({ entry, slot: pickerAgain.slot, on: build });
+    // its Move Slot was a finger's (or a phone's): the picker opens with it again
+    if (entry && entry.slots[pickerAgain.slot]) setPicker({ entry, slot: pickerAgain.slot, on: build, touch: true });
     pickerReopened();
   }, [pickerAgain, rules, build, pickerReopened]);
   const outOfCombat = useCombat((s) => s.outOfCombat);
@@ -306,7 +314,7 @@ export function Overview({ skin }: OverviewProps) {
    * @param anchor The bar's outline in window px, when entering.
    */
   const hoverOn = (entry: BuildEntry, on: boolean, anchor?: DOMRect) => {
-    if (phone) return;
+    if (phone || useSlotDrag.getState().drag) return;
     useHover.setState((h) => ({
       blink: entry.source !== 'pick' ? h.blink : on ? entry.level : h.blink === entry.level ? null : h.blink,
       tooltip: on
@@ -648,6 +656,8 @@ export function Overview({ skin }: OverviewProps) {
                 phone
                   ? undefined
                   : (h) =>
+                      // no tooltip or orb blink while a slot is dragged over the rings
+                      !useSlotDrag.getState().drag &&
                       useHover.setState((state) => ({
                         // the enhancement's tooltip (filled slots), and the orb of the slot's level blinks
                         ringTooltip:
@@ -1173,7 +1183,7 @@ export function Overview({ skin }: OverviewProps) {
         />
       ) : null}
       {picker_}
-      <DraggedRing skin={skin} />
+      {phone ? null : <DraggedRing skin={skin} />}
     </PickGuard>
   );
 }

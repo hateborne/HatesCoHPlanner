@@ -79,8 +79,26 @@ test('desktop: a slot dragged onto a glowing power moves there', async ({ page }
   await expect(me.id('picker:move-slot')).toBeEnabled();
   await me.press(me.id('picker:cancel'));
 
-  // pressed and moved: the powers that can take the slot glow
+  // Escape mid-drag leaves the slot where it was, and the release on its ring opens no picker
   const from = (await second.boundingBox())!;
+  const [fromX, fromY] = [from.x + from.width / 2, from.y + from.height / 2];
+  const before = await rings(key);
+  await page.mouse.move(fromX, fromY);
+  await page.mouse.down();
+  await page.mouse.move(fromX + 40, fromY + 40, { steps: 4 });
+  await expect(page.getByTestId('drag-source')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('drag-source')).toHaveCount(0);
+  await page.mouse.move(fromX, fromY, { steps: 4 });
+  await page.mouse.up();
+  await expect(me.id('picker:place')).toHaveCount(0);
+  expect(await rings(key)).toBe(before);
+  // and the next click opens it as before
+  await second.click();
+  await expect(me.id('picker:place')).toBeVisible();
+  await me.press(me.id('picker:cancel'));
+
+  // pressed and moved: the powers that can take the slot glow
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
   await page.mouse.move(from.x + 40, from.y + 40, { steps: 4 });

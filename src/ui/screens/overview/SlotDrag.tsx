@@ -11,7 +11,8 @@ import { SLOT_FLASH_TICKS } from '../../electric.ts';
 import type { Skin } from '../../skin/skin.ts';
 import { clearHover } from '../../hover.ts';
 
-// how far (stage px) the pointer must move with the button down before a press becomes a drag
+// how far (window px, whatever the stage's scale) the pointer must move with the button down before a
+// press becomes a drag: a slightly shaky click stays a click
 const DRAG_START_PX = 6;
 
 /** How the dragged ring looks: its enhancement's pictures, as the overview draws it. */
@@ -88,6 +89,14 @@ function overAt(cx: number, cy: number): DragOver | null {
 // set when a drag ends, so the click the release makes does not also open the picker
 let dropped = false;
 
+// ends the press under way, if any, dropping it nowhere (cancelSlotDrag)
+let ending: (() => void) | null = null;
+
+/** End a drag under way, if any, leaving the slot where it was (the build changed, or the overview went). */
+export function cancelSlotDrag(): void {
+  ending?.();
+}
+
 /** @return Whether the click now arriving is the end of a drag (and forget it). */
 export function endOfDrag(): boolean {
   const was = dropped;
@@ -102,7 +111,8 @@ export interface DragStart {
   slot: number; // its ring there
   look: DraggedLook; // how it is drawn under the pointer
   targets: () => string[]; // the entries that can take it, worked out once the drag starts
-  onDrop: (toKey: string | null, toRing?: number) => void; // the entry let go over (null: none, or Escape) and its ring, if over one
+  // the entry let go over (null: none, or Escape) and its ring, if over one
+  onDrop: (toKey: string | null, toRing?: number) => void;
 }
 
 /**
@@ -124,8 +134,9 @@ export function startSlotDrag(e: ReactPointerEvent, start: DragStart): void {
     const r = document.querySelector('.stage')?.parentElement?.getBoundingClientRect();
     return r ? { x: ((cx - r.left) / r.width) * start.stage.w, y: ((cy - r.top) / r.height) * start.stage.h } : null;
   };
-  const from = toStage(e.clientX, e.clientY);
-  if (!from) return;
+  if (!toStage(e.clientX, e.clientY)) return;
+  ending?.();
+  const from = { x: e.clientX, y: e.clientY };
   let on = false;
   /**
    * End the press either way: the listeners go, and a drag is forgotten and handed to onDrop.
@@ -133,16 +144,32 @@ export function startSlotDrag(e: ReactPointerEvent, start: DragStart): void {
    * @param toKey The entry let go over (null: none).
    * @param toRing The ring of it let go over (absent: its bar).
    */
-  const finish = (toKey: string | null, toRing?: number) => {
+  const finish = (toKey: string | null, toRing?: number, released = false) => {
     window.removeEventListener('pointermove', move, true);
     window.removeEventListener('pointerup', up, true);
     window.removeEventListener('keydown', key, true);
     window.removeEventListener('pointercancel', cancel, true);
     window.removeEventListener('blur', cancel);
+    ending = null;
     if (!on) return;
     dropped = true;
-    // the release's click (if any) comes right after this; none comes when let go elsewhere
-    window.setTimeout(() => (dropped = false), 0);
+    if (released) {
+      // the release's click (if any) comes right after this; none comes when let go elsewhere
+      window.setTimeout(() => (dropped = false), 0);
+    } else {
+      // ended with the button still down (Escape): the release still to come makes no click either
+      // the end of the press: the click is forgotten, and so are these listeners
+      const forget = () => {
+        window.removeEventListener('pointerup', later, true);
+        window.removeEventListener('pointerdown', forget, true);
+        dropped = false;
+      };
+      // the release: forgotten after the click it makes
+      const later = () => window.setTimeout(forget, 0);
+      window.addEventListener('pointerup', later, true);
+      // a release outside the window comes to nothing here: the next press forgets it
+      window.addEventListener('pointerdown', forget, true);
+    }
     useSlotDrag.setState({ drag: null, over: null });
     start.onDrop(toKey, toRing);
   };
@@ -155,7 +182,7 @@ export function startSlotDrag(e: ReactPointerEvent, start: DragStart): void {
     const at = toStage(ev.clientX, ev.clientY);
     if (!at) return;
     if (!on) {
-      if (Math.hypot(at.x - from.x, at.y - from.y) < DRAG_START_PX) return;
+      if (Math.hypot(ev.clientX - from.x, ev.clientY - from.y) < DRAG_START_PX) return;
       on = true;
       clearHover();
       useSlotDrag.setState({
@@ -171,7 +198,7 @@ export function startSlotDrag(e: ReactPointerEvent, start: DragStart): void {
   // the power under the pointer on release, and its ring when over one
   const up = (ev: PointerEvent) => {
     const over = overAt(ev.clientX, ev.clientY);
-    finish(over?.key ?? null, over?.ring);
+    finish(over?.key ?? null, over?.ring, /*released=*/ true);
   };
   // Escape lets the slot go where it was
   const key = (ev: KeyboardEvent) => {
@@ -181,6 +208,7 @@ export function startSlotDrag(e: ReactPointerEvent, start: DragStart): void {
   };
   // the browser took the pointer (a menu, another window): the slot stays where it was
   const cancel = () => finish(null);
+  ending = cancel;
   window.addEventListener('pointermove', move, true);
   window.addEventListener('pointercancel', cancel, true);
   window.addEventListener('blur', cancel);
