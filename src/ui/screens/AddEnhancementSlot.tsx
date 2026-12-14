@@ -6,6 +6,7 @@ import type { Build } from '../../engine/build.ts';
 import { boostPog, enhLevelLabel } from '../../engine/enhance.ts';
 import { BuildRules, type BuildEntry } from '../../engine/rules.ts';
 import { previewBuild, stepsOf, swapBoostLabel, useStore, useTooltipLevel } from '../../state/store.ts';
+import type { LevelContext } from '../../state/store/types.ts';
 import { lowestFreeLevels, stepSlotLevels } from '../../engine/schedule.ts';
 import { useEscape } from '../escape.ts';
 import { useFreshHover, useHover } from '../hover.ts';
@@ -87,6 +88,23 @@ function groups(rules: BuildRules, entries: BuildEntry[], column: number): Power
     by.set(id, g);
   }
   return [...by.values()];
+}
+
+/**
+ * The panel a moved slot's power is listed in, so the phone's slot screen opens on its tab.
+ *
+ * @param gd The game data.
+ * @param level The level screen's state.
+ * @return 0 primary, 1 secondary or 2 pools (as groups() files it); 0 when no slot is being moved.
+ */
+function movedColumn(gd: GameData | null | undefined, level: LevelContext | undefined): number {
+  const key = level?.moved?.key;
+  if (!gd || !key) return 0;
+  const rules = new BuildRules(gd, level.orig);
+  const entry = rules.entries().find((e) => e.key === key);
+  if (!entry) return 0;
+  const ref = gd.setOfPower.get(entry.power.id);
+  return ref ? rules.column(ref.powerSet) : 2;
 }
 
 /** One power panel in stage px; y values are relative to the scroll viewport's top. */
@@ -352,7 +370,8 @@ export function AddEnhancementSlot({ skin }: AddEnhancementSlotProps) {
   // slots clicked in on this visit to the level (a new level.base starts a new visit): they grow
   // in under the electric crackle; once a slot is clicked in or out, the slots slide
   const [visit, setVisit] = useState<{ base: Build; added: NewSlot[] } | null>(null);
-  const [tab, setTab] = useState(0);
+  // a moved slot's screen opens on the tab of the power it came from (phones)
+  const [tab, setTab] = useState(() => movedColumn(useStore.getState().gd, useStore.getState().level));
   const stage = useStage();
   const { phone } = stage;
   const pg = phoneGeometry(stage);
@@ -493,6 +512,7 @@ export function AddEnhancementSlot({ skin }: AddEnhancementSlotProps) {
   const renderPanel = (g: PanelGeometry, list: PowerSetGroup[], key: number) => {
     const items: ReactElement[] = [];
     const u = g.unit;
+    let reveal: { top: number; bottom: number } | undefined; // the moved slot's power and light, kept in view
     let primY = g.start;
     for (const group of list) {
       primY += g.setGap !== undefined && group !== list[0] ? g.setGap : g.row;
@@ -593,13 +613,51 @@ export function AddEnhancementSlot({ skin }: AddEnhancementSlotProps) {
               />,
             );
         }
+        // a moved slot not placed yet: it stays where it was, pulsing as on the desktop's drag, and
+        // the rings after it keep their places
+        const source = level.moved?.key === entry.key && !level.pendingSlots.length ? level.moved : undefined;
+        if (source) {
+          const boost = source.enh ? gd.powerById.get(source.enh.boost) : undefined;
+          const rx = g.ringX + (source.slot + 1) * g.ringStep;
+          // the power's bar down to the ring's light (2 px border, 22 px blur and 8 px spread: .drag-source)
+          reveal = { top: y - 30 * u, bottom: y + g.ringDy + g.ring / 2 + 32 };
+          items.push(
+            <SlotRing
+              skin={skin}
+              key={`${entry.key}:moving`}
+              x={rx}
+              y={y + g.ringDy}
+              size={g.ring}
+              enhIcon={boost ? icon('enh', boost.icon) : undefined}
+              frames={boost?.bf}
+              pog={boost ? boostPog(gd, boost) : undefined}
+              level={boost && source.enh ? enhLevelLabel(gd, boost, source.enh, buildEnd) : undefined}
+              levelScale={phone ? PHONE_LEVEL_SCALE : undefined}
+            />,
+            <div
+              key={`${entry.key}:moving-glow`}
+              className="abs drag-source"
+              data-testid="move-source"
+              style={{
+                left: rx - g.ring / 2 - 2,
+                top: y + g.ringDy - g.ring / 2 - 2,
+                width: g.ring + 4,
+                height: g.ring + 4,
+                borderRadius: '50%',
+                boxSizing: 'border-box',
+                zIndex: 10,
+              }}
+            />,
+          );
+        }
         owned.forEach((slot, i) => {
           const boost = slot.enh ? gd.powerById.get(slot.enh.boost) : undefined;
+          const at = source && i >= source.slot ? i + 1 : i;
           items.push(
             <SlotRing
               skin={skin}
               key={`${entry.key}:${i}`}
-              x={g.ringX + (pending + i + 1) * g.ringStep}
+              x={g.ringX + (pending + at + 1) * g.ringStep}
               y={y + g.ringDy}
               size={g.ring}
               slide={visiting}
@@ -659,6 +717,7 @@ export function AddEnhancementSlot({ skin }: AddEnhancementSlotProps) {
         barX={g.bar.x}
         barTop={g.bar.top}
         barHeight={g.bar.height}
+        reveal={reveal}
       >
         <div style={{ position: 'relative', height: Math.max(0, Math.ceil(primY + g.tail)) }}>{items}</div>
       </GameScroll>

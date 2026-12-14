@@ -1071,7 +1071,11 @@ opened on off the power (`takeSlot` in `src/engine/actions.ts`, the store's `mov
 placed on the same one-slot screen as a swap's freed slots (`LevelContext.freed`, with
 `LevelContext.moved` naming the power, the ring and the enhancement), which says Cancel, not Undo
 Swap: Cancel (or Escape) puts everything back and opens the picker again on that ring
-(`pickerAgain`). While the screen shows, the enhancement sits in the slot placed when that power
+(`pickerAgain`). Until the slot is placed, the screen still draws it on its ring, with its
+enhancement and the drag's pulsing light (`.drag-source`), and the rings after it keep their places.
+The screen opens with it in view: on a phone, on the tab of its power, and the panel scrolled to it
+(`GameScroll`'s `reveal`).
+While the screen shows, the enhancement sits in the slot placed when that power
 takes it (`previewMove`, which `previewBuild` calls), so the totals count it. Finish
 (`finishMove`) keeps it there; when that power can't take it (`enhRefusal`), it asks first and the
 slot goes there empty. A slot no power can take asks before it is left unplaced, naming the

@@ -1,6 +1,7 @@
 /**
  * Moving a slot to another power, on a forum build. Phones: the enhancement picker's Move Slot
- * (Cancel on the slot screen puts the slot and its enhancement back and opens the picker again;
+ * (the slot screen opens on the moved power's tab with its slot pulsing in view; Cancel there puts
+ * the slot and its enhancement back and opens the picker again;
  * placing the slot and Finish moves the enhancement with it). Desktop: a slot dragged onto a power
  * that glows moves there, and the picker has Move Slot only after a finger's tap. The power's own
  * ring never moves.
@@ -49,12 +50,24 @@ test('phone: Move Slot, Cancel back to the picker, Finish moves the enhancement 
   // level, the pieces after it closing up
   await me.press(ring);
   await me.press(me.id('picker:move-slot'));
+  // the picked slot stays in its place, pulsing, until it is placed
+  await expect(me.id('move-source')).toHaveCount(1);
   await me.press(me.id(`slotbar:${key}`));
+  await expect(me.id('move-source')).toHaveCount(0);
   await me.press(me.button('Finish'));
   await expect(me.button('New Build')).toBeVisible();
   const now = slotsOf(await me.build());
   expect(now.map((s) => s.level)).toEqual(was.map((s) => s.level));
   expect(now.map((s) => s.enh)).toEqual([was[0]!, ...was.slice(2), was[1]!].map((s) => s.enh));
+
+  // a slot from the Pools tab: the slot screen opens there, scrolled to show it
+  await me.press(me.id('tab:Pools'));
+  const pool = page.locator('[data-testid^="ring:"][data-testid$=":1"]').last();
+  await me.press(pool);
+  await me.press(me.id('picker:move-slot'));
+  await expect(me.id('move-source')).toBeInViewport({ ratio: 1 });
+  await me.press(me.button('Cancel'));
+  await me.press(me.id('picker:cancel'));
 });
 
 test('desktop: a slot dragged onto a glowing power moves there', async ({ page }, info) => {
@@ -77,6 +90,11 @@ test('desktop: a slot dragged onto a glowing power moves there', async ({ page }
   await second.dispatchEvent('pointerdown', { pointerType: 'touch', isPrimary: true, button: 0 });
   await second.dispatchEvent('click');
   await expect(me.id('picker:move-slot')).toBeEnabled();
+  // its slot screen keeps the picked slot in place, pulsing; Cancel goes back to the picker
+  await me.press(me.id('picker:move-slot'));
+  await expect(me.id('move-source')).toHaveCount(1);
+  await me.press(me.button('Cancel'));
+  await expect(me.id('picker:move-slot')).toBeVisible();
   await me.press(me.id('picker:cancel'));
 
   // Escape mid-drag leaves the slot where it was, and the release on its ring opens no picker

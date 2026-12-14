@@ -22,6 +22,7 @@ interface GameScrollProps {
   barX: number; // the client's x*sx: the bar is centered at barX - 2s
   barTop?: number; // the client's y*sy when the bar does not start at the viewport top
   barHeight?: number; // the client's view height * sy when it differs from the viewport
+  reveal?: { top: number; bottom: number }; // content rows (px from its top) scrolled into view when they change
   children: ReactNode;
 }
 
@@ -40,6 +41,7 @@ export function GameScroll({
   barX,
   barTop = top,
   barHeight = height,
+  reveal,
   children,
 }: GameScrollProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -61,6 +63,15 @@ export function GameScroll({
     setScrollState(last.current);
   }, []);
   useLayoutEffect(update);
+  // the rows asked for come into view, scrolled as little as needed (the top wins when both can't fit)
+  const [revealTop, revealBottom] = [reveal?.top, reveal?.bottom];
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element || revealTop === undefined || revealBottom === undefined) return;
+    const view = element.clientHeight;
+    if (revealBottom > element.scrollTop + view) element.scrollTop = revealBottom - view;
+    if (revealTop < element.scrollTop) element.scrollTop = revealTop;
+  }, [revealTop, revealBottom]);
   // the content can grow or shrink without this redrawing (a section opened in it): measure again then
   const content = useRef<HTMLDivElement>(null);
   useEffect(() => {
