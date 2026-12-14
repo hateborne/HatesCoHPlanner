@@ -185,6 +185,7 @@ The full map, file by file, is in `docs/architecture.md`.
 src/data/       game data loading, versions.ts, servers.ts (SERVERS), types.ts
 src/engine/     pure build rules: rules.ts (BuildRules), totals.ts, enhance.ts, boostsetbonus.ts,
                 requirement.ts (RPN), context.ts (its contexts), validate.ts (checkBuild), schedule.ts,
+                levelup.ts (continueTarget),
                 actions.ts, migrate.ts,
                 petcards.ts and pettotals.ts (the totals' Pets and Minions rows and pet pane);
                 finder/ (the set finder's engine: ranked swaps of sets into existing slots)
@@ -195,6 +196,8 @@ src/io/         share.ts (#b= links), mids.ts (with its parts in mids/), midspat
 src/state/      store.ts (zustand: data, build, level-up flow, dialogs), with its parts in store/;
                 finder.ts and finderopen.ts (the set finder's own state)
 src/ui/         screens/, components/ (game chrome), skin/metrics.ts, hover.ts, escape.ts
+api/            the Planner API (Node): datafolder.ts (game data from disk), openbuild.ts (openShareCode),
+                problems.ts (its own words for a bad request)
 tests/          vitest (helpers/data.ts loads public/data); fixtures/builds/ for the e2e tests;
                 fixtures/golden/ for the golden numbers (the engine's figures for whole builds);
                 fixtures/corpus/ for the recorded corpus (what each release wrote); corpus/ records it

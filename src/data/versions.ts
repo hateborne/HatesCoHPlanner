@@ -43,7 +43,20 @@ export async function loadVersions(root: string, watch?: Watch): Promise<GameVer
     ? heard(await ask(address, watch, { cache: 'no-cache' }), watch, address)
     : await fetch(address, { cache: 'no-cache' });
   if (!r.ok) throw new Error(`the game version list is missing (HTTP ${r.status})`);
-  const v = (await r.json()) as Partial<GameVersions>;
+  return checkVersions(await r.json());
+}
+
+/**
+ * Check a parsed version index: only well-formed entries are kept, each field made safe.
+ *
+ * Shared by the site (loadVersions, after the whole body has arrived) and the Planner API, which
+ * reads the same file from disk.
+ *
+ * @param raw The parsed versions.json.
+ * @return The index; throws a readable error when it lists no version.
+ */
+export function checkVersions(raw: unknown): GameVersions {
+  const v = raw as Partial<GameVersions>;
   const list = Array.isArray(v.versions)
     ? v.versions.filter((x) => x && typeof x.id === 'string' && /^[\w.-]+$/.test(x.id))
     : [];

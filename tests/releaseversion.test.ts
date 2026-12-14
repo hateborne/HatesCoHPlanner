@@ -192,6 +192,7 @@ describe('affectsSite', () => {
         'eslint.config.js',
       ],
       ...['hosting/Caddyfile', 'hosting/planner-update.sh', 'hosting/planner-update.timer'],
+      ...['api/openbuild.ts', 'tsconfig.api.json'],
       ...[
         'pipeline/export.py',
         'pipeline/ids.json',
