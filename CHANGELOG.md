@@ -5,6 +5,8 @@ in plain words. The full notes of every release are on the repository's GitHub R
 
 ## Unreleased
 
+## v1.6.0 - December 18, 2026
+
 ### New
 
 - Slots can be moved to another power with their enhancements: on the desktop, drag a slot from the build overview onto a power (the ones that can take it light up), dropping it on a slot to put it in that place or on the power to put it last; on phones and touch screens, use the enhancement picker's new Move Slot button. A power's first slot stays with it. If the new power can't take the enhancement, the planner asks first.
