@@ -1078,8 +1078,15 @@ The screen opens with it in view: on a phone, on the tab of its power, and the p
 While the screen shows, the enhancement sits in the slot placed when that power
 takes it (`previewMove`, which `previewBuild` calls), so the totals count it. Finish
 (`finishMove`) keeps it there; when that power can't take it (`enhRefusal`), it asks first and the
-slot goes there empty. A slot no power can take asks before it is left unplaced, naming the
-enhancement. A respec's slot moved before its powers are all chosen is refused with the same
+slot goes there empty. Finish with the slot not placed at all (no power can take it) asks before it
+is left off the build, naming the enhancement, whatever the screen's slot count says. A moved slot
+is one the build already holds at its level, so a move leaves that level's count as it was:
+`slotBlock` skips its slots-left check for one (`moving`), and a level an import over-booked, or
+one that grants no slot (the build flags both), keeps its slots movable, on the phone's screen and
+in the desktop's drag alike. A moved slot placed is the power's last ring in the preview, whatever
+its level and with its enhancement already in it, so the screen leaves that ring out of the
+power's own and draws the pending ring beside the bar in its place (`ownedRings`). A respec's slot
+moved before its powers are all chosen is refused with the same
 notice as its level orb (`editSlots`). The enhancement goes in before a respec's slots are booked
 again, so the moved slot keeps its place.
 

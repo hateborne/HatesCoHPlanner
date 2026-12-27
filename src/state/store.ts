@@ -104,6 +104,7 @@ export {
   respecUnfinished,
   inRespec,
   moveQuestion,
+  ownedRings,
   swapBoostLabel,
 } from './store/levelflow.ts';
 
@@ -326,15 +327,32 @@ function freedSlotScreen(
 /**
  * Finish the slot screen of a moved slot (store.moveSlot): its enhancement goes into the slot where
  * it was placed when that power can take it; otherwise the player is asked first, and the slot goes
- * there empty.
+ * there empty. A slot not placed at all (Finish opens when no power can take it) would leave the
+ * build with its enhancement, so that asks first too.
  *
  * @param gd Game data.
  * @param steps The leveling steps.
- * @param level The slot screen, its slot placed.
+ * @param level The slot screen, its slot placed or not.
  */
 async function finishMove(gd: GameData, steps: LevelStep[], level: LevelContext): Promise<void> {
-  const { build: placed, entry, slot, refusal } = previewMove(gd, steps, level);
   const enh = level.moved?.enh;
+  if (!level.pendingSlots.length) {
+    const from = level.moved!;
+    const dropped = enh ? swapBoostLabel(gd, level.orig, { key: from.key, slot: from.slot, enh }, from.key) : null;
+    const ok = await useStore.getState().askConfirm({
+      title: 'Leave the slot unplaced?',
+      text: `The slot hasn't been placed on a power and will be left off the build${dropped ? ', and its enhancement removed:' : '. Finish anyway?'}`,
+      sections: dropped
+        ? [
+            { heading: '', lines: [dropped] },
+            { heading: 'Finish anyway?', lines: [] },
+          ]
+        : undefined,
+      okLabel: 'Finish',
+    });
+    if (!ok || !sameScreen(useStore.getState().level, level)) return;
+  }
+  const { build: placed, entry, slot, refusal } = previewMove(gd, steps, level);
   if (enh && entry && refusal) {
     const from = new BuildRules(gd, level.orig).entries().find((e) => e.key === level.moved!.key);
     const ok =

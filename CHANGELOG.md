@@ -5,6 +5,12 @@ in plain words. The full notes of every release are on the repository's GitHub R
 
 ## Unreleased
 
+### Fixed
+
+- Pressing Finish on the Move Slot screen without placing the slot now asks before the slot and its enhancement are removed; before, they were lost without a word.
+- A slot at a level holding more slots than the game grants there, or none (as some imported builds have), can now be moved from the enhancement picker and dragged on the desktop like any other.
+- The Move Slot screen no longer draws one ring too many on the power the slot was placed on.
+
 ## v1.6.0 - December 18, 2026
 
 ### New

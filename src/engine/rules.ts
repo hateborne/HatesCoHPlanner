@@ -668,17 +668,23 @@ export class BuildRules {
   /**
    * Whether a slot may be added to an entry at a slot level.
    *
+   * A slot moved to another power (`moving`) is one the build already holds at that level, taken off
+   * its power: putting it back leaves the level's count as it was, so the level's slots left are not
+   * asked (a level an import over-booked, or one that grants none, stays flagged but keeps its slots
+   * movable).
+   *
    * @param entry The entry.
    * @param level The slot level (a respec screen: the last of its merged levels).
    * @param levels Every level the screen places slots at (a respec's merged levels; default `level`).
+   * @param moving Whether the slot is one taken off another power to be moved (default false).
    * @return Null when allowed, or the in-game refusal ('Full', 'No Slots', ...).
    */
-  slotBlock(entry: BuildEntry, level: number, levels: number[] = [level]): string | null {
+  slotBlock(entry: BuildEntry, level: number, levels: number[] = [level], moving = false): string | null {
     if (!this.slottable(entry.power)) return 'Full';
     if (entry.level > level && !this.slotsAnyPower(level)) return 'Not owned yet';
     const bought = Math.max(0, entry.slots.length - 1);
     if (bought >= MAX_BOUGHT_SLOTS || entry.slots.length >= (entry.power.maxB ?? 0)) return 'Full';
-    if (this.slotsLeft(levels) <= 0) return 'No Slots';
+    if (!moving && this.slotsLeft(levels) <= 0) return 'No Slots';
     return null;
   }
 

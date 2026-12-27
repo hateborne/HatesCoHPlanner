@@ -9,7 +9,7 @@ import { newBuild, type Build } from '../src/engine/build.ts';
 import { typeMismatch } from '../src/engine/enhance.ts';
 import { BuildRules } from '../src/engine/rules.ts';
 import { levelSteps } from '../src/engine/schedule.ts';
-import { moveQuestion, previewBuild, useStore } from '../src/state/store.ts';
+import { moveQuestion, ownedRings, previewBuild, useStore } from '../src/state/store.ts';
 import { loadData, pid, sid } from './helpers/data.ts';
 
 const gd = loadData();
@@ -57,6 +57,21 @@ function peacebringer(): Build {
 function damageOnRing1(): Build {
   const build = peacebringer();
   build.picks[0]!.slots[1] = { level: S1!, enh: { boost: DAMAGE_BOOST, ioLevel: 49 } };
+  return build;
+}
+
+/**
+ * Gleaming Bolt with one slot more at S1 than the schedule grants there (an import keeps a file's
+ * slot levels as they are): Recharge on the first of them, the others empty.
+ */
+function overBooked(): Build {
+  const build = peacebringer();
+  const granted = gd.core.schedule.slot.filter((l) => l === S1).length;
+  build.picks[0]!.slots = [
+    { level: 0, enh: { boost: DAMAGE_BOOST, ioLevel: 49 } },
+    { level: S1!, enh: { boost: RECHARGE_BOOST, ioLevel: 49 } },
+    ...Array.from({ length: granted }, () => ({ level: S1! })),
+  ];
   return build;
 }
 
@@ -336,6 +351,128 @@ describe('moving a slot from the picker', () => {
     store().moveSlot('pick:0', 2);
     store().cancelLevel();
     expect(store().pickerAgain).toEqual({ key: 'pick:0', slot: 2 });
+  });
+});
+
+describe("a slot of a level the build over-books (an import's), whose count a move leaves as it was", () => {
+  it('is dragged like any other: the level has no slot left, but the move adds back the one taken', () => {
+    const build = overBooked();
+    const rules = new BuildRules(gd, build);
+    expect(rules.slotsLeft([S1!])).toBeLessThan(0);
+    const targets = moveTargets(gd, build, 'pick:0', 1);
+    expect(targets).toEqual(expect.arrayContaining(['pick:1', 'pick:2']));
+    expect(targets).not.toContain('pick:0');
+    const moved = moveSlotTo(gd, build, 'pick:0', 1, 'pick:2');
+    if ('block' in moved) throw new Error(moved.block);
+    expect(moved.build.picks[2]!.slots).toEqual([
+      { level: P[2]! },
+      { level: S1, enh: { boost: RECHARGE_BOOST, ioLevel: 49 } },
+    ]);
+    // the level holds as many slots as before
+    expect(new BuildRules(gd, moved.build).slotsLeft([S1!])).toBe(rules.slotsLeft([S1!]));
+  });
+
+  it('is placed from the picker like any other, its enhancement with it', () => {
+    move(overBooked(), 1, 'pick:2');
+    expect(store().confirmDialog).toBeNull();
+    expect(store().screenId).toBe('overview');
+    expect(store().build!.picks[2]!.slots).toEqual([
+      { level: P[2]! },
+      { level: S1, enh: { boost: RECHARGE_BOOST, ioLevel: 49 } },
+    ]);
+  });
+
+  it('is never dropped unasked: Finish with the slot unplaced asks, Cancel keeps the build, OK removes it', async () => {
+    const build = overBooked();
+    useStore.setState({ gd, steps, build, screenId: 'overview', level: undefined, confirmDialog: null });
+    store().moveSlot('pick:0', 1);
+    store().finishLevel();
+    await tick();
+    const c = store().confirmDialog!;
+    expect(c.title).toBe('Leave the slot unplaced?');
+    expect(c.text).toContain('its enhancement removed');
+    expect(c.sections?.[0]?.lines[0]).toContain('Recharge');
+    store().closeConfirm(false);
+    await tick();
+    expect(store().screenId).toBe('level');
+    expect(store().build).toBe(build);
+    // OK: the slot and its enhancement go, as the question said
+    store().finishLevel();
+    await tick();
+    store().closeConfirm(true);
+    await tick();
+    expect(store().screenId).toBe('overview');
+    expect(store().build!.picks[0]!.slots).toEqual(build.picks[0]!.slots.filter((_, i) => i !== 1));
+  });
+});
+
+describe("a slot of a level that grants none (an import's), whose count a move leaves as it was", () => {
+  // the first level after S1 the schedule grants no slot at
+  const NONE = Array.from({ length: 49 }, (_, l) => l).find((l) => l > S1! && !gd.core.schedule.slot.includes(l))!;
+  /** Gleaming Bolt with its Recharge slot stored at a level that grants no slot. */
+  function offSchedule(): Build {
+    const build = peacebringer();
+    build.picks[0]!.slots[1] = { level: NONE, enh: { boost: RECHARGE_BOOST, ioLevel: 49 } };
+    return build;
+  }
+
+  it('is dragged to a power owned by then, its enhancement with it', () => {
+    const build = offSchedule();
+    expect(new BuildRules(gd, build).slotsLeft([NONE])).toBeLessThan(0);
+    expect(moveTargets(gd, build, 'pick:0', 1)).toEqual(expect.arrayContaining(['pick:1', 'pick:2']));
+    const moved = moveSlotTo(gd, build, 'pick:0', 1, 'pick:2');
+    if ('block' in moved) throw new Error(moved.block);
+    expect(moved.build.picks[2]!.slots).toEqual([
+      { level: P[2]! },
+      { level: NONE, enh: { boost: RECHARGE_BOOST, ioLevel: 49 } },
+    ]);
+  });
+
+  it('is placed from the picker, its enhancement with it', () => {
+    move(offSchedule(), 1, 'pick:2');
+    expect(store().confirmDialog).toBeNull();
+    expect(store().build!.picks[2]!.slots).toEqual([
+      { level: P[2]! },
+      { level: NONE, enh: { boost: RECHARGE_BOOST, ioLevel: 49 } },
+    ]);
+  });
+});
+
+describe("ownedRings (the slot screen's rings, the pending ones left out)", () => {
+  const slots = [
+    { level: 0 },
+    { level: S1!, enh: { boost: DAMAGE_BOOST, ioLevel: 49 } },
+    { level: S1! },
+    { level: S2! },
+  ];
+  it("leaves out this level's empty slots, as many as are pending", () => {
+    expect(ownedRings(slots, 1, [S1!], false)).toEqual([slots[0], slots[1], slots[3]]);
+    expect(ownedRings(slots, 0, [S1!], false)).toEqual(slots);
+  });
+
+  it('leaves out the last ring for a moved slot placed, whatever its level and even holding the enhancement', () => {
+    // Gleaming Blast holds a later slot with a piece; Gleaming Bolt's S1 slot (Recharge) is placed on it:
+    // the preview puts the moved slot last, the slots keeping their levels, so the last ring is the
+    // S2 one, holding the moved piece
+    const build = peacebringer();
+    build.picks[2]!.slots = [{ level: P[2]! }, { level: S2!, enh: { boost: DAMAGE_BOOST, ioLevel: 49 } }];
+    useStore.setState({ gd, steps, build, screenId: 'overview', level: undefined });
+    store().moveSlot('pick:0', 1);
+    store().addPendingSlot('pick:2');
+    const preview = previewBuild(gd, steps, store().level!).picks[2]!.slots;
+    expect(preview).toEqual([
+      { level: P[2]! },
+      { level: S1, enh: { boost: DAMAGE_BOOST, ioLevel: 49 } },
+      { level: S2, enh: { boost: RECHARGE_BOOST, ioLevel: 49 } },
+    ]);
+    // the rings drawn: the owned ones and the pending one make the power's slots
+    const owned = ownedRings(preview, 1, [S1!], true);
+    expect(owned).toEqual(preview.slice(0, 2));
+    expect(owned.length + 1).toBe(preview.length);
+    // the power the slot came from, not placed on: nothing left out
+    const from = previewBuild(gd, steps, store().level!).picks[0]!.slots;
+    expect(ownedRings(from, 0, [S1!], true)).toEqual(from);
+    store().cancelLevel();
   });
 });
 
