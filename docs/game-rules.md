@@ -746,6 +746,15 @@ Confirmed in game (the owner's screenshots, December 1, 2026, Homecoming):
 - Traps' Temporal Bomb and Devices' Remote Bomb end with a redirect whose requirement is `0`
   (`Redirects.Gadgets.Remote_Bomb_Info`): it never runs and exists only to be shown.
 
+The set finder counts the shown redirect's recharge and activation time too (`runTimes`, beside
+`shownPower`), except where that redirect has none of its own: Remote Bomb's shown redirect carries
+no recharge (its 360s sits on another redirect), so the power's own or another redirect's stands in,
+and the finder never counts such a power as one that never recharges. An adaptive power's redirect
+carries the base recharge its text names and the power itself the full one (Radiation Therapy 25s
+and 60s, Memento Mori 10s and 300s); Suppressive Fire's shown redirect is its special-ammo form
+(8s), the power its standard one (20s). @TODO which of the two the live client keeps for the power's
+recharge is not confirmed in game; the finder follows the info.
+
 The client's "Available Level" row reads the shown power's own power set (power_AddBaseStats,
 `psetParent->piAvailable`): Assassin's Blow's stealth strike sits in a hidden set that makes it 6, and
 Adrenaline Boost's rez in one that makes it none. The export doesn't carry those hidden sets, so the

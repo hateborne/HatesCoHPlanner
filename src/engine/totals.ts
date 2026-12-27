@@ -18,6 +18,7 @@ import { evalRequirement, namesVillain, type EvalContext } from './requirement.t
 import type { BuildEntry, BuildRules } from './rules.ts';
 import { earnedBonuses, type EarnedBonus } from './boostsetbonus.ts';
 import { affectsSelf, eachAttribMod } from './effects.ts';
+import { runTimes } from './powerinfo/redirect.ts';
 
 /** One contribution to a totals line: the power or bonus that gives it, and how much. */
 export interface Source {
@@ -866,7 +867,8 @@ export function strengthCapped(gd: GameData, rules: BuildRules, totals: Totals, 
     if (entry.level > level || power.type === 'Auto') continue;
     const enhs = entry.slots.filter((slot) => slot.level <= level).map((slot) => slot.enh);
     const post = powerStrength(gd, rules.at, power, enhs, level).post;
-    if (rechCap !== undefined && rechAttrib !== undefined && (power.rech ?? 0) > 0) {
+    // (a redirecting power's recharge may sit on a redirect: runTimes)
+    if (rechCap !== undefined && rechAttrib !== undefined && runTimes(gd, power).recharge > 0) {
       const local = post.get(rechAttrib) ?? 0;
       const waste = rechargeWaste(local, globalRech, rechCap);
       if (reaches(waste, local)) rech.push({ key: entry.key, power, stat: 'rech', local, waste });

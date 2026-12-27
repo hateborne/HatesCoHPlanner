@@ -5,6 +5,10 @@ in plain words. The full notes of every release are on the repository's GitHub R
 
 ## Unreleased
 
+### Fixed
+
+- The set finder no longer treats Remote Bomb and Temporal Bomb as powers that never recharge, which made their damage weigh far too much in its suggestions; their recharge slotting now counts there and in the totals' cap warning too.
+
 ## v1.6.0 - December 18, 2026
 
 ### New

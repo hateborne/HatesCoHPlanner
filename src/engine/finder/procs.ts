@@ -155,8 +155,8 @@ export function procFigures(
     if (!boost) continue;
     for (const proc of damageProcs(gd, boost)) {
       const chance = procChance(proc.ppm, power, boost, numbers.recharge.enhanced);
-      const uses =
-        60 / (click ? Math.max(MIN_CYCLE, numbers.rechargeGlobal + (power.cast ?? 0)) : boost.ap || BOOST_PERIOD);
+      // (the power's own activation time, as its recharge: runTimes)
+      const uses = 60 / (click ? Math.max(MIN_CYCLE, numbers.rechargeGlobal + numbers.cast) : boost.ap || BOOST_PERIOD);
       const perMin = chance * uses;
       for (const h of proc.hits)
         out.push({
