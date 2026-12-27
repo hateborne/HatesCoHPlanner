@@ -7,6 +7,7 @@ import type { GameData } from '../../data/gamedata.ts';
 import type { AttribMod, Power } from '../../data/types.ts';
 import { affectedBy, affectsSelf, eachAttribMod } from '../effects.ts';
 import { ORIGIN_COUNT } from '../enhance.ts';
+import { runTimes } from '../powerinfo/redirect.ts';
 
 /**
  * A power's job: a single-target attack, an area attack, a heal for its own user, a control
@@ -149,8 +150,9 @@ export function rolesOf(gd: GameData, power: Power): PowerRoles {
     roles,
     onSelf: affectedBy(power).includes('Caster'),
     accuracy: types.has('Accuracy_Boost'),
-    // a toggle or auto power recharges once and then stays on: its recharge is not worth a slot
-    recharge: power.type === 'Click' && types.has('Recharge_Boost') && (power.rech ?? 0) > 0,
+    // a toggle or auto power recharges once and then stays on: its recharge is not worth a slot (a
+    // redirecting power's recharge may sit on a redirect: runTimes)
+    recharge: power.type === 'Click' && types.has('Recharge_Boost') && runTimes(gd, power).recharge > 0,
     endurance: types.has('EnduranceDiscount_Boost') && (power.end ?? 0) > 0,
   };
 }

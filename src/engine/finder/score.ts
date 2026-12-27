@@ -20,6 +20,7 @@ import type { BuildEntry } from '../rules.ts';
 import type { Vec } from './bonusvector.ts';
 import type { BonusRef, EntryState, FinderBase } from './core.ts';
 import type { Channel, Weights } from './goals.ts';
+import { withRunTimes } from './powernumbers.ts';
 import { rolesOf, type Aspect, type PowerRoles, type Role } from './roles.ts';
 
 // a multiplier that falls to this share of what it was, or lower, counts as gutted
@@ -55,7 +56,7 @@ function bareNumbersOf(gd: GameData, at: Archetype, power: Power, level: number)
   if (!known) bareNumbers.set(gd, (known = new Map()));
   const key = `${at.n}|${power.id}|${level}`;
   let numbers = known.get(key);
-  if (!numbers) known.set(key, (numbers = powerInfo(gd, at, power, level, null).numbers));
+  if (!numbers) known.set(key, (numbers = withRunTimes(gd, power, powerInfo(gd, at, power, level, null).numbers, 0)));
   return numbers;
 }
 

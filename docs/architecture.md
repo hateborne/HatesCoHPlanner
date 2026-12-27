@@ -691,7 +691,12 @@ screens are described under "Set finder (screens)" below. The parts:
   the swaps (`setEnhs` in `actions.ts`), not once a piece.
 - **Gains and losses** (`diff.ts`): for a hovered swap or the summary, `buildDiff` compares two
   full totals and the changed powers' own numbers (`slottedNumbers`: damage, heal, accuracy,
-  endurance cost, recharge time with the build's global recharge). A caller comparing one build
+  endurance cost, recharge time with the build's global recharge). A power with redirects has its
+  shown redirect's numbers (the power info's); where that redirect has no recharge or activation
+  time of its own (Remote Bomb's exists only to be shown) the power's own or another redirect's
+  stands in (`runTimes` in `src/engine/powerinfo/redirect.ts`), in the finder's cycle, its gains
+  and losses, its procs' rate and whether its recharge slotting counts alike, so no such power is
+  counted as one that never recharges. A caller comparing one build
   with many hands the "before" totals in, worked out once. A figure past its cap also
   carries what it holds before the cap (`rawBefore`, `rawAfter`), a row is kept when only that
   moves, and `atCap` marks a stat at its cap (defense: the 45% soft cap, which has no cap to
