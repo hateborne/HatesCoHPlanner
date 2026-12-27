@@ -17,7 +17,7 @@ import {
   type SwapBoost,
 } from '../../engine/actions.ts';
 import { boostName, typeMismatch } from '../../engine/enhance.ts';
-import { cloneBuild, type Build, type SlottedEnh } from '../../engine/build.ts';
+import { cloneBuild, type Build, type Slot, type SlottedEnh } from '../../engine/build.ts';
 import { BuildRules, NOT_THIS_POWER, type BuildEntry } from '../../engine/rules.ts';
 import { continueTarget, respecUnfinished, spreadSlots } from '../../engine/levelup.ts';
 import { stepSlotLevels, type LevelStep } from '../../engine/schedule.ts';
@@ -78,6 +78,32 @@ export function previewMove(gd: GameData, steps: LevelStep[], l: LevelContext): 
     slot: last,
     refusal,
   };
+}
+
+/**
+ * The rings the slot screen draws as a power's own: its slots less the pending ones (placed at this
+ * level, not finished), which it draws beside the bar instead.
+ *
+ * A pending slot is one of this level's empty slots. A moved slot placed on the power is its last
+ * ring (previewMove puts it there, the slots keeping their levels, so that ring may be of a later
+ * level and may already hold the enhancement moved with it): it is told by its place, not by its
+ * level or by being empty.
+ *
+ * @param slots The power's slots as the screen's preview has them.
+ * @param pending How many slots are pending on this power.
+ * @param levels The levels the screen places slots at.
+ * @param moved Whether the screen places a moved slot (LevelContext.moved).
+ * @return The slots drawn as the power's own, in order.
+ */
+export function ownedRings(slots: Slot[], pending: number, levels: number[], moved: boolean): Slot[] {
+  const last = slots.length - 1;
+  if (moved && pending > 0 && last > 0) return slots.slice(0, last);
+  let skip = pending;
+  return slots.filter((slot, i) => {
+    const isPending = skip > 0 && i > 0 && levels.includes(slot.level) && !slot.enh;
+    if (isPending) skip--;
+    return !isPending;
+  });
 }
 
 /**

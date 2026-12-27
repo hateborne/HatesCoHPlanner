@@ -5,7 +5,7 @@ import type { Power, PowerSet } from '../../data/types.ts';
 import type { Build } from '../../engine/build.ts';
 import { boostPog, enhLevelLabel } from '../../engine/enhance.ts';
 import { BuildRules, type BuildEntry } from '../../engine/rules.ts';
-import { previewBuild, stepsOf, swapBoostLabel, useStore, useTooltipLevel } from '../../state/store.ts';
+import { ownedRings, previewBuild, stepsOf, useStore, useTooltipLevel } from '../../state/store.ts';
 import type { LevelContext } from '../../state/store/types.ts';
 import { lowestFreeLevels, stepSlotLevels } from '../../engine/schedule.ts';
 import { useEscape } from '../escape.ts';
@@ -397,10 +397,15 @@ export function AddEnhancementSlot({ skin }: AddEnhancementSlotProps) {
   const entries = rules
     .entries()
     .filter((e) => (anyPower || !later(e)) && rules.slottable(e.power) && e.power.sm !== 0);
-  // a freed-slot screen places only the freed slots, even where its levels have others left over
-  const remaining = level.freed
-    ? Math.min(rules.slotsLeft(levels), step.slots - level.pendingSlots.length)
-    : rules.slotsLeft(levels);
+  // a freed-slot screen places only the freed slots, even where its levels have others left over; a
+  // moved slot is the build's own slot at its level, so its count doesn't depend on the level's
+  // slots left (a level an import over-booked has none)
+  const remaining = level.moved
+    ? step.slots - level.pendingSlots.length
+    : level.freed
+      ? Math.min(rules.slotsLeft(levels), step.slots - level.pendingSlots.length)
+      : rules.slotsLeft(levels);
+  const moving = !!level.moved;
   /**
    * @return Whether a slot added to the power still gives every freed slot a level at or after its
    *   power's (lowestFreeLevels, as previewBuild books them); a respec's levels may go anywhere.
@@ -414,7 +419,7 @@ export function AddEnhancementSlot({ skin }: AddEnhancementSlotProps) {
     );
   };
   // Finish waits while a slot can still go somewhere (a freed slot: on a power owned by its level)
-  const anyPlaceable = entries.some((e) => rules.slotBlock(e, L, levels) === null && fitsFreed(e));
+  const anyPlaceable = entries.some((e) => rules.slotBlock(e, L, levels, moving) === null && fitsFreed(e));
   const visiting = visit?.base === level.base;
   const added = visiting ? visit.added : [];
   // how many slots are pending (clicked in, not yet finished) on the entry with this key
@@ -429,7 +434,7 @@ export function AddEnhancementSlot({ skin }: AddEnhancementSlotProps) {
   const click = (entry: BuildEntry) => {
     // specLevel's order: no slots left beats a full power
     const noSlots = remaining <= 0;
-    const block = noSlots ? 'No Slots' : rules.slotBlock(entry, L, levels);
+    const block = noSlots ? 'No Slots' : rules.slotBlock(entry, L, levels, moving);
     if (!block && !fitsFreed(entry)) {
       flashLocked(entry.key, 'Slot Levels Too Low!');
       return;
@@ -573,14 +578,10 @@ export function AddEnhancementSlot({ skin }: AddEnhancementSlotProps) {
             />,
           );
         // pending slots sit next to the bar (positions 1..k); the owned ones slide right by k. Only
-        // this level's empty slots are pending -- ones holding an enhancement stay locked
+        // this level's empty slots are pending -- ones holding an enhancement stay locked (a moved
+        // slot placed is the last ring, its enhancement already in it)
         const pending = pendingOf(entry.key);
-        let skip = pending;
-        const owned = entry.slots.filter((slot, i) => {
-          const isPending = skip > 0 && i > 0 && levels.includes(slot.level) && !slot.enh;
-          if (isPending) skip--;
-          return !isPending;
-        });
+        const owned = ownedRings(entry.slots, pending, levels, moving);
         for (let k = 0; k < pending; k++) {
           const ring = `${entry.key}:n${k}`;
           const born = added.find((a) => a.ring === ring)?.clickedAt;
@@ -761,31 +762,10 @@ export function AddEnhancementSlot({ skin }: AddEnhancementSlotProps) {
   const backText = level.freed && !level.moved ? 'Undo Swap' : level.mode === 'edit' ? 'Cancel' : 'Back';
   /**
    * Finish, asking first when freed slots no power here can take would be left unplaced (Finish
-   * unlocks then); for a moved slot the question names the enhancement that goes with it.
+   * unlocks then). A moved slot's screen asks in the store (finishMove), whatever the count says.
    */
   const finish = () => {
-    if (!level.freed || remaining <= 0) return finishLevel();
-    // a moved slot: its enhancement goes too, so the question names it
-    const enh = level.moved?.enh;
-    const dropped = enh
-      ? swapBoostLabel(gd, level.orig, { key: level.moved!.key, slot: level.moved!.slot, enh }, level.moved!.key)
-      : null;
-    if (level.moved) {
-      void askConfirm({
-        title: 'Leave the slot unplaced?',
-        text: `The slot can't go on any power here and will be left unplaced${dropped ? ', and its enhancement removed:' : '. Finish anyway?'}`,
-        sections: dropped
-          ? [
-              { heading: '', lines: [dropped] },
-              { heading: 'Finish anyway?', lines: [] },
-            ]
-          : undefined,
-        okLabel: 'Finish',
-      }).then((ok) => {
-        if (ok && useStore.getState().level === level) finishLevel();
-      });
-      return;
-    }
+    if (level.moved || !level.freed || remaining <= 0) return finishLevel();
     void askConfirm({
       title: 'Leave slots unplaced?',
       text: `${remaining} freed enhancement slot${remaining > 1 ? 's' : ''} can't go on any power here and will be left unplaced (the build shows ${remaining > 1 ? 'them' : 'it'} in red until placed). Finish anyway?`,

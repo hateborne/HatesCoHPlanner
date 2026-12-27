@@ -797,7 +797,7 @@ export function moveSlotTo(
   const { slot, rules } = taken;
   if (fromKey === toKey) return { block: 'Same power' };
   const target = rules.entries().find((e) => e.key === toKey);
-  const block = target ? rules.slotBlock(target, slot.level) : 'Not owned yet';
+  const block = target ? rules.slotBlock(target, slot.level, [slot.level], /*moving=*/ true) : 'Not owned yet';
   if (block || !target) return { block: block ?? 'Not owned yet' };
   let moved = addSlot(slot.build, toKey, slot.level, target.level);
   // the slot just added: addSlot puts it after the others of its level
@@ -865,7 +865,7 @@ export function moveTargets(gd: GameData, build: Build, fromKey: string, slotInd
   const { slot, rules } = taken;
   return rules
     .entries()
-    .filter((e) => e.key !== fromKey && rules.slotBlock(e, slot.level) === null)
+    .filter((e) => e.key !== fromKey && rules.slotBlock(e, slot.level, [slot.level], /*moving=*/ true) === null)
     .map((e) => e.key);
 }
 
